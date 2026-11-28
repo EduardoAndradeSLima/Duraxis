@@ -26,7 +26,7 @@ const excluded = new Set([
   "coverage",
 ]);
 
-const entityFile = /\.entity\.(?:[cm]?[jt]s)$/;
+const entityFile = /\.(?:entity|schema)\.(?:[cm]?[jt]s)$/;
 
 async function noSymlinks(path: string): Promise<void> {
   let cursor = resolve(path);
