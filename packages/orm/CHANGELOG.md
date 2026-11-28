@@ -1,5 +1,11 @@
 # @duraxis/orm changelog
 
+## 0.5.1
+
+### Patch Changes
+
+- bb8ec3f: Update the regex for entity files to also match schema files, enhancing ORM discovery capabilities
+
 ## 0.5.0
 
 ### Minor Changes

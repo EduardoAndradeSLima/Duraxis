@@ -1,5 +1,12 @@
 # @duraxis/cli
 
+## 0.5.2
+
+### Patch Changes
+
+- Updated dependencies [bb8ec3f]
+  - @duraxis/orm@0.5.1
+
 ## 0.5.1
 
 ### Patch Changes
