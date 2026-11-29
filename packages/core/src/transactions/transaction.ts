@@ -1,3 +1,16 @@
+import type {
+  ConcurrencyObserver,
+  ConcurrencyMetrics,
+} from "../concurrency/record-lock-manager.js";
+import {
+  assertLockOptions,
+  TransactionConcurrency,
+  LockUnavailableError,
+  type LockOptions,
+} from "../concurrency/record-lock-manager.js";
+import type { TransactionOwnership } from "../concurrency/record-lock-manager.js";
+import { PrimaryIndex } from "../indexes/primary/primary-index.js";
+import { TransactionConflictError } from "../errors/transaction-conflict.error.js";
 import { PrimaryKeyCodec, type PrimaryKeyValue } from "../generation/primary-key.js";
 import { generateDocumentValues } from "../generation/generated-value.js";
 import { primaryColumn, primaryType } from "../catalog/collection-schema.js";
@@ -16,7 +29,7 @@ import {
 import type { StorageDriver } from "@duraxis/storage";
 
 import type { Snapshot } from "../commit/manifest.js";
-import { ManifestSnapshotReader } from "../snapshots/snapshot-reader.js";
+import { ManifestSnapshotReader, ImmutableSnapshotCache } from "../snapshots/snapshot-reader.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 import { TransactionStateError } from "../errors/transaction-state.error.js";
 
@@ -56,7 +69,14 @@ export interface DocumentWriteResult {
 }
 
 export type TransactionState =
-  "ACTIVE" | "PREPARING" | "COMMITTING" | "COMMITTED" | "ABORTED" | "UNKNOWN";
+  | "INITIALIZED"
+  | "ACQUIRING_LOCK"
+  | "ACTIVE"
+  | "PREPARING"
+  | "COMMITTING"
+  | "COMMITTED"
+  | "ABORTED"
+  | "UNKNOWN";
 
 export type PendingWrite =
   | {
@@ -94,14 +114,32 @@ function cloneSnapshot(snapshot: Snapshot): Snapshot {
 }
 
 export class Transaction {
-  public readonly id = randomUUID();
+  private ownershipValue?: TransactionOwnership;
+
+  public get ownership(): TransactionOwnership | undefined {
+    return this.ownershipValue;
+  }
+
+  private readonly lockedRecords = new Set<string>();
+
+  private lockQueue: Promise<unknown> = Promise.resolve();
+  private pendingLocks = 0;
+  private preparationReservation?: ResourceReservation;
+
+  private readonly immutableCache: ImmutableSnapshotCache;
+  public readonly id: string;
+  public readonly concurrency: TransactionConcurrency;
+
   private readonly pendingCleanup = new Set<Promise<unknown>>();
   private readonly localCancellation = new AbortController();
+
   public readonly signal: AbortSignal;
   public readonly resources: ResourceScope;
   public readonly limits: Readonly<ResourceLimits>;
+
   private readonly writeReservations = new Map<string, ResourceReservation>();
   private readonly schemaReservations = new Map<string, ResourceReservation>();
+
   private readonly writes = new Map<string, PendingWrite>();
   private readonly schemas = new Map<string, CollectionDefinition | null>();
 
@@ -129,9 +167,13 @@ export class Transaction {
 
   private readonly initializedSequences = new Set<string>();
   private readonly reintroducedSequences = new Set<string>();
+  private readonly observedKeys = new Set<string>();
+
+  private predicateObserved = false;
   private documentQueue: Promise<void> = Promise.resolve();
   private stateValue: TransactionState = "ACTIVE";
   private pendingReads = 0;
+
   private readonly readWaiters: Array<() => void> = [];
   private readonly queryContexts = new Set<QueryContext>();
   private readonly planner = new RuleBasedPlanner();
@@ -139,21 +181,43 @@ export class Transaction {
 
   public constructor(
     private readonly storage: StorageDriver,
-    snapshot: Snapshot,
+    public snapshot: Snapshot,
+
     private readonly keys = new StorageKeyManager(),
     private readonly cursorSigningKey?: Uint8Array,
-    parentResources?: ResourceScope,
+
+    public parentResources?: ResourceScope,
     limits: ResourceLimits = resourceLimits(),
+
     private readonly operationSignal?: AbortSignal,
     private readonly onPublication?: () => void,
     private readonly assertAccessScope?: () => void,
+
     private readonly runtimeHooks: {
+      readonly observeConcurrency?: ConcurrencyObserver;
+      readonly onPublicationRejected?: () => void;
+      readonly onLock?: (
+        collection: string,
+        id: PrimaryKeyValue,
+        options: LockOptions,
+      ) => Promise<{ identity: TransactionOwnership; snapshot: Snapshot }>;
+
+      readonly concurrency?: TransactionConcurrency;
+      readonly transactionId?: string;
+      readonly ownership?: TransactionOwnership;
       readonly cursorEncryption?: CursorKeyring;
       readonly clock?: () => Date;
       readonly onPendingCleanup?: (promise: Promise<unknown>) => void;
       readonly onCleanupFailure?: (error: unknown) => void;
     } = {},
   ) {
+    this.id = runtimeHooks.transactionId ?? randomUUID();
+    this.concurrency = runtimeHooks.concurrency ?? TransactionConcurrency.OPTIMISTIC;
+
+    this.ownershipValue = runtimeHooks.ownership
+      ? Object.freeze({ ...runtimeHooks.ownership })
+      : undefined;
+
     this.signal = operationSignal
       ? AbortSignal.any([operationSignal, this.localCancellation.signal])
       : this.localCancellation.signal;
@@ -169,6 +233,13 @@ export class Transaction {
     this.resources.reserve({ transactions: 1 });
     this.resources.reserve({ workingBytes: estimateBytes([...snapshot.manifest.catalog]) });
 
+    this.immutableCache = new ImmutableSnapshotCache(
+      storage,
+      keys,
+      this.resources,
+      Math.min(4 * 1024 * 1024, limits.maxTransactionWorkingBytes),
+    );
+    this.storage = this.immutableCache.storage;
     this.capturedSnapshot = cloneSnapshot(snapshot);
     this.reader = new ManifestSnapshotReader(this.storage, this.capturedSnapshot, keys);
   }
@@ -201,6 +272,7 @@ export class Transaction {
 
       if (pending) return pending.type == "delete" ? null : new Uint8Array(pending.data);
 
+      this.observeKey(key);
       const result = await this.reader.get(key);
       this.assertActive();
 
@@ -307,6 +379,7 @@ export class Transaction {
     this.assertActive();
 
     const key = this.metadataKey(namespace);
+    this.observeKey(key);
     this.pendingReads++;
 
     try {
@@ -389,8 +462,214 @@ export class Transaction {
     return value == null ? null : decodeDocument(value);
   }
 
+  public static async selectProtected(
+    input: LogicalQuery,
+    queryOptions: QueryExecutorOptions,
+    page: boolean,
+    runtime: {
+      options: import("../concurrency/record-lock-manager.js").LockOptions;
+      limits: ResourceLimits;
+      signal: AbortSignal;
+      discover: (query: LogicalQuery, options: QueryExecutorOptions) => AsyncIterable<QueryRow>;
+      acquire: (
+        collection: string,
+        id: PrimaryKeyValue,
+        options: import("../concurrency/record-lock-manager.js").LockOptions,
+      ) => Promise<void>;
+      acquireBatch?: (
+        collection: string,
+        ids: readonly PrimaryKeyValue[],
+        options: LockOptions,
+      ) => Promise<readonly PrimaryKeyValue[]>;
+      initialize: (
+        options: import("../concurrency/record-lock-manager.js").LockOptions,
+      ) => Promise<void>;
+      active: () => Transaction;
+      resource: (collection: string, id: PrimaryKeyValue) => string;
+      owns: (collection: string, id: PrimaryKeyValue) => boolean;
+    },
+  ): Promise<QueryPage> {
+    const query = { ...structuredClone({ ...input, lock: undefined }), lock: input.lock };
+    const lockOptions = {
+      ...runtime.options,
+      ...query.lock,
+      signal: AbortSignal.any([
+        runtime.signal,
+        ...(queryOptions.signal ? [queryOptions.signal] : []),
+        ...(query.lock?.signal ? [query.lock.signal] : []),
+      ]),
+    };
+    assertLockOptions(lockOptions);
+    queryOptions = { ...queryOptions, signal: lockOptions.signal };
+    const skipped = new Set<string>();
+    const discovery: LogicalQuery = {
+      ...query,
+      projection: undefined,
+      limit: undefined,
+      lock: undefined,
+    };
+    let examined = 0;
+    const discover = async (source: AsyncIterable<QueryRow>) => {
+      let selected = 0;
+      const requested =
+        query.limit === undefined ? Infinity : query.limit + (page && query.limit > 0 ? 1 : 0);
+      if (requested === 0) return;
+      const batch: PrimaryKeyValue[] = [];
+      const flush = async () => {
+        const granted = runtime.acquireBatch
+          ? await runtime.acquireBatch(query.collection, batch, lockOptions)
+          : await (async () => {
+              const granted: PrimaryKeyValue[] = [];
+              for (const id of batch)
+                try {
+                  await runtime.acquire(query.collection, id, lockOptions);
+                  granted.push(id);
+                } catch (error) {
+                  if (!(
+                    lockOptions.onLocked === "skip_locked" && error instanceof LockUnavailableError
+                  ))
+                    throw error;
+                }
+              return granted;
+            })();
+        const keys = new Set(granted.map((id) => runtime.resource(query.collection, id)));
+        for (const id of batch) {
+          const key = runtime.resource(query.collection, id);
+          if (!keys.has(key)) skipped.add(key);
+        }
+        selected += granted.length;
+        batch.length = 0;
+      };
+      // Candidate values never escape the protocol. Only at most 32 identities are buffered.
+      for await (const row of source) {
+        if (++examined > runtime.limits.maxSelectionCandidates)
+          throw new ResourceExhaustedError(
+            "selectionCandidates",
+            runtime.limits.maxSelectionCandidates,
+          );
+        if (skipped.has(runtime.resource(query.collection, row.id))) continue;
+        batch.push(row.id);
+        if (batch.length >= Math.min(32, requested - selected)) await flush();
+        if (selected >= requested) break;
+      }
+      if (batch.length) await flush();
+    };
+    // A separate, disposable provisional snapshot discovers identities without exposing data.
+    // Once initialized, queries use the transaction's pending writes and fixed snapshot.
+    if (query.limit !== 0) await discover(runtime.discover(discovery, queryOptions));
+    await runtime.initialize(lockOptions);
+    const active = runtime.active();
+    // Revalidate membership from the protected snapshot. New candidates must also be locked.
+    examined = 0;
+    if (query.limit !== 0) await discover(active.query(discovery, queryOptions));
+    const source: QueryOperator = {
+      name: "ProtectedSelection",
+      async *execute(context) {
+        const planned = active.planCompiler.compile(
+          active.planner.plan(query, context.catalog, context.limits),
+          context.catalog,
+        );
+        for await (const row of planned.execute(context)) {
+          if (runtime.owns(query.collection, row.id)) yield row;
+        }
+      },
+    };
+    const protectedQuery = { ...query, lock: undefined };
+    if (page) return active.queryPage(protectedQuery, source, queryOptions);
+    const rows: QueryRow[] = [];
+    const memory = materialize<QueryRow>(active.resources, active.limits);
+    try {
+      for await (const row of active.query(protectedQuery, source, queryOptions)) {
+        memory.add(row);
+        rows.push(row);
+      }
+      return { rows, nextCursor: null };
+    } finally {
+      memory.close();
+    }
+  }
+
+  public lockRecord(
+    collection: string,
+    id: PrimaryKeyValue,
+    options: LockOptions = {},
+  ): Promise<void> {
+    this.assertActive();
+    assertLockOptions(options);
+    if (!this.runtimeHooks.onLock)
+      return Promise.reject(new Error("Transaction locking is unavailable in this context"));
+    if (options.onLocked === "skip_locked")
+      return Promise.reject(new Error("SKIP_LOCKED requires a selection"));
+    return this.acquireRecord(collection, id, options);
+  }
+
+  private acquireRecord(
+    collection: string,
+    id: PrimaryKeyValue,
+    options: LockOptions,
+  ): Promise<void> {
+    this.assertActive();
+    id = PrimaryKeyCodec.normalize(primaryType(this.requireCollection(collection)), id);
+    const key = recordKey(collection, id);
+    if (this.lockedRecords.size >= this.limits.maxTransactionLocks && !this.lockedRecords.has(key))
+      throw new ResourceExhaustedError("transactionLocks", this.limits.maxTransactionLocks);
+    const admission = this.resources.reserve({ queuedOperations: 1 });
+    this.pendingLocks++;
+    const operation = this.lockQueue.then(async () => {
+      this.assertActive();
+      try {
+        const acquired = await this.runtimeHooks.onLock!(collection, id, options);
+        if (acquired.identity.ownerId !== this.id)
+          throw new Error("Transaction fencing identity mismatch");
+        this.ownershipValue = Object.freeze({ ...acquired.identity });
+        await this.validateRebase(acquired.snapshot, options.snapshotAdvancement ?? false, key);
+        if (!this.lockedRecords.has(key)) {
+          this.resources.reserve({ workingBytes: key.length * 2 + 128 });
+          this.lockedRecords.add(key);
+        }
+      } catch (error) {
+        if (!(options.onLocked === "skip_locked" && error instanceof LockUnavailableError))
+          this.abort();
+        throw error;
+      }
+    });
+    this.lockQueue = operation.then(
+      () => {},
+      () => {},
+    );
+    return operation.finally(() => {
+      this.pendingLocks--;
+      admission.release();
+    });
+  }
+
+  private protectedQuery(
+    query: LogicalQuery,
+    options: QueryExecutorOptions = {},
+    page = false,
+  ): Promise<QueryPage> {
+    this.assertActive();
+    if (!this.runtimeHooks.onLock)
+      return Promise.reject(new Error("Record locking requires a transaction context"));
+    this.pendingLocks++;
+    return Transaction.selectProtected(query, options, page, {
+      options: {},
+      limits: this.limits,
+      signal: this.signal,
+      discover: (query, options) => this.query(query, options),
+      acquire: (collection, id, lockOptions) => this.acquireRecord(collection, id, lockOptions),
+      initialize: async () => {},
+      active: () => this,
+      resource: recordKey,
+      owns: (collection, id) => this.lockedRecords.has(recordKey(collection, id)),
+    }).finally(() => {
+      this.pendingLocks--;
+    });
+  }
+
   public createQueryContext(): QueryContext {
     this.assertActive();
+    this.predicateObserved = true;
 
     const catalog = new Map(this.capturedSnapshot.manifest.catalog);
 
@@ -441,6 +720,21 @@ export class Transaction {
     sourceOrOptions?: QueryOperator | QueryExecutorOptions,
     explicitOptions?: QueryExecutorOptions,
   ): AsyncIterable<QueryRow> {
+    if (query.lock) {
+      if (this.isOperator(sourceOrOptions))
+        throw new Error("Explicit operators cannot request record locking");
+      const transaction = this;
+      return (async function* () {
+        const result = await transaction.protectedQuery(
+          query,
+          sourceOrOptions as QueryExecutorOptions | undefined,
+        );
+        for (const row of result.rows) {
+          transaction.assertActive();
+          yield row;
+        }
+      })();
+    }
     const context = this.createQueryContext();
 
     const explicit = this.isOperator(sourceOrOptions) ? sourceOrOptions : undefined;
@@ -489,6 +783,11 @@ export class Transaction {
     sourceOrOptions?: QueryOperator | QueryExecutorOptions,
     explicitOptions?: QueryExecutorOptions,
   ): Promise<QueryPage> {
+    if (query.lock) {
+      if (this.isOperator(sourceOrOptions))
+        throw new Error("Explicit operators cannot request record locking");
+      return this.protectedQuery(query, sourceOrOptions as QueryExecutorOptions | undefined, true);
+    }
     const context = this.createQueryContext();
     let unbindSignal = () => {};
 
@@ -799,18 +1098,106 @@ export class Transaction {
     for (const [key, operation] of pending) this.writes.set(key, operation);
   }
 
+  private observeKey(key: string): void {
+    if (this.observedKeys.has(key)) return;
+    this.resources.reserve({ workingBytes: key.length * 2 + 96 });
+    this.observedKeys.add(key);
+  }
+
+  public get dataGeneration(): string {
+    return this.capturedSnapshot.manifest.transactionId;
+  }
+
+  public async validateRebase(
+    snapshot: Snapshot,
+    advance = true,
+    additionalKey?: string | readonly string[],
+  ): Promise<void> {
+    this.assertActive();
+    if (snapshot.storageVersion === this.capturedSnapshot.storageVersion) return;
+    if (snapshot.manifest.transactionId === this.capturedSnapshot.manifest.transactionId) {
+      const before = this.capturedSnapshot.manifest,
+        after = snapshot.manifest;
+      if (
+        before.primaryRoot !== after.primaryRoot ||
+        before.commitHead !== after.commitHead ||
+        JSON.stringify([...before.indexRoots]) !== JSON.stringify([...after.indexRoots]) ||
+        JSON.stringify([...before.catalog]) !== JSON.stringify([...after.catalog])
+      )
+        throw new Error("Data generation reused with inconsistent snapshot");
+      this.capturedSnapshot = cloneSnapshot(snapshot);
+      this.reader = new ManifestSnapshotReader(this.storage, this.capturedSnapshot, this.keys);
+      return;
+    }
+    this.recordConcurrencyEvent("rebaseAttempts");
+    if (
+      this.pendingReads ||
+      this.predicateObserved ||
+      this.schemas.size ||
+      this.queryContexts.size ||
+      JSON.stringify([...snapshot.manifest.catalog]) !==
+        JSON.stringify([...this.capturedSnapshot.manifest.catalog])
+    ) {
+      if (this.predicateObserved) this.recordConcurrencyEvent("predicateConflicts");
+      this.recordConcurrencyEvent("rejectedSnapshotAdvancements");
+      throw new TransactionConflictError();
+    }
+    const primary = new PrimaryIndex(this.storage, this.keys);
+    const keys = new Set([
+      ...this.observedKeys,
+      ...this.writes.keys(),
+      ...(!advance && additionalKey
+        ? typeof additionalKey === "string"
+          ? [additionalKey]
+          : additionalKey
+        : []),
+    ]);
+    const memory = this.resources.reserve({
+      workingBytes: [...keys].reduce((n, key) => n + key.length * 2 + 64, 0),
+    });
+    try {
+      for (const key of keys) {
+        const expected = await primary.getReference(this.capturedSnapshot.manifest, key);
+        const actual = await primary.getReference(snapshot.manifest, key);
+        if (expected !== actual || (expected === null && this.observedKeys.has(key))) {
+          this.recordConcurrencyEvent("recordConflicts");
+          this.recordConcurrencyEvent("rejectedSnapshotAdvancements");
+          throw new TransactionConflictError();
+        }
+        this.assertActive();
+      }
+      this.recordConcurrencyEvent("successfulRebases");
+      if (advance) {
+        this.recordConcurrencyEvent("snapshotAdvancements");
+        this.capturedSnapshot = cloneSnapshot(snapshot);
+        this.reader = new ManifestSnapshotReader(this.storage, this.capturedSnapshot, this.keys);
+      }
+    } finally {
+      memory.release();
+    }
+  }
+
+  public recordConcurrencyEvent(metric: keyof ConcurrencyMetrics, amount = 1): void {
+    this.runtimeHooks.observeConcurrency?.(metric, amount);
+  }
+
+  public async drainLocks(): Promise<void> {
+    await this.lockQueue;
+  }
+
   public prepareForCommit(): PreparedTransaction {
     this.assertActive();
 
-    if (this.pendingReads != 0)
+    if (this.pendingReads != 0 || this.pendingLocks != 0)
       throw new TransactionStateError("Transaction has pending reads; await all tx.get() calls");
 
-    this.resources.reserve({
-      workingBytes: [...this.writes].reduce(
-        (n, [key, op]) => n + key.length * 2 + 96 + (op.type == "put" ? op.data.byteLength : 0),
-        0,
-      ),
-    });
+    const preparationBytes = [...this.writes].reduce(
+      (n, [key, op]) => n + key.length * 2 + 96 + (op.type == "put" ? op.data.byteLength : 0),
+      0,
+    );
+    if (this.preparationReservation)
+      this.preparationReservation.resize({ workingBytes: preparationBytes });
+    else this.preparationReservation = this.resources.reserve({ workingBytes: preparationBytes });
 
     this.stateValue = "PREPARING";
 
@@ -872,11 +1259,12 @@ export class Transaction {
     if (this.stateValue != "COMMITTED" && this.stateValue != "UNKNOWN") this.stateValue = "ABORTED";
   }
 
-  public rejectPublication(): void {
+  public rejectPublication(retry = false): void {
     if (this.stateValue != "COMMITTING")
       throw new TransactionStateError("No publication in progress");
 
-    this.stateValue = "ABORTED";
+    this.stateValue = retry ? "ACTIVE" : "ABORTED";
+    this.runtimeHooks.onPublicationRejected?.();
   }
 
   public close(): void {
@@ -890,6 +1278,8 @@ export class Transaction {
       context.cancel(new TransactionStateError("Transaction is closed"));
 
     this.queryContexts.clear();
+    this.lockedRecords.clear();
+    this.immutableCache.dispose();
     this.writes.clear();
     this.schemas.clear();
     this.writeReservations.clear();

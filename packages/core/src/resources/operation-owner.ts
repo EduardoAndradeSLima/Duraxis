@@ -10,7 +10,9 @@ export class OperationOwner {
   private disposed = false;
   private publishing = false;
 
-  private readonly timer: ReturnType<typeof setTimeout>;
+  private timer: ReturnType<typeof setTimeout>;
+  private readonly deadline: number;
+  private deferredCancellation?: unknown;
 
   public constructor(
     public readonly scope: ResourceScope,
@@ -19,6 +21,7 @@ export class OperationOwner {
     private readonly onDispose: () => void,
     maxReadBytes = 16 * 1024 * 1024,
   ) {
+    this.deadline = performance.now() + durationMs;
     this.timer = setTimeout(
       () => this.cancel(new OperationCancelledError("Operation lifetime expired")),
       durationMs,
@@ -29,21 +32,24 @@ export class OperationOwner {
     this.storage = {
       capabilities: storage.capabilities,
       get: (key, options) =>
-        this.track(async () => {
-          const signal = options?.signal
-            ? AbortSignal.any([this.signal, options.signal])
-            : this.signal;
+        this.track(
+          async () => {
+            const signal = options?.signal
+              ? AbortSignal.any([this.signal, options.signal])
+              : this.signal;
 
-          const value = await storage.get(key, {
-            signal,
-            maxBytes: Math.min(maxReadBytes, options?.maxBytes ?? maxReadBytes),
-          });
+            const value = await storage.get(key, {
+              signal,
+              maxBytes: Math.min(maxReadBytes, options?.maxBytes ?? maxReadBytes),
+            });
 
-          if (value && value.data.byteLength > maxReadBytes)
-            throw new Error("Storage read exceeds configured byte limit");
+            if (value && value.data.byteLength > maxReadBytes)
+              throw new Error("Storage read exceeds configured byte limit");
 
-          return value;
-        }, maxReadBytes * 3),
+            return value;
+          },
+          Math.min(maxReadBytes, options?.maxBytes ?? maxReadBytes) * 3,
+        ),
       put: (key, data, options) =>
         this.track(() => storage.put(key, data, options), data.byteLength * 2),
       delete: (key, options) => this.track(() => storage.delete(key, options)),
@@ -91,8 +97,30 @@ export class OperationOwner {
     clearTimeout(this.timer);
   }
 
+  public resumeAfterPublication(): void {
+    if (!this.publishing) return;
+    this.publishing = false;
+    if (this.deferredCancellation !== undefined) {
+      this.cancel(this.deferredCancellation);
+      return;
+    }
+    const remaining = this.deadline - performance.now();
+    if (remaining <= 0) {
+      this.cancel(new OperationCancelledError("Operation lifetime expired"));
+      return;
+    }
+    this.timer = setTimeout(
+      () => this.cancel(new OperationCancelledError("Operation lifetime expired")),
+      remaining,
+    );
+    this.timer.unref();
+  }
+
   public cancel(reason: unknown = new OperationCancelledError()): void {
-    if (this.publishing) return;
+    if (this.publishing) {
+      this.deferredCancellation ??= reason;
+      return;
+    }
     if (!this.signal.aborted) this.controller.abort(reason);
     this.finish();
   }

@@ -54,6 +54,7 @@ export class S3StorageDriver implements StorageDriver {
   readonly #bucket: string;
   readonly #prefix: string;
   readonly #readAttempts: number;
+  readonly #requestTimeoutMs: number;
   readonly #metrics: MutableMetrics = {
     reads: 0,
     writes: 0,
@@ -79,6 +80,7 @@ export class S3StorageDriver implements StorageDriver {
     this.#bucket = options.bucket;
 
     this.#readAttempts = options.client?.maxAttempts ?? 3;
+    this.#requestTimeoutMs = options.requestTimeoutMs ?? 10000;
 
     this.#client = new S3Client({
       ...options.client,
@@ -102,73 +104,99 @@ export class S3StorageDriver implements StorageDriver {
 
       this.#metrics.reads++;
 
-      const result = await this.read(async () => {
-        let response;
+      const result = await this.request(
+        (signal) =>
+          this.read(async () => {
+            let response;
 
-        try {
-          response = await this.#client.send(
-            new GetObjectCommand({ Bucket: this.#bucket, Key: physicalKey }),
-            { abortSignal: options.signal },
-          );
-        } catch (error) {
-          if (isMissingKey(error)) return null;
-          throw error;
-        }
+            try {
+              response = await this.#client.send(
+                new GetObjectCommand({ Bucket: this.#bucket, Key: physicalKey }),
+                { abortSignal: signal },
+              );
+            } catch (error) {
+              if (isMissingKey(error)) return null;
+              throw error;
+            }
 
-        let releaseBuffer = () => {};
-        try {
-          const state = objectState(response.Metadata);
+            let releaseBuffer = () => {};
+            let releaseAbort = () => {};
 
-          const version = requireVersion(response.ETag);
+            try {
+              const state = objectState(response.Metadata);
 
-          if (!response.Body) throw new StorageError("Missing S3 response body", "CORRUPTION");
+              const version = requireVersion(response.ETag);
 
-          const maximum =
-            Math.min(options.maxBytes ?? this.#maxObjectBytes, this.#maxObjectBytes) + 72;
+              if (!response.Body) throw new StorageError("Missing S3 response body", "CORRUPTION");
 
-          if (response.ContentLength != null && response.ContentLength > maximum)
-            throw new StorageError("S3 object exceeds single-object limit", "RESOURCE_LIMIT");
+              const maximum =
+                Math.min(options.maxBytes ?? this.#maxObjectBytes, this.#maxObjectBytes) + 72;
 
-          if (!(Symbol.asyncIterator in response.Body))
-            throw new StorageError("S3 body does not support incremental reads", "CORRUPTION");
+              if (response.ContentLength != null && response.ContentLength > maximum)
+                throw new StorageError("S3 object exceeds single-object limit", "RESOURCE_LIMIT");
 
-          releaseBuffer = this.reserveBuffer(
-            Math.min(response.ContentLength ?? maximum, maximum) * 3,
-          );
+              if (!(Symbol.asyncIterator in response.Body))
+                throw new StorageError("S3 body does not support incremental reads", "CORRUPTION");
 
-          const chunks: Uint8Array[] = [];
+              releaseBuffer = this.reserveBuffer(
+                Math.min(response.ContentLength ?? maximum, maximum) * 3,
+              );
 
-          let total = 0;
+              const abortBody = () => {
+                if (
+                  response.Body &&
+                  "destroy" in response.Body &&
+                  typeof response.Body.destroy === "function"
+                )
+                  response.Body.destroy(
+                    new StorageError("S3 response body request timed out or cancelled", "TIMEOUT"),
+                  );
+              };
 
-          for await (const chunk of response.Body as AsyncIterable<unknown>) {
-            options.signal?.throwIfAborted();
+              signal.addEventListener("abort", abortBody, { once: true });
 
-            if (!(chunk instanceof Uint8Array))
-              throw new StorageError("Invalid S3 body chunk", "CORRUPTION");
+              releaseAbort = () => signal.removeEventListener("abort", abortBody);
 
-            if (chunks.length >= 4096 || total + chunk.byteLength > maximum)
-              throw new StorageError("S3 body exceeds byte limit", "RESOURCE_LIMIT");
+              if (signal.aborted) abortBody();
 
-            total += chunk.byteLength;
+              const chunks: Uint8Array[] = [];
 
-            chunks.push(chunk);
-          }
+              let total = 0;
 
-          const bytes = Buffer.concat(chunks, total);
-          const data = decodeObject(bytes);
+              for await (const chunk of response.Body as AsyncIterable<unknown>) {
+                signal.throwIfAborted();
 
-          return state == "deleted" ? null : { data, version };
-        } finally {
-          releaseBuffer();
+                if (!(chunk instanceof Uint8Array))
+                  throw new StorageError("Invalid S3 body chunk", "CORRUPTION");
 
-          if (
-            response.Body &&
-            "destroy" in response.Body &&
-            typeof response.Body.destroy == "function"
-          )
-            response.Body.destroy();
-        }
-      });
+                if (chunks.length >= 4096 || total + chunk.byteLength > maximum)
+                  throw new StorageError("S3 body exceeds byte limit", "RESOURCE_LIMIT");
+
+                total += chunk.byteLength;
+
+                chunks.push(chunk);
+              }
+
+              signal.throwIfAborted();
+
+              const bytes = Buffer.concat(chunks, total);
+              const data = decodeObject(bytes);
+
+              return state == "deleted" ? null : { data, version };
+            } finally {
+              releaseAbort();
+              releaseBuffer();
+
+              if (
+                response.Body &&
+                "destroy" in response.Body &&
+                typeof response.Body.destroy == "function"
+              )
+                response.Body.destroy();
+            }
+          }),
+        options.signal,
+      );
 
       if (result) this.#metrics.bytesRead += result.data.byteLength;
 
@@ -295,16 +323,20 @@ export class S3StorageDriver implements StorageDriver {
         throw new StorageError("S3 listing page limit exceeded", "RESOURCE_LIMIT");
 
       const page = await this.operate(() =>
-        this.read(() =>
-          this.#client.send(
-            new ListObjectsV2Command({
-              Bucket: this.#bucket,
-              Prefix: physicalPrefix,
-              ContinuationToken: token,
-              MaxKeys: size,
-            }),
-            { abortSignal: options.signal },
-          ),
+        this.request(
+          (signal) =>
+            this.read(() =>
+              this.#client.send(
+                new ListObjectsV2Command({
+                  Bucket: this.#bucket,
+                  Prefix: physicalPrefix,
+                  ContinuationToken: token,
+                  MaxKeys: size,
+                }),
+                { abortSignal: signal },
+              ),
+            ),
+          options.signal,
         ),
       );
 
@@ -435,6 +467,28 @@ export class S3StorageDriver implements StorageDriver {
       throw new TypeError("A supported storage condition is required");
   }
 
+  private async request<TResult>(
+    callback: (signal: AbortSignal) => Promise<TResult>,
+    parent?: AbortSignal,
+  ): Promise<TResult> {
+    const controller = new AbortController();
+
+    const timer = setTimeout(
+      () => controller.abort(new DOMException("S3 request deadline exceeded", "TimeoutError")),
+      this.#requestTimeoutMs,
+    );
+
+    timer.unref();
+
+    const signal = parent ? AbortSignal.any([parent, controller.signal]) : controller.signal;
+
+    try {
+      return await callback(signal);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private async read<TResult>(callback: () => Promise<TResult>): Promise<TResult> {
     for (let attempt = 1; ; attempt++) {
       try {
@@ -448,25 +502,31 @@ export class S3StorageDriver implements StorageDriver {
   }
 
   private async head(key: string): Promise<HeadObjectCommandOutput | null> {
-    return await this.read(async () => {
-      try {
-        return await this.#client.send(new HeadObjectCommand({ Bucket: this.#bucket, Key: key }));
-      } catch (error) {
-        if (isMissingKey(error)) return null;
+    return await this.request((signal) =>
+      this.read(async () => {
+        try {
+          return await this.#client.send(
+            new HeadObjectCommand({ Bucket: this.#bucket, Key: key }),
+            { abortSignal: signal },
+          );
+        } catch (error) {
+          if (isMissingKey(error)) return null;
 
-        if (statusCode(error) != 404 || errorName(error) != "NotFound") throw error;
+          if (statusCode(error) != 404 || errorName(error) != "NotFound") throw error;
 
-        const listed = await this.#client.send(
-          new ListObjectsV2Command({ Bucket: this.#bucket, Prefix: key, MaxKeys: 1 }),
-        );
+          const listed = await this.#client.send(
+            new ListObjectsV2Command({ Bucket: this.#bucket, Prefix: key, MaxKeys: 1 }),
+            { abortSignal: signal },
+          );
 
-        if (!listed.Contents?.some((item) => item.Key == key)) return null;
+          if (!listed.Contents?.some((item) => item.Key == key)) return null;
 
-        throw new StorageError("S3 object changed during metadata lookup", "UNAVAILABLE", {
-          cause: error,
-        });
-      }
-    });
+          throw new StorageError("S3 object changed during metadata lookup", "UNAVAILABLE", {
+            cause: error,
+          });
+        }
+      }),
+    );
   }
 
   private async matchesLiveVersion(key: string, version: string): Promise<boolean> {
@@ -486,15 +546,18 @@ export class S3StorageDriver implements StorageDriver {
     version?: string,
   ): Promise<WriteResult> {
     try {
-      const result = await this.#client.send(
-        new PutObjectCommand({
-          Bucket: this.#bucket,
-          Key: key,
-          Body: body,
-          ContentType: "application/octet-stream",
-          Metadata: { "duraxis-format": "1", "duraxis-state": state },
-          ...(version == null ? { IfNoneMatch: "*" } : { IfMatch: version }),
-        }),
+      const result = await this.request((signal) =>
+        this.#client.send(
+          new PutObjectCommand({
+            Bucket: this.#bucket,
+            Key: key,
+            Body: body,
+            ContentType: "application/octet-stream",
+            Metadata: { "duraxis-format": "1", "duraxis-state": state },
+            ...(version == null ? { IfNoneMatch: "*" } : { IfMatch: version }),
+          }),
+          { abortSignal: signal },
+        ),
       );
 
       if (!isVersion(result.ETag))

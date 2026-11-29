@@ -314,7 +314,7 @@ importers:
   packages/storage-s3:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1168.0
+        specifier: 3.1168.0
         version: 3.1168.0
       '@duraxis/storage':
         specifier: workspace:*

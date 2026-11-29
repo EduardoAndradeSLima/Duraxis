@@ -219,3 +219,12 @@ export { primaryIdentity, decodePrimaryIdentity } from "./generation/primary-key
 export { validateGenerationRule } from "./generation/generated-value.js";
 
 export { SCHEMA_TRANSFORMATION } from "./transactions/transaction.js";
+
+export { RecordLockManager, TransactionConcurrency } from "./concurrency/record-lock-manager.js";
+export type { LockOptions, ConcurrencyMetrics } from "./concurrency/record-lock-manager.js";
+
+export {
+  LockUnavailableError,
+  DeadlockPreventionError,
+  LockOwnershipLostError,
+} from "./concurrency/record-lock-manager.js";

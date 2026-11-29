@@ -176,3 +176,16 @@ describe("generated partial entity persistence", () => {
     expect(() => new MetadataRegistry([InvalidUpdate])).toThrow("update");
   });
 });
+
+it("rejects unsupported per-query lock requests instead of returning unprotected records", async () => {
+  const { orm } = await setup();
+  const repository = orm.getRepository(Product);
+  const lock = { lock: { mode: "pessimistic_write" } };
+  await expect(repository.findById(1, lock as never)).rejects.toThrow(
+    "Record locking requires a transaction context",
+  );
+  await expect(repository.find(lock as never)).rejects.toThrow(
+    "Record locking requires a transaction context",
+  );
+  await orm.close();
+});

@@ -1,3 +1,4 @@
+import type { LockOptions } from "../../concurrency/record-lock-manager.js";
 import type { PrimaryKeyValue } from "../../generation/primary-key.js";
 import type { IndexScalar, IndexOrder } from "../../catalog/collection-schema.js";
 
@@ -30,6 +31,7 @@ export interface LogicalIndexRange {
 }
 
 export interface LogicalQuery {
+  readonly lock?: LockOptions;
   readonly collection: string;
   readonly where?: QueryPredicate;
   readonly orderBy?: readonly QueryOrder[];

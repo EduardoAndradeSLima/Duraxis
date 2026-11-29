@@ -1,3 +1,4 @@
+import type { TransactionConcurrency } from "@duraxis/core";
 export enum TransactionPropagation {
   REQUIRED = "REQUIRED",
   REQUIRES_NEW = "REQUIRES_NEW",
@@ -16,6 +17,11 @@ export enum TransactionIsolation {
 export type ErrorConstructor = new (...arguments_: never[]) => Error;
 
 export interface TransactionalOptions {
+  readonly concurrency?: TransactionConcurrency;
+  readonly lockTimeout?: number;
+  readonly snapshotAdvancement?: boolean;
+  readonly recoveryClockSkewMs?: number;
+  readonly onLocked?: "wait" | "nowait";
   readonly propagation?: TransactionPropagation;
   readonly isolation?: TransactionIsolation;
   readonly readOnly?: boolean;

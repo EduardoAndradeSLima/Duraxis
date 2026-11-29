@@ -1,4 +1,4 @@
-import { DuraxisDatabase, TransactionConflictError } from "@duraxis/core";
+import { DuraxisDatabase, TransactionConflictError, TransactionConcurrency } from "@duraxis/core";
 import { Column, DuraxisORM, Entity, Index, PrimaryColumn } from "@duraxis/orm";
 import { expect, it } from "vitest";
 import type { S3StorageDriver } from "../index.js";
@@ -10,6 +10,51 @@ class User {
 }
 
 export function defineDatabaseScenarios(fixture: () => () => S3StorageDriver): void {
+  it("commits independent pessimistic records across independent storage clients", async () => {
+    const create = fixture();
+    const first = new DuraxisDatabase({ storage: create() }),
+      second = new DuraxisDatabase({ storage: create() });
+    try {
+      await first.defineCollection({
+        name: "accounts",
+        fields: { id: { type: "number", primary: true }, balance: { type: "number" } },
+        indexes: [],
+      });
+      await first.transaction(async (tx) => {
+        for (const id of [1, 2]) await tx.insertDocument("accounts", { id, balance: 10 });
+      });
+      let arrived = 0,
+        release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const callbacks = [0, 0];
+      await Promise.all(
+        [first, second].map((database, index) =>
+          database.transaction(
+            async (tx) => {
+              callbacks[index]!++;
+              const id = index + 1,
+                row = await tx.getDocument("accounts", id);
+              if (++arrived === 2) release();
+              await gate;
+              await tx.updateDocument("accounts", id, { balance: (row!.balance as number) + 1 });
+            },
+            { concurrency: TransactionConcurrency.PESSIMISTIC_WRITE },
+          ),
+        ),
+      );
+      expect(callbacks).toEqual([1, 1]);
+      expect((await first.getDocument("accounts", 1))!.balance).toBe(11);
+      expect((await first.getDocument("accounts", 2))!.balance).toBe(11);
+    } finally {
+      await Promise.all([
+        first.close({ closeStorage: true }),
+        second.close({ closeStorage: true }),
+      ]);
+    }
+  });
+
   it("publishes generated documents and counters atomically and recovers them through independent S3 instances", async () => {
     const create = fixture();
     const first = new DuraxisDatabase({ storage: create() });

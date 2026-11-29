@@ -1,4 +1,5 @@
 import type { StorageDriver } from "@duraxis/storage";
+import { decodeControlHead } from "../commit/manifest.js";
 import type { Snapshot } from "../commit/manifest.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 import { BPlusTreeNodeStore } from "../indexes/bptree/bptree-node-store.js";
@@ -24,7 +25,7 @@ export class ManifestReachabilityScanner implements ReachabilityScanner {
 
   public constructor(
     private readonly keys: StorageKeyManager,
-    storage: StorageDriver,
+    private readonly storage: StorageDriver,
   ) {
     this.nodes = new BPlusTreeNodeStore(storage, keys);
     this.primary = new PrimaryIndex(storage, keys);
@@ -76,6 +77,14 @@ export class ManifestReachabilityScanner implements ReachabilityScanner {
         path.delete(ref);
       }
     };
+
+    const control = await this.storage.get(this.keys.manifestKey);
+
+    if (control) {
+      const head = decodeControlHead(control.data, this.keys);
+      if (head.lockRoot) await visit(head.lockRoot, 0);
+      if (head.leaseRoot) await visit(head.leaseRoot, 0);
+    }
 
     if (snapshot.manifest.primaryRoot) await visit(snapshot.manifest.primaryRoot, 0);
 

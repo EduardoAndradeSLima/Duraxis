@@ -1,3 +1,4 @@
+import { TransactionConcurrency } from "@duraxis/core";
 import type { DuraxisORM, EntityClass, Repository, TransactionContext } from "@duraxis/orm";
 import type { DuraxisNestConnection } from "../duraxis.connection.js";
 import { normalizeDuraxisConnectionName } from "../duraxis.tokens.js";
@@ -163,6 +164,14 @@ export class TransactionManager {
 
     const propagation = options.propagation ?? TransactionPropagation.REQUIRED;
 
+    if (
+      options.concurrency === TransactionConcurrency.PESSIMISTIC_WRITE &&
+      (propagation === TransactionPropagation.NOT_SUPPORTED ||
+        propagation === TransactionPropagation.NEVER ||
+        (propagation === TransactionPropagation.SUPPORTS && !current))
+    )
+      throw new TransactionRequiredError(this.connectionName);
+
     switch (propagation) {
       case TransactionPropagation.REQUIRED:
         return current
@@ -277,56 +286,73 @@ export class TransactionManager {
   ): Promise<TResult> {
     if (!this.#accepting) throw new TransactionManagerShuttingDownError();
 
+    const ancestorTransactionIds = this.contexts.transactionIds();
+
     this.#activePhysicalTransactions++;
 
     try {
-      const outcome = await this.orm.transaction(async (manager) => {
-        const physical: PhysicalTransactionState = {
-          manager,
-          pending: new Set(),
-          active: true,
-          rollbackOnly: false,
-        };
+      const outcome = await this.orm.transaction(
+        async (manager) => {
+          const physical: PhysicalTransactionState = {
+            concurrency:
+              manager.concurrency ?? options.concurrency ?? TransactionConcurrency.OPTIMISTIC,
+            ancestorTransactionIds,
+            manager,
+            pending: new Set(),
+            active: true,
+            rollbackOnly: false,
+          };
 
-        const abort = () => {
-          physical.active = false;
-          physical.pending.clear();
-        };
+          const abort = () => {
+            physical.active = false;
+            physical.pending.clear();
+          };
 
-        manager.signal?.addEventListener("abort", abort, { once: true });
+          manager.signal?.addEventListener("abort", abort, { once: true });
 
-        const context: TransactionExecutionContext = {
-          physical,
-          readOnly: options.readOnly ?? false,
-          newTransaction: true,
-        };
+          const context: TransactionExecutionContext = {
+            physical,
+            readOnly: options.readOnly ?? false,
+            newTransaction: true,
+          };
 
-        try {
-          return await this.contexts.run(this.connection, context, async () => {
-            try {
-              const value = await this.invoke<TResult>(methodName, invocation);
+          try {
+            return await this.contexts.run(this.connection, context, async () => {
+              try {
+                const value = await this.invoke<TResult>(methodName, invocation);
 
-              await this.rejectPendingOperations(physical);
+                await this.rejectPendingOperations(physical);
 
-              if (physical.rollbackOnly) throw new RollbackOnlyAbort();
+                if (physical.rollbackOnly) throw new RollbackOnlyAbort();
 
-              return { type: "result", value } satisfies PhysicalOutcome<TResult>;
-            } catch (error) {
-              await this.rejectPendingOperations(physical);
+                return { type: "result", value } satisfies PhysicalOutcome<TResult>;
+              } catch (error) {
+                await this.rejectPendingOperations(physical);
 
-              if (error instanceof RollbackOnlyAbort || shouldRollback(error, options)) throw error;
-              if (physical.rollbackOnly) throw new RollbackOnlyAbort();
+                if (error instanceof RollbackOnlyAbort || shouldRollback(error, options))
+                  throw error;
+                if (physical.rollbackOnly) throw new RollbackOnlyAbort();
 
-              return { type: "committed-error", error } satisfies PhysicalOutcome<TResult>;
-            }
-          });
-        } finally {
-          physical.active = false;
-          manager.signal?.removeEventListener("abort", abort);
-        }
-      });
+                return { type: "committed-error", error } satisfies PhysicalOutcome<TResult>;
+              }
+            });
+          } finally {
+            physical.active = false;
+            manager.signal?.removeEventListener("abort", abort);
+          }
+        },
+        {
+          concurrency: options.concurrency,
+          ancestorTransactionIds,
+          timeout: options.lockTimeout,
+          onLocked: options.onLocked,
+          snapshotAdvancement: options.snapshotAdvancement,
+          recoveryClockSkewMs: options.recoveryClockSkewMs,
+        },
+      );
 
       if (outcome.type == "committed-error") throw outcome.error;
+
       return outcome.value;
     } catch (error) {
       if (error instanceof RollbackOnlyAbort) throw new UnexpectedTransactionRollbackError();
@@ -347,6 +373,9 @@ export class TransactionManager {
     methodName: string,
     invocation: () => unknown,
   ): Promise<TResult> {
+    if (options.concurrency !== undefined && options.concurrency !== current.physical.concurrency)
+      throw new Error("Cannot change concurrency within a physical transaction");
+
     const context: TransactionExecutionContext = {
       physical: current.physical,
       readOnly: current.readOnly || (options.readOnly ?? false),

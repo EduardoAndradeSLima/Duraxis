@@ -1,3 +1,4 @@
+import type { LockOptions } from "@duraxis/core";
 import type { EntityProperty } from "../metadata/entity-metadata.js";
 import type { Where } from "./where-operator.js";
 
@@ -19,6 +20,7 @@ export type Relations<TEntity extends object> = {
 };
 
 export interface FindOptions<TEntity extends object> {
+  readonly lock?: LockOptions & { readonly mode: "pessimistic_write" };
   readonly where?: Where<TEntity>;
   readonly orderBy?: Partial<Record<EntityProperty<TEntity>, SortDirection>>;
   readonly projection?: readonly EntityProperty<TEntity>[];

@@ -3,6 +3,7 @@ export interface S3StorageDriverOptions {
   readonly prefix?: string;
   readonly maxObjectBytes?: number;
   readonly maxPendingOperations?: number;
+  readonly requestTimeoutMs?: number;
 
   readonly client?: {
     readonly region?: string;
@@ -19,6 +20,13 @@ export interface S3StorageDriverOptions {
 
 export function validateOptions(options: S3StorageDriverOptions): string {
   const bucket = options?.bucket;
+  if (
+    options?.requestTimeoutMs !== undefined &&
+    (!Number.isSafeInteger(options.requestTimeoutMs) ||
+      options.requestTimeoutMs < 1 ||
+      options.requestTimeoutMs > 300000)
+  )
+    throw new RangeError("S3 request timeout must be between 1 and 300000 milliseconds");
 
   if (
     options?.maxObjectBytes !== undefined &&

@@ -1,3 +1,4 @@
+import type { LockOptions, TransactionConcurrency } from "@duraxis/core";
 import { UniqueIndexViolationError } from "@duraxis/core";
 import {
   OrmClosedError,
@@ -73,23 +74,30 @@ export class DuraxisORM {
 
   public async transaction<TResult>(
     callback: (manager: TransactionContext) => Promise<TResult> | TResult,
+    options: LockOptions & { concurrency?: TransactionConcurrency } = {},
   ): Promise<TResult> {
     this.assertReady();
 
     try {
-      return await this.options.database.transaction(async (transaction) => {
-        const manager = new OrmTransactionManager(
-          this.options.database,
-          transaction,
-          this.#registry,
-        );
+      return await this.options.database.transaction(
+        async (transaction) => {
+          const manager = new OrmTransactionManager(
+            this.options.database,
+            transaction,
+            this.#registry,
+          );
 
-        try {
-          return await callback(manager);
-        } finally {
-          manager.close();
-        }
-      });
+          try {
+            return await callback(manager);
+          } finally {
+            manager.close();
+          }
+        },
+        {
+          ...this.options.transactions,
+          ...Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)),
+        },
+      );
     } catch (cause) {
       if (cause instanceof UniqueIndexViolationError)
         throw new UniqueIndexViolationOrmError(cause.message, cause);

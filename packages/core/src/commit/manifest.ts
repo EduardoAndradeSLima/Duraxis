@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sha256, assertDigest } from "../integrity/integrity.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 import {
@@ -115,7 +116,7 @@ function payload(manifest: Manifest) {
   };
 }
 
-export function encodeManifest(manifest: Manifest, keys = new StorageKeyManager()): Uint8Array {
+function encodeDataManifest(manifest: Manifest, keys = new StorageKeyManager()): Uint8Array {
   validateManifest(manifest, keys);
 
   const data = payload(manifest);
@@ -128,7 +129,7 @@ export function encodeManifest(manifest: Manifest, keys = new StorageKeyManager(
   return bytes;
 }
 
-export function decodeManifest(bytes: Uint8Array, keys = new StorageKeyManager()): Manifest {
+function decodeDataManifest(bytes: Uint8Array, keys = new StorageKeyManager()): Manifest {
   if (bytes.byteLength > MAX_MANIFEST_BYTES) throw new Error("Duraxis manifest exceeds size limit");
 
   const parsed: unknown = JSON.parse(decoder.decode(bytes));
@@ -185,4 +186,143 @@ export function decodeManifest(bytes: Uint8Array, keys = new StorageKeyManager()
   assertDigest(encoder.encode(JSON.stringify(payload(manifest))), parsed.checksum);
 
   return manifest;
+}
+
+export interface AtomicControlHead {
+  readonly format: 2;
+  readonly controlRevision: string;
+  readonly dataGeneration: string;
+  readonly manifest: Record<string, unknown>;
+  readonly lockRoot: string | null;
+  readonly leaseRoot: string | null;
+  readonly fencingSequence: string;
+}
+
+export function encodeManifest(manifest: Manifest, keys = new StorageKeyManager()): Uint8Array {
+  const data: AtomicControlHead = {
+    format: 2,
+    controlRevision: randomUUID(),
+    dataGeneration: manifest.transactionId || "initial",
+    manifest: JSON.parse(decoder.decode(encodeDataManifest(manifest, keys))),
+    lockRoot: null,
+    leaseRoot: null,
+    fencingSequence: "0",
+  };
+  return encodeControlHead(data, keys);
+}
+
+export function decodeControlHead(
+  bytes: Uint8Array,
+  keys = new StorageKeyManager(),
+): AtomicControlHead {
+  if (bytes.byteLength > MAX_MANIFEST_BYTES) throw new Error("Duraxis manifest exceeds size limit");
+
+  const parsed: unknown = JSON.parse(decoder.decode(bytes));
+
+  if (!isRecord(parsed)) throw new Error("Invalid Duraxis manifest");
+
+  if (parsed.format === 1) {
+    const manifest = decodeDataManifest(bytes, keys);
+
+    return {
+      format: 2,
+      controlRevision: "00000000-0000-4000-8000-000000000000",
+      dataGeneration: manifest.transactionId || "initial",
+      manifest: parsed,
+      lockRoot: null,
+      leaseRoot: null,
+      fencingSequence: "0",
+    };
+  }
+
+  if (
+    Object.keys(parsed).sort().join(",") !==
+      "checksum,controlRevision,dataGeneration,fencingSequence,format,leaseRoot,lockRoot,manifest" ||
+    parsed.format !== 2
+  )
+    throw new Error("Invalid Duraxis manifest layout");
+
+  if (
+    typeof parsed.controlRevision !== "string" ||
+    !TRANSACTION_ID.test(parsed.controlRevision) ||
+    typeof parsed.dataGeneration !== "string" ||
+    !isRecord(parsed.manifest) ||
+    typeof parsed.checksum !== "string"
+  )
+    throw new Error("Invalid control head metadata");
+
+  const data = {
+    format: 2,
+    controlRevision: parsed.controlRevision,
+    dataGeneration: parsed.dataGeneration,
+    manifest: parsed.manifest,
+    lockRoot: parsed.lockRoot,
+    leaseRoot: parsed.leaseRoot,
+    fencingSequence: parsed.fencingSequence,
+  };
+
+  assertDigest(encoder.encode(JSON.stringify(data)), parsed.checksum);
+
+  validateControlOwnership(data, keys);
+
+  const manifest = decodeDataManifest(encoder.encode(JSON.stringify(parsed.manifest)), keys);
+
+  if (parsed.dataGeneration !== (manifest.transactionId || "initial"))
+    throw new Error("Control data generation mismatch");
+
+  return data as AtomicControlHead;
+}
+
+function validateControlOwnership(
+  head: { lockRoot: unknown; leaseRoot: unknown; fencingSequence: unknown },
+  keys: StorageKeyManager,
+): void {
+  for (const root of [head.lockRoot, head.leaseRoot])
+    if (root !== null) {
+      if (typeof root !== "string") throw new Error("Invalid control root");
+
+      keys.validateIndexNodeKey(root);
+    }
+
+  if (
+    typeof head.fencingSequence !== "string" ||
+    !/^(0|[1-9][0-9]{0,77})$/.test(head.fencingSequence)
+  )
+    throw new Error("Invalid fencing sequence");
+}
+
+export function encodeControlHead(
+  head: AtomicControlHead,
+  keys = new StorageKeyManager(),
+): Uint8Array {
+  validateControlOwnership(head, keys);
+  if (head.format !== 2 || !TRANSACTION_ID.test(head.controlRevision))
+    throw new Error("Invalid control head metadata");
+
+  const manifest = decodeDataManifest(encoder.encode(JSON.stringify(head.manifest)), keys);
+
+  if (head.dataGeneration !== (manifest.transactionId || "initial"))
+    throw new Error("Control data generation mismatch");
+
+  const data = {
+    format: 2,
+    controlRevision: head.controlRevision,
+    dataGeneration: head.dataGeneration,
+    manifest: head.manifest,
+    lockRoot: head.lockRoot,
+    leaseRoot: head.leaseRoot,
+    fencingSequence: head.fencingSequence,
+  };
+
+  const checksum = sha256(encoder.encode(JSON.stringify(data)));
+  const bytes = encoder.encode(JSON.stringify({ ...data, checksum }));
+
+  if (bytes.byteLength > MAX_MANIFEST_BYTES) throw new Error("Duraxis manifest exceeds size limit");
+
+  return bytes;
+}
+
+export function decodeManifest(bytes: Uint8Array, keys = new StorageKeyManager()): Manifest {
+  const head = decodeControlHead(bytes, keys);
+  return decodeDataManifest(encoder.encode(JSON.stringify(head.manifest)), keys);
 }

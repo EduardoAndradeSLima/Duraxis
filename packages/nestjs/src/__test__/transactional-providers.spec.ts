@@ -1,3 +1,4 @@
+import { TransactionConcurrency } from "@duraxis/core";
 import "reflect-metadata";
 
 import { Controller, Inject, Injectable, Module, Scope, SetMetadata } from "@nestjs/common";
@@ -24,6 +25,7 @@ import {
   TransactionManagerNotFoundError,
   TransactionManagerShuttingDownError,
   TransactionPropagation,
+  TransactionRequiredError,
   UnexpectedTransactionRollbackError,
   getDuraxisRepositoryToken,
   getDuraxisTransactionManagerToken,
@@ -577,6 +579,78 @@ it("shares generated identifiers, partial writes and rollback through injected t
     expect(created.created).toBeInstanceOf(Date);
     expect(created.updated).toBeInstanceOf(Date);
     expect((await service.repository.find()).map((row) => row.id)).toEqual([1, 2]);
+  } finally {
+    await module.close();
+  }
+});
+
+@Injectable()
+class PessimisticUserService {
+  constructor(@InjectDuraxisRepository(User) readonly users: Repository<User>) {}
+  @Transactional({ concurrency: TransactionConcurrency.PESSIMISTIC_WRITE })
+  async rename(id: string): Promise<User> {
+    const before = await this.users.findById(id);
+    if (!before) throw new Error("User missing");
+    return this.users.update(id, { name: before.name + " protected" });
+  }
+  @Transactional({ concurrency: TransactionConcurrency.PESSIMISTIC_WRITE })
+  async nestedRename(id: string): Promise<User> {
+    const before = await this.users.findById(id);
+    if (!before) throw new Error("User missing");
+    try {
+      await this.requiresNew(id);
+      throw new Error("Expected ancestor rejection");
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes("ancestor")) throw error;
+    }
+    return this.users.update(id, { name: before.name + " nested" });
+  }
+  @Transactional({
+    concurrency: TransactionConcurrency.PESSIMISTIC_WRITE,
+    propagation: TransactionPropagation.REQUIRES_NEW,
+  })
+  async requiresNew(id: string): Promise<User | null> {
+    return this.users.findById(id);
+  }
+}
+it("routes injected repositories through lazy pessimistic Core transactions", async () => {
+  const module = await Test.createTestingModule({
+    imports: [root(), DuraxisModule.forFeature([User])],
+    providers: [PessimisticUserService],
+  }).compile();
+  await module.init();
+  try {
+    const service = module.get(PessimisticUserService);
+    await service.users.insert({ id: "pessimistic", name: "original" });
+    expect((await service.rename("pessimistic")).name).toBe("original protected");
+    expect((await service.users.findById("pessimistic"))?.name).toBe("original protected");
+    expect((await service.nestedRename("pessimistic")).name).toBe("original protected nested");
+  } finally {
+    await module.close();
+  }
+});
+
+it.each([
+  TransactionPropagation.SUPPORTS,
+  TransactionPropagation.NOT_SUPPORTED,
+  TransactionPropagation.NEVER,
+])("rejects pessimistic concurrency without a physical transaction (%s)", async (propagation) => {
+  const module = await compile();
+  await module.init();
+  try {
+    const manager = module.get<TransactionManager>(getDuraxisTransactionManagerToken());
+    let called = false;
+    await expect(
+      manager.execute(
+        { concurrency: TransactionConcurrency.PESSIMISTIC_WRITE, propagation },
+        "nontransactional",
+        async () => {
+          called = true;
+          return 1;
+        },
+      ),
+    ).rejects.toBeInstanceOf(TransactionRequiredError);
+    expect(called).toBe(false);
   } finally {
     await module.close();
   }

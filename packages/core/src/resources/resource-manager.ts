@@ -15,6 +15,8 @@ export type Resource =
 export type ResourceAmounts = Partial<Record<Resource, number>>;
 
 export interface ResourceLimits {
+  readonly maxTransactionLocks: number;
+  readonly maxSelectionCandidates: number;
   readonly maxConcurrentTransactions: number;
   readonly maxConcurrentQueries: number;
   readonly maxOpenSnapshots: number;
@@ -40,6 +42,8 @@ export interface ResourceLimits {
 }
 
 export const DEFAULT_RESOURCE_LIMITS: Readonly<ResourceLimits> = Object.freeze({
+  maxTransactionLocks: 1024,
+  maxSelectionCandidates: 4096,
   maxQueuedOperations: 64,
   maxConcurrentTransactions: 64,
   maxConcurrentQueries: 64,

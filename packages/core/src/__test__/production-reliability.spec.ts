@@ -181,7 +181,7 @@ describe("production reliability boundaries", () => {
       await gate;
     });
     await started;
-    await db.transaction((tx) => tx.put("winner", new Uint8Array([2])));
+    await db.transaction((tx) => tx.put("stale", new Uint8Array([2])));
     const writes = storage.getMetrics().writes;
     release();
     await expect(stale).rejects.toThrow("conflict");

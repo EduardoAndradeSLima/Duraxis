@@ -15,7 +15,10 @@ const BUILDER_METHODS = new Set<PropertyKey>([
   "limit",
   "cursor",
   "withSignal",
+  "setLock",
+  "setOnLocked",
 ]);
+
 const BUILDER_TERMINALS = new Set<PropertyKey>([
   "getMany",
   "getOne",

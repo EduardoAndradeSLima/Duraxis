@@ -1,5 +1,6 @@
 import type {
   ExplainResult,
+  LockOptions,
   LogicalQuery,
   QueryPage,
   QueryPredicate,
@@ -19,6 +20,7 @@ export interface QueryBuilderExecutor<TEntity extends object> {
 }
 
 interface BuilderState {
+  readonly lock?: LockOptions;
   readonly where?: QueryPredicate;
   readonly orderBy: readonly { readonly field: string; readonly direction: SortDirection }[];
   readonly projection?: readonly string[];
@@ -109,6 +111,17 @@ export class QueryBuilder<TEntity extends object> {
     return this.with({ cursor });
   }
 
+  public setLock(
+    mode: "pessimistic_write",
+    options: Omit<LockOptions, "mode"> = {},
+  ): QueryBuilder<TEntity> {
+    return this.with({ lock: { ...options, mode } });
+  }
+
+  public setOnLocked(onLocked: "wait" | "nowait" | "skip_locked"): QueryBuilder<TEntity> {
+    return this.with({ lock: { ...this.state.lock, mode: "pessimistic_write", onLocked } });
+  }
+
   public withSignal(signal: AbortSignal): QueryBuilder<TEntity> {
     return this.with({ signal });
   }
@@ -134,6 +147,7 @@ export class QueryBuilder<TEntity extends object> {
     return this.executor.count(
       {
         collection: query.collection,
+        ...(query.lock ? { lock: query.lock } : {}),
         ...(query.where ? { where: query.where } : {}),
       },
       this.state.signal,
@@ -152,6 +166,7 @@ export class QueryBuilder<TEntity extends object> {
   public toLogicalQuery(): LogicalQuery {
     return {
       collection: this.collection,
+      ...(this.state.lock ? { lock: this.state.lock } : {}),
       ...(this.state.where ? { where: this.state.where } : {}),
       ...(this.state.orderBy.length ? { orderBy: this.state.orderBy } : {}),
       ...(this.state.projection ? { projection: this.state.projection } : {}),

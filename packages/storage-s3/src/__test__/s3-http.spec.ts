@@ -109,3 +109,54 @@ it("sends real conditional headers, never retries lost mutations, and retries on
   expect(entries.has("/local-test/dot/../other")).toBe(true);
   expect((await driver.get("dot/../other"))?.data).toEqual(new Uint8Array([3]));
 });
+
+it.each(["mutation", "body"] as const)(
+  "bounds a stalled S3 %s request and drains its resources",
+  async (phase) => {
+    let mutations = 0;
+    const server = createServer((request, response) => {
+      if (request.method === "PUT") {
+        mutations++;
+        // Consume the request but withhold the mutation's response indefinitely.
+        request.resume();
+        return;
+      }
+      response.writeHead(200, {
+        ETag: `"${"a".repeat(32)}"`,
+        "Content-Length": 100,
+        "Last-Modified": new Date().toUTCString(),
+        "x-amz-meta-duraxis-format": "1",
+        "x-amz-meta-duraxis-state": "live",
+      });
+      response.write(Buffer.alloc(8));
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Expected TCP server");
+    const driver = new S3StorageDriver({
+      bucket: "deadline-test",
+      requestTimeoutMs: 100,
+      client: {
+        region: "us-east-1",
+        endpoint: `http://127.0.0.1:${address.port}`,
+        forcePathStyle: true,
+        credentials: { accessKeyId: "local-test", secretAccessKey: "local-test" },
+        maxAttempts: 3,
+      },
+    });
+    cleanups.push(async () => {
+      await driver.close();
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    });
+    const started = performance.now();
+    if (phase === "mutation") {
+      await expect(
+        driver.put("stalled", new Uint8Array([1]), { condition: { type: "if-absent" } }),
+      ).rejects.toMatchObject({ code: "OUTCOME_UNKNOWN" });
+      expect(mutations).toBe(1);
+    } else await expect(driver.get("stalled")).rejects.toMatchObject({ code: "TIMEOUT" });
+    expect(performance.now() - started).toBeLessThan(5000);
+    await driver.close();
+  },
+);

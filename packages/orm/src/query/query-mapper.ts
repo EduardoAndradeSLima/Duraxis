@@ -51,6 +51,7 @@ export class QueryMapper<TEntity extends object> {
 
     return {
       collection: this.metadata.collection,
+      ...(options.lock ? { lock: options.lock } : {}),
       ...(where == null ? {} : { where }),
       ...(orderBy.length == 0 ? {} : { orderBy }),
       ...(projection == null ? {} : { projection }),

@@ -10,6 +10,14 @@ export class OrmTransactionManager implements TransactionContext {
   #active = true;
   readonly #abort = () => this.close();
 
+  public get concurrency() {
+    return this.transaction.concurrency;
+  }
+
+  public get transactionId(): string {
+    return this.transaction.id;
+  }
+
   public get signal(): AbortSignal {
     return this.transaction.signal;
   }
@@ -48,7 +56,10 @@ export class OrmTransactionManager implements TransactionContext {
   }
 
   private assertActive(): void {
-    if (!this.#active || this.transaction.state != "ACTIVE")
+    if (
+      !this.#active ||
+      !["INITIALIZED", "ACQUIRING_LOCK", "ACTIVE"].includes(this.transaction.state)
+    )
       throw new TransactionManagerClosedError();
   }
 }

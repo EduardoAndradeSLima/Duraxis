@@ -1,5 +1,6 @@
 import {
   UniqueIndexViolationError,
+  TransactionConcurrency,
   type PrimaryKeyValue,
   type LogicalQuery,
   type QueryPage,
@@ -9,6 +10,7 @@ import {
 import {
   DuplicateRecordError,
   InvalidColumnError,
+  InvalidQueryError,
   RecordNotFoundError,
   UniqueIndexViolationOrmError,
 } from "../errors/index.js";
@@ -110,12 +112,33 @@ export class Repository<TEntity extends object> {
 
   public async findById(
     id: PrimaryKeyValue,
-    options: { readonly relations?: Relations<TEntity>; readonly signal?: AbortSignal } = {},
+    options: Pick<FindOptions<TEntity>, "relations" | "signal" | "lock"> = {},
   ): Promise<TEntity | null> {
     this.runtime.assertUsable();
+    if (options.lock) {
+      if (!this.runtime.transaction)
+        throw new InvalidQueryError("Record locking requires a transaction context");
+
+      await this.runtime.transaction.lockRecord(this.metadata.collection, id, {
+        ...options.lock,
+        signal: options.signal
+          ? AbortSignal.any([options.signal, ...(options.lock.signal ? [options.lock.signal] : [])])
+          : options.lock.signal,
+      });
+    }
 
     if (this.runtime.transaction) {
+      if (
+        !options.lock &&
+        options.signal &&
+        this.runtime.transaction.concurrency === TransactionConcurrency.PESSIMISTIC_WRITE
+      )
+        await this.runtime.transaction.lockRecord(this.metadata.collection, id, {
+          signal: options.signal,
+        });
+
       const document = await this.runtime.transaction.getDocument(this.metadata.collection, id);
+
       if (!document) return null;
 
       const entity = this.#entityMapper.hydrate(id, document);
@@ -228,6 +251,9 @@ export class Repository<TEntity extends object> {
   }
 
   private mapFind(options: FindOptions<TEntity>): LogicalQuery {
+    if (options.lock && !this.runtime.transaction)
+      throw new InvalidQueryError("Record locking requires a transaction context");
+
     const query = this.#queryMapper.map(options);
     if (!query.projection || !options.relations) return query;
 

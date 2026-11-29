@@ -1,8 +1,20 @@
-import type { PrimaryKeyValue } from "../generation/primary-key.js";
+import {
+  RecordLockManager,
+  createConcurrencyMetrics,
+  type ConcurrencyMetrics,
+  type ConcurrencyObserver,
+  LockUnavailableError,
+  assertLockOptions,
+  TransactionConcurrency,
+  type LockOptions,
+  TransactionOwnership,
+} from "../concurrency/record-lock-manager.js";
+import { encodeControlHead, decodeControlHead } from "../commit/manifest.js";
+import { PrimaryKeyCodec, type PrimaryKeyValue } from "../generation/primary-key.js";
 import type { CursorKeyring } from "../query/model/cursor.js";
 import { storageCoordination } from "../gc/storage-coordination.js";
 import { OperationOwner } from "../resources/operation-owner.js";
-import { OperationCancelledError } from "../resources/resource-manager.js";
+import { OperationCancelledError, ResourceExhaustedError } from "../resources/resource-manager.js";
 import {
   databaseScope,
   resourceLimits,
@@ -24,7 +36,7 @@ import {
 import { encodeCommitRecord } from "../commit/commit-record.js";
 
 import { CommitCoordinator } from "../commit/commit-coordinator.js";
-import { Transaction } from "../transactions/transaction.js";
+import { Transaction, TransactionState } from "../transactions/transaction.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 import { RecoveryManager } from "../recovery/recovery-manager.js";
 import type { SnapshotReader } from "../snapshots/snapshot-reader.js";
@@ -58,6 +70,9 @@ import { CommitOutcomeUnknownError } from "../errors/commit-outcome-unknown.erro
 
 import {
   normalizeCollection,
+  recordKey,
+  primaryColumn,
+  primaryType,
   type CollectionDefinition,
   type SecondaryIndexDefinition,
   type DocumentRecord,
@@ -65,6 +80,7 @@ import {
 } from "../catalog/collection-schema.js";
 
 export interface DuraxisDatabaseOptions {
+  readonly transactions?: LockOptions & { concurrency?: TransactionConcurrency };
   readonly storage: StorageDriver;
   readonly clock?: () => Date;
   readonly namespace?: string;
@@ -83,6 +99,7 @@ export interface CollectionRow {
 }
 
 export interface DuraxisMetrics {
+  readonly concurrency: Readonly<ConcurrencyMetrics>;
   readonly transactionsStarted: number;
   readonly transactionsCommitted: number;
   readonly transactionConflicts: number;
@@ -143,6 +160,8 @@ function immutableCollection(definition: CollectionDefinition): CollectionDefini
 }
 
 export class DuraxisDatabase {
+  private readonly concurrencyMetrics = createConcurrencyMetrics();
+  private readonly lazyCancellations = new Set<AbortController>();
   public readonly resourceLimits: Readonly<ResourceLimits>;
   public readonly resources: ResourceScope;
   private readonly cursorEncryption?: CursorKeyring;
@@ -243,12 +262,66 @@ export class DuraxisDatabase {
       throw new Error("Missing or incorrect tenant access scope");
   }
 
-  public async transaction<T>(callback: (tx: Transaction) => Promise<T> | T): Promise<T> {
+  public async transaction<T>(
+    callback: (tx: Transaction) => Promise<T> | T,
+    options: LockOptions & { concurrency?: TransactionConcurrency } = {},
+  ): Promise<T> {
+    options = {
+      ...this.options.transactions,
+      ...Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)),
+    };
+
+    options.signal?.throwIfAborted();
+
+    if (options.onLocked === "skip_locked")
+      throw new Error("Unsupported lock contention policy outside selection");
+
+    if (options.concurrency === TransactionConcurrency.PESSIMISTIC_WRITE) {
+      assertLockOptions(options);
+      return this.pessimisticTransaction(callback, options);
+    }
+
+    if (
+      options.concurrency !== undefined &&
+      options.concurrency !== TransactionConcurrency.OPTIMISTIC
+    )
+      throw new Error("Unsupported transaction concurrency");
+
+    assertLockOptions(options);
+
+    return this.executeTransaction(callback, undefined, undefined, options);
+  }
+
+  private async executeTransaction<T>(
+    callback: (tx: Transaction) => Promise<T> | T,
+    initialSnapshot?: Snapshot,
+    ownership?: TransactionOwnership,
+    transactionOptions: LockOptions = {},
+  ): Promise<T> {
     this.assertAccess();
-    this.metrics.transactionsStarted++;
-    const snapshot = await this.acquireSnapshot("transaction");
+
+    if (!ownership) this.metrics.transactionsStarted++;
+
+    const snapshot = await this.acquireSnapshot("transaction", initialSnapshot);
     const owner = this.owners.get(snapshot)!;
+
+    const cancel = () => owner.cancel(transactionOptions.signal?.reason);
+
+    transactionOptions.signal?.addEventListener("abort", cancel, { once: true });
+
+    if (transactionOptions.signal?.aborted) cancel();
+
+    const concurrency = this.ownershipMetrics();
+
     let tx: Transaction;
+    let explicitLocks: RecordLockManager | undefined;
+
+    let explicitIdentity: TransactionOwnership | undefined;
+
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+
+    let renewing: Promise<void> | undefined;
+
     try {
       tx = new Transaction(
         owner.storage,
@@ -261,6 +334,58 @@ export class DuraxisDatabase {
         () => owner.protectPublication(),
         () => this.assertAccess(),
         {
+          observeConcurrency: concurrency.record,
+          onPublicationRejected: () => owner.resumeAfterPublication(),
+          transactionId: ownership?.ownerId,
+          concurrency: ownership
+            ? TransactionConcurrency.PESSIMISTIC_WRITE
+            : TransactionConcurrency.OPTIMISTIC,
+          ownership,
+          onLock: async (collection, id, lockOptions) => {
+            explicitLocks ??= new RecordLockManager(
+              owner.storage,
+              this.keys,
+              this.resourceLimits.maxStorageReadBytes,
+              tx.resources,
+              concurrency.record,
+            );
+
+            const acquired = await explicitLocks.acquire(
+              explicitLocks.tables.resource(collection, id),
+              explicitIdentity,
+              {
+                ...transactionOptions,
+                ...lockOptions,
+                signal: AbortSignal.any([
+                  owner.signal,
+                  ...(lockOptions.signal ? [lockOptions.signal] : []),
+                ]),
+              },
+              tx.id,
+              true,
+            );
+
+            explicitIdentity = acquired.identity;
+
+            if (!heartbeat) {
+              heartbeat = setInterval(() => {
+                if (!renewing)
+                  renewing = Promise.resolve()
+                    .then(() => {
+                      this.assertAccess();
+                      return explicitLocks!.renew(explicitIdentity!);
+                    })
+                    .catch((error) => owner.cancel(error))
+                    .finally(() => {
+                      renewing = undefined;
+                    });
+              }, 20000);
+
+              heartbeat.unref();
+            }
+
+            return acquired;
+          },
           cursorEncryption: this.cursorEncryption,
           clock: this.options.clock,
           onPendingCleanup: (promise) => owner.holdCleanup(promise),
@@ -273,7 +398,11 @@ export class DuraxisDatabase {
         },
       );
     } catch (error) {
+      transactionOptions.signal?.removeEventListener("abort", cancel);
+
+      concurrency.finish(false);
       owner.finish();
+
       throw error;
     }
 
@@ -282,6 +411,8 @@ export class DuraxisDatabase {
 
     try {
       const result = await owner.wait(Promise.resolve().then(() => callback(tx)));
+      if (heartbeat) clearInterval(heartbeat);
+      await renewing;
 
       const started = performance.now();
 
@@ -305,9 +436,633 @@ export class DuraxisDatabase {
       tx.abort();
       throw error;
     } finally {
+      if (heartbeat) clearInterval(heartbeat);
+
+      await renewing;
+
       owner.signal.removeEventListener("abort", abort);
-      this.releaseSnapshot(snapshot, tx);
+      transactionOptions.signal?.removeEventListener("abort", cancel);
+
+      let released = tx.state === "COMMITTED";
+
+      try {
+        await tx.drainLocks();
+
+        const identity = explicitIdentity ?? explicitLocks?.pendingOwnership;
+
+        if (identity && tx.state !== "COMMITTED" && tx.state !== "UNKNOWN") {
+          explicitLocks?.dispose();
+
+          const cleanup = new RecordLockManager(
+            this.storage,
+            this.keys,
+            this.resourceLimits.maxStorageReadBytes,
+            undefined,
+            concurrency.record,
+          );
+
+          try {
+            await cleanup.rollback(identity);
+            released = true;
+          } finally {
+            cleanup.dispose();
+          }
+        }
+      } finally {
+        explicitLocks?.dispose();
+        concurrency.finish(released);
+        this.releaseSnapshot(snapshot, tx);
+      }
     }
+  }
+
+  private async pessimisticTransaction<T>(
+    callback: (tx: Transaction) => Promise<T> | T,
+    options: LockOptions,
+  ): Promise<T> {
+    this.assertAccess();
+    if (this.closed || this.maintenance) throw new Error("Database is not accepting transactions");
+
+    const shared = storageCoordination(this.storage);
+
+    if (shared.maintenance) throw new Error("Database is in exclusive maintenance mode");
+
+    if (this.lazyCancellations.size >= this.resourceLimits.maxConcurrentTransactions)
+      throw new Error("Concurrent lazy transaction limit exceeded");
+
+    this.metrics.transactionsStarted++;
+
+    const physicalId = randomUUID();
+    const admission = this.resources.reserve({
+      workingBytes: 2048 + (options.ancestorTransactionIds?.length ?? 0) * 128,
+    });
+
+    const controlOwner = new OperationOwner(
+      this.resources.child({}),
+      this.storage,
+      Math.min(
+        this.resourceLimits.maxTransactionDurationMs,
+        this.resourceLimits.maxSnapshotLifetimeMs,
+      ),
+      () => {
+        this.operations.delete(controlOwner);
+        if (!this.operations.size && !this.lazyCancellations.size)
+          for (const resolve of [...this.drainWaiters]) resolve();
+      },
+      this.resourceLimits.maxStorageReadBytes,
+    );
+
+    this.operations.add(controlOwner);
+
+    const concurrency = this.ownershipMetrics();
+    const locks = new RecordLockManager(
+      controlOwner.storage,
+      this.keys,
+      this.resourceLimits.maxStorageReadBytes,
+      controlOwner.scope,
+      concurrency.record,
+    );
+
+    shared.active++;
+
+    const resources = new Set<string>();
+    const cancellation = new AbortController();
+
+    this.lazyCancellations.add(cancellation);
+
+    options = {
+      ...options,
+      signal: AbortSignal.any([
+        cancellation.signal,
+        controlOwner.signal,
+        ...(options.signal ? [options.signal] : []),
+      ]),
+    };
+
+    const cancelControl = () => controlOwner.cancel(options.signal?.reason);
+    options.signal?.addEventListener("abort", cancelControl, { once: true });
+
+    let terminalState: TransactionState | undefined;
+    let acquiring = false;
+
+    let identity: TransactionOwnership | undefined;
+
+    let active: Transaction | undefined;
+    let run: Promise<T> | undefined;
+
+    let finish!: (value: T) => void;
+    let fail!: (error: unknown) => void;
+
+    let queue: Promise<unknown> = Promise.resolve();
+    let pending = 0;
+
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let renewing: Promise<void> | undefined;
+
+    let abortCallback!: () => void;
+
+    const cancelled = new Promise<never>((_resolve, reject) => {
+      abortCallback = () => reject(options.signal?.reason ?? new Error("Transaction cancelled"));
+      options.signal?.addEventListener("abort", abortCallback, { once: true });
+    });
+
+    let closed = false;
+
+    const ensureLock = async (
+      resource: string | null | readonly string[],
+      protectedKey?: string | readonly string[],
+      acquisitionOptions: LockOptions = options,
+    ): Promise<readonly string[]> => {
+      if (closed) throw new Error("Transaction context closed");
+
+      this.assertAccess();
+      options.signal?.throwIfAborted();
+
+      const requested = typeof resource === "string" ? [resource] : (resource ?? []);
+
+      if (
+        resources.size + requested.filter((item) => !resources.has(item)).length >
+        this.resourceLimits.maxTransactionLocks
+      )
+        throw new ResourceExhaustedError(
+          "transactionLocks",
+          this.resourceLimits.maxTransactionLocks,
+        );
+
+      let acquired: Awaited<ReturnType<RecordLockManager["acquire"]>>;
+
+      try {
+        acquiring = true;
+
+        acquired = await locks.acquireBatch(
+          requested,
+          identity,
+          acquisitionOptions,
+          physicalId,
+          true,
+        );
+      } catch (error) {
+        acquiring = false;
+
+        if (!(
+          acquisitionOptions.onLocked === "skip_locked" && error instanceof LockUnavailableError
+        ))
+          cancellation.abort(error);
+
+        throw error;
+      }
+
+      identity = acquired.identity;
+
+      if (closed || options.signal?.aborted) throw new Error("Transaction context closed");
+
+      if (!active) {
+        let ready!: (tx: Transaction) => void;
+        let rejectReady!: (error: unknown) => void;
+
+        const initialized = new Promise<Transaction>((resolve, reject) => {
+          ready = resolve;
+          rejectReady = reject;
+        });
+
+        const result = new Promise<T>((resolve, reject) => {
+          finish = resolve;
+          fail = reject;
+        });
+
+        void result.catch(() => {});
+
+        run = this.executeTransaction(
+          async (tx) => {
+            ready(tx);
+            return result;
+          },
+          acquired.snapshot,
+          acquired.identity,
+          { signal: options.signal },
+        );
+
+        void run.catch((error) => {
+          rejectReady(error);
+          cancellation.abort(error);
+        });
+
+        try {
+          active = await initialized;
+        } catch (error) {
+          cancellation.abort(error);
+          throw error;
+        }
+
+        heartbeat = setInterval(() => {
+          if (!renewing && identity) {
+            renewing = Promise.resolve()
+              .then(() => {
+                this.assertAccess();
+                return locks.renew(identity!);
+              })
+              .catch((error) => cancellation.abort(error))
+              .finally(() => {
+                renewing = undefined;
+              });
+          }
+        }, 20000);
+
+        heartbeat.unref();
+      } else if (acquired.resources.some((item) => !resources.has(item)))
+        await active.validateRebase(
+          acquired.snapshot,
+          options.snapshotAdvancement ?? false,
+          protectedKey,
+        );
+
+      acquiring = false;
+
+      for (const item of acquired.resources)
+        if (!resources.has(item)) {
+          active!.resources.reserve({ workingBytes: item.length * 2 + 128 });
+          resources.add(item);
+        }
+
+      return acquired.resources;
+    };
+
+    const enqueue = async <R>(action: () => Promise<R>): Promise<R> => {
+      if (closed) return Promise.reject(new Error("Transaction context closed"));
+
+      if (++pending > this.resourceLimits.maxQueuedOperations) {
+        pending--;
+        return Promise.reject(new Error("Pending lock request limit exceeded"));
+      }
+
+      const operation = queue.then(action);
+
+      queue = operation.then(
+        () => {},
+        () => {},
+      );
+
+      try {
+        return await operation;
+      } finally {
+        acquiring = false;
+        pending--;
+      }
+    };
+
+    const select = (query: LogicalQuery, queryOptions: QueryExecutorOptions = {}, page = false) =>
+      Transaction.selectProtected(query, queryOptions, page, {
+        options,
+        limits: this.resourceLimits,
+        signal: options.signal!,
+        discover: (query, queryOptions) =>
+          active ? active.query(query, queryOptions) : this.query(query, queryOptions),
+        acquire: async (collection, id, lockOptions) => {
+          await ensureLock(
+            locks.tables.resource(collection, id),
+            recordKey(collection, id),
+            lockOptions,
+          );
+        },
+        acquireBatch: async (collection, ids, lockOptions) => {
+          const granted = new Set(
+            await ensureLock(
+              ids.map((id) => locks.tables.resource(collection, id)),
+              ids.map((id) => recordKey(collection, id)),
+              lockOptions,
+            ),
+          );
+          return ids.filter((id) => granted.has(locks.tables.resource(collection, id)));
+        },
+        initialize: async (lockOptions) => {
+          if (!active) await ensureLock(null, undefined, lockOptions);
+        },
+        active: () => active!,
+        resource: (collection, id) => locks.tables.resource(collection, id),
+        owns: (collection, id) => resources.has(locks.tables.resource(collection, id)),
+      });
+
+    const facade = new Proxy(Object.create(Transaction.prototype) as Transaction, {
+      get: (_target, property) => {
+        if (property === "then") return undefined;
+        if (property === "signal") return options.signal;
+        if (property === "id") return physicalId;
+
+        if (property === "concurrency") return TransactionConcurrency.PESSIMISTIC_WRITE;
+
+        if (property === "state")
+          return terminalState ?? (acquiring ? "ACQUIRING_LOCK" : (active?.state ?? "INITIALIZED"));
+
+        if (property === "getMetadata")
+          return (namespace: string) =>
+            enqueue(async () => {
+              if (!active) await ensureLock(null);
+              return active!.getMetadata(namespace);
+            });
+
+        if (property === "putMetadata")
+          return (namespace: string, value: Uint8Array) => {
+            if (closed || !active)
+              throw new Error("Read metadata before staging metadata in a lazy transaction");
+            this.assertAccess();
+            options.signal?.throwIfAborted();
+            active.putMetadata(namespace, value);
+          };
+
+        if (property === "lockRecord")
+          return (collection: string, id: PrimaryKeyValue, lockOptions: LockOptions = {}) => {
+            id = PrimaryKeyCodec.normalize(
+              id instanceof Date ? "date" : typeof id === "number" ? "number" : "string",
+              id,
+            );
+
+            const merged = {
+              ...options,
+              ...lockOptions,
+              signal: AbortSignal.any([
+                options.signal!,
+                ...(lockOptions.signal ? [lockOptions.signal] : []),
+              ]),
+            };
+
+            assertLockOptions(merged);
+
+            if (merged.onLocked === "skip_locked")
+              return Promise.reject(new Error("SKIP_LOCKED requires a selection"));
+
+            return enqueue(async () => {
+              await ensureLock(
+                locks.tables.resource(collection, id),
+                recordKey(collection, id),
+                merged,
+              );
+            });
+          };
+
+        if (property === "insertDocument" || property === "upsertDocument")
+          return (collection: string, input: DocumentRecord) => {
+            const data = structuredClone(input);
+
+            return enqueue(async () => {
+              const loaded = await locks.load();
+
+              const schema = decodeManifest(
+                encodeControlHead(loaded.head, this.keys),
+                this.keys,
+              ).catalog.get(collection);
+
+              if (!schema) throw new Error(`Unknown collection: ${collection}`);
+
+              const [primary] = primaryColumn(schema);
+
+              const supplied = data[primary];
+
+              if (supplied !== undefined) {
+                const id = PrimaryKeyCodec.normalize(primaryType(schema), supplied);
+                await ensureLock(locks.tables.resource(collection, id), recordKey(collection, id));
+              } else if (!active) await ensureLock(null);
+
+              const written = await active![property](collection, data);
+
+              try {
+                await ensureLock(
+                  locks.tables.resource(collection, written.id),
+                  recordKey(collection, written.id),
+                );
+              } catch (error) {
+                cancellation.abort(error);
+                throw error;
+              }
+
+              return written;
+            });
+          };
+
+        if (property === "query" || property === "queryPage")
+          return (query: LogicalQuery, queryOptions?: QueryExecutorOptions) => {
+            if (this.isOperator(queryOptions)) {
+              const error = new Error(
+                "Explicit query operators are unavailable in pessimistic transactions",
+              );
+
+              if (property === "queryPage") return Promise.reject(error);
+
+              throw error;
+            }
+
+            if (property === "queryPage") return enqueue(() => select(query, queryOptions, true));
+
+            return (async function* () {
+              const result = await enqueue(() => select(query, queryOptions));
+
+              for (const row of result.rows) {
+                if (closed) throw new Error("Transaction context closed");
+                yield row;
+              }
+            })();
+          };
+
+        if (
+          property !== "getDocument" &&
+          property !== "updateDocument" &&
+          property !== "deleteDocument"
+        )
+          throw new Error("Unsupported pessimistic transaction operation");
+
+        return async (collection: string, id: PrimaryKeyValue, changes?: DocumentRecord) => {
+          if (closed) return Promise.reject(new Error("Transaction context closed"));
+
+          try {
+            id = PrimaryKeyCodec.normalize(
+              id instanceof Date ? "date" : typeof id === "number" ? "number" : "string",
+              id,
+            );
+          } catch (error) {
+            return Promise.reject(error);
+          }
+
+          if (++pending > this.resourceLimits.maxQueuedOperations) {
+            acquiring = false;
+            pending--;
+            return Promise.reject(new Error("Pending lock request limit exceeded"));
+          }
+
+          const operation = queue.then(async () => {
+            if (closed) throw new Error("Transaction context closed");
+
+            this.assertAccess();
+            options.signal?.throwIfAborted();
+
+            const resource = locks.tables.resource(collection, id);
+
+            if (
+              !resources.has(resource) &&
+              resources.size >= this.resourceLimits.maxTransactionLocks
+            )
+              throw new ResourceExhaustedError(
+                "transactionLocks",
+                this.resourceLimits.maxTransactionLocks,
+              );
+
+            await ensureLock(resource, recordKey(collection, id));
+
+            acquiring = false;
+
+            if (property === "getDocument") return active!.getDocument(collection, id);
+
+            return property === "updateDocument"
+              ? active!.updateDocument(collection, id, changes!)
+              : active!.deleteDocument(collection, id);
+          });
+
+          queue = operation.then(
+            () => {},
+            () => {},
+          );
+
+          try {
+            return await operation;
+          } finally {
+            acquiring = false;
+            pending--;
+          }
+        };
+      },
+    });
+
+    try {
+      const value = await Promise.race([
+        Promise.resolve().then(() => {
+          options.signal?.throwIfAborted();
+          this.assertAccess();
+          if (this.closed) throw new Error("Database is closed");
+          return callback(facade);
+        }),
+        cancelled,
+      ]);
+
+      if (heartbeat) clearInterval(heartbeat);
+
+      await renewing;
+
+      options.signal?.throwIfAborted();
+
+      if (pending)
+        throw new Error("Await all pessimistic operations before completing the transaction");
+
+      if (run) {
+        finish(value);
+        await run;
+      }
+
+      if (!run) {
+        this.rememberOutcome(physicalId, "COMMITTED");
+        this.metrics.transactionsCommitted++;
+      }
+
+      terminalState = "COMMITTED";
+
+      return value;
+    } catch (error) {
+      terminalState = active?.state === "UNKNOWN" ? "UNKNOWN" : "ABORTED";
+
+      if (run) {
+        fail(error);
+        await run.catch(() => {});
+      }
+
+      throw error;
+    } finally {
+      closed = true;
+
+      if (heartbeat) clearInterval(heartbeat);
+
+      await renewing;
+
+      options.signal?.removeEventListener("abort", abortCallback);
+
+      cancellation.abort(new Error("Transaction context closed"));
+
+      let released = active?.state === "COMMITTED";
+
+      try {
+        await queue;
+
+        const cleanupIdentity = identity ?? locks.pendingOwnership;
+
+        if (cleanupIdentity && active?.state !== "COMMITTED" && active?.state !== "UNKNOWN") {
+          locks.dispose();
+
+          const cleanup = new RecordLockManager(
+            this.storage,
+            this.keys,
+            this.resourceLimits.maxStorageReadBytes,
+            undefined,
+            concurrency.record,
+          );
+
+          try {
+            await cleanup.rollback(cleanupIdentity);
+            released = true;
+          } finally {
+            cleanup.dispose();
+          }
+        }
+      } finally {
+        locks.dispose();
+        concurrency.finish(released);
+
+        options.signal?.removeEventListener("abort", cancelControl);
+
+        controlOwner.finish();
+
+        shared.active--;
+
+        this.lazyCancellations.delete(cancellation);
+
+        admission.release();
+
+        if (!this.operations.size && !this.lazyCancellations.size)
+          for (const resolve of [...this.drainWaiters]) resolve();
+      }
+    }
+  }
+
+  private ownershipMetrics() {
+    let locks = 0,
+      leases = 0,
+      started: number | undefined,
+      ended = false;
+
+    const record: ConcurrencyObserver = (metric, amount = 1) => {
+      this.concurrencyMetrics[metric] += amount;
+
+      if (metric === "acquiredLocks") {
+        locks += amount;
+        this.concurrencyMetrics.activeLocks += amount;
+      }
+
+      if (metric === "activeLeases") {
+        leases += amount;
+        started ??= performance.now();
+      }
+    };
+
+    return {
+      record,
+      finish: (released: boolean) => {
+        if (ended) return;
+        ended = true;
+
+        this.concurrencyMetrics.activeLocks -= locks;
+        this.concurrencyMetrics.activeLeases -= leases;
+
+        if (released) this.concurrencyMetrics.releasedLocks += locks;
+
+        if (started !== undefined)
+          this.concurrencyMetrics.lockHoldMs += performance.now() - started;
+      },
+    };
   }
 
   private rememberOutcome(id: string, status: "COMMITTED" | "NOT_COMMITTED"): void {
@@ -319,6 +1074,28 @@ export class DuraxisDatabase {
     id: string,
   ): Promise<"COMMITTED" | "NOT_COMMITTED" | "UNKNOWN"> {
     this.assertAccess();
+
+    const snapshot = await this.acquireSnapshot();
+    const owner = this.owners.get(snapshot)!;
+
+    const manager = new RecordLockManager(
+      owner.storage,
+      this.keys,
+      this.resourceLimits.maxStorageReadBytes,
+      owner.scope,
+    );
+
+    try {
+      const { head } = await manager.load();
+
+      const lease = await manager.tables.lease(head.leaseRoot, id);
+
+      if (lease?.outcome === "committed") return "COMMITTED";
+      if (lease?.outcome === "aborted") return "NOT_COMMITTED";
+    } finally {
+      manager.dispose();
+      this.finishSnapshot(snapshot);
+    }
 
     const retained = this.outcomes.get(id);
 
@@ -466,13 +1243,18 @@ export class DuraxisDatabase {
   }
 
   public async defineCollection(schema: CollectionDefinition): Promise<void> {
-    await this.transaction((tx) => {
-      tx.defineCollection(schema);
-    });
+    await this.transaction(
+      (tx) => {
+        tx.defineCollection(schema);
+      },
+      { concurrency: TransactionConcurrency.OPTIMISTIC },
+    );
   }
 
   public async defineCollections(schemas: readonly CollectionDefinition[]): Promise<void> {
-    await this.transaction((tx) => tx.defineCollections(schemas));
+    await this.transaction((tx) => tx.defineCollections(schemas), {
+      concurrency: TransactionConcurrency.OPTIMISTIC,
+    });
   }
 
   public async getCollectionDefinitions(): Promise<readonly CollectionDefinition[]> {
@@ -490,13 +1272,18 @@ export class DuraxisDatabase {
   }
 
   public async addIndex(collection: string, index: SecondaryIndexDefinition): Promise<void> {
-    await this.transaction((tx) => {
-      tx.addIndex(collection, index);
-    });
+    await this.transaction(
+      (tx) => {
+        tx.addIndex(collection, index);
+      },
+      { concurrency: TransactionConcurrency.OPTIMISTIC },
+    );
   }
 
   public async removeIndex(collection: string, indexName: string): Promise<void> {
-    await this.transaction((tx) => tx.removeIndex(collection, indexName));
+    await this.transaction((tx) => tx.removeIndex(collection, indexName), {
+      concurrency: TransactionConcurrency.OPTIMISTIC,
+    });
   }
 
   public query(query: LogicalQuery, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;
@@ -510,6 +1297,8 @@ export class DuraxisDatabase {
     sourceOrOptions?: QueryOperator | QueryExecutorOptions,
     explicitOptions?: QueryExecutorOptions,
   ): AsyncIterable<QueryRow> {
+    if (query.lock) throw new Error("Record locking requires a pessimistic transaction context");
+
     const database = this;
 
     const iterator = (async function* () {
@@ -561,10 +1350,15 @@ export class DuraxisDatabase {
     sourceOrOptions?: QueryOperator | QueryExecutorOptions,
     explicitOptions?: QueryExecutorOptions,
   ): Promise<QueryPage> {
+    if (query.lock) throw new Error("Record locking requires a pessimistic transaction context");
+
     const started = performance.now();
+
     this.metrics.queries++;
+
     const snapshot = await this.acquireSnapshot();
     const context = this.queryContext(snapshot);
+
     let unbindSignal = () => {};
 
     try {
@@ -717,15 +1511,46 @@ export class DuraxisDatabase {
     }
   }
 
-  public async getCommitStatus(transactionId: string) {
+  public async cleanupOwnership(options: Parameters<RecordLockManager["cleanup"]>[0] = {}) {
+    this.assertAccess();
+
     const snapshot = await this.acquireSnapshot();
 
+    const manager = new RecordLockManager(
+      this.owners.get(snapshot)!.storage,
+      this.keys,
+      this.resourceLimits.maxStorageReadBytes,
+      this.owners.get(snapshot)!.scope,
+    );
+
     try {
-      return await new RecoveryManager(
-        this.owners.get(snapshot)!.storage,
-        this.keys,
-      ).getCommitStatus(transactionId);
+      return await manager.cleanup(options);
     } finally {
+      manager.dispose();
+      this.finishSnapshot(snapshot);
+    }
+  }
+
+  public async getCommitStatus(transactionId: string) {
+    this.assertAccess();
+
+    const snapshot = await this.acquireSnapshot();
+    const owner = this.owners.get(snapshot)!;
+
+    const manager = new RecordLockManager(
+      owner.storage,
+      this.keys,
+      this.resourceLimits.maxStorageReadBytes,
+      owner.scope,
+    );
+
+    try {
+      const { head } = await manager.load();
+      if ((await manager.tables.lease(head.leaseRoot, transactionId))?.outcome === "committed")
+        return "committed" as const;
+      return await new RecoveryManager(owner.storage, this.keys).getCommitStatus(transactionId);
+    } finally {
+      manager.dispose();
       this.finishSnapshot(snapshot);
     }
   }
@@ -745,6 +1570,7 @@ export class DuraxisDatabase {
 
   public async checkpointHistory(): Promise<string> {
     this.assertAccess();
+
     if (this.closed) throw new Error("Database is closed");
 
     if (this.maintenance || this.active.size || this.pendingSnapshotAcquisitions)
@@ -762,6 +1588,24 @@ export class DuraxisDatabase {
 
     try {
       const snapshot = await this.createSnapshot();
+
+      const control = await new RecordLockManager(
+        this.storage,
+        this.keys,
+        this.resourceLimits.maxStorageReadBytes,
+      ).load();
+
+      if (control.version !== snapshot.storageVersion) throw new TransactionConflictError();
+
+      if (
+        await new RecordLockManager(
+          this.storage,
+          this.keys,
+          this.resourceLimits.maxStorageReadBytes,
+        ).tables.hasActiveLease(control.head.leaseRoot)
+      )
+        throw new Error("Checkpoint requires distributed ownership maintenance");
+
       const recordBytes = encodeCommitRecord({ format: 1, transactionId, previous: null });
 
       const commitHead = this.keys.commitKey(transactionId, recordBytes);
@@ -783,7 +1627,15 @@ export class DuraxisDatabase {
       try {
         published = await this.storage.put(
           this.keys.manifestKey,
-          encodeManifest(manifest, this.keys),
+          encodeControlHead(
+            {
+              ...control.head,
+              controlRevision: randomUUID(),
+              manifest: decodeControlHead(encodeManifest(manifest, this.keys), this.keys).manifest,
+              dataGeneration: manifest.transactionId,
+            },
+            this.keys,
+          ),
           {
             condition:
               snapshot.storageVersion == null
@@ -859,6 +1711,16 @@ export class DuraxisDatabase {
     this.metrics.garbageCollections++;
 
     if (storage != this.storage) throw new Error("GC driver must match database storage");
+
+    const control = await new RecordLockManager(
+      this.storage,
+      this.keys,
+      this.resourceLimits.maxStorageReadBytes,
+    ).load();
+
+    if (control.head.lockRoot !== null || control.head.leaseRoot !== null)
+      throw new Error("GC requires distributed ownership reachability");
+
     if (this.maintenance) throw new Error("Maintenance already active");
 
     this.maintenance = true;
@@ -885,6 +1747,7 @@ export class DuraxisDatabase {
   private finishSnapshot(snapshot: Snapshot): void {
     this.owners.get(snapshot)?.finish();
   }
+
   private queryContext(snapshot: Snapshot): QueryContext {
     const owner = this.owners.get(snapshot)!;
 
@@ -954,6 +1817,7 @@ export class DuraxisDatabase {
 
   private async acquireSnapshot(
     kind: "transaction" | "query" | "snapshot" = "snapshot",
+    initialSnapshot?: Snapshot,
   ): Promise<Snapshot> {
     this.assertAccess();
     if (this.closed) throw new Error("Database is closed");
@@ -998,8 +1862,10 @@ export class DuraxisDatabase {
           this.owners.delete(snapshot);
           shared.snapshots.delete(snapshot);
         }
+
         shared.active--;
         this.operations.delete(owner);
+
         if (!this.operations.size) for (const resolve of [...this.drainWaiters]) resolve();
       },
       this.resourceLimits.maxStorageReadBytes,
@@ -1009,14 +1875,17 @@ export class DuraxisDatabase {
     this.pendingSnapshotAcquisitions++;
 
     try {
-      const stored = await owner.wait(owner.storage.get(this.keys.manifestKey));
+      const stored = initialSnapshot
+        ? null
+        : await owner.wait(owner.storage.get(this.keys.manifestKey));
 
       if (this.maintenance || this.closed) throw new Error("Database is not accepting snapshots");
 
       snapshot =
-        stored == null
+        initialSnapshot ??
+        (stored == null
           ? { manifest: emptyManifest(), storageVersion: null }
-          : { manifest: decodeManifest(stored.data, this.keys), storageVersion: stored.version };
+          : { manifest: decodeManifest(stored.data, this.keys), storageVersion: stored.version });
 
       scope.reserve({
         workingBytes:
@@ -1040,6 +1909,7 @@ export class DuraxisDatabase {
   public getMetrics(): DuraxisMetrics {
     return {
       ...this.metrics,
+      concurrency: { ...this.concurrencyMetrics },
       resources: this.resources.metrics(),
       ...(this.storage.getMetrics ? { storage: this.storage.getMetrics() } : {}),
     };
@@ -1052,6 +1922,9 @@ export class DuraxisDatabase {
 
     this.closed = true;
 
+    for (const cancellation of this.lazyCancellations)
+      cancellation.abort(new Error("Database is shutting down"));
+
     const timeout = options.timeoutMs ?? 30_000;
 
     if (!Number.isSafeInteger(timeout) || timeout < 1)
@@ -1061,9 +1934,10 @@ export class DuraxisDatabase {
       for (const owner of this.operations)
         owner.cancel(new OperationCancelledError("Database is shutting down"));
 
-      if (this.operations.size)
+      if (this.operations.size || this.lazyCancellations.size)
         await new Promise<void>((resolve, reject) => {
           const complete = () => {
+            if (this.operations.size || this.lazyCancellations.size) return;
             clearTimeout(timer);
             this.drainWaiters.delete(complete);
             resolve();

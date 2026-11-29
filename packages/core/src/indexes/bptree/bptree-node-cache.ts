@@ -44,30 +44,33 @@ export class BPlusTreeNodeCache implements BPlusTreeNodeIO {
 
     if (this.entries.has(ref)) return this.entries.get(ref)!;
 
+    this.remember(ref, node);
+    return node;
+  }
+
+  private remember(ref: NodeId, node: BPlusTreeNode): void {
     const size = estimateBytes(node);
 
-    if (size > this.maxBytes) return node;
+    if (size > this.maxBytes) return;
 
     while (this.entries.size >= this.capacity || this.bytes + size > this.maxBytes) {
       const oldest = this.entries.keys().next().value!;
       this.bytes -= this.sizes.get(oldest)!;
-
       this.sizes.delete(oldest);
       this.entries.delete(oldest);
     }
 
     this.reservation.resize({ workingBytes: this.bytes + size });
-
     this.bytes += size;
-
     this.sizes.set(ref, size);
     this.entries.set(ref, node);
-
-    return node;
   }
 
-  public write(node: BPlusTreeNode): Promise<NodeId> {
-    return this.source.write(node);
+  public async write(node: BPlusTreeNode): Promise<NodeId> {
+    const immutable = structuredClone(node);
+    const ref = await this.source.write(immutable);
+    this.remember(ref, immutable);
+    return ref;
   }
 
   public clear(): void {
@@ -75,6 +78,13 @@ export class BPlusTreeNodeCache implements BPlusTreeNodeIO {
     this.sizes.clear();
     this.bytes = 0;
     this.reservation.resize({});
+  }
+
+  public dispose(): void {
+    this.entries.clear();
+    this.sizes.clear();
+    this.bytes = 0;
+    this.reservation.release();
   }
 
   public getMetrics(): { readonly hits: number; readonly misses: number; readonly bytes: number } {
