@@ -1,5 +1,20 @@
 # @duraxis/orm changelog
 
+## 0.6.0
+
+### Minor Changes
+
+- 4904b00: - Implemented PrimaryKeyCodec for encoding, decoding, and normalizing primary key values.
+  - Introduced generation rules for document values, including support for UUID v7 and incremental strategies.
+  - Added tests for generated values and schema evolution to ensure correctness of new features.
+  - Created decorators for primary and generated columns in ORM to streamline entity definitions.
+  - Enhanced validation for generation rules to prevent invalid configurations.
+
+### Patch Changes
+
+- Updated dependencies [4904b00]
+  - @duraxis/core@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes
