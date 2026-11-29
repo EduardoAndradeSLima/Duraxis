@@ -19,7 +19,7 @@ import {
   Index,
   OrmClosedError,
   OrmNotInitializedError,
-  PrimaryKey,
+  PrimaryColumn,
   RecordNotFoundError,
   SchemaViolationError,
   InvalidQueryError,
@@ -30,7 +30,7 @@ import {
 
 @Entity("users")
 class User {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
 
   @Column({ type: "string", required: true })
@@ -57,7 +57,7 @@ class User {
 ])
 @Entity("products")
 class Product {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
   @Column({ type: "string", required: true })
   category!: string;
@@ -351,7 +351,7 @@ describe("DuraxisORM schema management", () => {
     const database = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
     await database.defineCollection({
       name: "users",
-      fields: { name: { type: "number" } },
+      fields: { id: { type: "string", primary: true }, name: { type: "number" } },
       allowAdditionalFields: false,
       indexes: [],
     });
@@ -368,6 +368,7 @@ describe("DuraxisORM schema management", () => {
     await database.defineCollection({
       name: "users",
       fields: {
+        id: { type: "string", primary: true, required: true, nullable: false },
         name: { type: "string", required: true, nullable: false },
         email: { type: "string", required: true, nullable: false },
         age: { type: "number", required: false, nullable: true },

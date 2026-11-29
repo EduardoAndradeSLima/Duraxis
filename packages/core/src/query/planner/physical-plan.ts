@@ -1,3 +1,4 @@
+import type { PrimaryKeyValue } from "../../generation/primary-key.js";
 import type { DocumentRecord, IndexScalar } from "../../catalog/collection-schema.js";
 import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../model/query.js";
 
@@ -9,7 +10,7 @@ interface AccessBase {
 
 export type PhysicalAccess =
   | (AccessBase & { readonly type: "collection-scan" })
-  | (AccessBase & { readonly type: "primary-lookup"; readonly id: string })
+  | (AccessBase & { readonly type: "primary-lookup"; readonly id: PrimaryKeyValue })
   | (AccessBase & {
       readonly type: "unique-index-lookup";
       readonly index: string;

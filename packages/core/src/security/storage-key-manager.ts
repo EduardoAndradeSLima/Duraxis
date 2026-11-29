@@ -53,7 +53,7 @@ export class StorageKeyManager {
       throw new Error("Reserved Duraxis logical key namespace");
   }
 
-  public validatePrimaryKey(key: string): void {
+  public validateIndexEntryKey(key: string): void {
     if (/^__duraxis\/metadata\/[a-z][a-z0-9-]{0,63}$/.test(key)) return;
     this.validateLogicalKey(key);
   }

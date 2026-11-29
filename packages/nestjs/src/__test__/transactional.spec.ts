@@ -11,7 +11,7 @@ import {
   Entity,
   JoinTable,
   ManyToMany,
-  PrimaryKey,
+  PrimaryColumn,
   type DuraxisORM,
   type Repository,
 } from "@duraxis/orm";
@@ -45,7 +45,7 @@ import {
 
 @Entity("tx_users")
 class User {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
 
   @Column({ type: "string", required: true })
@@ -54,7 +54,7 @@ class User {
 
 @Entity("tx_wallets")
 class Wallet {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
 
   @Column({ type: "number", required: true })
@@ -63,7 +63,7 @@ class Wallet {
 
 @Entity("tx_posts")
 class RelationPost {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string", required: true }) title!: string;
   @JoinTable({ name: "tx_post_tags", joinColumn: "postId", inverseJoinColumn: "tagId" })
   @ManyToMany(() => RelationTag, (tag) => tag.posts)
@@ -72,7 +72,7 @@ class RelationPost {
 
 @Entity("tx_tags")
 class RelationTag {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string", required: true }) label!: string;
   @ManyToMany(() => RelationPost, (post) => post.tags)
   posts?: RelationPost[];

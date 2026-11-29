@@ -1,6 +1,12 @@
-import type { IndexScalar, LogicalQuery, QueryOrder, QueryPredicate } from "@duraxis/core";
+import {
+  PrimaryKeyCodec,
+  type IndexScalar,
+  LogicalQuery,
+  QueryOrder,
+  QueryPredicate,
+} from "@duraxis/core";
 import { InvalidQueryError } from "../errors/index.js";
-import type { EntityMetadata, EntityProperty } from "../metadata/entity-metadata.js";
+import type { EntityMetadata } from "../metadata/entity-metadata.js";
 import type { FindOptions } from "./find-options.js";
 import type { Where } from "./where-operator.js";
 
@@ -131,11 +137,11 @@ export class QueryMapper<TEntity extends object> {
   }
 
   private scalar(property: string, value: unknown): IndexScalar {
-    if (property == this.metadata.primaryKey) {
-      if (typeof value == "string") return value;
-
-      throw new InvalidQueryError("Primary-key comparisons require a string");
-    }
+    if (property === this.metadata.primaryKey)
+      return PrimaryKeyCodec.normalize(
+        this.metadata.columnForProperty(property)!.type as "string" | "number" | "date",
+        value,
+      );
 
     const column = this.metadata.columnForProperty(property);
     if (!column) throw new InvalidQueryError(`Unknown entity property: ${property}`);

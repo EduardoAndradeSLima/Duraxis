@@ -10,12 +10,12 @@ import {
   ManyToOne,
   OneToMany,
   OneToOne,
-  PrimaryKey,
+  PrimaryColumn,
 } from "../index.js";
 
 @Entity("relation_users")
 class RelationUser {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string", required: true }) name!: string;
   @OneToMany(() => RelationPost, (post) => post.author) posts?: RelationPost[];
   @OneToOne(() => RelationProfile, (profile) => profile.user) profile?: RelationProfile | null;
@@ -23,7 +23,7 @@ class RelationUser {
 
 @Entity("relation_posts")
 class RelationPost {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string", required: true }) title!: string;
   @Column({ type: "string", required: true }) authorId!: string;
   @ManyToOne(() => RelationUser, { foreignKey: "authorId", onDelete: "CASCADE" })
@@ -35,7 +35,7 @@ class RelationPost {
 
 @Entity("relation_profiles")
 class RelationProfile {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string", required: true }) userId!: string;
   @Column({ type: "string", required: true }) bio!: string;
   @OneToOne(() => RelationUser, { foreignKey: "userId", onDelete: "CASCADE" })
@@ -44,7 +44,7 @@ class RelationProfile {
 
 @Entity("relation_tags")
 class RelationTag {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string", required: true }) label!: string;
   @ManyToMany(() => RelationPost, (post) => post.tags) posts?: RelationPost[];
 }

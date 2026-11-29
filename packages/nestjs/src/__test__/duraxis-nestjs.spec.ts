@@ -11,7 +11,7 @@ import {
   DuraxisORM,
   Entity,
   EntityNotRegisteredError,
-  PrimaryKey,
+  PrimaryColumn,
   SchemaViolationError,
   type EntityClass,
   type Repository,
@@ -35,7 +35,7 @@ import { getDuraxisConnectionToken } from "../duraxis.tokens.js";
 
 @Entity("nest_users")
 class User {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
 
   @Column({ type: "string", required: true })
@@ -44,7 +44,7 @@ class User {
 
 @Entity("nest_products")
 class Product {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
 
   @Column({ type: "string", required: true })
@@ -53,7 +53,7 @@ class Product {
 
 @Entity("unregistered")
 class Unregistered {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
 }
 
@@ -154,7 +154,7 @@ describe("DuraxisModule root and feature providers", () => {
     const makeEntity = (collection: string): EntityClass<{ id: string }> => {
       @Entity(collection)
       class Collision {
-        @PrimaryKey()
+        @PrimaryColumn({ type: "string" })
         id!: string;
       }
       return Collision;
@@ -437,7 +437,7 @@ describe("tokens and named connections", () => {
     const makeEntity = (collection: string): EntityClass<{ id: string }> => {
       @Entity(collection)
       class Collision {
-        @PrimaryKey()
+        @PrimaryColumn({ type: "string" })
         id!: string;
       }
       return Collision;
@@ -595,7 +595,7 @@ describe("initialization failures and lifecycle", () => {
     const setup = new DuraxisDatabase({ storage });
     await setup.defineCollection({
       name: "nest_users",
-      fields: { email: { type: "number" } },
+      fields: { id: { type: "string", primary: true }, email: { type: "number" } },
       allowAdditionalFields: false,
       indexes: [],
     });

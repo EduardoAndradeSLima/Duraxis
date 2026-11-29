@@ -1,3 +1,4 @@
+import { PrimaryKeyCodec, type PrimaryKeyValue } from "../generation/primary-key.js";
 import type { IndexOrder, IndexScalar } from "../catalog/collection-schema.js";
 
 const MASK = 0xffffffffffffffffn;
@@ -86,14 +87,19 @@ export function encodeCompositeKey(parts: readonly IndexKeyPart[]): Uint8Array {
   return concatBytes(...parts.map((part) => encodeScalar(part.value, part.order ?? "ASC")));
 }
 
-export function encodeIdentifier(id: string): Uint8Array {
-  if (typeof id != "string" || id.length == 0) throw new Error("Invalid index record ID");
-  return escapedUtf8(0x70, id);
+export function encodeIdentifier(id: PrimaryKeyValue): Uint8Array {
+  return escapedUtf8(
+    0x70,
+    PrimaryKeyCodec.encode(
+      id instanceof Date ? "date" : typeof id === "number" ? "number" : "string",
+      id,
+    ),
+  );
 }
 
 export function encodeSecondaryKey(
   value: IndexScalar | readonly IndexScalar[],
-  id?: string,
+  id?: PrimaryKeyValue,
   orders?: readonly IndexOrder[],
 ): Uint8Array {
   const values = Array.isArray(value) ? value : [value as IndexScalar];

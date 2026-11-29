@@ -1,3 +1,4 @@
+import { primaryIdentity, type PrimaryKeyValue, PrimaryKeyCodec } from "@duraxis/core";
 import type { LogicalQuery, QueryRow, DuraxisDatabase } from "@duraxis/core";
 import { EntityMapper } from "../mapping/entity-mapper.js";
 import type { EntityMetadata, RelationMetadata } from "../metadata/entity-metadata.js";
@@ -55,7 +56,7 @@ export class RelationLoader<TEntity extends object> {
     requested: RelationTree,
     signal: AbortSignal | undefined,
     depth: number,
-    path: ReadonlySet<string>,
+    path: ReadonlySet<PrimaryKeyValue>,
     state: { loaded: number; budget: ReturnType<DuraxisDatabase["createMaterializationBudget"]> },
   ): Promise<void> {
     if (depth >= MAX_DEPTH) throw new Error(`Relation depth exceeds ${MAX_DEPTH}`);
@@ -111,14 +112,14 @@ export class RelationLoader<TEntity extends object> {
       const ids = this.values(entities, relation.foreignKeyProperty!);
 
       for (const row of await this.byIds(target.collection, ids, signal))
-        related.set(row.id, targetMapper.hydrate(row.id, row.document));
+        related.set(primaryIdentity(row.id), targetMapper.hydrate(row.id, row.document));
       for (const entity of entities) {
         const id = this.value(entity, relation.foreignKeyProperty!);
 
         this.define(
           entity,
           relation.property,
-          typeof id == "string" ? (related.get(id) ?? null) : null,
+          id != null ? (related.get(primaryIdentity(id as PrimaryKeyValue)) ?? null) : null,
         );
       }
 
@@ -146,14 +147,23 @@ export class RelationLoader<TEntity extends object> {
 
       for (const row of rows) {
         const entity = targetMapper.hydrate(row.id, row.document);
-        related.set(row.id, entity);
+        related.set(primaryIdentity(row.id), entity);
         const owner = row.document[inverse.foreignKeyField];
-        if (typeof owner == "string") groups.set(owner, [...(groups.get(owner) ?? []), entity]);
+        if (owner != null) {
+          const key = primaryIdentity(
+            PrimaryKeyCodec.fromStored(
+              metadata.columnForProperty(metadata.primaryKey)!.type as "string" | "number" | "date",
+              owner,
+            ),
+          );
+          groups.set(key, [...(groups.get(key) ?? []), entity]);
+        }
       }
 
       for (const entity of entities) {
         const id = this.value(entity, metadata.primaryKey);
-        const matches = typeof id == "string" ? (groups.get(id) ?? []) : [];
+        const matches =
+          id != null ? (groups.get(primaryIdentity(id as PrimaryKeyValue)) ?? []) : [];
         this.define(
           entity,
           relation.property,
@@ -169,30 +179,59 @@ export class RelationLoader<TEntity extends object> {
     const remoteField = relation.owner ? join.inverseField : join.ownerField;
     const ownerIds = this.values(entities, metadata.primaryKey);
     const junctions = await this.queryBatches(join.name, localField, ownerIds, signal);
-    const remoteIds = new Set<string>();
+    const remoteIds = new Set<PrimaryKeyValue>();
 
     for (const row of junctions) {
       const id = row.document[remoteField];
-      if (typeof id == "string") remoteIds.add(id);
+      if (id != null)
+        remoteIds.add(
+          PrimaryKeyCodec.fromStored(
+            target.columnForProperty(target.primaryKey)!.type as "string" | "number" | "date",
+            id,
+          ),
+        );
     }
 
     for (const row of await this.byIds(target.collection, remoteIds, signal))
-      related.set(row.id, targetMapper.hydrate(row.id, row.document));
+      related.set(primaryIdentity(row.id), targetMapper.hydrate(row.id, row.document));
 
     const groups = new Map<string, object[]>();
 
     for (const row of junctions) {
       const local = row.document[localField];
       const remote = row.document[remoteField];
-      const entity = typeof remote == "string" ? related.get(remote) : undefined;
 
-      if (typeof local == "string" && entity)
-        groups.set(local, [...(groups.get(local) ?? []), entity]);
+      const remoteKey =
+        remote == null
+          ? undefined
+          : primaryIdentity(
+              PrimaryKeyCodec.fromStored(
+                target.columnForProperty(target.primaryKey)!.type as "string" | "number" | "date",
+                remote,
+              ),
+            );
+
+      const entity = remoteKey ? related.get(remoteKey) : undefined;
+
+      if (local != null && entity) {
+        const key = primaryIdentity(
+          PrimaryKeyCodec.fromStored(
+            metadata.columnForProperty(metadata.primaryKey)!.type as "string" | "number" | "date",
+            local,
+          ),
+        );
+
+        groups.set(key, [...(groups.get(key) ?? []), entity]);
+      }
     }
 
     for (const entity of entities) {
       const id = this.value(entity, metadata.primaryKey);
-      this.define(entity, relation.property, typeof id == "string" ? (groups.get(id) ?? []) : []);
+      this.define(
+        entity,
+        relation.property,
+        id != null ? (groups.get(primaryIdentity(id as PrimaryKeyValue)) ?? []) : [],
+      );
     }
 
     return [...related.values()];
@@ -200,7 +239,7 @@ export class RelationLoader<TEntity extends object> {
 
   private byIds(
     collection: string,
-    ids: ReadonlySet<string>,
+    ids: ReadonlySet<PrimaryKeyValue>,
     signal?: AbortSignal,
   ): Promise<QueryRow[]> {
     return this.queryBatches(collection, "$id", ids, signal);
@@ -209,7 +248,7 @@ export class RelationLoader<TEntity extends object> {
   private async queryBatches(
     collection: string,
     field: string,
-    values: ReadonlySet<string>,
+    values: ReadonlySet<PrimaryKeyValue>,
     signal?: AbortSignal,
   ): Promise<QueryRow[]> {
     const all = [...values];
@@ -244,12 +283,13 @@ export class RelationLoader<TEntity extends object> {
     }
   }
 
-  private values(entities: readonly object[], property: string): Set<string> {
-    const result = new Set<string>();
+  private values(entities: readonly object[], property: string): Set<PrimaryKeyValue> {
+    const result = new Set<PrimaryKeyValue>();
 
     for (const entity of entities) {
       const value = this.value(entity, property);
-      if (typeof value == "string") result.add(value);
+      if (typeof value == "string" || typeof value == "number" || value instanceof Date)
+        result.add(value);
     }
 
     return result;

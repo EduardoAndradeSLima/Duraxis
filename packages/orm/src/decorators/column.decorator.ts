@@ -5,7 +5,7 @@ export function Column(options: ColumnOptions): PropertyDecorator {
   return (target, key) => {
     mutableDraft(entityConstructor(target)).columns.push({
       property: propertyName(key),
-      options: { ...options },
+      options: structuredClone(options),
     });
   };
 }

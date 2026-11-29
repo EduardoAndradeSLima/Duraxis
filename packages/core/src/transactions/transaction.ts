@@ -1,3 +1,6 @@
+import { PrimaryKeyCodec, type PrimaryKeyValue } from "../generation/primary-key.js";
+import { generateDocumentValues } from "../generation/generated-value.js";
+import { primaryColumn, primaryType } from "../catalog/collection-schema.js";
 import type { CursorKeyring } from "../query/model/cursor.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -44,6 +47,13 @@ import type { LogicalQuery } from "../query/model/query.js";
 import type { QueryRow } from "../query/executor/predicate.js";
 import { RuleBasedPlanner } from "../query/planner/rule-based-planner.js";
 import { PlanCompiler } from "../query/planner/plan-compiler.js";
+
+export const SCHEMA_TRANSFORMATION = Symbol("Duraxis administrative schema transformation");
+
+export interface DocumentWriteResult {
+  readonly id: PrimaryKeyValue;
+  readonly document: DocumentRecord;
+}
 
 export type TransactionState =
   "ACTIVE" | "PREPARING" | "COMMITTING" | "COMMITTED" | "ABORTED" | "UNKNOWN";
@@ -117,6 +127,9 @@ export class Transaction {
     this.readerValue = value;
   }
 
+  private readonly initializedSequences = new Set<string>();
+  private readonly reintroducedSequences = new Set<string>();
+  private documentQueue: Promise<void> = Promise.resolve();
   private stateValue: TransactionState = "ACTIVE";
   private pendingReads = 0;
   private readonly readWaiters: Array<() => void> = [];
@@ -136,6 +149,7 @@ export class Transaction {
     private readonly assertAccessScope?: () => void,
     private readonly runtimeHooks: {
       readonly cursorEncryption?: CursorKeyring;
+      readonly clock?: () => Date;
       readonly onPendingCleanup?: (promise: Promise<unknown>) => void;
       readonly onCleanupFailure?: (error: unknown) => void;
     } = {},
@@ -270,12 +284,17 @@ export class Transaction {
 
   public alterCollection(name: string, definition: CollectionDefinition): void {
     this.assertActive();
-    this.requireCollection(name);
+    const previous = this.requireCollection(name);
 
     if (name != definition.name)
       throw new Error("Collection replacement cannot rename a collection");
 
     this.stageSchema(name, cloneSchema(definition));
+    for (const [column, rule] of Object.entries(definition.fields ?? {}))
+      if (rule.generated === "increment" && previous.fields?.[column]?.generated !== "increment") {
+        this.reintroducedSequences.add(`${name}/${column}`);
+        this.initializedSequences.delete(`${name}/${column}`);
+      }
   }
 
   public dropCollection(name: string): void {
@@ -313,6 +332,7 @@ export class Transaction {
   }
 
   private metadataKey(namespace: string): string {
+    if (namespace === "sequences") throw new Error("Sequence metadata is protected");
     if (!/^[a-z][a-z0-9-]{0,63}$/.test(namespace)) throw new Error("Invalid metadata namespace");
     return `__duraxis/metadata/${namespace}`;
   }
@@ -357,10 +377,13 @@ export class Transaction {
     );
   }
 
-  public async getDocument(collection: string, id: string): Promise<DocumentRecord | null> {
+  public async getDocument(
+    collection: string,
+    id: PrimaryKeyValue,
+  ): Promise<DocumentRecord | null> {
     this.assertActive();
-    this.requireCollection(collection);
-
+    const schema = this.requireCollection(collection);
+    id = PrimaryKeyCodec.normalize(primaryType(schema), id);
     const value = await this.get(recordKey(collection, id));
 
     return value == null ? null : decodeDocument(value);
@@ -491,39 +514,289 @@ export class Transaction {
     }
   }
 
-  public putDocument(collection: string, id: string, document: DocumentRecord): void {
+  public insertDocument(collection: string, data: DocumentRecord): Promise<DocumentWriteResult> {
+    return this.documentOperation(() => this.writeDocument(collection, data, "insert"));
+  }
+
+  public updateDocument(
+    collection: string,
+    id: PrimaryKeyValue,
+    changes: DocumentRecord,
+  ): Promise<DocumentWriteResult> {
+    return this.documentOperation(() => this.writeDocument(collection, changes, "update", id));
+  }
+
+  public upsertDocument(collection: string, data: DocumentRecord): Promise<DocumentWriteResult> {
+    return this.documentOperation(async () => {
+      const schema = this.requireCollection(collection);
+      const [primary] = primaryColumn(schema);
+      if (!data || typeof data !== "object" || Array.isArray(data))
+        throw new TypeError("Document must be an object");
+      for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(data)))
+        if (!("value" in descriptor)) throw new TypeError("Document accessors are not supported");
+      const rawId = Object.hasOwn(data, primary) ? data[primary] : undefined;
+      const id =
+        rawId === undefined ? undefined : PrimaryKeyCodec.fromStored(primaryType(schema), rawId);
+      if (
+        id !== undefined &&
+        (await this.getDocument(collection, PrimaryKeyCodec.normalize(primaryType(schema), id)))
+      )
+        return this.writeDocument(collection, data, "update", id as PrimaryKeyValue);
+      return this.writeDocument(collection, data, "insert");
+    });
+  }
+
+  public deleteDocument(collection: string, id: PrimaryKeyValue): Promise<void> {
+    return this.documentOperation(async () => {
+      id = PrimaryKeyCodec.normalize(primaryType(this.requireCollection(collection)), id);
+      this.stageDelete(recordKey(collection, id));
+    });
+  }
+
+  private documentOperation<T>(action: () => Promise<T>): Promise<T> {
     this.assertActive();
-
-    const schema = this.requireCollection(collection);
-
-    const estimate = estimateBytes(
-      document,
-      this.limits.maxDocumentBytes * 4,
-      this.limits.maxDocumentDepth,
+    const admission = this.resources.reserve({ queuedOperations: 1 });
+    this.pendingReads++;
+    const operation = this.documentQueue.then(() => {
+      this.assertActive();
+      return action();
+    });
+    this.documentQueue = operation.then(
+      () => {},
+      () => {},
     );
+    return operation.finally(() => {
+      admission.release();
+      this.releaseRead();
+    });
+  }
 
-    const encoding = this.resources.reserve({ workingBytes: estimate * 4 });
+  public [SCHEMA_TRANSFORMATION](
+    collection: string,
+    id: PrimaryKeyValue,
+    document: DocumentRecord,
+  ): Promise<void> {
+    return this.documentOperation(async () => {
+      const schema = this.requireCollection(collection);
+      PrimaryKeyCodec.normalize(primaryType(schema), id);
+      if (!(await this.getDocument(collection, id)))
+        throw new Error("Schema transformation requires an existing record");
+      const [primary] = primaryColumn(schema);
+      if (Object.hasOwn(document, primary))
+        throw new Error("Schema transformation cannot change record identity");
+      const normalized = validateDocument(schema, document);
+      this.stageDocumentBatch(
+        new Map([[recordKey(collection, id), { type: "put", data: encodeDocument(normalized) }]]),
+      );
+    });
+  }
 
+  private async writeDocument(
+    collection: string,
+    input: DocumentRecord,
+    operation: "insert" | "update",
+    suppliedId?: PrimaryKeyValue,
+  ): Promise<DocumentWriteResult> {
+    this.assertActive();
+    const schema = this.requireCollection(collection);
+    const [primary, primaryRule] = primaryColumn(schema);
+    if (!input || typeof input !== "object" || Array.isArray(input))
+      throw new TypeError("Document must be an object");
+    for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(input)))
+      if (!("value" in descriptor)) throw new TypeError("Document accessors are not supported");
+    const budget = this.resources.reserve({
+      workingBytes:
+        estimateBytes(input, this.limits.maxDocumentBytes * 4, this.limits.maxDocumentDepth) * 4,
+    });
     try {
-      const parsed = validateDocument(schema, document);
-      const data = encodeDocument(parsed);
-
+      const previous =
+        operation === "update" ? await this.getDocument(collection, suppliedId!) : undefined;
+      if (operation === "update" && !previous)
+        throw new Error(`Record not found: ${collection}/${String(suppliedId)}`);
+      const sequenceKey = "__duraxis/metadata/sequences";
+      let sequences: Record<string, number> | undefined;
+      let sequencesChanged = false;
+      const sequence = async (column: string, explicit?: number): Promise<number> => {
+        sequences ??= await this.readSequences();
+        const key = `${collection}/${column}`;
+        let high = sequences[key];
+        if (
+          high === undefined ||
+          (this.sequenceIntroduced(collection, column) && !this.initializedSequences.has(key))
+        )
+          high = await this.sequenceMaximum(collection, column, high ?? 0);
+        const next = explicit === undefined ? high + 1 : Math.max(high, explicit);
+        if (!Number.isSafeInteger(next) || next < 1) throw new RangeError("Sequence overflow");
+        sequences[key] = next;
+        sequencesChanged = true;
+        return explicit ?? next;
+      };
+      const rules = { ...schema.fields, [primary]: primaryRule };
+      const previousWithId = previous
+        ? {
+            ...previous,
+            [primary]: suppliedId instanceof Date ? suppliedId.toISOString() : suppliedId,
+          }
+        : undefined;
+      const document = await generateDocumentValues(
+        rules,
+        input,
+        { operation, now: this.captureTimestamp(), sequence },
+        previousWithId,
+      );
+      const rawId = document[primary];
+      const id = PrimaryKeyCodec.fromStored(primaryType(schema), rawId);
+      if (operation === "insert" && (await this.getDocument(collection, id)))
+        throw new Error(`Record already exists: ${collection}/${String(id)}`);
+      if (
+        operation === "update" &&
+        PrimaryKeyCodec.compare(primaryType(schema), id, suppliedId) !== 0
+      )
+        throw new Error("Primary key cannot be modified");
+      delete document[primary];
+      const normalized = validateDocument(schema, document);
+      if (previous && JSON.stringify(normalized) === JSON.stringify(previous))
+        return { id, document: normalized };
       for (const index of schema.indexes)
         for (const part of index.fields ??
           (index.field ? [{ field: index.field, order: "ASC" as const }] : []))
-          indexedValue(parsed, part.field, fieldDefinition(schema, part.field));
-
-      this.stagePut(recordKey(collection, id), data);
+          indexedValue(normalized, part.field, fieldDefinition(schema, part.field), id);
+      const pending = new Map<string, PendingWrite>([
+        [recordKey(collection, id), { type: "put", data: encodeDocument(normalized) }],
+      ]);
+      if (sequencesChanged)
+        pending.set(sequenceKey, { type: "put", data: encodeDocument(sequences!) });
+      this.stageDocumentBatch(pending);
+      if (sequencesChanged)
+        for (const column of Object.keys(rules))
+          if (rules[column]!.generated === "increment")
+            this.initializedSequences.add(`${collection}/${column}`);
+      return { id, document: normalized };
     } finally {
-      encoding.release();
+      budget.release();
     }
   }
 
-  public deleteDocument(collection: string, id: string): void {
-    this.assertActive();
-    this.requireCollection(collection);
+  private sequenceIntroduced(collection: string, column: string): boolean {
+    return (
+      this.reintroducedSequences.has(`${collection}/${column}`) ||
+      (this.schemas.has(collection) &&
+        this.capturedSnapshot.manifest.catalog.get(collection)?.fields?.[column]?.generated !==
+          "increment")
+    );
+  }
 
-    this.stageDelete(recordKey(collection, id));
+  private async readSequences(): Promise<Record<string, number>> {
+    const key = "__duraxis/metadata/sequences";
+    const staged = this.writes.get(key);
+    const raw = staged?.type === "put" ? staged.data : await this.reader.get(key);
+    if (raw && raw.byteLength > this.limits.maxDocumentBytes)
+      throw new ResourceExhaustedError("documentBytes", this.limits.maxDocumentBytes);
+    const sequences: unknown = raw
+      ? JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw))
+      : {};
+    if (
+      !sequences ||
+      typeof sequences !== "object" ||
+      Array.isArray(sequences) ||
+      Object.entries(sequences).some(
+        ([key, value]) =>
+          !/^[a-zA-Z][a-zA-Z0-9_-]{0,63}\/[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) ||
+          typeof value !== "number" ||
+          !Number.isSafeInteger(value) ||
+          value < 0,
+      )
+    )
+      throw new Error("Corrupt sequence metadata");
+    return sequences as Record<string, number>;
+  }
+
+  private async sequenceMaximum(collection: string, column: string, high: number): Promise<number> {
+    const [primary] = primaryColumn(this.requireCollection(collection));
+    for await (const row of this.scanCollection(collection)) {
+      const value = column === primary ? row.id : row.document[column];
+      if (
+        value !== undefined &&
+        (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1)
+      )
+        throw new Error("Cannot initialize sequence from invalid values");
+      if (typeof value === "number") high = Math.max(high, value);
+    }
+    return high;
+  }
+
+  /** Commit preparation reconciles newly enabled sequences without regenerating records. */
+  public async prepareSequencesForCommit(): Promise<void> {
+    this.assertActive();
+    if (this.pendingReads !== 0)
+      throw new TransactionStateError(
+        "Transaction has pending document operations; await all writes",
+      );
+    const columns: Array<{ collection: string; column: string; key: string }> = [];
+    for (const [collection, schema] of this.schemas)
+      for (const [column, rule] of Object.entries(schema?.fields ?? {})) {
+        const key = `${collection}/${column}`;
+        if (
+          rule.generated === "increment" &&
+          this.sequenceIntroduced(collection, column) &&
+          !this.initializedSequences.has(key)
+        )
+          columns.push({ collection, column, key });
+      }
+    if (!columns.length) return;
+    await this.documentOperation(async () => {
+      const sequences = await this.readSequences();
+      const memory = this.resources.reserve({ workingBytes: estimateBytes(sequences) });
+      try {
+        for (const { collection, column, key } of columns)
+          sequences[key] = await this.sequenceMaximum(collection, column, sequences[key] ?? 0);
+        this.stageDocumentBatch(
+          new Map([
+            ["__duraxis/metadata/sequences", { type: "put", data: encodeDocument(sequences) }],
+          ]),
+        );
+        for (const { key } of columns) this.initializedSequences.add(key);
+      } finally {
+        memory.release();
+      }
+    });
+  }
+
+  public captureTimestamp(): Date {
+    const now = this.runtimeHooks.clock?.() ?? new Date();
+    if (!(now instanceof Date) || !Number.isFinite(now.getTime()))
+      throw new TypeError("Invalid operation timestamp");
+    return new Date(now.getTime());
+  }
+
+  private stageDocumentBatch(pending: ReadonlyMap<string, PendingWrite>): void {
+    const undo: Array<() => void> = [];
+    try {
+      for (const [key, operation] of pending) {
+        const previous = this.writes.get(key);
+        const current = this.writeReservations.get(key);
+        const oldBytes = previous?.type === "put" ? previous.data.byteLength : 0;
+        this.reserveWrite(key, operation.type === "put" ? operation.data.byteLength : 0);
+        undo.push(
+          current
+            ? () =>
+                current.resize({
+                  writes: 1,
+                  writeBytes: oldBytes,
+                  workingBytes: oldBytes + key.length * 2 + 128,
+                })
+            : () => {
+                this.writeReservations.get(key)!.release();
+                this.writeReservations.delete(key);
+              },
+        );
+      }
+      this.assertActive();
+    } catch (cause) {
+      for (const restore of undo.reverse()) restore();
+      throw cause;
+    }
+    for (const [key, operation] of pending) this.writes.set(key, operation);
   }
 
   public prepareForCommit(): PreparedTransaction {

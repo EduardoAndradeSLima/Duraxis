@@ -1,4 +1,9 @@
 import {
+  PrimaryKeyCodec,
+  primaryIdentity,
+  type PrimaryKeyValue,
+} from "../../generation/primary-key.js";
+import {
   ResourceScope,
   OperationCancelledError,
   resourceLimits,
@@ -13,6 +18,7 @@ import {
   decodeDocument,
   indexFields,
   fieldDefinition,
+  primaryType,
   indexedValue,
   parseRecordKey,
   recordKey,
@@ -305,9 +311,12 @@ export class QueryContext {
     return schema;
   }
 
-  public async getDocument(collection: string, id: string): Promise<DocumentRecord | null> {
+  public async getDocument(
+    collection: string,
+    id: PrimaryKeyValue,
+  ): Promise<DocumentRecord | null> {
     this.assertActive();
-    this.schema(collection);
+    id = PrimaryKeyCodec.normalize(primaryType(this.schema(collection)), id);
 
     const key = recordKey(collection, id);
     const pending = this.writes.get(key);
@@ -323,12 +332,15 @@ export class QueryContext {
     return bytes == null ? null : decodeDocument(bytes);
   }
 
-  private pendingFor(collection: string): Map<string, PendingWrite> {
-    const result = new Map<string, PendingWrite>();
+  private pendingFor(
+    collection: string,
+  ): Map<string, { id: PrimaryKeyValue; write: PendingWrite }> {
+    const result = new Map<string, { id: PrimaryKeyValue; write: PendingWrite }>();
 
     for (const [key, write] of this.writes) {
       const parsed = parseRecordKey(key);
-      if (parsed?.collection == collection) result.set(parsed.id, write);
+      if (parsed?.collection == collection)
+        result.set(primaryIdentity(parsed.id), { id: parsed.id, write });
     }
 
     return result;
@@ -359,8 +371,8 @@ export class QueryContext {
       const pending = this.pendingFor(collection);
 
       const pendingRows = [...pending]
-        .filter(([, write]) => write.type == "put")
-        .map(([id, write]) => ({
+        .filter(([, { write }]) => write.type == "put")
+        .map(([, { id, write }]) => ({
           id,
           key: new TextEncoder().encode(recordKey(collection, id)),
           document: decodeDocument((write as { data: Uint8Array }).data),
@@ -392,7 +404,7 @@ export class QueryContext {
 
           while (!next.done) {
             const parsed = parseRecordKey(next.value.key);
-            if (parsed && !pending.has(parsed.id)) break;
+            if (parsed && !pending.has(primaryIdentity(parsed.id))) break;
             next = await committed.next();
           }
 
@@ -465,7 +477,7 @@ export class QueryContext {
     let bytes = 0;
     const memory = this.resources.reserve({});
 
-    for (const [id, write] of this.pendingFor(collection)) {
+    for (const { id, write } of this.pendingFor(collection).values()) {
       if (write.type != "put") continue;
 
       const document = decodeDocument(write.data);
@@ -474,7 +486,7 @@ export class QueryContext {
       let missing = false;
 
       for (const part of parts) {
-        const item = indexedValue(document, part.field, fieldDefinition(schema, part.field));
+        const item = indexedValue(document, part.field, fieldDefinition(schema, part.field), id);
 
         if (item === undefined) {
           missing = true;
@@ -489,7 +501,7 @@ export class QueryContext {
       const key = encodeSecondaryKey(values, index.unique ? undefined : id, orders);
 
       if (matches(key)) {
-        bytes += estimateBytes(document) + key.byteLength + id.length * 2;
+        bytes += estimateBytes(document) + key.byteLength + String(id).length * 2;
 
         memory.resize({ workingBytes: bytes });
         result.push({ key, row: { id, document } });
@@ -528,7 +540,7 @@ export class QueryContext {
 
         for await (const row of this.scanCollection(collection, { signal: options.signal })) {
           const values = parts.map((part) =>
-            indexedValue(row.document, part.field, fieldDefinition(schema, part.field)),
+            indexedValue(row.document, part.field, fieldDefinition(schema, part.field), row.id),
           );
 
           if (values.some((value) => value === undefined)) continue;
@@ -595,7 +607,8 @@ export class QueryContext {
 
           this.assertActive();
 
-          while (!next.done && pending.has(next.value.id)) next = await committed.next();
+          while (!next.done && pending.has(primaryIdentity(next.value.id)))
+            next = await committed.next();
 
           if (next.done && stagedIndex >= staged.length) break;
 

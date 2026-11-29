@@ -15,6 +15,9 @@ export function mapEntitySchema(metadata: EntityMetadata): CollectionDefinition 
       metadata.columns.map((column) => [
         column.field,
         {
+          ...Object.fromEntries(
+            Object.entries(column).filter(([key]) => !["property", "field", "name"].includes(key)),
+          ),
           type: column.type,
           required: column.required,
           nullable: column.nullable,
@@ -48,15 +51,32 @@ export function mapJunctionSchemas(
   for (const entity of metadata)
     for (const relation of entity.relations) {
       if (relation.kind != "many-to-many" || !relation.owner || !relation.joinTable) continue;
+
       const join = relation.joinTable;
+
       if (join.ownerField == join.inverseField)
         throw new Error(`Join table ${join.name} uses the same field for both sides`);
+
       if (schemas.has(join.name)) throw new Error(`Duplicate join table: ${join.name}`);
+
       schemas.set(join.name, {
         name: join.name,
         fields: {
-          [join.ownerField]: { type: "string", required: true, nullable: false },
-          [join.inverseField]: { type: "string", required: true, nullable: false },
+          id: { type: "string", primary: true },
+          [join.ownerField]: {
+            type: entity.columnForProperty(entity.primaryKey)!.type,
+            required: true,
+            nullable: false,
+          },
+          [join.inverseField]: {
+            type: metadata
+              .find((item) => item.collection === relation.targetCollection)!
+              .columnForProperty(
+                metadata.find((item) => item.collection === relation.targetCollection)!.primaryKey,
+              )!.type,
+            required: true,
+            nullable: false,
+          },
         },
         allowAdditionalFields: false,
         indexes: [
@@ -87,5 +107,6 @@ export function mapJunctionSchemas(
         ],
       });
     }
+
   return [...schemas.values()];
 }

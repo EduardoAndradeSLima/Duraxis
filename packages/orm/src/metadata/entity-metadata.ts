@@ -1,4 +1,4 @@
-import type { FieldType, IndexOrder } from "@duraxis/core";
+import type { FieldType, IndexOrder, FieldDefinition } from "@duraxis/core";
 
 export type EntityClass<TEntity extends object = object> = new (...args: never[]) => TEntity;
 export type EntityProperty<TEntity extends object> = Extract<
@@ -8,14 +8,15 @@ export type EntityProperty<TEntity extends object> = Extract<
   string
 >;
 
-export interface ColumnOptions {
-  readonly type: FieldType;
+export interface ColumnOptions extends FieldDefinition {
   readonly name?: string;
-  readonly required?: boolean;
-  readonly nullable?: boolean;
 }
 
-export interface ColumnMetadata<TEntity extends object = object> {
+export type WriteInput<TEntity> = Partial<
+  Pick<TEntity, { [K in keyof TEntity]-?: TEntity[K] extends Function ? never : K }[keyof TEntity]>
+>;
+
+export interface ColumnMetadata<TEntity extends object = object> extends FieldDefinition {
   readonly property: EntityProperty<TEntity>;
   readonly field: string;
   readonly type: FieldType;
@@ -82,7 +83,17 @@ export class EntityMetadata<TEntity extends object = object> {
     this.collection = options.collection;
     this.primaryKey = options.primaryKey;
 
-    this.columns = Object.freeze(options.columns.map((column) => Object.freeze({ ...column })));
+    this.columns = Object.freeze(
+      options.columns.map((column) =>
+        Object.freeze({
+          ...column,
+          ...(column.default && typeof column.default === "object"
+            ? { default: Object.freeze({ ...column.default }) }
+            : {}),
+          ...(column.onUpdate ? { onUpdate: Object.freeze({ ...column.onUpdate }) } : {}),
+        }),
+      ),
+    );
 
     this.indexes = Object.freeze(
       options.indexes.map((index) =>

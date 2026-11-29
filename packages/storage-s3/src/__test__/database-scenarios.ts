@@ -1,16 +1,48 @@
 import { DuraxisDatabase, TransactionConflictError } from "@duraxis/core";
-import { Column, DuraxisORM, Entity, Index, PrimaryKey } from "@duraxis/orm";
+import { Column, DuraxisORM, Entity, Index, PrimaryColumn } from "@duraxis/orm";
 import { expect, it } from "vitest";
 import type { S3StorageDriver } from "../index.js";
 
 @Entity("s3_users")
 class User {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Index() @Column({ type: "string", required: true }) name!: string;
 }
 
-/** Each call supplies a fresh database namespace, shared by the returned factory. */
 export function defineDatabaseScenarios(fixture: () => () => S3StorageDriver): void {
+  it("publishes generated documents and counters atomically and recovers them through independent S3 instances", async () => {
+    const create = fixture();
+    const first = new DuraxisDatabase({ storage: create() });
+    await first.defineCollection({
+      name: "generated",
+      fields: {
+        id: { type: "number", primary: true, generated: "increment" },
+        serial: { type: "number", generated: "increment", unique: true },
+        uuid: { type: "string", generated: "uuidv7", unique: true },
+        created: { type: "date", default: { kind: "now" }, immutable: true },
+      },
+      indexes: [],
+    });
+    const inserted = await first.transaction((tx) => tx.insertDocument("generated", {}));
+    await expect(
+      first.transaction(async (tx) => {
+        await tx.insertDocument("generated", {});
+        throw Error("rollback");
+      }),
+    ).rejects.toThrow("rollback");
+    await first.close({ closeStorage: true });
+    const reopened = new DuraxisDatabase({ storage: create() });
+    try {
+      expect(await reopened.getDocument("generated", 1)).toEqual(inserted.document);
+      const next = await reopened.transaction((tx) => tx.insertDocument("generated", {}));
+      expect(next.id).toBe(2);
+      expect(next.document.serial).toBe(2);
+      await reopened.verifyIntegrity();
+    } finally {
+      await reopened.close({ closeStorage: true });
+    }
+  });
+
   it("persists core documents, indexes and ORM transactions across close and reopen", async () => {
     const create = fixture();
     const first = create();

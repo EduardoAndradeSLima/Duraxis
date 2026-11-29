@@ -1,3 +1,4 @@
+import { type PrimaryKeyValue } from "../../generation/primary-key.js";
 import {
   indexedValue,
   fieldDefinition,
@@ -9,7 +10,7 @@ import { compareIndexScalars } from "../../indexes/index-key.js";
 import type { QueryOrder, QueryPredicate } from "../model/query.js";
 
 export interface QueryRow {
-  readonly id: string;
+  readonly id: PrimaryKeyValue;
   readonly document: DocumentRecord;
 }
 
@@ -17,10 +18,9 @@ function value(
   schema: CollectionDefinition,
   document: DocumentRecord,
   field: string,
-  id?: string,
+  id?: PrimaryKeyValue,
 ): IndexScalar | undefined {
-  if (field == "$id") return id;
-  return indexedValue(document, field, fieldDefinition(schema, field));
+  return field == "$id" ? id : indexedValue(document, field, fieldDefinition(schema, field), id);
 }
 
 function normalizeExpected(
@@ -37,7 +37,7 @@ export function evaluatePredicate(
   schema: CollectionDefinition,
   document: DocumentRecord,
   predicate: QueryPredicate,
-  id?: string,
+  id?: PrimaryKeyValue,
 ): boolean {
   switch (predicate.type) {
     case "comparison": {
@@ -95,15 +95,6 @@ export function evaluatePredicate(
   }
 }
 
-function compareId(a: string, b: string): number {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  const n = Math.min(x.length, y.length);
-
-  for (let i = 0; i < n; i++) if (x[i] != y[i]) return x[i]! < y[i]! ? -1 : 1;
-  return x.length - y.length;
-}
-
 export function compareRows(
   schema: CollectionDefinition,
   orders: readonly QueryOrder[],
@@ -122,5 +113,5 @@ export function compareRows(
     if (comparison != 0) return order.direction == "ASC" ? comparison : -comparison;
   }
 
-  return compareId(a.id, b.id);
+  return compareIndexScalars(a.id, b.id);
 }

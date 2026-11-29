@@ -1,4 +1,5 @@
-import { estimateBytes, ResourceExhaustedError } from "../../../resources/resource-manager.js";
+import { primaryIdentity, type PrimaryKeyValue } from "../../../generation/primary-key.js";
+import { estimateBytes } from "../../../resources/resource-manager.js";
 import type { DocumentRecord, IndexScalar } from "../../../catalog/collection-schema.js";
 import type { QueryContext } from "../../context/query-context.js";
 import type { QueryOrder, QueryPredicate } from "../../model/query.js";
@@ -22,7 +23,7 @@ export class PrimaryLookup implements QueryOperator {
 
   public constructor(
     readonly collection: string,
-    readonly id: string,
+    readonly id: PrimaryKeyValue,
   ) {}
 
   public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
@@ -373,15 +374,15 @@ abstract class SetOperator implements QueryOperator {
 
     for await (const row of input.execute(context)) {
       context.assertActive();
-      if (result.size >= this.maxSetEntries && !result.has(row.id))
+      if (result.size >= this.maxSetEntries && !result.has(primaryIdentity(row.id)))
         throw new QueryMemoryLimitError();
 
-      if (!result.has(row.id)) {
+      if (!result.has(primaryIdentity(row.id))) {
         bytes += estimateBytes(row);
         memory.resize({ workingBytes: bytes });
       }
 
-      result.set(row.id, row);
+      result.set(primaryIdentity(row.id), row);
     }
 
     return result;
@@ -403,12 +404,12 @@ export class Union extends SetOperator {
       for await (const row of input.execute(context)) {
         context.assertActive();
 
-        if (seen.has(row.id)) continue;
+        if (seen.has(primaryIdentity(row.id))) continue;
         if (seen.size >= this.maxSetEntries) throw new QueryMemoryLimitError();
 
-        bytes += row.id.length * 2 + 48;
+        bytes += String(row.id).length * 2 + 48;
         memory.resize({ workingBytes: bytes });
-        seen.add(row.id);
+        seen.add(primaryIdentity(row.id));
 
         yield row;
       }
@@ -451,18 +452,18 @@ export class Difference extends SetOperator {
     let bytes = 0;
 
     for await (const row of this.excluded.execute(context))
-      if (!excluded.has(row.id)) {
+      if (!excluded.has(primaryIdentity(row.id))) {
         if (excluded.size >= this.maxSetEntries) throw new QueryMemoryLimitError();
 
-        bytes += row.id.length * 2 + 48;
+        bytes += String(row.id).length * 2 + 48;
 
         memory.resize({ workingBytes: bytes });
-        excluded.add(row.id);
+        excluded.add(primaryIdentity(row.id));
       }
 
     for await (const row of this.universe.execute(context)) {
       context.assertActive();
-      if (!excluded.has(row.id)) yield row;
+      if (!excluded.has(primaryIdentity(row.id))) yield row;
     }
   }
 }

@@ -1,3 +1,4 @@
+import { primaryIdentity } from "../generation/primary-key.js";
 import type { StorageDriver } from "@duraxis/storage";
 
 import {
@@ -15,6 +16,7 @@ import { BPlusTree } from "./bptree/bptree.js";
 import { BPlusTreeNodeStore } from "./bptree/bptree-node-store.js";
 import { BPlusTreeValidator } from "./bptree/bptree-validator.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
+
 const decoder = new TextDecoder();
 
 export class IndexConsistencyChecker {
@@ -60,7 +62,12 @@ export class IndexConsistencyChecker {
           let missing = false;
 
           for (const part of indexFields(index)) {
-            const value = indexedValue(document, part.field, fieldDefinition(schema, part.field));
+            const value = indexedValue(
+              document,
+              part.field,
+              fieldDefinition(schema, part.field),
+              parsed.id,
+            );
 
             if (value === undefined) {
               missing = true;
@@ -80,10 +87,10 @@ export class IndexConsistencyChecker {
 
           const hex = Buffer.from(key).toString("hex");
 
-          if (index.unique && expected.has(hex) && expected.get(hex) != parsed.id)
+          if (index.unique && expected.has(hex) && expected.get(hex) != primaryIdentity(parsed.id))
             throw new Error(`Duplicate indexed value: ${name}`);
 
-          expected.set(hex, parsed.id);
+          expected.set(hex, primaryIdentity(parsed.id));
         }
 
         const root = manifest.indexRoots.get(name);

@@ -12,10 +12,10 @@ const cli = (...args) => execFileSync(process.execPath, [bin, ...args], { encodi
 await verifyTypeScriptLoader(import.meta.resolve("@duraxis/cli"), process.cwd());
 assert.match(cli("--help"), /migration:generate/);
 cli("init", "--framework", "standalone", "--orm", "--migrations", "--no-install", "--yes");
-const entity = `import { Entity, Column, PrimaryKey } from "@duraxis/orm";
+const entity = `import { Entity, Column, PrimaryColumn } from "@duraxis/orm";
 @Entity("users")
 export class User {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string", required: true }) name!: string;
   STATUS
 }
@@ -35,7 +35,9 @@ cli("migrate:up");
 let database = new DuraxisDatabase({
   storage: await AsyncDiskStorageDriver.open({ directory: resolve("migration-data") }),
 });
-await database.transaction((tx) => tx.putDocument("users", "one", { name: "Alice" }));
+await database.transaction(
+  async (tx) => await tx.upsertDocument("users", { ...{ name: "Alice" }, id: "one" }),
+);
 await database.close({ closeStorage: true });
 await writeFile(
   "entities.ts",

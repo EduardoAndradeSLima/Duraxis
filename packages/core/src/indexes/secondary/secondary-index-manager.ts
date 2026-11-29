@@ -1,3 +1,9 @@
+import {
+  PrimaryKeyCodec,
+  primaryIdentity,
+  decodePrimaryIdentity,
+  type PrimaryKeyValue,
+} from "../../generation/primary-key.js";
 import { type ResourceScope } from "../../resources/resource-manager.js";
 import type { StorageDriver } from "@duraxis/storage";
 import type { Manifest } from "../../commit/manifest.js";
@@ -31,7 +37,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
 interface RecordChange {
-  readonly recordId: string;
+  readonly recordId: PrimaryKeyValue;
   readonly previous?: DocumentRecord;
   readonly next?: DocumentRecord;
 }
@@ -58,7 +64,7 @@ export interface SecondaryIndexLogicalRange {
 }
 
 export interface SecondaryIndexEntry {
-  readonly id: string;
+  readonly id: PrimaryKeyValue;
   readonly key: Uint8Array;
 }
 
@@ -66,10 +72,11 @@ function valuesFor(
   schema: CollectionDefinition,
   index: SecondaryIndexDefinition,
   document: DocumentRecord,
+  id: PrimaryKeyValue,
 ): readonly IndexScalar[] | undefined {
   const values: IndexScalar[] = [];
   for (const part of indexFields(index)) {
-    const value = indexedValue(document, part.field, fieldDefinition(schema, part.field));
+    const value = indexedValue(document, part.field, fieldDefinition(schema, part.field), id);
     if (value === undefined) return undefined;
     values.push(value);
   }
@@ -79,7 +86,7 @@ function valuesFor(
 function entryKey(
   index: SecondaryIndexDefinition,
   values: readonly IndexScalar[],
-  id: string,
+  id: PrimaryKeyValue,
 ): Uint8Array {
   return encodeSecondaryKey(
     values,
@@ -266,8 +273,8 @@ export class SecondaryIndexManager {
           oldIndex.unique == index.unique &&
           indexFields(index).every(
             (part) =>
-              JSON.stringify(fieldDefinition(previousSchema!, part.field)) ==
-              JSON.stringify(fieldDefinition(schema, part.field)),
+              fieldDefinition(previousSchema!, part.field)?.type ===
+              fieldDefinition(schema, part.field)?.type,
           );
 
         if (!sameDefinition) {
@@ -284,21 +291,21 @@ export class SecondaryIndexManager {
         for (const change of changes) {
           if (change.previous === undefined) continue;
 
-          const values = valuesFor(schema, index, change.previous);
+          const values = valuesFor(schema, index, change.previous, change.recordId);
 
           if (values === undefined) continue;
 
           const key = entryKey(index, values, change.recordId);
           operations.push({ type: "delete", key });
 
-          if (index.unique) released.set(keyId(key), change.recordId);
+          if (index.unique) released.set(keyId(key), primaryIdentity(change.recordId));
         }
 
         const planned = new Map<string, string>();
         for (const change of changes) {
           if (change.next === undefined) continue;
 
-          const values = valuesFor(schema, index, change.next);
+          const values = valuesFor(schema, index, change.next, change.recordId);
 
           if (values === undefined) continue;
 
@@ -308,22 +315,29 @@ export class SecondaryIndexManager {
             const encoded = keyId(key);
             const owner = planned.get(encoded);
 
-            if (owner != null && owner != change.recordId)
+            if (owner != null && owner != primaryIdentity(change.recordId))
               throw new UniqueIndexViolationError(collectionName, index.name);
 
-            planned.set(encoded, change.recordId);
+            planned.set(encoded, primaryIdentity(change.recordId));
 
             const existing = await tree.get(root, key);
 
             if (existing != null) {
               const currentOwner = decoder.decode(existing);
 
-              if (currentOwner != change.recordId && released.get(encoded) != currentOwner)
+              if (
+                currentOwner != primaryIdentity(change.recordId) &&
+                released.get(encoded) != currentOwner
+              )
                 throw new UniqueIndexViolationError(collectionName, index.name);
             }
           }
 
-          operations.push({ type: "put", key, value: encoder.encode(change.recordId) });
+          operations.push({
+            type: "put",
+            key,
+            value: encoder.encode(primaryIdentity(change.recordId)),
+          });
         }
 
         roots.set(id, operations.length == 0 ? root : await tree.batch(root, operations));
@@ -405,6 +419,7 @@ export class SecondaryIndexManager {
         schema,
         index,
         decodeDocument(await this.primary.readObject(entry.ref)),
+        parsed.id,
       );
 
       if (values === undefined) continue;
@@ -415,11 +430,11 @@ export class SecondaryIndexManager {
         await flush();
         const existing = await tree.get(root, key);
 
-        if (existing != null && decoder.decode(existing) != parsed.id)
+        if (existing != null && decoder.decode(existing) != primaryIdentity(parsed.id))
           throw new UniqueIndexViolationError(collection, index.name);
       }
 
-      operations.push({ type: "put", key, value: encoder.encode(parsed.id) });
+      operations.push({ type: "put", key, value: encoder.encode(primaryIdentity(parsed.id)) });
 
       if (operations.length >= 256) await flush();
     }
@@ -464,7 +479,7 @@ export class SecondaryIndexManager {
       signal: options.signal,
       metrics: options.metrics,
     }))
-      yield { id: decoder.decode(entry.value), key: entry.key };
+      yield { id: decodePrimaryIdentity(decoder.decode(entry.value)), key: entry.key };
   }
 
   public async lookupIds(
@@ -473,8 +488,8 @@ export class SecondaryIndexManager {
     indexName: string,
     value: IndexScalar | readonly IndexScalar[],
     limit = 100,
-  ): Promise<string[]> {
-    const ids: string[] = [];
+  ): Promise<PrimaryKeyValue[]> {
+    const ids: PrimaryKeyValue[] = [];
 
     for await (const entry of this.scanIds(manifest, collection, indexName, { eq: value, limit }))
       ids.push(entry.id);

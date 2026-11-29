@@ -99,7 +99,12 @@ it("rejects unsupported cursor envelope versions", () => {
     decodeQueryCursor(
       cursor,
       "generation",
-      { name: "records", indexes: [] },
+      {
+        fields: { id: { type: "string", primary: true } },
+        allowAdditionalFields: true,
+        name: "records",
+        indexes: [],
+      },
       { collection: "records" },
       Buffer.alloc(32, 1),
     ),

@@ -1,3 +1,4 @@
+import type { PrimaryKeyValue } from "../../generation/primary-key.js";
 import type { IndexScalar, IndexOrder } from "../../catalog/collection-schema.js";
 
 export type ComparisonOperator = "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
@@ -43,7 +44,7 @@ export type AccessPath =
       readonly collection: string;
       readonly direction?: IndexOrder;
     }
-  | { readonly type: "primary-lookup"; readonly collection: string; readonly id: string }
+  | { readonly type: "primary-lookup"; readonly collection: string; readonly id: PrimaryKeyValue }
   | {
       readonly type: "unique-index-lookup";
       readonly collection: string;

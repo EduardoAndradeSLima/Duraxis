@@ -6,6 +6,8 @@ import {
   type SecondaryIndexDefinition,
   type Transaction,
   indexFields,
+  SCHEMA_TRANSFORMATION,
+  type PrimaryKeyValue,
 } from "@duraxis/core";
 
 export class SchemaEditor {
@@ -95,7 +97,7 @@ export class SchemaEditor {
         const document = { ...row.document };
 
         delete document[name];
-        this.#tx.putDocument(collection, row.id, document);
+        await this.#tx[SCHEMA_TRANSFORMATION](collection, row.id, document);
       }
   }
 
@@ -139,7 +141,7 @@ export class SchemaEditor {
         delete document[from];
       }
 
-      this.#tx.putDocument(collection, row.id, document);
+      await this.#tx[SCHEMA_TRANSFORMATION](collection, row.id, document);
     }
   }
 
@@ -179,11 +181,16 @@ export interface MigrationContext {
   readonly schema: SchemaEditor;
   readonly get: Transaction["getDocument"];
   readonly scan: Transaction["scanCollection"];
-  readonly put: Transaction["putDocument"];
+  readonly insert: Transaction["insertDocument"];
+  readonly update: Transaction["updateDocument"];
+  readonly upsert: Transaction["upsertDocument"];
   readonly delete: Transaction["deleteDocument"];
   transform(
     collection: string,
-    transform: (document: DocumentRecord, id: string) => DocumentRecord | Promise<DocumentRecord>,
+    transform: (
+      document: DocumentRecord,
+      id: PrimaryKeyValue,
+    ) => DocumentRecord | Promise<DocumentRecord>,
   ): Promise<void>;
 }
 
@@ -193,14 +200,19 @@ export function createMigrationContext(tx: Transaction): MigrationContext {
     schema: new SchemaEditor(tx),
     get: tx.getDocument.bind(tx),
     scan: tx.scanCollection.bind(tx),
-    put: tx.putDocument.bind(tx),
+    insert: tx.insertDocument.bind(tx),
+    update: tx.updateDocument.bind(tx),
+    upsert: tx.upsertDocument.bind(tx),
     delete: tx.deleteDocument.bind(tx),
     async transform(
       collection: string,
-      transform: (document: DocumentRecord, id: string) => DocumentRecord | Promise<DocumentRecord>,
+      transform: (
+        document: DocumentRecord,
+        id: PrimaryKeyValue,
+      ) => DocumentRecord | Promise<DocumentRecord>,
     ) {
       for await (const row of tx.scanCollection(collection))
-        tx.putDocument(collection, row.id, await transform(row.document, row.id));
+        await tx[SCHEMA_TRANSFORMATION](collection, row.id, await transform(row.document, row.id));
     },
   });
 }

@@ -1,6 +1,11 @@
 export { Entity } from "./decorators/entity.decorator.js";
 export { Column } from "./decorators/column.decorator.js";
-export { PrimaryKey } from "./decorators/primary-key.decorator.js";
+export {
+  PrimaryColumn,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from "./decorators/primary-column.decorator.js";
 export { Index } from "./decorators/index.decorator.js";
 export {
   OneToMany,
@@ -62,3 +67,5 @@ export { exportSchema } from "./schema/schema-exporter.js";
 
 export { discoverEntities, isDuraxisEntity } from "./discovery.js";
 export { createORM } from "./database/create-orm.js";
+
+export type { WriteInput } from "./metadata/entity-metadata.js";

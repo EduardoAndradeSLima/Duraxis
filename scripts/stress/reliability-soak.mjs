@@ -14,15 +14,17 @@ const before = process.memoryUsage();
 try {
   await database.defineCollection({
     name: "items",
-    fields: { value: { type: "number" } },
+    fields: { id: { type: "string", primary: true }, value: { type: "number" } },
     indexes: [{ name: "value", field: "value", unique: false }],
   });
   for (let i = 0; i < iterations; i++) {
-    await database.transaction((tx) => tx.putDocument("items", String(i % 25), { value: i }));
+    await database.transaction((tx) =>
+      tx.upsertDocument("items", { id: String(i % 25), value: i }),
+    );
     if (i % 7 == 0)
       await database
-        .transaction((tx) => {
-          tx.putDocument("items", "rollback", { value: -1 });
+        .transaction(async (tx) => {
+          await tx.upsertDocument("items", { id: "rollback", value: -1 });
           throw new Error("expected rollback");
         })
         .catch((error) => {

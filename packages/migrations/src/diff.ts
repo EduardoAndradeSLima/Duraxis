@@ -37,8 +37,15 @@ function fieldRisk(before: FieldDefinition | null, after: FieldDefinition | null
 
   if (!before) return after.required ? "requires-data-transformation" : "safe";
 
-  if (before.type != after.type || (!before.required && after.required))
+  if (
+    before.type != after.type ||
+    before.primary !== after.primary ||
+    (!before.required && after.required)
+  )
     return "requires-data-transformation";
+
+  if (before.generated !== after.generated || before.unique !== after.unique)
+    return "requires-validation";
 
   if (before.nullable && !after.nullable) return "requires-validation";
 

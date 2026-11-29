@@ -12,6 +12,7 @@ import {
 const ITEMS = {
   name: "items",
   fields: {
+    id: { type: "string", primary: true },
     sku: { type: "string", required: true },
     category: { type: "string", required: true },
     price: { type: "number", required: true },
@@ -48,7 +49,7 @@ async function fixture(count = 120) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state;
   };
-  await db.transaction((tx) => {
+  await db.transaction(async (tx) => {
     for (let i = 0; i < count; i++) {
       const document: Record<string, unknown> = {
         sku: `SKU-${String(i).padStart(4, "0")}`,
@@ -58,7 +59,7 @@ async function fixture(count = 120) {
       };
       if (i % 7 == 0) document.note = null;
       else if (i % 5 != 0) document.note = `note-${i % 4}`;
-      tx.putDocument("items", `id-${String(i).padStart(4, "0")}`, document);
+      await tx.upsertDocument("items", { ...document, id: `id-${String(i).padStart(4, "0")}` });
     }
   });
   return { db, storage };
@@ -217,14 +218,17 @@ describe("RuleBasedPlanner", () => {
   it("plans against the transaction's captured read-your-writes view", async () => {
     const { db } = await fixture(10);
     await db.transaction(async (tx) => {
-      tx.putDocument("items", "pending", {
-        sku: "PENDING",
-        category: "books",
-        price: 55,
-        active: true,
-        note: null,
+      await tx.upsertDocument("items", {
+        ...{
+          sku: "PENDING",
+          category: "books",
+          price: 55,
+          active: true,
+          note: null,
+        },
+        id: "pending",
       });
-      tx.deleteDocument("items", "id-0000");
+      await tx.deleteDocument("items", "id-0000");
       const rows = await collect(
         tx.query({
           collection: "items",

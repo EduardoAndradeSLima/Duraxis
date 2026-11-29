@@ -11,8 +11,8 @@ export function entitySource(
   format: string,
 ): string {
   if (language === "typescript")
-    return `import { Entity, PrimaryKey, Column } from "@duraxis/orm";\n@Entity(${JSON.stringify(collection)})\nexport class ${name} {\n  @PrimaryKey() id!: string;\n  @Column({ type: "string", required: true }) name!: string;\n}\n`;
-  return `${format === "esm" ? 'import { Entity, PrimaryKey, Column } from "@duraxis/orm";' : 'const { Entity, PrimaryKey, Column } = require("@duraxis/orm");'}\n${format === "esm" ? "export " : ""}class ${name} {}\nPrimaryKey()(${name}.prototype, "id");\nColumn({ type: "string", required: true })(${name}.prototype, "name");\nEntity(${JSON.stringify(collection)})(${name});\n${format === "cjs" ? `exports.${name} = ${name};\n` : ""}`;
+    return `import { Entity, PrimaryColumn, Column } from "@duraxis/orm";\n@Entity(${JSON.stringify(collection)})\nexport class ${name} {\n  @PrimaryColumn({ type: "string" }) id!: string;\n  @Column({ type: "string", required: true }) name!: string;\n}\n`;
+  return `${format === "esm" ? 'import { Entity, PrimaryColumn, Column } from "@duraxis/orm";' : 'const { Entity, PrimaryColumn, Column } = require("@duraxis/orm");'}\n${format === "esm" ? "export " : ""}class ${name} {}\nPrimaryColumn({ type: "string" })(${name}.prototype, "id");\nColumn({ type: "string", required: true })(${name}.prototype, "name");\nEntity(${JSON.stringify(collection)})(${name});\n${format === "cjs" ? `exports.${name} = ${name};\n` : ""}`;
 }
 
 export function connectionSource(

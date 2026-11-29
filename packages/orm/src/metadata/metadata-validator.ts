@@ -1,3 +1,4 @@
+import { validateGenerationRule } from "@duraxis/core";
 import { InvalidMetadataError, MissingPrimaryKeyError } from "../errors/index.js";
 import { ownDraft, type DecoratorDraft } from "./decorator-metadata.js";
 import {
@@ -49,11 +50,6 @@ export function buildEntityMetadata<TEntity extends object>(
   const primaryKeys: string[] = [];
 
   for (const draft of drafts) {
-    for (const key of draft.primaryKeys) {
-      requireName(key, "primary-key property");
-      primaryKeys.push(key);
-    }
-
     for (const column of draft.columns) {
       requireName(column.property, "column property");
 
@@ -70,14 +66,24 @@ export function buildEntityMetadata<TEntity extends object>(
       if (byField.has(field))
         throw new InvalidMetadataError(`Duplicate persisted column name: ${field}`);
 
+      try {
+        validateGenerationRule(column.options);
+      } catch (error) {
+        throw new InvalidMetadataError(
+          error instanceof Error ? error.message : "Invalid column configuration",
+        );
+      }
+
       const metadata: ColumnMetadata<TEntity> = {
+        ...structuredClone(column.options),
         property: column.property as EntityProperty<TEntity>,
         field,
         type: column.options.type,
-        required: column.options.required ?? false,
+        required: column.options.required ?? !!column.options.primary,
         nullable: column.options.nullable ?? false,
       };
 
+      if (column.options.primary) primaryKeys.push(column.property);
       columns.push(metadata);
       byProperty.set(column.property, metadata);
       byField.set(field, metadata);
@@ -91,11 +97,6 @@ export function buildEntityMetadata<TEntity extends object>(
     throw new InvalidMetadataError(`Entity ${entity.name} declares multiple primary keys`);
 
   const primaryKey = primaryKeys[0]!;
-
-  if (byProperty.has(primaryKey))
-    throw new InvalidMetadataError(
-      `Primary key ${primaryKey} must not also be declared as a persisted column`,
-    );
 
   const indexes: IndexMetadata<TEntity>[] = [];
   const indexNames = new Set<string>();

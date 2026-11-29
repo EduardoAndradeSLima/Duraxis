@@ -1,5 +1,6 @@
 import {
   indexFields,
+  primaryColumn,
   type CollectionDefinition,
   type IndexScalar,
 } from "../../catalog/collection-schema.js";
@@ -62,8 +63,15 @@ export class AccessPathEnumerator {
     const analysis = this.analyzer.analyze(predicate, schema);
     if (!analysis.conjunctive) return candidates;
 
-    const id = analysis.constraints.get("$id");
-    if (id?.hasEquality && typeof id.equality == "string")
+    const id =
+      analysis.constraints.get("$id") ?? analysis.constraints.get(primaryColumn(schema)[0]);
+
+    if (
+      id?.hasEquality &&
+      (typeof id.equality == "string" ||
+        typeof id.equality == "number" ||
+        id.equality instanceof Date)
+    )
       candidates.push({
         access: {
           type: "primary-lookup",

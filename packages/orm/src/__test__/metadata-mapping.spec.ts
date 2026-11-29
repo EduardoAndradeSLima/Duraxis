@@ -8,7 +8,7 @@ import {
   InvalidMetadataError,
   MetadataRegistry,
   MissingPrimaryKeyError,
-  PrimaryKey,
+  PrimaryColumn,
 } from "../index.js";
 
 @Index(
@@ -21,7 +21,7 @@ import {
 )
 @Entity("mapped_users")
 class MappedUser {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
 
   @Column({ type: "string", name: "display_name", required: true })
@@ -46,7 +46,7 @@ describe("decorator metadata and entity mapping", () => {
   it("finalizes isolated immutable metadata with simple and compound indexes", () => {
     @Entity("other_users")
     class OtherUser {
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       id!: string;
       @Column({ type: "string" })
       name?: string;
@@ -73,14 +73,14 @@ describe("decorator metadata and entity mapping", () => {
         ],
       },
     ]);
-    expect(other.columns.map((column) => column.property)).toEqual(["name"]);
+    expect(other.columns.map((column) => column.property)).toEqual(["id", "name"]);
     expect(Object.isFrozen(users.columns)).toBe(true);
     expect(() => registry.register(MappedUser)).toThrow("finalized");
   });
 
   it("supports inherited decorated properties without leaking sibling metadata", () => {
     abstract class Base {
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       id!: string;
       @Column({ type: "date", required: true })
       createdAt!: Date;
@@ -97,10 +97,12 @@ describe("decorator metadata and entity mapping", () => {
     }
     const registry = new MetadataRegistry([ChildA, ChildB]).finalize();
     expect(registry.get(ChildA).columns.map((column) => column.property)).toEqual([
+      "id",
       "createdAt",
       "value",
     ]);
     expect(registry.get(ChildB).columns.map((column) => column.property)).toEqual([
+      "id",
       "createdAt",
       "active",
     ]);
@@ -116,9 +118,9 @@ describe("decorator metadata and entity mapping", () => {
 
     @Entity("two_keys")
     class TwoKeys {
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       first!: string;
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       second!: string;
     }
     expect(() => new MetadataRegistry([TwoKeys])).toThrow(InvalidMetadataError);
@@ -126,14 +128,14 @@ describe("decorator metadata and entity mapping", () => {
     @Index("bad_index", [{ property: "missing" }])
     @Entity("bad_index_entity")
     class BadIndex {
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       id!: string;
     }
     expect(() => new MetadataRegistry([BadIndex])).toThrow("unknown column");
 
     @Entity("duplicate_column")
     class DuplicateColumn {
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       id!: string;
       @Column({ type: "string", name: "same" })
       first?: string;
@@ -145,14 +147,14 @@ describe("decorator metadata and entity mapping", () => {
     @Entity("duplicate_entity_a")
     @Entity("duplicate_entity_b")
     class DuplicateEntityDecorator {
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       id!: string;
     }
     expect(() => new MetadataRegistry([DuplicateEntityDecorator])).toThrow("duplicate @Entity");
 
     @Entity("duplicate_indexes")
     class DuplicateIndexes {
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       id!: string;
       @Index()
       @Index()
@@ -175,8 +177,8 @@ describe("decorator metadata and entity mapping", () => {
     Object.defineProperty(source, "ignored", { value: "not persisted", enumerable: true });
     const serialized = mapper.serialize(source);
     expect(serialized).toEqual({
-      id: "u1",
       document: {
+        id: "u1",
         display_name: "Ada",
         email: "ada@example.com",
         age: null,
@@ -205,7 +207,7 @@ describe("decorator metadata and entity mapping", () => {
       public constructor() {
         constructors++;
       }
-      @PrimaryKey()
+      @PrimaryColumn({ type: "string" })
       id!: string;
       @Column({ type: "string", required: true })
       set value(_value: string) {
@@ -218,7 +220,7 @@ describe("decorator metadata and entity mapping", () => {
     expect(setters).toBe(0);
     expect(mapper.hydrate("1", { value: "hydrated" })).toBeInstanceOf(SafeEntity);
     expect(setters).toBe(0);
-    expect(mapper.serialize(entity).document).toEqual({ value: "created" });
+    expect(mapper.serialize(entity).document).toEqual({ id: "1", value: "created" });
   });
 
   it("rejects incompatible values before persistence", () => {

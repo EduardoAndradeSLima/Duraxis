@@ -1,7 +1,8 @@
+import { primaryColumn, primaryType } from "../catalog/collection-schema.js";
 import { PreparedWrites } from "../resources/prepared-writes.js";
 import { coordinateCommit } from "../gc/storage-coordination.js";
 import { QueryContext } from "../query/context/query-context.js";
-import { recordKey, validateDocument, encodeDocument } from "../catalog/collection-schema.js";
+import { recordKey, validateDocument } from "../catalog/collection-schema.js";
 
 import type { StorageDriver } from "@duraxis/storage";
 
@@ -32,6 +33,7 @@ export class CommitCoordinator {
   }
 
   public async commit(transaction: Transaction): Promise<void> {
+    await transaction.prepareSequencesForCommit();
     const admission = transaction.resources.reserve({ queuedOperations: 1 });
 
     try {
@@ -85,11 +87,7 @@ export class CommitCoordinator {
 
       const scanCatalog = new Map(catalog);
 
-      if (schema == null)
-        scanCatalog.set(
-          name,
-          prepared.snapshot.manifest.catalog.get(name) ?? { name, indexes: [] },
-        );
+      if (schema == null) scanCatalog.set(name, prepared.snapshot.manifest.catalog.get(name)!);
 
       const context = new QueryContext(this.storage, prepared.snapshot, this.keys, {
         writes: staged,
@@ -99,22 +97,49 @@ export class CommitCoordinator {
       });
 
       try {
-        for await (const row of context.scanCollection(name))
-          staged.set(
-            recordKey(name, row.id),
-            schema == null
-              ? { type: "delete" }
-              : {
-                  type: "put",
-                  data: encodeDocument(validateDocument(schema, row.document)),
-                },
-          );
+        for await (const row of context.scanCollection(name)) {
+          if (schema == null) staged.set(recordKey(name, row.id), { type: "delete" });
+          else {
+            if (
+              previous &&
+              (primaryType(previous) !== primaryType(schema) ||
+                primaryColumn(previous)[0] !== primaryColumn(schema)[0])
+            )
+              throw new Error("Cannot change the primary column of a populated collection");
+            validateDocument(schema, row.document);
+          }
+        }
       } finally {
         context.close();
       }
     }
 
-    const writes = await this.foreignKeys.prepare(prepared.snapshot, staged, catalog, staged);
+    const writes = await this.foreignKeys.prepare(prepared.snapshot, staged, catalog, staged, () =>
+      transaction.captureTimestamp(),
+    );
+
+    for (const [name, schema] of prepared.schemaChanges) {
+      if (!schema?.foreignKeys?.length) continue;
+
+      const context = new QueryContext(this.storage, prepared.snapshot, this.keys, {
+        writes,
+        catalog,
+        resources: transaction.resources,
+        limits: transaction.limits,
+      });
+
+      try {
+        for await (const row of context.scanCollection(name))
+          await this.foreignKeys.validateReferences(
+            prepared.snapshot,
+            writes,
+            schema,
+            row.document,
+          );
+      } finally {
+        context.close();
+      }
+    }
 
     for (const [key, value] of writes) if (!staged.has(key)) staged.set(key, value);
     const changes = new Map<string, string | null>();

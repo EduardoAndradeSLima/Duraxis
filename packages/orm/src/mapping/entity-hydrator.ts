@@ -1,4 +1,4 @@
-import type { DocumentRecord } from "@duraxis/core";
+import { PrimaryKeyCodec, type PrimaryKeyValue, type DocumentRecord } from "@duraxis/core";
 import type { EntityMetadata } from "../metadata/entity-metadata.js";
 import { ValueTransformer } from "./value-transformer.js";
 
@@ -8,10 +8,15 @@ export class EntityHydrator<TEntity extends object> {
     private readonly transformer = new ValueTransformer(),
   ) {}
 
-  public hydrate(id: string, document: DocumentRecord): TEntity {
+  public hydrate(id: PrimaryKeyValue, document: DocumentRecord): TEntity {
     const entity = Object.create(this.metadata.entity.prototype) as TEntity;
 
-    this.define(entity, this.metadata.primaryKey, id);
+    const primary = this.metadata.columnForProperty(this.metadata.primaryKey)!;
+    this.define(
+      entity,
+      this.metadata.primaryKey,
+      PrimaryKeyCodec.normalize(primary.type as "string" | "number" | "date", id),
+    );
 
     for (const column of this.metadata.columns)
       if (Object.hasOwn(document, column.field))

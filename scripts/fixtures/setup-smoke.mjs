@@ -73,7 +73,7 @@ for (const format of ["esm", "cjs"]) {
 
   assert.throws(() => cli(directory, "migrate:down", "--yes"), /populated collection/);
   const reopened = await factory.createDatabase(appConfig);
-  await reopened.transaction((tx) => tx.deleteDocument("examples", "one"));
+  await reopened.transaction(async (tx) => await tx.deleteDocument("examples", "one"));
   await reopened.close({ closeStorage: true });
   cli(directory, "migrate:down", "--yes");
   assert.ok(
@@ -108,7 +108,12 @@ console.log(
     "--yes",
   );
   const id = "20261127110000000_initial_core";
-  const collection = { name: "records", indexes: [] };
+  const collection = {
+    fields: { id: { type: "string", primary: true } },
+    allowAdditionalFields: true,
+    name: "records",
+    indexes: [],
+  };
   await writeFile(
     join(directory, "duraxis/migrations", `${id}.js`),
     `import {defineMigration} from "@duraxis/migrations";export default defineMigration({id:${JSON.stringify(id)},up(context){context.schema.createCollection(${JSON.stringify(collection)});},down(context){context.schema.dropCollection("records");}});`,

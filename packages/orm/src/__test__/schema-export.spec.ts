@@ -4,7 +4,7 @@ import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import {
   Entity,
   Column,
-  PrimaryKey,
+  PrimaryColumn,
   Index,
   ManyToMany,
   JoinTable,
@@ -12,7 +12,7 @@ import {
   DuraxisORM,
 } from "../index.js";
 class Base {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string" }) inherited!: string;
 }
 @Entity("export_users")
@@ -24,7 +24,7 @@ class User extends Base {
 }
 @Entity("export_tags")
 class Tag {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string" }) label!: string;
   @ManyToMany(() => User, (user) => user.tags) users?: User[];
 }
@@ -46,7 +46,15 @@ describe("standalone schema export", () => {
   });
   it("strictly validates managed indexes without rejecting unrelated collections", async () => {
     const db = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
-    await db.defineCollections([...exportSchema([User, Tag]), { name: "unrelated", indexes: [] }]);
+    await db.defineCollections([
+      ...exportSchema([User, Tag]),
+      {
+        fields: { id: { type: "string", primary: true } },
+        allowAdditionalFields: true,
+        name: "unrelated",
+        indexes: [],
+      },
+    ]);
     await new DuraxisORM({
       database: db,
       entities: [User, Tag],

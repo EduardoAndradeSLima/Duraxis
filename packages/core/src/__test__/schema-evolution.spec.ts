@@ -5,16 +5,16 @@ import type { CollectionDefinition } from "../catalog/collection-schema.js";
 
 const users: CollectionDefinition = {
   name: "users",
-  fields: { value: { type: "string" } },
+  fields: { id: { type: "string", primary: true }, value: { type: "string" } },
   allowAdditionalFields: false,
   indexes: [{ name: "value", field: "value", unique: false }],
 };
 const setup = async () => {
   const storage = new MemoryStorageDriver();
   const db = new DuraxisDatabase({ storage });
-  await db.transaction((tx) => {
+  await db.transaction(async (tx) => {
     tx.defineCollection(users);
-    tx.putDocument("users", "1", { value: "2026-01-01T00:00:00.000Z" });
+    await tx.upsertDocument("users", { ...{ value: "2026-01-01T00:00:00.000Z" }, id: "1" });
   });
   return { db, storage };
 };
@@ -25,16 +25,23 @@ describe("transactional schema evolution", () => {
       db.transaction((tx) =>
         tx.alterCollection("users", {
           ...users,
-          fields: { value: { type: "number", required: true } },
+          fields: {
+            id: { type: "string", primary: true },
+            value: { type: "number", required: true },
+          },
         }),
       ),
     ).rejects.toThrow("number");
     await expect(
-      db.transaction((tx) => {
-        tx.putDocument("users", "2", { value: "x" });
+      db.transaction(async (tx) => {
+        await tx.upsertDocument("users", { ...{ value: "x" }, id: "2" });
         tx.alterCollection("users", {
           ...users,
-          fields: { value: { type: "string" }, required: { type: "boolean", required: true } },
+          fields: {
+            id: { type: "string", primary: true },
+            value: { type: "string" },
+            required: { type: "boolean", required: true },
+          },
         });
       }),
     ).rejects.toThrow("required");
@@ -44,7 +51,10 @@ describe("transactional schema evolution", () => {
   it("rebuilds unchanged index declarations after a field type change", async () => {
     const { db } = await setup();
     await db.transaction(async (tx) => {
-      tx.alterCollection("users", { ...users, fields: { value: { type: "date" } } });
+      tx.alterCollection("users", {
+        ...users,
+        fields: { id: { type: "string", primary: true }, value: { type: "date" } },
+      });
       const context = tx.createQueryContext();
       try {
         const rows = [];
@@ -78,10 +88,10 @@ describe("transactional schema evolution", () => {
       expect(await tx.getDocument("users", "1")).not.toBeNull();
     });
     await started;
-    await db.transaction((tx) => {
+    await db.transaction(async (tx) => {
       tx.dropCollection("users");
       expect(tx.getCollectionDefinitions()).toEqual([]);
-      expect(() => tx.putDocument("users", "2", {})).toThrow("Unknown");
+      await expect(tx.upsertDocument("users", { id: "2" })).rejects.toThrow("Unknown");
     });
     release();
     await reader;
@@ -94,7 +104,14 @@ describe("transactional schema evolution", () => {
   });
   it("validates new foreign keys over existing data and referenced collection drops", async () => {
     const { db } = await setup();
-    await db.defineCollections([{ name: "parents", indexes: [] }]);
+    await db.defineCollections([
+      {
+        fields: { id: { type: "string", primary: true } },
+        allowAdditionalFields: true,
+        name: "parents",
+        indexes: [],
+      },
+    ]);
     const linked: CollectionDefinition = {
       ...users,
       foreignKeys: [
@@ -107,7 +124,9 @@ describe("transactional schema evolution", () => {
       ],
     };
     await expect(db.transaction((tx) => tx.alterCollection("users", linked))).rejects.toThrow();
-    await db.transaction((tx) => tx.putDocument("parents", "2026-01-01T00:00:00.000Z", {}));
+    await db.transaction(
+      async (tx) => await tx.upsertDocument("parents", { ...{}, id: "2026-01-01T00:00:00.000Z" }),
+    );
     await db.transaction((tx) => tx.alterCollection("users", linked));
     await expect(db.transaction((tx) => tx.dropCollection("parents"))).rejects.toThrow(
       "unknown collection",
@@ -131,13 +150,16 @@ describe("transactional schema evolution", () => {
 describe("schema constraint changes", () => {
   it("rejects tightened nullability and additional-field policy", async () => {
     const { db } = await setup();
-    await db.transaction((tx) => {
+    await db.transaction(async (tx) => {
       tx.alterCollection("users", {
         ...users,
-        fields: { value: { type: "string", nullable: true } },
+        fields: {
+          id: { type: "string", primary: true },
+          value: { type: "string", nullable: true },
+        },
         allowAdditionalFields: true,
       });
-      tx.putDocument("users", "null", { value: null, extra: true });
+      await tx.upsertDocument("users", { ...{ value: null, extra: true }, id: "null" });
     });
     await expect(
       db.transaction((tx) =>
@@ -148,15 +170,19 @@ describe("schema constraint changes", () => {
       db.transaction((tx) =>
         tx.alterCollection("users", {
           ...users,
-          fields: { value: { type: "string", nullable: true } },
+          fields: {
+            id: { type: "string", primary: true },
+            value: { type: "string", nullable: true },
+          },
         }),
       ),
     ).rejects.toThrow("Unknown document field");
   });
   it("rejects unique-index adoption over duplicates", async () => {
     const { db } = await setup();
-    await db.transaction((tx) =>
-      tx.putDocument("users", "2", { value: "2026-01-01T00:00:00.000Z" }),
+    await db.transaction(
+      async (tx) =>
+        await tx.upsertDocument("users", { ...{ value: "2026-01-01T00:00:00.000Z" }, id: "2" }),
     );
     await expect(
       db.transaction((tx) =>
@@ -171,18 +197,27 @@ describe("schema constraint changes", () => {
   it("uses final relationships and data when changing an existing supporting index", async () => {
     const db = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
     await db.defineCollections([
-      { name: "parents", indexes: [] },
+      {
+        fields: { id: { type: "string", primary: true } },
+        allowAdditionalFields: true,
+        name: "parents",
+        indexes: [],
+      },
       {
         name: "children",
-        fields: { old: { type: "string" }, next: { type: "string", nullable: true } },
+        fields: {
+          id: { type: "string", primary: true },
+          old: { type: "string" },
+          next: { type: "string", nullable: true },
+        },
         indexes: [{ name: "link", field: "old", unique: false }],
       },
     ]);
-    await db.transaction((tx) => {
-      tx.putDocument("parents", "p", {});
-      tx.putDocument("children", "c", { old: "other", next: "p" });
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("parents", { ...{}, id: "p" });
+      await tx.upsertDocument("children", { ...{ old: "other", next: "p" }, id: "c" });
     });
-    await db.transaction((tx) => {
+    await db.transaction(async (tx) => {
       const schema = tx.getCollectionDefinitions().find((schema) => schema.name == "children")!;
       tx.alterCollection("children", {
         ...schema,
@@ -196,7 +231,7 @@ describe("schema constraint changes", () => {
           },
         ],
       });
-      tx.deleteDocument("parents", "p");
+      await tx.deleteDocument("parents", "p");
     });
     expect(await db.getDocument("children", "c")).toEqual({ old: "other", next: null });
     await db.verifyIntegrity();

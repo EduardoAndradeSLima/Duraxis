@@ -1,3 +1,10 @@
+import {
+  PrimaryKeyCodec,
+  primaryIdentity,
+  type PrimaryKeyValue,
+} from "../generation/primary-key.js";
+import { generateDocumentValues } from "../generation/generated-value.js";
+import { primaryType } from "../catalog/collection-schema.js";
 import { prefixSuccessor } from "../indexes/index-key.js";
 import type { StorageDriver } from "@duraxis/storage";
 import {
@@ -48,12 +55,13 @@ export class ForeignKeyManager {
     sourceWrites: ReadonlyMap<string, PendingWrite>,
     sourceCatalog: ReadonlyMap<string, CollectionDefinition>,
     targetWrites?: Map<string, PendingWrite>,
+    clock: () => Date = () => new Date(),
   ): Promise<Map<string, PendingWrite>> {
     const catalog = this.validateCatalog(sourceCatalog);
     const writes = targetWrites ?? new Map<string, PendingWrite>(sourceWrites);
 
     const incoming = this.incoming(catalog);
-    const queue: Array<{ collection: string; id: string }> = [];
+    const queue: Array<{ collection: string; id: PrimaryKeyValue }> = [];
     const visited = new Set<string>();
 
     for (const [key, operation] of writes) {
@@ -80,7 +88,18 @@ export class ForeignKeyManager {
           const childKey = recordKey(relation.collection, childId);
           const document = await this.finalDocument(snapshot, writes, relation.collection, childId);
 
-          if (!document || document[relation.foreignKey.field] !== parent.id) continue;
+          if (
+            !document ||
+            document[relation.foreignKey.field] == null ||
+            primaryIdentity(
+              this.foreignValue(
+                relation.schema,
+                relation.foreignKey.field,
+                document[relation.foreignKey.field],
+              ),
+            ) !== primaryIdentity(parent.id)
+          )
+            continue;
 
           switch (relation.foreignKey.onDelete) {
             case "RESTRICT":
@@ -96,7 +115,21 @@ export class ForeignKeyManager {
               break;
 
             case "SET_NULL": {
-              const next = { ...document, [relation.foreignKey.field]: null };
+              const next = await generateDocumentValues(
+                Object.fromEntries(
+                  Object.entries(relation.schema.fields ?? {}).filter(([, rule]) => !rule.primary),
+                ),
+                { [relation.foreignKey.field]: null },
+                {
+                  operation: "update",
+                  now: clock(),
+                  sequence: async () => {
+                    throw new Error("Referential actions cannot allocate sequences");
+                  },
+                },
+                document,
+              );
+
               writes.set(childKey, {
                 type: "put",
                 data: encodeDocument(validateDocument(relation.schema, next)),
@@ -120,35 +153,56 @@ export class ForeignKeyManager {
 
       const document = decodeDocument(operation.data);
 
-      for (const foreignKey of schema.foreignKeys ?? []) {
-        const definition = fieldDefinition(schema, foreignKey.field)!;
-        const value = document[foreignKey.field];
-
-        if (value == null) {
-          if (value === null && definition.nullable) continue;
-
-          if (value === undefined && !definition.required) continue;
-
-          throw new ReferencedRecordNotFoundError(
-            parsed.collection,
-            foreignKey.name,
-            String(value),
-          );
-        }
-
-        if (
-          typeof value != "string" ||
-          !(await this.finalRecordExists(snapshot, writes, foreignKey.references.collection, value))
-        )
-          throw new ReferencedRecordNotFoundError(
-            parsed.collection,
-            foreignKey.name,
-            `${foreignKey.references.collection}/${String(value)}`,
-          );
-      }
+      await this.validateReferences(snapshot, writes, schema, document);
     }
 
     return writes;
+  }
+
+  public async validateReferences(
+    snapshot: Snapshot,
+    writes: ReadonlyMap<string, PendingWrite>,
+    schema: CollectionDefinition,
+    document: DocumentRecord,
+  ): Promise<void> {
+    for (const foreignKey of schema.foreignKeys ?? []) {
+      const definition = fieldDefinition(schema, foreignKey.field)!;
+      const value = document[foreignKey.field];
+
+      if (value == null) {
+        if (value === null && definition.nullable) continue;
+
+        if (value === undefined && !definition.required) continue;
+
+        throw new ReferencedRecordNotFoundError(schema.name, foreignKey.name, String(value));
+      }
+
+      if (
+        (typeof value !== "string" && typeof value !== "number") ||
+        !(await this.finalRecordExists(
+          snapshot,
+          writes,
+          foreignKey.references.collection,
+          this.foreignValue(schema, foreignKey.field, value),
+        ))
+      )
+        throw new ReferencedRecordNotFoundError(
+          schema.name,
+          foreignKey.name,
+          `${foreignKey.references.collection}/${String(value)}`,
+        );
+    }
+  }
+
+  private foreignValue(
+    schema: CollectionDefinition,
+    field: string,
+    value: unknown,
+  ): PrimaryKeyValue {
+    return PrimaryKeyCodec.fromStored(
+      fieldDefinition(schema, field)!.type as "string" | "number" | "date",
+      value,
+    );
   }
 
   private validateCatalog(
@@ -165,6 +219,15 @@ export class ForeignKeyManager {
 
     for (const [collection, schema] of catalog)
       for (const foreignKey of schema.foreignKeys ?? []) {
+        if (
+          catalog.has(foreignKey.references.collection) &&
+          fieldDefinition(schema, foreignKey.field)!.type !==
+            primaryType(catalog.get(foreignKey.references.collection)!)
+        )
+          throw new InvalidForeignKeyDefinitionError(
+            "Foreign key type must match the referenced primary key type",
+          );
+
         if (!catalog.has(foreignKey.references.collection))
           throw new InvalidForeignKeyDefinitionError(
             `Foreign key ${collection}/${foreignKey.name} references unknown collection ${foreignKey.references.collection}`,
@@ -210,9 +273,9 @@ export class ForeignKeyManager {
     snapshot: Snapshot,
     writes: ReadonlyMap<string, PendingWrite>,
     relation: IncomingForeignKey,
-    parentId: string,
-  ): Promise<Set<string>> {
-    const result = new Set<string>();
+    parentId: PrimaryKeyValue,
+  ): Promise<Set<PrimaryKeyValue>> {
+    const result = new Map<string, PrimaryKeyValue>();
     const previousSchema = snapshot.manifest.catalog.get(relation.collection);
 
     const previousIndex = previousSchema?.indexes.find((index) => index.name == relation.index);
@@ -228,7 +291,7 @@ export class ForeignKeyManager {
         relation.index,
         { eq: parentId },
       ))
-        result.add(entry.id);
+        result.set(primaryIdentity(entry.id), entry.id);
 
     if (!compatible) {
       const prefix = new TextEncoder().encode(`${RECORD_PREFIX}${relation.collection}/`);
@@ -242,9 +305,9 @@ export class ForeignKeyManager {
 
         if (
           decodeDocument(await this.#primary.readObject(entry.ref))[relation.foreignKey.field] ===
-          parentId
+          (parentId instanceof Date ? parentId.toISOString() : parentId)
         )
-          result.add(parsed.id);
+          result.set(primaryIdentity(parsed.id), parsed.id);
       }
     }
 
@@ -253,20 +316,23 @@ export class ForeignKeyManager {
 
       if (!parsed || parsed.collection != relation.collection) continue;
 
-      if (operation.type == "delete") result.delete(parsed.id);
-      else if (decodeDocument(operation.data)[relation.foreignKey.field] === parentId)
-        result.add(parsed.id);
-      else result.delete(parsed.id);
+      if (operation.type == "delete") result.delete(primaryIdentity(parsed.id));
+      else if (
+        decodeDocument(operation.data)[relation.foreignKey.field] ===
+        (parentId instanceof Date ? parentId.toISOString() : parentId)
+      )
+        result.set(primaryIdentity(parsed.id), parsed.id);
+      else result.delete(primaryIdentity(parsed.id));
     }
 
-    return result;
+    return new Set(result.values());
   }
 
   private async finalRecordExists(
     snapshot: Snapshot,
     writes: ReadonlyMap<string, PendingWrite>,
     collection: string,
-    id: string,
+    id: PrimaryKeyValue,
   ): Promise<boolean> {
     return (await this.finalDocument(snapshot, writes, collection, id)) != null;
   }
@@ -275,7 +341,7 @@ export class ForeignKeyManager {
     snapshot: Snapshot,
     writes: ReadonlyMap<string, PendingWrite>,
     collection: string,
-    id: string,
+    id: PrimaryKeyValue,
   ): Promise<DocumentRecord | null> {
     const key = recordKey(collection, id);
     const pending = writes.get(key);

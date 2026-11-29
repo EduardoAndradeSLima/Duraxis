@@ -203,3 +203,19 @@ export type {
   EntityDiscoveryOptions,
   ConfigEntity,
 } from "./config.js";
+
+export { PrimaryKeyCodec } from "./generation/primary-key.js";
+export type { PrimaryKeyValue, PrimaryKeyType } from "./generation/primary-key.js";
+export type { DocumentWriteResult } from "./transactions/transaction.js";
+export type {
+  DefaultValue,
+  DefaultExpression,
+  GeneratedStrategy,
+} from "./generation/generated-value.js";
+export { primaryColumn, primaryType } from "./catalog/collection-schema.js";
+
+export { primaryIdentity, decodePrimaryIdentity } from "./generation/primary-key.js";
+
+export { validateGenerationRule } from "./generation/generated-value.js";
+
+export { SCHEMA_TRANSFORMATION } from "./transactions/transaction.js";

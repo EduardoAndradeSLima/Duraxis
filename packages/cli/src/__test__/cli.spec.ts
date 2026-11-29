@@ -39,10 +39,10 @@ async function setup() {
   await cli(root, "init", "--orm", "--migrations", "--no-install", "--yes");
   await writeFile(
     join(root, "entities.ts"),
-    `import { Entity, PrimaryKey, Column } from "@duraxis/orm";
+    `import { Entity, PrimaryColumn, Column } from "@duraxis/orm";
 @Entity("users")
 export class User {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string" }) name!: string;
 }
 `,
@@ -104,7 +104,7 @@ describe("CLI", () => {
       const database = await config.createDatabase();
       try {
         await database.defineCollections(exportSchema(await config.entities()));
-        await database.transaction(tx => tx.putDocument("users", "one", { name: "Alice" }));
+        await database.transaction(tx => tx.insertDocument("users", { id: "one", name: "Alice" }));
       } finally { await database.close({ closeStorage: true }); }
     `,
       ],

@@ -1,10 +1,11 @@
+import type { PrimaryKeyValue } from "../../generation/primary-key.js";
 import { materialize } from "../../resources/resource-manager.js";
 import type { AccessPath, LogicalQuery, QueryOrder } from "../model/query.js";
 import { decodeQueryCursor, encodeQueryCursor, type CursorKeyring } from "../model/cursor.js";
 import { validateQuery } from "../validation/query-validator.js";
 
 import type { QueryContext } from "../context/query-context.js";
-import { compareIndexScalars, compareBytes } from "../../indexes/index-key.js";
+import { compareIndexScalars } from "../../indexes/index-key.js";
 import { fieldDefinition, type IndexScalar } from "../../catalog/collection-schema.js";
 import type { QueryRow } from "./predicate.js";
 
@@ -30,7 +31,7 @@ class CursorAfter implements QueryOperator {
     readonly input: QueryOperator,
     readonly orderBy: readonly QueryOrder[],
     readonly values: readonly (IndexScalar | undefined)[],
-    readonly id: string,
+    readonly id: PrimaryKeyValue,
     readonly collection: string,
   ) {
     this.ordering = input.ordering;
@@ -38,20 +39,18 @@ class CursorAfter implements QueryOperator {
 
   public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
     const schema = context.catalog.get(this.collection)!;
-    const compareId = (a: string, b: string) =>
-      compareBytes(new TextEncoder().encode(a), new TextEncoder().encode(b));
+    const compareId = compareIndexScalars;
 
     for await (const row of this.input.execute(context)) {
       let comparison = 0;
 
       for (let i = 0; i < this.orderBy.length; i++) {
         const order = this.orderBy[i]!;
-        const actualRaw =
-          order.field == "$id"
-            ? row.id
-            : Object.hasOwn(row.document, order.field)
-              ? row.document[order.field]
-              : undefined;
+        const actualRaw = fieldDefinition(schema, order.field)?.primary
+          ? row.id
+          : Object.hasOwn(row.document, order.field)
+            ? row.document[order.field]
+            : undefined;
 
         let actual: IndexScalar | undefined;
 

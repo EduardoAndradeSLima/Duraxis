@@ -1,5 +1,6 @@
 import {
   UniqueIndexViolationError,
+  type PrimaryKeyValue,
   type LogicalQuery,
   type QueryPage,
   type QueryRow,
@@ -12,7 +13,7 @@ import {
   UniqueIndexViolationOrmError,
 } from "../errors/index.js";
 import { EntityMapper } from "../mapping/entity-mapper.js";
-import type { EntityMetadata } from "../metadata/entity-metadata.js";
+import type { WriteInput, EntityMetadata } from "../metadata/entity-metadata.js";
 import type { FindOptions, FindPage, Relations } from "../query/find-options.js";
 import { QueryBuilder } from "../query/query-builder.js";
 import { QueryMapper } from "../query/query-mapper.js";
@@ -37,91 +38,70 @@ export class Repository<TEntity extends object> {
     return this.#entityMapper.create(data);
   }
 
-  public async insert(entity: TEntity): Promise<TEntity> {
-    this.runtime.assertUsable();
-    const serialized = this.#entityMapper.serialize(entity);
-
-    await this.write(async (tx) => {
-      if ((await tx.getDocument(this.metadata.collection, serialized.id)) != null)
-        throw new DuplicateRecordError(
-          `Record already exists: ${this.metadata.collection}/${serialized.id}`,
-        );
-
-      tx.putDocument(this.metadata.collection, serialized.id, serialized.document);
-    });
-
-    return entity;
+  public insert(entity: WriteInput<TEntity>): Promise<TEntity> {
+    return this.persist(entity, "insert");
   }
 
-  public save(entity: TEntity): Promise<TEntity> {
+  public save(entity: WriteInput<TEntity>): Promise<TEntity> {
     return this.upsert(entity);
   }
 
-  public async update(id: string, changes: Partial<TEntity>): Promise<TEntity> {
+  public upsert(entity: WriteInput<TEntity>): Promise<TEntity> {
+    return this.persist(entity, "upsert");
+  }
+
+  public update(id: PrimaryKeyValue, changes: WriteInput<TEntity>): Promise<TEntity> {
+    return this.persist(changes, "update", id);
+  }
+
+  private async persist(
+    input: WriteInput<TEntity>,
+    operation: "insert" | "update" | "upsert",
+    id?: PrimaryKeyValue,
+  ): Promise<TEntity> {
     this.runtime.assertUsable();
 
-    let updated: TEntity | undefined;
+    let result: TEntity | undefined;
 
     await this.write(async (tx) => {
-      const document = await tx.getDocument(this.metadata.collection, id);
-      if (!document)
-        throw new RecordNotFoundError(`Record not found: ${this.metadata.collection}/${id}`);
+      const serialized = this.#entityMapper.serialize(input as Partial<TEntity>);
 
-      const entity = this.#entityMapper.hydrate(id, document);
+      try {
+        const written =
+          operation === "insert"
+            ? await tx.insertDocument(this.metadata.collection, serialized.document)
+            : operation === "update"
+              ? await tx.updateDocument(this.metadata.collection, id!, serialized.document)
+              : await tx.upsertDocument(this.metadata.collection, serialized.document);
 
-      const primaryChange = Object.getOwnPropertyDescriptor(changes, this.metadata.primaryKey);
+        result = this.#entityMapper.hydrate(written.id, written.document);
+      } catch (cause) {
+        if (cause instanceof Error && cause.message.startsWith("Record already exists"))
+          throw new DuplicateRecordError(cause.message);
 
-      if (
-        primaryChange &&
-        "value" in primaryChange &&
-        primaryChange.value !== undefined &&
-        primaryChange.value !== id
-      )
-        throw new InvalidColumnError("Primary key cannot be changed by update()");
+        if (cause instanceof Error && cause.message.startsWith("Record not found"))
+          throw new RecordNotFoundError(cause.message);
 
-      for (const column of this.metadata.columns) {
-        const descriptor = Object.getOwnPropertyDescriptor(changes, column.property);
+        if (cause instanceof Error && /Immutable|Primary key/.test(cause.message))
+          throw new InvalidColumnError(cause.message);
 
-        if (descriptor && "value" in descriptor && descriptor.value !== undefined)
-          Object.defineProperty(entity, column.property, {
-            value: descriptor.value,
-            enumerable: true,
-            configurable: true,
-            writable: true,
-          });
+        throw cause;
       }
-
-      const serialized = this.#entityMapper.serialize(entity);
-
-      tx.putDocument(this.metadata.collection, id, serialized.document);
-      updated = entity;
     });
 
-    if (!updated) throw new Error("Update completed without an entity result");
+    if (!result) throw new Error("Persistence returned no entity");
 
-    return updated;
+    return result;
   }
 
-  public async upsert(entity: TEntity): Promise<TEntity> {
-    this.runtime.assertUsable();
-
-    const serialized = this.#entityMapper.serialize(entity);
-
-    await this.write((tx) => {
-      tx.putDocument(this.metadata.collection, serialized.id, serialized.document);
-    });
-
-    return entity;
-  }
-
-  public async delete(id: string): Promise<boolean> {
+  public async delete(id: PrimaryKeyValue): Promise<boolean> {
     this.runtime.assertUsable();
 
     let deleted = false;
 
     await this.write(async (tx) => {
       if ((await tx.getDocument(this.metadata.collection, id)) == null) return;
-      tx.deleteDocument(this.metadata.collection, id);
+      await tx.deleteDocument(this.metadata.collection, id);
       deleted = true;
     });
 
@@ -129,7 +109,7 @@ export class Repository<TEntity extends object> {
   }
 
   public async findById(
-    id: string,
+    id: PrimaryKeyValue,
     options: { readonly relations?: Relations<TEntity>; readonly signal?: AbortSignal } = {},
   ): Promise<TEntity | null> {
     this.runtime.assertUsable();
@@ -252,6 +232,7 @@ export class Repository<TEntity extends object> {
     if (!query.projection || !options.relations) return query;
 
     const projection = new Set(query.projection);
+
     for (const [property, enabled] of Object.entries(options.relations)) {
       if (!enabled) continue;
       const relation = this.metadata.relationForProperty(property);

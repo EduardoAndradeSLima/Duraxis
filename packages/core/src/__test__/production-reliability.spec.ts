@@ -3,7 +3,12 @@ import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { DuraxisDatabase } from "../database/duraxis-database.js";
 import { encodeQueryCursor, decodeQueryCursor, type CursorKeyring } from "../query/model/cursor.js";
 
-const schema = { name: "items", indexes: [] };
+const schema: import("../catalog/collection-schema.js").CollectionDefinition = {
+  fields: { id: { type: "string", primary: true } },
+  allowAdditionalFields: true,
+  name: "items",
+  indexes: [],
+};
 const query = { collection: "items", limit: 1 };
 const ring: CursorKeyring = { activeKeyId: "a", keys: { a: new Uint8Array(32).fill(7) } };
 describe("production reliability boundaries", () => {
@@ -74,9 +79,9 @@ describe("production reliability boundaries", () => {
     let tenant: string | undefined = "a";
     const a = DuraxisDatabase.forTenant({ storage, tenant: "a", currentTenant: () => tenant });
     const b = DuraxisDatabase.forTenant({ storage, tenant: "b", currentTenant: () => tenant });
-    await a.transaction((tx) => {
+    await a.transaction(async (tx) => {
       tx.defineCollection(schema);
-      tx.putDocument("items", "one", { value: "private" });
+      await tx.upsertDocument("items", { ...{ value: "private" }, id: "one" });
     });
     tenant = undefined;
     await expect(a.getDocument("items", "one")).rejects.toThrow("scope");

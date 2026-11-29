@@ -4,15 +4,15 @@ import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { createMigrationContext, diffSchemas, applySchemaPlan } from "../index.js";
 const definition: CollectionDefinition = {
   name: "users",
-  fields: { name: { type: "string", required: true } },
+  fields: { id: { type: "string", primary: true }, name: { type: "string", required: true } },
   allowAdditionalFields: false,
   indexes: [{ name: "name", field: "name", unique: true }],
 };
 async function setup() {
   const db = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
-  await db.transaction((tx) => {
+  await db.transaction(async (tx) => {
     tx.defineCollection(definition);
-    tx.putDocument("users", "one", { name: "Alice" });
+    await tx.upsertDocument("users", { ...{ name: "Alice" }, id: "one" });
   });
   return db;
 }
@@ -54,7 +54,15 @@ describe("migration schema editor", () => {
   it("classifies transformations, preserves composite order, and refuses unsafe automatic execution", async () => {
     const plan = diffSchemas(
       [definition],
-      [{ ...definition, fields: { name: { type: "number", required: true } } }],
+      [
+        {
+          ...definition,
+          fields: {
+            id: { type: "string", primary: true },
+            name: { type: "number", required: true },
+          },
+        },
+      ],
     );
     expect(plan.operations[0]?.risk).toBe("requires-data-transformation");
     const db = await setup();

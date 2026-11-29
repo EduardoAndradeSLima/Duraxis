@@ -91,9 +91,15 @@ describe("hierarchical resource governance", () => {
       storage: new MemoryStorageDriver(),
       resources: { maxResultRows: 2 },
     });
-    await db.transaction((tx) => {
-      tx.defineCollection({ name: "items", indexes: [] });
-      for (let i = 0; i < 5; i++) tx.putDocument("items", String(i), { value: i });
+    await db.transaction(async (tx) => {
+      tx.defineCollection({
+        fields: { id: { type: "string", primary: true } },
+        allowAdditionalFields: true,
+        name: "items",
+        indexes: [],
+      });
+      for (let i = 0; i < 5; i++)
+        await tx.upsertDocument("items", { ...{ value: i }, id: String(i) });
     });
     await expect(db.queryAll({ collection: "items" })).rejects.toThrow(ResourceExhaustedError);
     let rows = 0;
@@ -124,12 +130,23 @@ describe("hierarchical resource governance", () => {
       storage: new MemoryStorageDriver(),
       resources: { maxDocumentBytes: 128, maxDocumentDepth: 2 },
     });
-    await db.defineCollection({ name: "items", indexes: [] });
+    await db.defineCollection({
+      fields: { id: { type: "string", primary: true } },
+      allowAdditionalFields: true,
+      name: "items",
+      indexes: [],
+    });
     await expect(
-      db.transaction((tx) => tx.putDocument("items", "large", { text: "x".repeat(1024) })),
+      db.transaction(
+        async (tx) =>
+          await tx.upsertDocument("items", { ...{ text: "x".repeat(1024) }, id: "large" }),
+      ),
     ).rejects.toThrow(ResourceExhaustedError);
     await expect(
-      db.transaction((tx) => tx.putDocument("items", "deep", { a: { b: { c: true } } })),
+      db.transaction(
+        async (tx) =>
+          await tx.upsertDocument("items", { ...{ a: { b: { c: true } } }, id: "deep" }),
+      ),
     ).rejects.toThrow(ResourceExhaustedError);
     expect(await db.scanCollection("items")).toEqual([]);
   });
@@ -138,9 +155,14 @@ describe("hierarchical resource governance", () => {
       storage: new MemoryStorageDriver(),
       resources: { maxSnapshotLifetimeMs: 100 },
     });
-    await db.transaction((tx) => {
-      tx.defineCollection({ name: "items", indexes: [] });
-      tx.putDocument("items", "1", {});
+    await db.transaction(async (tx) => {
+      tx.defineCollection({
+        fields: { id: { type: "string", primary: true } },
+        allowAdditionalFields: true,
+        name: "items",
+        indexes: [],
+      });
+      await tx.upsertDocument("items", { ...{}, id: "1" });
     });
     vi.useFakeTimers();
     const iterator = db.query({ collection: "items" })[Symbol.asyncIterator]();

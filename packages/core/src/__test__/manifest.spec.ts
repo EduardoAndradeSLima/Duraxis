@@ -22,7 +22,7 @@ describe("Manifest v1 - indexed layout", () => {
 
   it("rejects manifests without required index metadata", () => {
     const invalid = {
-      format: 1,
+      format: 2,
       transactionId: "",
       commitHead: null,
       entries: {},
@@ -58,6 +58,8 @@ describe("Manifest v1 - indexed layout", () => {
     const db = new DuraxisDatabase({ storage });
 
     await db.defineCollection({
+      fields: { id: { type: "string", primary: true } },
+      allowAdditionalFields: true,
       name: "users",
       indexes: [
         {
@@ -68,9 +70,12 @@ describe("Manifest v1 - indexed layout", () => {
       ],
     });
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "a@example.com",
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "a@example.com",
+        },
+        id: "1",
       });
     });
 

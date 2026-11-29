@@ -1,3 +1,8 @@
+import {
+  primaryIdentity,
+  decodePrimaryIdentity,
+  type PrimaryKeyValue,
+} from "../../generation/primary-key.js";
 import { createHmac, createHash, randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 import {
   fieldDefinition,
@@ -8,7 +13,7 @@ import type { LogicalQuery } from "./query.js";
 import type { QueryRow } from "../executor/predicate.js";
 
 interface CursorEnvelope {
-  readonly version: 3;
+  readonly version: 4;
   readonly generation: string;
   readonly queryHash: string;
   readonly values: readonly (string | number | boolean | null | { missing: true })[];
@@ -71,7 +76,8 @@ function cursorEnvelope(
   const orderBy = query.orderBy ?? [];
 
   const values = orderBy.map(({ field }) => {
-    if (field == "$id") return row.id;
+    if (fieldDefinition(schema, field)?.primary)
+      return row.id instanceof Date ? row.id.toISOString() : row.id;
 
     if (!Object.hasOwn(row.document, field)) return { missing: true } as const;
 
@@ -91,11 +97,11 @@ function cursorEnvelope(
   });
 
   const envelope: CursorEnvelope = {
-    version: 3,
+    version: 4,
     generation,
     queryHash: queryHash(signingKey, query),
     values,
-    id: row.id,
+    id: primaryIdentity(row.id),
   };
 
   return envelope;
@@ -153,11 +159,11 @@ export function encodeQueryCursor(
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, nonce);
 
-  cipher.setAAD(Buffer.from(canonical({ version: 3, keyId: ring.activeKeyId, namespace })));
+  cipher.setAAD(Buffer.from(canonical({ version: 4, keyId: ring.activeKeyId, namespace })));
 
   const payload = JSON.stringify({
     ...envelope,
-    version: 3,
+    version: 4,
     namespace,
     expiresAt: Date.now() + (ring.ttlMs ?? 15 * 60_000),
   });
@@ -166,7 +172,7 @@ export function encodeQueryCursor(
 
   const cursor = Buffer.from(
     JSON.stringify({
-      version: 3,
+      version: 4,
       keyId: ring.activeKeyId,
       nonce: nonce.toString("base64url"),
       ciphertext: ciphertext.toString("base64url"),
@@ -186,7 +192,7 @@ export function decodeQueryCursor(
   query: LogicalQuery,
   keys: Uint8Array | CursorKeyring,
   namespace = "",
-): { readonly values: readonly (IndexScalar | undefined)[]; readonly id: string } {
+): { readonly values: readonly (IndexScalar | undefined)[]; readonly id: PrimaryKeyValue } {
   if (
     typeof cursor != "string" ||
     !cursor.length ||
@@ -207,7 +213,7 @@ export function decodeQueryCursor(
   if (!outer || typeof outer != "object" || Array.isArray(outer))
     throw new Error("Invalid query cursor");
 
-  if (outer.version !== 3) throw new Error("Unsupported cursor format; restart pagination");
+  if (outer.version !== 4) throw new Error("Unsupported cursor format; restart pagination");
 
   if (
     Object.keys(outer).sort().join(",") != "ciphertext,keyId,nonce,tag,version" ||
@@ -240,7 +246,7 @@ export function decodeQueryCursor(
   try {
     const decipher = createDecipheriv("aes-256-gcm", key, nonce);
 
-    decipher.setAAD(Buffer.from(canonical({ version: 3, keyId: outer.keyId, namespace })));
+    decipher.setAAD(Buffer.from(canonical({ version: 4, keyId: outer.keyId, namespace })));
     decipher.setAuthTag(tag);
 
     payload = JSON.parse(Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString());
@@ -252,7 +258,7 @@ export function decodeQueryCursor(
     throw new Error("Invalid query cursor payload");
 
   if (
-    payload.version != 3 ||
+    payload.version != 4 ||
     payload.namespace != namespace ||
     typeof payload.expiresAt != "number" ||
     !Number.isSafeInteger(payload.expiresAt) ||
@@ -269,7 +275,7 @@ export function decodeQueryCursor(
   if (
     typeof payload.id != "string" ||
     !payload.id.length ||
-    Buffer.byteLength(payload.id) > 512 ||
+    Buffer.byteLength(payload.id) > 1024 ||
     !Array.isArray(payload.values) ||
     payload.values.length != (query.orderBy ?? []).length
   )
@@ -307,5 +313,5 @@ export function decodeQueryCursor(
     return value as IndexScalar;
   });
 
-  return { id: payload.id, values };
+  return { id: decodePrimaryIdentity(payload.id), values };
 }

@@ -94,9 +94,13 @@ export class MetadataRegistry {
         if (owner && draft.property.length > 61)
           throw new InvalidMetadataError(`Owning relation name is too long: ${draft.property}`);
 
-        if (owner && (!column || column.type != "string"))
+        if (
+          owner &&
+          (!column ||
+            column.type !== targetMetadata.columnForProperty(targetMetadata.primaryKey)!.type)
+        )
           throw new InvalidMetadataError(
-            `Owning relation ${metadata.collection}.${draft.property} requires a string foreign-key column`,
+            `Owning relation ${metadata.collection}.${draft.property} requires a foreign-key column matching the target primary type`,
           );
 
         if (draft.onDelete == "SET_NULL" && !column?.nullable)

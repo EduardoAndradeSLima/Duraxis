@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import type { Transaction } from "@duraxis/core";
+import { primaryIdentity, type PrimaryKeyValue, type Transaction } from "@duraxis/core";
 import { DuplicateRecordError, RecordNotFoundError } from "../errors/index.js";
 import type { EntityMetadata, RelationMetadata } from "../metadata/entity-metadata.js";
 
-function associationId(ownerId: string, inverseId: string): string {
+function associationId(ownerId: PrimaryKeyValue, inverseId: PrimaryKeyValue): string {
   return createHash("sha256")
-    .update(JSON.stringify([ownerId, inverseId]))
+    .update(JSON.stringify([primaryIdentity(ownerId), primaryIdentity(inverseId)]))
     .digest("hex");
 }
 
@@ -19,7 +19,7 @@ export class RelationOperations<TEntity extends object = Record<string, unknown>
       throw new Error(`Relation ${metadata.collection}.${relation.property} is not ManyToMany`);
   }
 
-  public async add(sourceId: string, targetId: string): Promise<void> {
+  public async add(sourceId: PrimaryKeyValue, targetId: PrimaryKeyValue): Promise<void> {
     await this.write(async (tx) => {
       if (!(await tx.getDocument(this.metadata.collection, sourceId)))
         throw new RecordNotFoundError(`Record not found: ${this.metadata.collection}/${sourceId}`);
@@ -40,14 +40,17 @@ export class RelationOperations<TEntity extends object = Record<string, unknown>
       if (await tx.getDocument(join.name, id))
         throw new DuplicateRecordError(`Relation already exists: ${join.name}/${id}`);
 
-      tx.putDocument(join.name, id, {
-        [join.ownerField]: ownerId,
-        [join.inverseField]: inverseId,
+      await tx.upsertDocument(join.name, {
+        ...{
+          [join.ownerField]: ownerId,
+          [join.inverseField]: inverseId,
+        },
+        id: id,
       });
     });
   }
 
-  public async remove(sourceId: string, targetId: string): Promise<boolean> {
+  public async remove(sourceId: PrimaryKeyValue, targetId: PrimaryKeyValue): Promise<boolean> {
     let removed = false;
 
     await this.write(async (tx) => {
@@ -55,7 +58,7 @@ export class RelationOperations<TEntity extends object = Record<string, unknown>
       const inverseId = this.relation.owner ? targetId : sourceId;
       const id = associationId(ownerId, inverseId);
       if (!(await tx.getDocument(this.relation.joinTable!.name, id))) return;
-      tx.deleteDocument(this.relation.joinTable!.name, id);
+      await tx.deleteDocument(this.relation.joinTable!.name, id);
       removed = true;
     });
 

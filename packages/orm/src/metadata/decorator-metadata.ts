@@ -43,7 +43,6 @@ export interface DecoratorDraft {
   entityName?: string;
   entityApplications: number;
   readonly columns: DraftColumn[];
-  readonly primaryKeys: string[];
   readonly indexes: Array<DraftPropertyIndex | DraftCompositeIndex>;
   readonly relations: DraftRelation[];
   readonly joinTables: DraftJoinTable[];
@@ -62,7 +61,6 @@ export function mutableDraft(entity: Function): DecoratorDraft {
     draft = {
       entityApplications: 0,
       columns: [],
-      primaryKeys: [],
       indexes: [],
       relations: [],
       joinTables: [],

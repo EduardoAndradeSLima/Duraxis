@@ -14,7 +14,7 @@ import {
 const id = "20261127110000000_initial";
 const users: CollectionDefinition = {
   name: "users",
-  fields: { name: { type: "string" } },
+  fields: { id: { type: "string", primary: true }, name: { type: "string" } },
   indexes: [],
 };
 function artifact(
@@ -90,7 +90,15 @@ describe("migration runtime", () => {
   });
   it("validates baseline without applying creation and ignores unrelated collections", async () => {
     const db = setup();
-    await db.defineCollections([users, { name: "unrelated", indexes: [] }]);
+    await db.defineCollections([
+      users,
+      {
+        fields: { id: { type: "string", primary: true } },
+        allowAdditionalFields: true,
+        name: "unrelated",
+        indexes: [],
+      },
+    ]);
     const runner = new MigrationRunner(db, [
       artifact(() => {
         throw new Error("must not execute");
@@ -103,7 +111,7 @@ describe("migration runtime", () => {
     const definitions: CollectionDefinition[] = [
       {
         name: "a",
-        fields: { parent: { type: "string" } },
+        fields: { id: { type: "string", primary: true }, parent: { type: "string" } },
         indexes: [],
         foreignKeys: [
           {
@@ -114,7 +122,12 @@ describe("migration runtime", () => {
           },
         ],
       },
-      { name: "b", indexes: [] },
+      {
+        fields: { id: { type: "string", primary: true } },
+        allowAdditionalFields: true,
+        name: "b",
+        indexes: [],
+      },
     ];
     expect(schemaHash(definitions)).toBe(schemaHash([...definitions].reverse()));
     const plan = diffSchemas([], definitions);
@@ -138,11 +151,11 @@ describe("migration failure and recovery", () => {
     const second: MigrationArtifact = {
       migration: defineMigration({
         id: secondId,
-        up(context) {
-          context.put("users", "one", { name: "Alice" });
+        async up(context) {
+          await context.insert("users", { id: "one", name: "Alice" });
         },
-        down(context) {
-          context.delete("users", "one");
+        async down(context) {
+          await context.delete("users", "one");
         },
       }),
       checksum: checksum("second"),

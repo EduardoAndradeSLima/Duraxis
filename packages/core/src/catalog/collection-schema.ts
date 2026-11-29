@@ -1,13 +1,35 @@
+import {
+  PrimaryKeyCodec,
+  type PrimaryKeyValue,
+  type PrimaryKeyType,
+} from "../generation/primary-key.js";
+import {
+  normalizeColumnValue,
+  validateGenerationRule,
+  type GenerationRule,
+} from "../generation/generated-value.js";
 import { InvalidForeignKeyDefinitionError } from "../errors/foreign-key.error.js";
 
 export type FieldType = "string" | "number" | "boolean" | "date";
 export type IndexOrder = "ASC" | "DESC";
 export type IndexScalar = string | number | boolean | Date | null;
 
-export interface FieldDefinition {
-  readonly type: FieldType;
-  readonly required?: boolean;
-  readonly nullable?: boolean;
+export interface FieldDefinition extends GenerationRule {
+  readonly unique?: boolean;
+}
+
+export function primaryColumn(schema: CollectionDefinition): [string, FieldDefinition] {
+  const columns = Object.entries(schema.fields ?? {}).filter(([, field]) => field.primary);
+  if (columns.length !== 1) throw new Error("Exactly one primary column is required");
+  return columns[0]!;
+}
+
+export function primaryType(schema: CollectionDefinition): PrimaryKeyType {
+  return primaryColumn(schema)[1].type as PrimaryKeyType;
+}
+
+export function keyType(value: PrimaryKeyValue): PrimaryKeyType {
+  return value instanceof Date ? "date" : typeof value === "number" ? "number" : "string";
 }
 
 export interface IndexFieldDefinition {
@@ -60,7 +82,33 @@ export function fieldDefinition(
   schema: CollectionDefinition,
   name: string,
 ): FieldDefinition | undefined {
-  return schema.fields && Object.hasOwn(schema.fields, name) ? schema.fields[name] : undefined;
+  return name === "$id"
+    ? primaryColumn(schema)[1]
+    : schema.fields && Object.hasOwn(schema.fields, name)
+      ? schema.fields[name]
+      : undefined;
+}
+
+function canonicalRule(rule: FieldDefinition): FieldDefinition {
+  const normalized = {
+    ...structuredClone(rule),
+    required: rule.primary ? true : (rule.required ?? false),
+    nullable: rule.nullable ?? false,
+  };
+
+  return Object.fromEntries(
+    Object.entries(normalized)
+      .filter(([, value]) => value !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, value]) => [
+        key,
+        value && typeof value === "object"
+          ? Object.fromEntries(
+              Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+            )
+          : value,
+      ]),
+  ) as unknown as FieldDefinition;
 }
 
 export function normalizeCollection(schema: CollectionDefinition): CollectionDefinition {
@@ -69,14 +117,7 @@ export function normalizeCollection(schema: CollectionDefinition): CollectionDef
     ? Object.fromEntries(
         Object.entries(schema.fields)
           .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-          .map(([name, field]) => [
-            name,
-            {
-              type: field.type,
-              required: field.required ?? false,
-              nullable: field.nullable ?? false,
-            },
-          ]),
+          .map(([name, field]) => [name, canonicalRule(field)]),
       )
     : undefined;
 
@@ -98,8 +139,24 @@ export function normalizeCollection(schema: CollectionDefinition): CollectionDef
     fields: indexFields(index).map((part) => ({ field: part.field, order: part.order })),
   }));
 
-  // Every foreign key has a deterministic B+tree access path. Existing single-field
-  // indexes (including unique OneToOne indexes) are reused; otherwise one is created.
+  for (const [name, field] of Object.entries(fields ?? {}))
+    if (
+      field.unique &&
+      !field.primary &&
+      !indexes.some(
+        (index) => index.unique && index.fields.length === 1 && index.fields[0]!.field === name,
+      )
+    ) {
+      const indexName = `unique_${name}`;
+
+      if (!isValidSchemaName(indexName)) throw new Error("Unique column name is too long");
+
+      if (indexes.some((index) => index.name === indexName))
+        throw new Error(`Unique index name collision: ${indexName}`);
+
+      indexes.push({ name: indexName, unique: true, fields: [{ field: name, order: "ASC" }] });
+    }
+
   for (const foreignKey of foreignKeys) {
     if (
       indexes.some(
@@ -107,8 +164,10 @@ export function normalizeCollection(schema: CollectionDefinition): CollectionDef
       )
     )
       continue;
+
     const name = `fk_${foreignKey.name}`;
     const collision = indexes.find((index) => index.name == name);
+
     if (collision) throw new Error(`Foreign-key index name collision: ${schema.name}/${name}`);
     indexes.push({
       name,
@@ -144,6 +203,11 @@ export function validateCollection(schema: CollectionDefinition): void {
       if (!["string", "number", "boolean", "date"].includes(field.type))
         throw new Error(`Invalid field type: ${name}`);
 
+      validateGenerationRule(field);
+
+      if (field.unique !== undefined && typeof field.unique !== "boolean")
+        throw new Error("Invalid unique rule");
+
       if (field.required != null && typeof field.required != "boolean")
         throw new Error(`Invalid required rule: ${name}`);
 
@@ -152,7 +216,9 @@ export function validateCollection(schema: CollectionDefinition): void {
     }
   }
 
+  primaryColumn(schema);
   const names = new Set<string>();
+
   for (const index of schema.indexes) {
     if (!index || !isValidSchemaName(index.name) || typeof index.unique != "boolean")
       throw new Error("Invalid index definition");
@@ -179,7 +245,7 @@ export function validateCollection(schema: CollectionDefinition): void {
 
       indexed.add(part.field);
 
-      if (fields && !Object.hasOwn(fields, part.field))
+      if (fields && schema.allowAdditionalFields !== true && !Object.hasOwn(fields, part.field))
         throw new Error(`Unknown indexed field: ${part.field}`);
     }
   }
@@ -221,10 +287,8 @@ export function validateCollection(schema: CollectionDefinition): void {
     if (!definition)
       throw new InvalidForeignKeyDefinitionError(`Unknown foreign key field: ${foreignKey.field}`);
 
-    if (definition.type != "string")
-      throw new InvalidForeignKeyDefinitionError(
-        `Foreign key ${foreignKey.name} must use a string field`,
-      );
+    if (definition.type === "boolean")
+      throw new InvalidForeignKeyDefinitionError("Foreign keys cannot use boolean fields");
 
     if (foreignKey.onDelete == "SET_NULL" && !definition.nullable)
       throw new InvalidForeignKeyDefinitionError(
@@ -234,38 +298,12 @@ export function validateCollection(schema: CollectionDefinition): void {
 }
 
 function normalizeFieldValue(name: string, definition: FieldDefinition, value: unknown): unknown {
-  if (value === null) {
-    if (!definition.nullable) throw new Error(`Field ${name} is not nullable`);
-    return null;
-  }
-
-  switch (definition.type) {
-    case "string":
-      if (typeof value != "string") throw new Error(`Field ${name} must be a string`);
-      return value;
-
-    case "number":
-      if (typeof value != "number" || !Number.isFinite(value))
-        throw new Error(`Field ${name} must be a finite number`);
-      return Object.is(value, -0) ? 0 : value;
-
-    case "boolean":
-      if (typeof value != "boolean") throw new Error(`Field ${name} must be a boolean`);
-      return value;
-
-    case "date": {
-      const date =
-        value instanceof Date ? value : typeof value == "string" ? new Date(value) : null;
-
-      if (!date || !Number.isFinite(date.getTime()))
-        throw new Error(`Field ${name} must be a date`);
-
-      const canonical = date.toISOString();
-      if (typeof value == "string" && value != canonical)
-        throw new Error(`Field ${name} must use canonical ISO-8601 form`);
-
-      return canonical;
-    }
+  try {
+    return normalizeColumnValue(definition, value);
+  } catch (cause) {
+    throw new TypeError(
+      `Invalid column ${name}: ${cause instanceof Error ? cause.message : "invalid value"}`,
+    );
   }
 }
 
@@ -277,7 +315,7 @@ export function validateDocument(
   if (!document || typeof document != "object" || Array.isArray(document))
     throw new Error("Document must be an object");
 
-  const result: DocumentRecord = {};
+  const result: DocumentRecord = Object.create(null);
 
   const fields = schema.fields;
 
@@ -295,7 +333,7 @@ export function validateDocument(
 
   if (fields)
     for (const [name, definition] of Object.entries(fields))
-      if ((definition.required ?? false) && !Object.hasOwn(result, name))
+      if (!definition.primary && (definition.required ?? false) && !Object.hasOwn(result, name))
         throw new Error(`Missing required field: ${name}`);
 
   const serialized = JSON.stringify(result);
@@ -308,38 +346,38 @@ export function validateDocument(
   return parsed as DocumentRecord;
 }
 
-export function recordKey(collection: string, id: string): string {
+export function recordKey(collection: string, id: PrimaryKeyValue): string {
   if (!isValidSchemaName(collection)) throw new Error("Invalid collection name");
+  const key = `${RECORD_PREFIX}${collection}/${PrimaryKeyCodec.encode(keyType(id), id)}`;
 
-  if (typeof id != "string" || id.length == 0 || Buffer.byteLength(id, "utf8") > 512)
-    throw new Error("Invalid record ID");
-
-  const key = `${RECORD_PREFIX}${collection}/${encodeURIComponent(id)}`;
-  if (Buffer.byteLength(key, "utf8") > 1024) throw new Error("Record key exceeds B+tree key limit");
-
+  if (Buffer.byteLength(key) > 1024) throw new Error("Record key exceeds key limit");
   return key;
 }
 
-export function parseRecordKey(key: string): { collection: string; id: string } | null {
+export function parseRecordKey(key: string): { collection: string; id: PrimaryKeyValue } | null {
   if (!key.startsWith(RECORD_PREFIX)) return null;
 
-  const tail = key.slice(RECORD_PREFIX.length);
-  const slash = tail.indexOf("/");
+  const tail = key.slice(RECORD_PREFIX.length),
+    slash = tail.indexOf("/");
 
-  if (slash < 1) throw new Error("Invalid internal record key");
+  if (slash < 1) throw new Error("Invalid record key");
 
-  const collection = tail.slice(0, slash);
-  const encodedId = tail.slice(slash + 1);
+  const collection = tail.slice(0, slash),
+    encoded = tail.slice(slash + 1);
 
-  let id: string;
+  const type =
+    encoded[0] === "s"
+      ? "string"
+      : encoded[0] === "n"
+        ? "number"
+        : encoded[0] === "d"
+          ? "date"
+          : undefined;
 
-  try {
-    id = decodeURIComponent(encodedId);
-  } catch {
-    throw new Error("Invalid internal record key");
-  }
+  if (!type) throw new Error("Unsupported record identifier format");
 
-  if (recordKey(collection, id) != key) throw new Error("Noncanonical internal record key");
+  const id = PrimaryKeyCodec.decode(type, encoded);
+  if (recordKey(collection, id) !== key) throw new Error("Noncanonical record key");
 
   return { collection, id };
 }
@@ -378,8 +416,12 @@ export function indexedValue(
   document: DocumentRecord,
   field: string,
   definition?: FieldDefinition,
+  id?: PrimaryKeyValue,
 ): IndexScalar | undefined {
+  if (definition?.primary && id !== undefined) return id;
+
   if (!Object.hasOwn(document, field)) return undefined;
+
   const value = document[field];
 
   if (value === null) return null;

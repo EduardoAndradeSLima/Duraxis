@@ -3,7 +3,15 @@ import "reflect-metadata";
 import { Controller, Inject, Injectable, Module, Scope, SetMetadata } from "@nestjs/common";
 import { ContextIdFactory } from "@nestjs/core";
 import { Test, type TestingModule } from "@nestjs/testing";
-import { Column, Entity, PrimaryKey, type Repository } from "@duraxis/orm";
+import {
+  Column,
+  Entity,
+  PrimaryColumn,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  type Repository,
+} from "@duraxis/orm";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -24,7 +32,7 @@ import { instrumentTransactionalMethods } from "../transactions/transactional.in
 
 @Entity("automatic_users")
 class User {
-  @PrimaryKey()
+  @PrimaryColumn({ type: "string" })
   id!: string;
 
   @Column({ type: "string", required: true })
@@ -526,4 +534,50 @@ describe("ordinary Nest transactional providers", () => {
       }
     },
   );
+});
+
+@Entity("nest_generated")
+class Generated {
+  @PrimaryGeneratedColumn("increment") id!: number;
+  @Column({ type: "string", required: true }) name!: string;
+  @CreateDateColumn() created!: Date;
+  @UpdateDateColumn() updated!: Date;
+}
+@Injectable()
+class GeneratedService {
+  constructor(@InjectDuraxisRepository(Generated) readonly repository: Repository<Generated>) {}
+  @Transactional()
+  async create(fail = false): Promise<Generated> {
+    const first = await this.repository.save({ name: "first" });
+    const second = await this.repository.save({ name: "second" });
+    expect(second.id).toBe(first.id + 1);
+    if (fail) throw Error("rollback generated");
+    return this.repository.update(first.id, { name: "updated" });
+  }
+}
+it("shares generated identifiers, partial writes and rollback through injected transactional repositories", async () => {
+  const module = await Test.createTestingModule({
+    imports: [
+      DuraxisModule.forRoot({
+        driver: new MemoryStorageDriver(),
+        entities: [Generated],
+        schema: { mode: "create" },
+      }),
+      DuraxisModule.forFeature([Generated]),
+    ],
+    providers: [GeneratedService],
+  }).compile();
+  await module.init();
+  try {
+    const service = module.get(GeneratedService);
+    await expect(service.create(true)).rejects.toThrow("rollback generated");
+    const created = await service.create();
+    expect(created.id).toBe(1);
+    expect(created.name).toBe("updated");
+    expect(created.created).toBeInstanceOf(Date);
+    expect(created.updated).toBeInstanceOf(Date);
+    expect((await service.repository.find()).map((row) => row.id)).toEqual([1, 2]);
+  } finally {
+    await module.close();
+  }
 });

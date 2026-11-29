@@ -5,13 +5,18 @@ import { MigrationRunner, defineMigration, checksum, createSnapshot } from "@dur
 import { S3StorageDriver } from "../index.js";
 import { FakeS3 } from "./fake-s3.js";
 const id = "20261127110000000_initial";
-const schema = { name: "users", indexes: [] };
+const schema: import("@duraxis/core").CollectionDefinition = {
+  fields: { id: { type: "string", primary: true } },
+  allowAdditionalFields: true,
+  name: "users",
+  indexes: [],
+};
 const artifact = {
   migration: defineMigration({
     id,
-    up(context) {
+    async up(context) {
       context.schema.createCollection(schema);
-      context.put("users", "one", { name: "Alice" });
+      await context.insert("users", { id: "one", name: "Alice" });
     },
     down(context) {
       context.schema.dropCollection("users");

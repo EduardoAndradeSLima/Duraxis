@@ -26,14 +26,17 @@ describe("DuraxisDatabase", () => {
     const { db } = createDatabase();
     await db.defineCollection({
       name: "catalog_test",
-      fields: { value: { type: "string" } },
+      fields: { id: { type: "string", primary: true }, value: { type: "string" } },
       indexes: [{ name: "value", unique: false, field: "value" }],
     });
     const catalog = await db.getCollectionDefinitions();
     expect(catalog).toEqual([
       {
         name: "catalog_test",
-        fields: { value: { type: "string", required: false, nullable: false } },
+        fields: {
+          id: { type: "string", primary: true, required: true, nullable: false },
+          value: { type: "string", required: false, nullable: false },
+        },
         allowAdditionalFields: true,
         indexes: [{ name: "value", unique: false, fields: [{ field: "value", order: "ASC" }] }],
       },

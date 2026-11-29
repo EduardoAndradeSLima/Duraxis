@@ -7,15 +7,15 @@ import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { discoverEntities } from "../discovery.js";
 import { createORM } from "../database/create-orm.js";
 import { Entity } from "../decorators/entity.decorator.js";
-import { PrimaryKey } from "../decorators/primary-key.decorator.js";
+import { PrimaryColumn } from "../decorators/primary-column.decorator.js";
 import { exportSchema } from "../schema/schema-exporter.js";
 @Entity("alpha")
 class Alpha {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
 }
 @Entity("beta")
 class Beta {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
 }
 const roots: string[] = [];
 afterEach(async () => {

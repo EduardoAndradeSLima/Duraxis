@@ -6,6 +6,8 @@ import { TransactionConflictError } from "../errors/transaction-conflict.error.j
 import { UniqueIndexViolationError } from "../indexes/secondary/secondary-index-manager.js";
 
 const USERS = {
+  fields: { id: { type: "string", primary: true } },
+  allowAdditionalFields: true,
   name: "users",
   indexes: [
     {
@@ -36,15 +38,21 @@ describe("Indexed engine", () => {
 
     await db.defineCollection(USERS);
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "a@example.com",
-        age: 25,
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "a@example.com",
+          age: 25,
+        },
+        id: "1",
       });
 
-      tx.putDocument("users", "2", {
-        email: "b@example.com",
-        age: 25,
+      await tx.upsertDocument("users", {
+        ...{
+          email: "b@example.com",
+          age: 25,
+        },
+        id: "2",
       });
     });
 
@@ -60,17 +68,23 @@ describe("Indexed engine", () => {
 
     await db.defineCollection(USERS);
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "old@example.com",
-        age: 20,
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "old@example.com",
+          age: 20,
+        },
+        id: "1",
       });
     });
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "new@example.com",
-        age: 30,
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "new@example.com",
+          age: 30,
+        },
+        id: "1",
       });
     });
 
@@ -86,15 +100,18 @@ describe("Indexed engine", () => {
 
     await db.defineCollection(USERS);
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "a@example.com",
-        age: 20,
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "a@example.com",
+          age: 20,
+        },
+        id: "1",
       });
     });
 
-    await db.transaction((tx) => {
-      tx.deleteDocument("users", "1");
+    await db.transaction(async (tx) => {
+      await tx.deleteDocument("users", "1");
     });
 
     expect(await db.getDocument("users", "1")).toBeNull();
@@ -109,16 +126,22 @@ describe("Indexed engine", () => {
 
     await db.defineCollection(USERS);
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "same@example.com",
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "same@example.com",
+        },
+        id: "1",
       });
     });
 
     await expect(
-      db.transaction((tx) => {
-        tx.putDocument("users", "2", {
-          email: "same@example.com",
+      db.transaction(async (tx) => {
+        await tx.upsertDocument("users", {
+          ...{
+            email: "same@example.com",
+          },
+          id: "2",
         });
       }),
     ).rejects.toBeInstanceOf(UniqueIndexViolationError);
@@ -135,21 +158,33 @@ describe("Indexed engine", () => {
 
     await db.defineCollection(USERS);
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "a@example.com",
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "a@example.com",
+        },
+        id: "1",
       });
-      tx.putDocument("users", "2", {
-        email: "b@example.com",
+      await tx.upsertDocument("users", {
+        ...{
+          email: "b@example.com",
+        },
+        id: "2",
       });
     });
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "b@example.com",
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "b@example.com",
+        },
+        id: "1",
       });
-      tx.putDocument("users", "2", {
-        email: "a@example.com",
+      await tx.upsertDocument("users", {
+        ...{
+          email: "a@example.com",
+        },
+        id: "2",
       });
     });
 
@@ -160,17 +195,25 @@ describe("Indexed engine", () => {
     const { db } = fixture();
 
     await db.defineCollection({
+      fields: { id: { type: "string", primary: true } },
+      allowAdditionalFields: true,
       name: "products",
       indexes: [],
     });
 
-    await db.transaction((tx) => {
-      tx.putDocument("products", "1", {
-        category: "hardware",
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("products", {
+        ...{
+          category: "hardware",
+        },
+        id: "1",
       });
 
-      tx.putDocument("products", "2", {
-        category: "hardware",
+      await tx.upsertDocument("products", {
+        ...{
+          category: "hardware",
+        },
+        id: "2",
       });
     });
 
@@ -199,8 +242,11 @@ describe("Indexed engine", () => {
 
     const insert = (id: string) =>
       db.transaction(async (tx) => {
-        tx.putDocument("users", id, {
-          email: "same@example.com",
+        await tx.upsertDocument("users", {
+          ...{
+            email: "same@example.com",
+          },
+          id: id,
         });
 
         arrived++;
@@ -230,10 +276,13 @@ describe("Indexed engine", () => {
 
     await db.defineCollection(USERS);
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "a@example.com",
-        age: 25,
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "a@example.com",
+          age: 25,
+        },
+        id: "1",
       });
     });
 
@@ -255,9 +304,12 @@ describe("Indexed engine", () => {
 
     await db.defineCollection(USERS);
 
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", {
-        email: "a@example.com",
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", {
+        ...{
+          email: "a@example.com",
+        },
+        id: "1",
       });
     });
 

@@ -252,11 +252,11 @@ describe("AsyncDiskStorageDriver persistence", () => {
         const database = new DuraxisDatabase({ storage });
         await database.defineCollection({
           name: "automatic_recovery",
-          fields: { value: { type: "string", required: true } },
+          fields: { id: {type: "string", primary: true}, value: { type: "string", required: true } },
           indexes: [],
         });
-        await database.transaction((transaction) => {
-          transaction.putDocument("automatic_recovery", "1", { value: "persisted" });
+        await database.transaction(async (transaction) => {
+          await transaction.insertDocument("automatic_recovery", { id: "1", value: "persisted" });
         });
         process.kill(process.pid, "SIGKILL");
       `;
@@ -618,15 +618,19 @@ describe("AsyncDiskStorageDriver persistence", () => {
     let db = new DuraxisDatabase({ storage, cursorSigningKey: new Uint8Array(32).fill(7) });
     await db.defineCollection({
       name: "users",
-      fields: { email: { type: "string", required: true }, age: { type: "number" } },
+      fields: {
+        id: { type: "string", primary: true },
+        email: { type: "string", required: true },
+        age: { type: "number" },
+      },
       indexes: [
         { name: "email", unique: true, fields: [{ field: "email", order: "ASC" }] },
         { name: "age", unique: false, fields: [{ field: "age", order: "ASC" }] },
       ],
     });
-    await db.transaction((tx) => {
-      tx.putDocument("users", "1", { email: "a@example.com", age: 30 });
-      tx.putDocument("users", "2", { email: "b@example.com", age: 30 });
+    await db.transaction(async (tx) => {
+      await tx.upsertDocument("users", { ...{ email: "a@example.com", age: 30 }, id: "1" });
+      await tx.upsertDocument("users", { ...{ email: "b@example.com", age: 30 }, id: "2" });
     });
     await storage.close();
 
@@ -654,7 +658,10 @@ describe("AsyncDiskStorageDriver persistence", () => {
       });
       await setup.defineCollection({
         name: "records",
-        fields: { value: { type: "string", required: true } },
+        fields: {
+          id: { type: "string", primary: true },
+          value: { type: "string", required: true },
+        },
         indexes: [{ name: "value", unique: false, fields: [{ field: "value", order: "ASC" }] }],
       });
       await setupStorage.close();
@@ -674,7 +681,7 @@ describe("AsyncDiskStorageDriver persistence", () => {
         }
       });
       const db = new DuraxisDatabase({ storage, cursorSigningKey: new Uint8Array(32).fill(9) });
-      await db.transaction((tx) => tx.putDocument("records", "crash", { value: "published" }));
+      await db.transaction((tx) => tx.insertDocument("records", { id: "crash", value: "published" }));
       await storage.close();
     `;
       const result = await child(script, [path, keyFragment]);
@@ -744,4 +751,42 @@ describe("AsyncDiskStorageDriver persistence", () => {
     ).resolves.toMatchObject({ failed: 0 });
     await storage.close();
   });
+});
+
+it("persists generated sequence state and dates across disk recovery and index rebuilding", async () => {
+  const path = await directory();
+  const storage = await AsyncDiskStorageDriver.open({ directory: path });
+  const first = new DuraxisDatabase({ storage, clock: () => new Date("2026-01-01T00:00:00.000Z") });
+  await first.defineCollection({
+    name: "generated",
+    fields: {
+      id: { type: "number", primary: true, generated: "increment" },
+      serial: { type: "number", generated: "increment", unique: true },
+      created: { type: "date", default: { kind: "now" }, immutable: true },
+    },
+    indexes: [],
+  });
+  await first.transaction((tx) => tx.insertDocument("generated", {}));
+  await expect(
+    first.transaction(async (tx) => {
+      await tx.insertDocument("generated", {});
+      throw Error("rollback");
+    }),
+  ).rejects.toThrow();
+  await first.close({ closeStorage: true });
+  const reopenedStorage = await AsyncDiskStorageDriver.open({ directory: path });
+  const reopened = new DuraxisDatabase({ storage: reopenedStorage });
+  try {
+    const row = await reopened.transaction((tx) => tx.insertDocument("generated", {}));
+    expect(row.id).toBe(2);
+    expect(row.document.serial).toBe(2);
+    await reopened.addIndex("generated", { name: "created", field: "created", unique: false });
+    expect(await reopened.getDocument("generated", 1)).toEqual({
+      serial: 1,
+      created: "2026-01-01T00:00:00.000Z",
+    });
+    await reopened.verifyIntegrity();
+  } finally {
+    await reopened.close({ closeStorage: true });
+  }
 });

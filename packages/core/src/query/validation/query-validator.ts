@@ -47,12 +47,13 @@ function validateValue(
 }
 
 function field(schema: CollectionDefinition, name: string): FieldDefinition | undefined {
-  if (name == "$id") return { type: "string", required: true, nullable: false };
+  if (name == "$id") return fieldDefinition(schema, "$id")!;
   if (!isValidSchemaName(name)) throw new Error(`Invalid query field: ${name}`);
 
   const definition = fieldDefinition(schema, name);
 
-  if (schema.fields && !definition) throw new Error(`Unknown query field: ${name}`);
+  if (schema.fields && schema.allowAdditionalFields !== true && !definition)
+    throw new Error(`Unknown query field: ${name}`);
 
   return definition;
 }

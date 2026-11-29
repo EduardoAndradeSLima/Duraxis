@@ -18,6 +18,7 @@ import {
 const PEOPLE = {
   name: "people",
   fields: {
+    id: { type: "string", primary: true },
     email: { type: "string", required: true },
     age: { type: "number", required: true },
     active: { type: "boolean", required: true },
@@ -43,7 +44,7 @@ async function fixture() {
   const storage = new MemoryStorageDriver();
   const db = new DuraxisDatabase({ storage });
   await db.defineCollection(PEOPLE);
-  await db.transaction((tx) => {
+  await db.transaction(async (tx) => {
     const rows = [
       ["a", "a@example.com", 20, true, null],
       ["b", "b@example.com", 20, false, "bee"],
@@ -58,14 +59,16 @@ async function fixture() {
         created: new Date(`2026-01-0${age / 10}T00:00:00.000Z`),
       };
       if (nickname !== undefined) document.nickname = nickname;
-      tx.putDocument("people", id, document);
+      await tx.upsertDocument("people", { ...document, id: id });
     }
   });
   return { db, storage };
 }
 
-const ids = async (rows: AsyncIterable<{ id: string }>) => {
-  const result: string[] = [];
+const ids = async (
+  rows: AsyncIterable<{ id: import("../generation/primary-key.js").PrimaryKeyValue }>,
+) => {
+  const result: import("../generation/primary-key.js").PrimaryKeyValue[] = [];
   for await (const row of rows) result.push(row.id);
   return result;
 };
@@ -74,29 +77,43 @@ describe("query infrastructure", () => {
   it("validates typed documents, nullability, required and absent fields", async () => {
     const { db } = await fixture();
     await expect(
-      db.transaction((tx) => tx.putDocument("people", "x", { email: "x", age: 1, active: true })),
+      db.transaction(
+        async (tx) =>
+          await tx.upsertDocument("people", { ...{ email: "x", age: 1, active: true }, id: "x" }),
+      ),
     ).rejects.toThrow("created");
     await expect(
-      db.transaction((tx) =>
-        tx.putDocument("people", "x", {
-          email: "x",
-          age: "1",
-          active: true,
-          created: new Date(),
-        }),
+      db.transaction(
+        async (tx) =>
+          await tx.upsertDocument("people", {
+            ...{
+              email: "x",
+              age: "1",
+              active: true,
+              created: new Date(),
+            },
+            id: "x",
+          }),
       ),
     ).rejects.toThrow("age");
     await expect(
-      db.transaction((tx) =>
-        tx.putDocument("people", "x", {
-          email: "x",
-          age: 1,
-          active: true,
-          created: new Date(),
-          nickname: null,
-        }),
+      db.transaction(
+        async (tx) =>
+          await tx.upsertDocument("people", {
+            ...{
+              email: "x",
+              age: 1,
+              active: true,
+              created: new Date(),
+              nickname: null,
+            },
+            id: "x",
+          }),
       ),
-    ).resolves.toBeUndefined();
+    ).resolves.toMatchObject({
+      id: "x",
+      document: { email: "x", age: 1, active: true, nickname: null },
+    });
   });
 
   it("matches reference and explicit indexed access with residual AND/OR/NOT/IN", async () => {
@@ -198,18 +215,24 @@ describe("query infrastructure", () => {
   it("provides read-your-writes for indexed queries from a fixed pending-write capture", async () => {
     const { db } = await fixture();
     await db.transaction(async (tx) => {
-      tx.putDocument("people", "a", {
-        email: "a@example.com",
-        age: 99,
-        active: true,
-        created: new Date("2026-01-01T00:00:00.000Z"),
+      await tx.upsertDocument("people", {
+        ...{
+          email: "a@example.com",
+          age: 99,
+          active: true,
+          created: new Date("2026-01-01T00:00:00.000Z"),
+        },
+        id: "a",
       });
-      tx.deleteDocument("people", "b");
-      tx.putDocument("people", "e", {
-        email: "e@example.com",
-        age: 20,
-        active: true,
-        created: new Date("2026-01-01T00:00:00.000Z"),
+      await tx.deleteDocument("people", "b");
+      await tx.upsertDocument("people", {
+        ...{
+          email: "e@example.com",
+          age: 20,
+          active: true,
+          created: new Date("2026-01-01T00:00:00.000Z"),
+        },
+        id: "e",
       });
       const query: LogicalQuery = {
         collection: "people",
@@ -220,11 +243,14 @@ describe("query infrastructure", () => {
         query,
         new SecondaryIndexRangeScan("people", "age", { prefix: [20] }),
       );
-      tx.putDocument("people", "f", {
-        email: "f@example.com",
-        age: 20,
-        active: true,
-        created: new Date("2026-01-01T00:00:00.000Z"),
+      await tx.upsertDocument("people", {
+        ...{
+          email: "f@example.com",
+          age: 20,
+          active: true,
+          created: new Date("2026-01-01T00:00:00.000Z"),
+        },
+        id: "f",
       });
       expect(await ids(iterable)).toEqual(["e"]);
     });
@@ -245,7 +271,7 @@ describe("query infrastructure", () => {
       new CollectionScan("people"),
     );
     expect(second.rows.map((row) => row.id)).toEqual(["c", "d"]);
-    await db.transaction((tx) => tx.deleteDocument("people", "d"));
+    await db.transaction(async (tx) => await tx.deleteDocument("people", "d"));
     await expect(
       db.queryPage({ ...query, cursor: first.nextCursor! }, new CollectionScan("people")),
     ).rejects.toThrow("generation");
@@ -324,13 +350,17 @@ describe("query infrastructure", () => {
     const storage = new FailingReads();
     const db = new DuraxisDatabase({ storage });
     await db.defineCollection(PEOPLE);
-    await db.transaction((tx) =>
-      tx.putDocument("people", "a", {
-        email: "a@example.com",
-        age: 20,
-        active: true,
-        created: new Date("2026-01-01T00:00:00.000Z"),
-      }),
+    await db.transaction(
+      async (tx) =>
+        await tx.upsertDocument("people", {
+          ...{
+            email: "a@example.com",
+            age: 20,
+            active: true,
+            created: new Date("2026-01-01T00:00:00.000Z"),
+          },
+          id: "a",
+        }),
     );
     storage.failNodes = true;
     await expect(
@@ -391,13 +421,17 @@ describe("query infrastructure", () => {
       }
     });
     await started;
-    await db.transaction((tx) =>
-      tx.putDocument("people", "e", {
-        email: "e@example.com",
-        age: 50,
-        active: true,
-        created: new Date("2026-01-05T00:00:00.000Z"),
-      }),
+    await db.transaction(
+      async (tx) =>
+        await tx.upsertDocument("people", {
+          ...{
+            email: "e@example.com",
+            age: 50,
+            active: true,
+            created: new Date("2026-01-05T00:00:00.000Z"),
+          },
+          id: "e",
+        }),
     );
     release();
     expect(await reader).toEqual(["a", "b", "c", "d"]);

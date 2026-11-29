@@ -4,7 +4,7 @@ import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { CommitOutcomeUnknownError, DuraxisDatabase } from "@duraxis/core";
-import { Column, Entity, PrimaryKey, type Repository } from "@duraxis/orm";
+import { Column, Entity, PrimaryColumn, type Repository } from "@duraxis/orm";
 import {
   DuraxisModule,
   InjectDuraxisRepository,
@@ -77,6 +77,44 @@ describe("S3 driver with the real Duraxis engines and fake S3 transport", () => 
     }
   });
 
+  it("reconciles a generated write with a lost commit response without reallocating its sequence", async () => {
+    const database = new DuraxisDatabase({ storage: create() });
+    await database.defineCollection({
+      name: "sequence_outcome",
+      fields: { id: { type: "number", primary: true, generated: "increment" } },
+      indexes: [],
+    });
+    let armed = true;
+    service.after = (command) => {
+      if (
+        armed &&
+        command instanceof PutObjectCommand &&
+        command.input.Key?.endsWith("/__duraxis/v1/manifest")
+      ) {
+        armed = false;
+        throw Object.assign(Error("lost generated publication"), { code: "ECONNRESET" });
+      }
+    };
+    try {
+      let unknown: CommitOutcomeUnknownError | undefined;
+      try {
+        await database.transaction((tx) => tx.insertDocument("sequence_outcome", {}));
+      } catch (error) {
+        if (!(error instanceof CommitOutcomeUnknownError)) throw error;
+        unknown = error;
+      }
+      expect(unknown).toBeInstanceOf(CommitOutcomeUnknownError);
+      expect(await database.getCommitStatus(unknown!.transactionId)).toBe("committed");
+      expect(await database.getDocument("sequence_outcome", 1)).toEqual({});
+      expect(
+        (await database.transaction((tx) => tx.insertDocument("sequence_outcome", {}))).id,
+      ).toBe(2);
+      await database.verifyIntegrity();
+    } finally {
+      await database.close({ closeStorage: true });
+    }
+  });
+
   it("leaves a nonpublished transaction unknown after a connection failure", async () => {
     const driver = create();
     const database = new DuraxisDatabase({ storage: driver });
@@ -129,7 +167,7 @@ describe("S3 driver with the real Duraxis engines and fake S3 transport", () => 
 
 @Entity("s3_nest_users")
 class User {
-  @PrimaryKey() id!: string;
+  @PrimaryColumn({ type: "string" }) id!: string;
   @Column({ type: "string", required: true }) name!: string;
 }
 

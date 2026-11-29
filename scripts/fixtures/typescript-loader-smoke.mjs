@@ -24,9 +24,9 @@ export async function verifyTypeScriptLoader(cliURL, parent) {
     await file("nested/value.ts", 'export const value: string = "nested";');
     await file(
       "entities.ts",
-      `import { Entity, PrimaryKey, Column } from "@duraxis/orm";
+      `import { Entity, PrimaryColumn, Column } from "@duraxis/orm";
 import { value } from "./nested/value.js";
-@Entity("users") export class User { @PrimaryKey() id!: string; @Column({ type: "string" }) name!: string; static value = value; static async loadLater() { return (await import("./late.js")).late; } }`,
+@Entity("users") export class User { @PrimaryColumn({ type: "string" }) id!: string; @Column({ type: "string" }) name!: string; static value = value; static async loadLater() { return (await import("./late.js")).late; } }`,
     );
     await file(
       "duraxis.config.ts",
@@ -72,7 +72,7 @@ import { value } from "./nested/value.js";
     await config("config.cts");
     await file(
       "common-entity.cts",
-      'import { Entity, PrimaryKey } from "@duraxis/orm"; @Entity("common_users") export class CommonUser { @PrimaryKey() id!: string; }',
+      'import { Entity, PrimaryColumn } from "@duraxis/orm"; @Entity("common_users") export class CommonUser { @PrimaryColumn({ type: "string" }) id!: string; }',
     );
     await file(
       "dynamic.config.cts",

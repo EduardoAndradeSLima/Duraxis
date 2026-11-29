@@ -1,3 +1,4 @@
+import type { PrimaryKeyValue } from "../generation/primary-key.js";
 import type { CursorKeyring } from "../query/model/cursor.js";
 import { storageCoordination } from "../gc/storage-coordination.js";
 import { OperationOwner } from "../resources/operation-owner.js";
@@ -36,10 +37,8 @@ import {
 
 import { ManifestReachabilityScanner } from "../gc/reachability-scanner.js";
 import { PrimaryIndex } from "../indexes/primary/primary-index.js";
-import { SecondaryIndexManager } from "../indexes/secondary/secondary-index-manager.js";
 import { BPlusTreeNodeStore } from "../indexes/bptree/bptree-node-store.js";
 import { IndexConsistencyChecker } from "../indexes/index-consistency-checker.js";
-import { prefixSuccessor } from "../indexes/index-key.js";
 import { QueryContext } from "../query/context/query-context.js";
 
 import {
@@ -58,11 +57,7 @@ import { TransactionConflictError } from "../errors/transaction-conflict.error.j
 import { CommitOutcomeUnknownError } from "../errors/commit-outcome-unknown.error.js";
 
 import {
-  RECORD_PREFIX,
   normalizeCollection,
-  recordKey,
-  decodeDocument,
-  parseRecordKey,
   type CollectionDefinition,
   type SecondaryIndexDefinition,
   type DocumentRecord,
@@ -71,6 +66,7 @@ import {
 
 export interface DuraxisDatabaseOptions {
   readonly storage: StorageDriver;
+  readonly clock?: () => Date;
   readonly namespace?: string;
   readonly cursorSigningKey?: Uint8Array;
   readonly resources?: Partial<ResourceLimits>;
@@ -82,7 +78,7 @@ export interface DuraxisDatabaseOptions {
 }
 
 export interface CollectionRow {
-  readonly id: string;
+  readonly id: PrimaryKeyValue;
   readonly document: DocumentRecord;
 }
 
@@ -108,7 +104,13 @@ function immutableCollection(definition: CollectionDefinition): CollectionDefini
         Object.fromEntries(
           Object.entries(normalized.fields).map(([name, field]) => [
             name,
-            Object.freeze({ ...field }),
+            Object.freeze({
+              ...field,
+              ...(field.default && typeof field.default === "object"
+                ? { default: Object.freeze({ ...field.default }) }
+                : {}),
+              ...(field.onUpdate ? { onUpdate: Object.freeze({ ...field.onUpdate }) } : {}),
+            }),
           ]),
         ),
       )
@@ -177,7 +179,7 @@ export class DuraxisDatabase {
   private pendingSnapshotAcquisitions = 0;
   private closed = false;
 
-  public constructor(options: DuraxisDatabaseOptions) {
+  public constructor(private readonly options: DuraxisDatabaseOptions) {
     if (options.storage.capabilities?.boundedReads !== true)
       throw new Error(
         "Core requires a storage driver with verified bounded-read support; update the driver contract",
@@ -260,6 +262,7 @@ export class DuraxisDatabase {
         () => this.assertAccess(),
         {
           cursorEncryption: this.cursorEncryption,
+          clock: this.options.clock,
           onPendingCleanup: (promise) => owner.holdCleanup(promise),
           onCleanupFailure: (error) => {
             if (this.cleanupFailures.length < 16)
@@ -429,6 +432,7 @@ export class DuraxisDatabase {
         () => this.assertAccess(),
         {
           cursorEncryption: this.cursorEncryption,
+          clock: this.options.clock,
           onPendingCleanup: (promise) => owner.holdCleanup(promise),
           onCleanupFailure: (error) => {
             if (this.cleanupFailures.length < 16)
@@ -658,7 +662,10 @@ export class DuraxisDatabase {
     return iterator;
   }
 
-  public async getDocument(collection: string, id: string): Promise<DocumentRecord | null> {
+  public async getDocument(
+    collection: string,
+    id: PrimaryKeyValue,
+  ): Promise<DocumentRecord | null> {
     return this.transaction((tx) => tx.getDocument(collection, id));
   }
 
