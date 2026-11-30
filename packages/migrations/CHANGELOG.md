@@ -1,5 +1,12 @@
 # @duraxis/migrations
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [6c709d2]
+  - @duraxis/core@0.7.0
+
 ## 0.4.1
 
 ### Patch Changes
