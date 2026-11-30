@@ -1,6 +1,6 @@
 {
   "name": "@duraxis/cli",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Project setup, configuration, migrations and administration tooling for Duraxis.",
   "license": "ISC",
   "author": "Jo\u00e3o Paulo Dias <joaopdias.dev@gmail.com>",

@@ -1,5 +1,11 @@
 # @duraxis/storage-s3
 
+## 0.3.1
+
+### Patch Changes
+
+- 9515d29: Deliver distributed record-level pessimistic locking, granular conflict detection, safe transaction rebasing, and dynamic lock acquisition before protected snapshot reads, optimized for Amazon S3.
+
 ## 0.3.0
 
 ### Minor Changes

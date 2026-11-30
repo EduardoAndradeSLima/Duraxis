@@ -1,5 +1,13 @@
 # @duraxis/orm changelog
 
+## 0.6.1
+
+### Patch Changes
+
+- 9515d29: Deliver distributed record-level pessimistic locking, granular conflict detection, safe transaction rebasing, and dynamic lock acquisition before protected snapshot reads, optimized for Amazon S3.
+- Updated dependencies [9515d29]
+  - @duraxis/core@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes
