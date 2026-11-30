@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { DuraxisDatabase } from "../database/duraxis-database.js";
+import type { CollectionDefinition } from "../catalog/collection-schema.js";
 import { encodeQueryCursor, decodeQueryCursor, type CursorKeyring } from "../query/model/cursor.js";
 
-const schema: import("../catalog/collection-schema.js").CollectionDefinition = {
+const schema: CollectionDefinition = {
   fields: { id: { type: "string", primary: true } },
   allowAdditionalFields: true,
   name: "items",

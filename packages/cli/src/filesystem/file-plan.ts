@@ -1,4 +1,14 @@
-import { lstat, readFile, writeFile, mkdir, rename, unlink, rmdir, chmod } from "node:fs/promises";
+import {
+  lstat,
+  readFile,
+  writeFile,
+  mkdir,
+  rename,
+  unlink,
+  rmdir,
+  chmod,
+  open,
+} from "node:fs/promises";
 import { resolve, relative, dirname, isAbsolute, join } from "node:path";
 import { randomUUID } from "node:crypto";
 export interface FileChange {
@@ -65,7 +75,7 @@ export async function executeFiles<T>(plan: FilePlan, after: () => Promise<T>): 
   await assertNoSymlinks(plan.root);
   await mkdir(plan.root, { recursive: true });
   const lockPath = join(plan.root, ".duraxis-init.lock");
-  const lock = await import("node:fs/promises").then((fs) => fs.open(lockPath, "wx"));
+  const lock = await open(lockPath, "wx");
   const applied: FileChange[] = [];
   const createdDirectories: string[] = [];
   const ensureDirectory = async (path: string): Promise<void> => {

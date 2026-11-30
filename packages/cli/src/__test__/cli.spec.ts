@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import ts from "typescript";
+import type { SchemaSnapshot } from "@duraxis/migrations";
 import { artifactChecksum, migrationId, writePair } from "../artifacts.js";
 import { createSnapshot } from "@duraxis/migrations";
 const exec = promisify(execFile);
@@ -181,7 +182,7 @@ it("cancels an active migration across processes and releases Disk ownership", a
   const directory = join(root, "duraxis/migrations");
   const file = (await readdir(directory)).find((name) => name.endsWith(".ts"))!;
   const id = file.slice(0, -3);
-  const snapshot: import("@duraxis/migrations").SchemaSnapshot = JSON.parse(
+  const snapshot: SchemaSnapshot = JSON.parse(
     await readFile(join(root, "duraxis/snapshots", `${id}.json`), "utf8"),
   );
   await writeFile(

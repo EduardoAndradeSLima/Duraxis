@@ -1,3 +1,6 @@
+import { ResourceExhaustedError, type ResourceScope } from "../resources/resource-manager.js";
+import type { BPlusTreeNodeIO } from "../indexes/bptree/bptree-node.js";
+import { IndexRequiredError } from "../query/planner/access-policy.js";
 import {
   PrimaryKeyCodec,
   primaryIdentity,
@@ -34,6 +37,12 @@ import type { PendingWrite } from "../transactions/transaction.js";
 
 const MAX_CASCADE_OPERATIONS = 100_000;
 
+interface ForeignKeyPreparationOptions {
+  readonly requireIndex?: boolean;
+  readonly resources?: ResourceScope;
+  readonly maxCandidates?: number;
+  readonly signal?: AbortSignal;
+}
 interface IncomingForeignKey {
   readonly collection: string;
   readonly schema: CollectionDefinition;
@@ -45,9 +54,13 @@ export class ForeignKeyManager {
   readonly #primary: PrimaryIndex;
   readonly #secondary: SecondaryIndexManager;
 
-  public constructor(storage: StorageDriver, keys = new StorageKeyManager()) {
-    this.#primary = new PrimaryIndex(storage, keys);
-    this.#secondary = new SecondaryIndexManager(storage, keys);
+  public constructor(
+    storage: StorageDriver,
+    keys = new StorageKeyManager(),
+    nodes?: BPlusTreeNodeIO,
+  ) {
+    this.#primary = new PrimaryIndex(storage, keys, nodes);
+    this.#secondary = new SecondaryIndexManager(storage, keys, nodes);
   }
 
   public async prepare(
@@ -56,11 +69,21 @@ export class ForeignKeyManager {
     sourceCatalog: ReadonlyMap<string, CollectionDefinition>,
     targetWrites?: Map<string, PendingWrite>,
     clock: () => Date = () => new Date(),
+    options: ForeignKeyPreparationOptions = {},
   ): Promise<Map<string, PendingWrite>> {
     const catalog = this.validateCatalog(sourceCatalog);
     const writes = targetWrites ?? new Map<string, PendingWrite>(sourceWrites);
 
     const incoming = this.incoming(catalog);
+    let candidates = 0;
+    const examine = () => {
+      options.signal?.throwIfAborted();
+      if (++candidates > (options.maxCandidates ?? MAX_CASCADE_OPERATIONS))
+        throw new ResourceExhaustedError(
+          "foreignKeyCandidates",
+          options.maxCandidates ?? MAX_CASCADE_OPERATIONS,
+        );
+    };
     const queue: Array<{ collection: string; id: PrimaryKeyValue }> = [];
     const visited = new Set<string>();
 
@@ -73,6 +96,7 @@ export class ForeignKeyManager {
       if (visited.size > MAX_CASCADE_OPERATIONS)
         throw new Error("Foreign-key cascade operation limit exceeded");
 
+      options.signal?.throwIfAborted();
       const parent = queue[offset]!;
 
       const parentKey = recordKey(parent.collection, parent.id);
@@ -82,9 +106,9 @@ export class ForeignKeyManager {
       visited.add(parentKey);
 
       for (const relation of incoming.get(parent.collection) ?? []) {
-        const childIds = await this.childIds(snapshot, writes, relation, parent.id);
+        const childIds = this.childIds(snapshot, writes, relation, parent.id, options, examine);
 
-        for (const childId of childIds) {
+        for await (const childId of childIds) {
           const childKey = recordKey(relation.collection, childId);
           const document = await this.finalDocument(snapshot, writes, relation.collection, childId);
 
@@ -269,63 +293,95 @@ export class ForeignKeyManager {
     return result;
   }
 
-  private async childIds(
+  private async *childIds(
     snapshot: Snapshot,
     writes: ReadonlyMap<string, PendingWrite>,
     relation: IncomingForeignKey,
     parentId: PrimaryKeyValue,
-  ): Promise<Set<PrimaryKeyValue>> {
+    options: ForeignKeyPreparationOptions,
+    examine: () => void,
+  ): AsyncIterable<PrimaryKeyValue> {
+    const requireIndex = options.requireIndex;
+    const memory = options.resources?.reserve({ iterators: 1 });
+    let bytes = 0;
     const result = new Map<string, PrimaryKeyValue>();
-    const previousSchema = snapshot.manifest.catalog.get(relation.collection);
+    const remember = (id: PrimaryKeyValue) => {
+      const key = primaryIdentity(id);
+      if (!result.has(key)) {
+        examine();
+        bytes += key.length * 2 + 128;
+        memory?.resize({ workingBytes: bytes, iterators: 1 });
+      }
+      result.set(key, id);
+    };
+    try {
+      const previousSchema = snapshot.manifest.catalog.get(relation.collection);
 
-    const previousIndex = previousSchema?.indexes.find((index) => index.name == relation.index);
-    const compatible =
-      previousIndex &&
-      indexFields(previousIndex).length == 1 &&
-      indexFields(previousIndex)[0]!.field == relation.foreignKey.field;
+      if (
+        requireIndex &&
+        previousSchema &&
+        JSON.stringify(previousSchema) !== JSON.stringify(relation.schema)
+      )
+        throw new IndexRequiredError(
+          relation.collection,
+          "foreign key schema differs from snapshot",
+        );
+      const previousIndex = previousSchema?.indexes.find((index) => index.name == relation.index);
+      const compatible =
+        previousIndex &&
+        indexFields(previousIndex).length == 1 &&
+        indexFields(previousIndex)[0]!.field == relation.foreignKey.field;
 
-    if (compatible)
-      for await (const entry of this.#secondary.scanIds(
-        snapshot.manifest,
-        relation.collection,
-        relation.index,
-        { eq: parentId },
-      ))
-        result.set(primaryIdentity(entry.id), entry.id);
+      if (compatible)
+        for await (const entry of this.#secondary.scanIds(
+          snapshot.manifest,
+          relation.collection,
+          relation.index,
+          { eq: parentId },
+        ))
+          remember(entry.id);
 
-    if (!compatible) {
-      const prefix = new TextEncoder().encode(`${RECORD_PREFIX}${relation.collection}/`);
-      const end = prefixSuccessor(prefix);
+      if (!compatible) {
+        if (requireIndex)
+          throw new IndexRequiredError(
+            relation.collection,
+            "foreign key index is incompatible with snapshot; commit schema changes first",
+          );
+        const prefix = new TextEncoder().encode(`${RECORD_PREFIX}${relation.collection}/`);
+        const end = prefixSuccessor(prefix);
 
-      for await (const entry of this.#primary.scanReferences(snapshot.manifest.primaryRoot, {
-        gte: prefix,
-        ...(end ? { lt: end } : {}),
-      })) {
-        const parsed = parseRecordKey(entry.key)!;
+        for await (const entry of this.#primary.scanReferences(snapshot.manifest.primaryRoot, {
+          gte: prefix,
+          ...(end ? { lt: end } : {}),
+        })) {
+          const parsed = parseRecordKey(entry.key)!;
 
-        if (
-          decodeDocument(await this.#primary.readObject(entry.ref))[relation.foreignKey.field] ===
+          if (
+            decodeDocument(await this.#primary.readObject(entry.ref))[relation.foreignKey.field] ===
+            (parentId instanceof Date ? parentId.toISOString() : parentId)
+          )
+            remember(parsed.id);
+        }
+      }
+
+      for (const [key, operation] of writes) {
+        const parsed = parseRecordKey(key);
+
+        if (!parsed || parsed.collection != relation.collection) continue;
+
+        if (operation.type == "delete") result.delete(primaryIdentity(parsed.id));
+        else if (
+          decodeDocument(operation.data)[relation.foreignKey.field] ===
           (parentId instanceof Date ? parentId.toISOString() : parentId)
         )
-          result.set(primaryIdentity(parsed.id), parsed.id);
+          remember(parsed.id);
+        else result.delete(primaryIdentity(parsed.id));
       }
+
+      yield* result.values();
+    } finally {
+      memory?.release();
     }
-
-    for (const [key, operation] of writes) {
-      const parsed = parseRecordKey(key);
-
-      if (!parsed || parsed.collection != relation.collection) continue;
-
-      if (operation.type == "delete") result.delete(primaryIdentity(parsed.id));
-      else if (
-        decodeDocument(operation.data)[relation.foreignKey.field] ===
-        (parentId instanceof Date ? parentId.toISOString() : parentId)
-      )
-        result.set(primaryIdentity(parsed.id), parsed.id);
-      else result.delete(primaryIdentity(parsed.id));
-    }
-
-    return new Set(result.values());
   }
 
   private async finalRecordExists(

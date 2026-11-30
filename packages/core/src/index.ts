@@ -135,6 +135,10 @@ export { evaluatePredicate, compareRows } from "./query/executor/predicate.js";
 export type { QueryRow } from "./query/executor/predicate.js";
 
 export {
+  EmptyResult,
+  PrimaryMultiLookup,
+  PrimaryRangeScan,
+  SecondaryMultiLookup,
   PrimaryLookup,
   UniqueIndexLookup,
   SecondaryIndexScan,
@@ -228,3 +232,12 @@ export {
   DeadlockPreventionError,
   LockOwnershipLostError,
 } from "./concurrency/record-lock-manager.js";
+
+export * from "./mutations/mutation.types.js";
+export { IndexRequiredError } from "./query/planner/access-policy.js";
+export type { AccessPolicy } from "./query/model/query.js";
+
+export type { MutationMetrics } from "./mutations/mutation-metrics.js";
+
+export { explainMutationPlan } from "./mutations/mutation-explain.js";
+export type { MutationExplainResult } from "./mutations/mutation-explain.js";

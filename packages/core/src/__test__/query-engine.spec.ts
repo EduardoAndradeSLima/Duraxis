@@ -14,6 +14,7 @@ import {
   type SortSpillStore,
   type LogicalQuery,
 } from "../index.js";
+import type { PrimaryKeyValue } from "../generation/primary-key.js";
 
 const PEOPLE = {
   name: "people",
@@ -65,10 +66,8 @@ async function fixture() {
   return { db, storage };
 }
 
-const ids = async (
-  rows: AsyncIterable<{ id: import("../generation/primary-key.js").PrimaryKeyValue }>,
-) => {
-  const result: import("../generation/primary-key.js").PrimaryKeyValue[] = [];
+const ids = async (rows: AsyncIterable<{ id: PrimaryKeyValue }>) => {
+  const result: PrimaryKeyValue[] = [];
   for await (const row of rows) result.push(row.id);
   return result;
 };

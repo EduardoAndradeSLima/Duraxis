@@ -1,3 +1,5 @@
+import type { ResourceScope } from "../../resources/resource-manager.js";
+
 export type NodeId = string;
 export type EncodedKey = string;
 export type EncodedValue = string;
@@ -49,6 +51,7 @@ export type BatchOperation =
     };
 
 export interface BPlusTreeNodeIO {
+  readonly resources?: ResourceScope;
   read(ref: NodeId): Promise<BPlusTreeNode>;
   write(node: BPlusTreeNode): Promise<NodeId>;
 }

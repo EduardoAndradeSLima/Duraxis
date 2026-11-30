@@ -1,3 +1,7 @@
+import { MutationQueryBuilder } from "./mutation-query-builder.js";
+import type { WriteInput } from "../metadata/entity-metadata.js";
+import type { MutationOptions } from "@duraxis/core";
+import type { RepositoryMutationResult } from "../repository/mutation.types.js";
 import type {
   ExplainResult,
   LockOptions,
@@ -8,10 +12,22 @@ import type {
 } from "@duraxis/core";
 import type { EntityProperty } from "../metadata/entity-metadata.js";
 import type { FindPage, SortDirection } from "./find-options.js";
+import type { MutationExplainResult } from "@duraxis/core";
 import { QueryMapper } from "./query-mapper.js";
 import type { QueryComparisonOperator, QueryComparisonValue, Where } from "./where-operator.js";
 
 export interface QueryBuilderExecutor<TEntity extends object> {
+  readonly mutate?: (
+    operation: "updateMany" | "deleteMany",
+    predicate: QueryPredicate,
+    changes: WriteInput<TEntity> | undefined,
+    options: MutationOptions,
+  ) => Promise<RepositoryMutationResult<TEntity>>;
+  readonly explainMutation?: (
+    predicate: QueryPredicate,
+    operation: "update" | "delete",
+    lock?: LockOptions,
+  ) => Promise<MutationExplainResult>;
   readonly queryRows: (query: LogicalQuery, signal?: AbortSignal) => Promise<readonly QueryRow[]>;
   readonly queryPage: (query: LogicalQuery, signal?: AbortSignal) => Promise<QueryPage>;
   readonly count: (query: LogicalQuery, signal?: AbortSignal) => Promise<number>;
@@ -37,6 +53,36 @@ export class QueryBuilder<TEntity extends object> {
     private readonly state: BuilderState = { orderBy: [] },
   ) {}
 
+  public update(changes: WriteInput<TEntity>): MutationQueryBuilder<TEntity> {
+    return this.mutation("updateMany", changes);
+  }
+  public delete(): MutationQueryBuilder<TEntity> {
+    return this.mutation("deleteMany");
+  }
+  private mutation(
+    operation: "updateMany" | "deleteMany",
+    changes?: WriteInput<TEntity>,
+  ): MutationQueryBuilder<TEntity> {
+    if (
+      this.state.orderBy.length ||
+      this.state.projection ||
+      this.state.limit !== undefined ||
+      this.state.cursor !== undefined
+    )
+      throw new Error(
+        "Mutation builder does not support projection, ordering, pagination or limits",
+      );
+    const execute = this.executor.mutate,
+      explain = this.executor.explainMutation;
+    if (!execute || !explain) throw new Error("Mutation executor unavailable");
+    return new MutationQueryBuilder(
+      this,
+      (predicate, options) => execute(operation, predicate, changes, options),
+      (predicate, lock) =>
+        explain(predicate, operation === "updateMany" ? "update" : "delete", lock),
+      this.state.signal,
+    );
+  }
   public where<K extends EntityProperty<TEntity>, O extends QueryComparisonOperator<TEntity[K]>>(
     property: K,
     operator: O,

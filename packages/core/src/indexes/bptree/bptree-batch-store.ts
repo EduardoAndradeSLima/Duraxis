@@ -3,13 +3,24 @@ import { randomUUID } from "node:crypto";
 import type { BPlusTreeNode, BPlusTreeNodeIO, NodeId } from "./bptree-node.js";
 
 import { encodeNode } from "./bptree-codec.js";
+import { estimateBytes, type ResourceReservation } from "../../resources/resource-manager.js";
 
 export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
   private readonly staged = new Map<NodeId, BPlusTreeNode>();
 
   private readonly prefix = `@duraxis-staged:${randomUUID()}:`;
+  private readonly reservation?: ResourceReservation;
+  private bytes = 0;
 
-  public constructor(private readonly backing: BPlusTreeNodeIO) {}
+  public constructor(private readonly backing: BPlusTreeNodeIO) {
+    this.reservation = backing.resources?.reserve({});
+  }
+
+  public dispose(): void {
+    this.staged.clear();
+    this.bytes = 0;
+    this.reservation?.release();
+  }
 
   public async read(ref: NodeId): Promise<BPlusTreeNode> {
     if (ref.startsWith("@duraxis-staged:")) {
@@ -24,7 +35,12 @@ export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
   public async write(node: BPlusTreeNode): Promise<NodeId> {
     const clone = JSON.parse(Buffer.from(encodeNode(node)).toString("utf8")) as BPlusTreeNode;
     const id = `${this.prefix}${randomUUID()}`;
+    const size = estimateBytes(clone) + id.length * 2 + 128;
+
+    this.reservation?.resize({ workingBytes: this.bytes + size });
     this.staged.set(id, clone);
+    this.bytes += size;
+
     return id;
   }
 

@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, readlink } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -146,7 +146,6 @@ function ownerLock(
 }
 
 async function linuxProcessIdentity(): Promise<string> {
-  const { readlink } = await import("node:fs/promises");
   return `linux:${await readlink("/proc/self/ns/pid")}`;
 }
 

@@ -11,6 +11,8 @@ import {
 } from "@duraxis/core";
 import { discoverEntities } from "@duraxis/orm";
 import type { EntityClass } from "@duraxis/orm";
+import { createRequire } from "node:module";
+import { detectProject } from "./init/project-detector.js";
 
 export interface DuraxisConnectionConfig {
   readonly settings?: unknown;
@@ -67,9 +69,7 @@ export async function loadConfig(
       }
 
       if (!path) {
-        const project = await (
-          await import("./init/project-detector.js")
-        ).detectProject(directory, true);
+        const project = await detectProject(directory, true);
         if (project.configFiles.length > 1)
           throw new Error("Multiple Duraxis configurations found; select one with --config");
         if (project.configFiles.length === 1) path = resolve(directory, project.configFiles[0]!);
@@ -99,11 +99,10 @@ export async function loadConfig(
     ? /\.c[jt]s$/.test(path)
       ? "cjs"
       : "esm"
-    : (await (await import("./init/project-detector.js")).detectProject(context.root, true))
-        .moduleFormat;
+    : (await detectProject(context.root, true)).moduleFormat;
   let discover = discoverEntities;
   if (moduleFormat === "cjs" && (options.entities !== undefined || options.autoLoadEntities)) {
-    const require = (await import("node:module")).createRequire(path);
+    const require = createRequire(path);
     discover = (require("@duraxis/orm") as typeof import("@duraxis/orm")).discoverEntities;
   }
   const config: DuraxisConnectionConfig = {

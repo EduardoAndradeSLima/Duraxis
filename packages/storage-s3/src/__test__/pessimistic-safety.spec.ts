@@ -6,6 +6,7 @@ import {
   TransactionConcurrency,
   TransactionConflictError,
   ResourceExhaustedError,
+  recordKey,
 } from "@duraxis/core";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { Column, Entity, PrimaryColumn, type Repository } from "@duraxis/orm";
@@ -513,7 +514,6 @@ it("inherits database pessimistic defaults through the Nest transaction manager"
 
 it("reuses verified immutable bytes across point readers without exposing mutable cache buffers", async () => {
   const { fake, first, second } = await accounts();
-  const { recordKey } = await import("@duraxis/core");
   fake.calls.length = 0;
   await first.transaction(async (tx) => {
     const bytes = (await tx.get(recordKey("accounts", 1)))!;

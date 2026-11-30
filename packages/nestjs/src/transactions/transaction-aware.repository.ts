@@ -1,9 +1,31 @@
-import { QueryBuilder, type DuraxisORM, type EntityClass, type Repository } from "@duraxis/orm";
+import {
+  MutationQueryBuilder,
+  QueryBuilder,
+  type DuraxisORM,
+  type EntityClass,
+  type Repository,
+} from "@duraxis/orm";
 import type { TransactionExecutionContext } from "./transaction-context.manager.js";
 import type { TransactionManager } from "./transaction.manager.js";
 
-const WRITE_METHODS = new Set<PropertyKey>(["insert", "save", "update", "upsert", "delete"]);
+const WRITE_METHODS = new Set<PropertyKey>([
+  "insert",
+  "save",
+  "update",
+  "upsert",
+  "delete",
+  "updateOne",
+  "updateMany",
+  "updateByIds",
+  "updateBatch",
+  "deleteOne",
+  "deleteMany",
+  "deleteByIds",
+  "deleteBatch",
+]);
 const BUILDER_METHODS = new Set<PropertyKey>([
+  "update",
+  "delete",
   "where",
   "andWhere",
   "orWhere",
@@ -20,6 +42,7 @@ const BUILDER_METHODS = new Set<PropertyKey>([
 ]);
 
 const BUILDER_TERMINALS = new Set<PropertyKey>([
+  "execute",
   "getMany",
   "getOne",
   "getCount",
@@ -61,16 +84,19 @@ function transactionAwareBuilder<TEntity extends object>(
       if (BUILDER_TERMINALS.has(property))
         return (...arguments_: readonly unknown[]) => {
           transactions.assertCapturedContext(captured);
-          let builder = transactions.resolveRepository(entity, baseRepository).createQueryBuilder();
+          if (property === "execute") transactions.assertWriteAllowed("mutation.execute");
+          let builder: QueryBuilder<TEntity> | MutationQueryBuilder<TEntity> = transactions
+            .resolveRepository(entity, baseRepository)
+            .createQueryBuilder();
 
           for (const step of steps) {
-            const method = Reflect.get(builder, step.method);
+            const method: unknown = Reflect.get(builder, step.method);
 
             if (typeof method != "function") throw new TypeError("Invalid QueryBuilder method");
 
-            const next = Reflect.apply(method, builder, step.arguments);
+            const next: unknown = Reflect.apply(method, builder, step.arguments);
 
-            if (!(next instanceof QueryBuilder))
+            if (!(next instanceof QueryBuilder) && !(next instanceof MutationQueryBuilder))
               throw new TypeError("QueryBuilder chain returned an invalid value");
 
             builder = next;

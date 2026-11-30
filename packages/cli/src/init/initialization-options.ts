@@ -10,6 +10,7 @@ import {
   type PackageManager,
 } from "./project-detector.js";
 import { safeRelative } from "../filesystem/file-plan.js";
+import { resourceLimits } from "@duraxis/core";
 export interface InitializationOptions {
   framework: "standalone" | "nestjs";
   driver: "memory" | "disk" | "s3" | "custom";
@@ -206,7 +207,6 @@ export async function initializationOptions(
   const resources = values["resources-file"]
     ? await readObject(resolve(context.root, values["resources-file"]))
     : {};
-  const { resourceLimits } = await import("@duraxis/core");
   const known = Object.keys(resourceLimits());
   if (
     Object.keys(resources).some((k) => !known.includes(k)) ||

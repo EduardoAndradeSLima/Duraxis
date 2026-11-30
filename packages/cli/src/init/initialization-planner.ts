@@ -3,6 +3,7 @@ import { addFile, type FilePlan } from "../filesystem/file-plan.js";
 import { exists, stringMap, type ProjectContext } from "./project-detector.js";
 import type { InitializationOptions } from "./initialization-options.js";
 import { projectSources, extensions, configurationSource } from "../templates/project.js";
+import { readFile } from "node:fs/promises";
 export interface ProjectConfiguration {
   defaultConnection: string;
   connections: Record<string, InitializationOptions>;
@@ -56,7 +57,6 @@ export async function planInitialization(
   const configPath = `${options.sourceDir}/duraxis.config.${extensions(options).source}`;
   await addFile(plan, configPath, configurationSource(managed));
   if (options.framework === "nestjs") {
-    const { readFile } = await import("node:fs/promises");
     const { integrateNestModule } = await import("./nest-integration.js");
     const candidates = context.nestModules.filter(
       (path) =>
@@ -122,9 +122,8 @@ export async function planInitialization(
         2,
       ) + "\n",
     );
-  const read = await import("node:fs/promises");
   const ignorePath = join(context.root, ".gitignore");
-  const beforeIgnore = (await exists(ignorePath)) ? await read.readFile(ignorePath, "utf8") : "";
+  const beforeIgnore = (await exists(ignorePath)) ? await readFile(ignorePath, "utf8") : "";
   const ignored = [
     "node_modules/",
     "dist/",
@@ -175,7 +174,7 @@ export async function planInitialization(
         name === "default" ? "DURAXIS_" : `DURAXIS_${name.toUpperCase().replace(/-/g, "_")}_`,
       ) + "\n";
   const envPath = join(context.root, ".env.example");
-  const beforeEnv = (await exists(envPath)) ? await read.readFile(envPath, "utf8") : "";
+  const beforeEnv = (await exists(envPath)) ? await readFile(envPath, "utf8") : "";
   const declared = new Set(
     beforeEnv
       .split(/\r?\n/)

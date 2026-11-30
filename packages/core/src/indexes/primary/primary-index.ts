@@ -3,7 +3,12 @@ import type { Manifest } from "../../commit/manifest.js";
 import { StorageKeyManager } from "../../security/storage-key-manager.js";
 import { BPlusTree } from "../bptree/bptree.js";
 import { BPlusTreeNodeStore } from "../bptree/bptree-node-store.js";
-import type { BatchOperation, BPlusTreeNodeIO, ScanOptions } from "../bptree/bptree-node.js";
+import type {
+  BatchOperation,
+  BPlusTreeNodeIO,
+  ScanOptions,
+  ScanMetrics,
+} from "../bptree/bptree-node.js";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -19,10 +24,14 @@ export class PrimaryIndex {
     this.tree = new BPlusTree(nodes);
   }
 
-  public async getReference(manifest: Manifest, logicalKey: string): Promise<string | null> {
+  public async getReference(
+    manifest: Manifest,
+    logicalKey: string,
+    metrics?: ScanMetrics,
+  ): Promise<string | null> {
     this.keys.validateIndexEntryKey(logicalKey);
 
-    const value = await this.tree.get(manifest.primaryRoot, encoder.encode(logicalKey));
+    const value = await this.tree.get(manifest.primaryRoot, encoder.encode(logicalKey), metrics);
 
     if (value == null) return null;
 
@@ -72,8 +81,12 @@ export class PrimaryIndex {
     return new Uint8Array(object.data);
   }
 
-  public async read(manifest: Manifest, logicalKey: string): Promise<Uint8Array | null> {
-    const ref = await this.getReference(manifest, logicalKey);
+  public async read(
+    manifest: Manifest,
+    logicalKey: string,
+    metrics?: ScanMetrics,
+  ): Promise<Uint8Array | null> {
+    const ref = await this.getReference(manifest, logicalKey, metrics);
     return ref == null ? null : this.readObject(ref);
   }
 

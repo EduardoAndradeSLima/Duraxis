@@ -6,7 +6,7 @@ import { resolve, join, dirname, basename } from "node:path";
 import { readFile } from "node:fs/promises";
 import type { CLIIO } from "../cli.js";
 import type { ParsedCommand } from "../registry/argument-parser.js";
-import { detectProject, exists } from "../init/project-detector.js";
+import { detectProject, exists, selectManager } from "../init/project-detector.js";
 import { executeFiles, type FilePlan } from "../filesystem/file-plan.js";
 import { resolveDependencies } from "../dependencies/dependency-resolver.js";
 import { RegistryClient } from "../dependencies/registry-client.js";
@@ -178,10 +178,7 @@ export async function administer(parsed: ParsedCommand, io: CLIIO): Promise<unkn
     );
     const update = plan(root);
     update.commands = installCommands(
-      (await import("../init/project-detector.js")).selectManager(
-        project,
-        values["package-manager"],
-      ),
+      selectManager(project, values["package-manager"]),
       production,
       development,
     );

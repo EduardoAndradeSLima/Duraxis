@@ -150,6 +150,23 @@ class TransactionalService {
   }
 
   @Transactional()
+  public async mutate(id: string): Promise<void> {
+    await this.users.updateOne({ id }, { name: "updated" });
+    await this.users
+      .createQueryBuilder()
+      .update({ name: "builder" })
+      .where("id", "eq", id)
+      .execute();
+  }
+  @Transactional({ readOnly: true })
+  public async mutationReadOnly(id: string): Promise<void> {
+    await this.users.createQueryBuilder().delete().where("id", "eq", id).execute();
+  }
+  @Transactional()
+  public async chunkedRejected(id: string): Promise<void> {
+    await this.users.deleteByIds([id], { mode: "chunked" });
+  }
+  @Transactional()
   public async atomicFailure(id: string): Promise<void> {
     await this.users.insert({ id, name: id });
     await this.wallets.insert({ id, balance: 1 });
@@ -363,6 +380,23 @@ async function compile(): Promise<TestingModule> {
 }
 
 describe("declarative transactions", () => {
+  it("routes repository and specialized mutation builders through context and read-only guards", async () => {
+    const module = await compile();
+    try {
+      const service = module.get(TransactionalService);
+      const users = module.get<Repository<User>>(getDuraxisRepositoryToken(User));
+      await service.create("mutation");
+      await service.mutate("mutation");
+      expect((await users.findById("mutation"))?.name).toBe("builder");
+      await expect(service.mutationReadOnly("mutation")).rejects.toBeInstanceOf(
+        ReadOnlyTransactionError,
+      );
+      await expect(service.chunkedRejected("mutation")).rejects.toThrow("inside a transaction");
+      expect((await users.findById("mutation"))?.name).toBe("builder");
+    } finally {
+      await module.close();
+    }
+  });
   it("routes relational operations through the NestJS transaction proxy", async () => {
     const module = await Test.createTestingModule({
       imports: [

@@ -91,7 +91,9 @@ describe("generated partial entity persistence", () => {
     const before = product.updatedAt;
     expect(repository.create({ name: "memory" })).not.toHaveProperty("id");
     tick();
-    const updated = await repository.update(product.id, { price: 3200 });
+    const updated = (
+      await repository.update(product.id, { price: 3200 }, { returning: "entities" })
+    ).entities![0]!;
     expect(updated).toMatchObject({
       ...product,
       price: 3200,
@@ -103,7 +105,10 @@ describe("generated partial entity persistence", () => {
     expect(await repository.findById(product.id)).toEqual(saved);
     expect(await database.getDocument("generated_products", 1)).not.toHaveProperty("product_id");
     await expect(repository.insert({ id: 1, name: "duplicate", price: 1 })).rejects.toThrow();
-    await expect(repository.update(999, { price: 1 })).rejects.toThrow("not found");
+    expect(await repository.update(999, { price: 1 })).toMatchObject({
+      matchedCount: 0,
+      modifiedCount: 0,
+    });
     await expect(repository.update(1, { id: 2 })).rejects.toThrow();
     await expect(repository.update(1, { reference: "different" })).rejects.toThrow();
     await expect(repository.save({ name: "missing price" })).rejects.toThrow("price");
@@ -127,7 +132,13 @@ describe("generated partial entity persistence", () => {
     await expect(repository.save({ description: "collision" })).rejects.toThrow("already exists");
     tick();
     expect(
-      (await repository.update(event.timestamp, { description: "updated" })).timestamp,
+      (
+        await repository.update(
+          event.timestamp,
+          { description: "updated" },
+          { returning: "entities" },
+        )
+      ).entities![0]!.timestamp,
     ).toEqual(event.timestamp);
     expect(
       (await repository.upsert({ timestamp: event.timestamp, description: "upserted" }))

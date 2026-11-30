@@ -8,6 +8,7 @@ import {
   TransactionConflictError,
 } from "@duraxis/core";
 import type { WriteOptions, WriteResult } from "@duraxis/storage";
+import type { Repository } from "../repository/repository.js";
 import { AsyncDiskStorageDriver } from "@duraxis/storage-disk";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { describe, expect, it } from "vitest";
@@ -20,7 +21,6 @@ import {
   OrmClosedError,
   OrmNotInitializedError,
   PrimaryColumn,
-  RecordNotFoundError,
   SchemaViolationError,
   InvalidQueryError,
   TransactionManagerClosedError,
@@ -109,18 +109,25 @@ describe("DuraxisORM repositories and queries", () => {
       DuplicateRecordError,
     );
     expect((await repository.findById("1"))?.name).toBe("User 1");
-    const updated = await repository.update("1", { age: null, name: undefined });
+    const updateResult = await repository.update(
+      "1",
+      { age: null, name: undefined },
+      { returning: "entities" },
+    );
+    const updated = updateResult.entities![0]!;
+    expect(updateResult).toMatchObject({ matchedCount: 1, modifiedCount: 1 });
     expect(updated.age).toBeNull();
     expect(updated.name).toBe("User 1");
-    await expect(repository.update("missing", { age: 10 })).rejects.toBeInstanceOf(
-      RecordNotFoundError,
-    );
+    expect(await repository.update("missing", { age: 10 })).toMatchObject({
+      matchedCount: 0,
+      modifiedCount: 0,
+    });
     await repository.save({ ...user("1", 21), name: "saved" });
     expect((await repository.findById("1"))?.name).toBe("saved");
     await repository.upsert(user("2", 30));
     expect((await repository.findById("2"))?.age).toBe(30);
-    expect(await repository.delete("2")).toBe(true);
-    expect(await repository.delete("2")).toBe(false);
+    expect(await repository.delete("2")).toMatchObject({ deletedCount: 1 });
+    expect(await repository.delete("2")).toMatchObject({ deletedCount: 0 });
   });
 
   it("maps typed comparisons, logical operators, ordering, projection and count", async () => {
@@ -435,7 +442,7 @@ describe("compile-time query types", () => {
     const useTypes = (repository: ReturnType<DuraxisORM["getRepository"]>) => repository;
     expect(useTypes).toBeTypeOf("function");
     // These invalid examples are intentionally compile-time assertions.
-    const check = (repository: import("../index.js").Repository<User>) => {
+    const check = (repository: Repository<User>) => {
       // @ts-expect-error numeric comparison cannot use a string
       void repository.find({ where: { age: { gte: "18" } } });
       // @ts-expect-error text comparison cannot use a number

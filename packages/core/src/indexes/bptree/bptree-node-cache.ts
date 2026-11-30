@@ -17,7 +17,7 @@ export class BPlusTreeNodeCache implements BPlusTreeNodeIO {
     private readonly source: BPlusTreeNodeIO,
     private readonly capacity = 256,
     private readonly maxBytes = 4 * 1024 * 1024,
-    resources = new ResourceScope({}),
+    public readonly resources = new ResourceScope({}),
   ) {
     this.reservation = resources.reserve({});
 

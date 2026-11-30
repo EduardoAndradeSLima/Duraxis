@@ -2,7 +2,7 @@ import { primaryIdentity, type PrimaryKeyValue } from "../../../generation/prima
 import { estimateBytes } from "../../../resources/resource-manager.js";
 import type { DocumentRecord, IndexScalar } from "../../../catalog/collection-schema.js";
 import type { QueryContext } from "../../context/query-context.js";
-import type { QueryOrder, QueryPredicate } from "../../model/query.js";
+import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../../model/query.js";
 import type { SecondaryIndexLogicalRange } from "../../../indexes/secondary/secondary-index-manager.js";
 import { compareRows, evaluatePredicate, type QueryRow } from "../predicate.js";
 
@@ -32,6 +32,72 @@ export class PrimaryLookup implements QueryOperator {
   }
 }
 
+export class EmptyResult implements QueryOperator {
+  public readonly name = "EmptyResult";
+  public async *execute(): AsyncIterable<QueryRow> {}
+}
+export class PrimaryMultiLookup implements QueryOperator {
+  public readonly name = "PrimaryMultiLookup";
+  public constructor(
+    readonly collection: string,
+    readonly ids: readonly PrimaryKeyValue[],
+  ) {}
+  public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
+    const seen = new Set<string>();
+    const memory = context.resources.reserve({});
+    let bytes = 0;
+    try {
+      for (const raw of this.ids) {
+        const id = context.normalizeId(this.collection, raw);
+        const key = primaryIdentity(id);
+        if (seen.has(key)) continue;
+        bytes += key.length * 2 + 64;
+        memory.resize({ workingBytes: bytes });
+        seen.add(key);
+        const document = await context.getDocument(this.collection, id);
+        if (document) yield { id, document };
+      }
+    } finally {
+      memory.release();
+    }
+  }
+}
+export class PrimaryRangeScan implements QueryOperator {
+  public readonly name = "PrimaryRangeScan";
+  public constructor(
+    readonly collection: string,
+    readonly range: LogicalIndexRange,
+  ) {}
+  public execute(context: QueryContext): AsyncIterable<QueryRow> {
+    return context.scanPrimaryRange(this.collection, this.range);
+  }
+}
+export class SecondaryMultiLookup implements QueryOperator {
+  public readonly name = "SecondaryMultiLookup";
+  public constructor(
+    readonly collection: string,
+    readonly index: string,
+    readonly prefix: readonly IndexScalar[],
+    readonly values: readonly IndexScalar[],
+  ) {}
+  public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
+    const seen = new Set<string>();
+    const memory = context.resources.reserve({});
+    let bytes = 0;
+    try {
+      for (const value of this.values) {
+        const key = JSON.stringify(value);
+        if (seen.has(key)) continue;
+        bytes += key.length * 2 + 64;
+        memory.resize({ workingBytes: bytes });
+        seen.add(key);
+        yield* context.scanIndex(this.collection, this.index, { prefix: [...this.prefix, value] });
+      }
+    } finally {
+      memory.release();
+    }
+  }
+}
 export class UniqueIndexLookup implements QueryOperator {
   public readonly name = "UniqueIndexLookup";
   public readonly ordering: OperatorOrdering = { fields: [], deterministic: true };

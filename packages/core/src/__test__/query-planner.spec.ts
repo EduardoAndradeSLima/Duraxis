@@ -171,8 +171,8 @@ describe("RuleBasedPlanner", () => {
       },
     ];
     expect((await db.explain(queries[0]!)).plan.access.type).toBe("union");
-    expect((await db.explain(queries[1]!)).plan.access.type).toBe("union");
-    expect((await db.explain(queries[2]!)).plan.access.type).toBe("intersection");
+    expect((await db.explain(queries[1]!)).plan.access.type).toBe("secondary-multi-lookup");
+    expect((await db.explain(queries[2]!)).plan.access.type).toBe("secondary-index-range-scan");
     for (const query of queries) await differential(db, query);
   });
 

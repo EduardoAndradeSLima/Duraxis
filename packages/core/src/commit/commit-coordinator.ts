@@ -1,3 +1,4 @@
+import type { BPlusTreeNodeIO } from "../indexes/bptree/bptree-node.js";
 import { sha256 } from "../integrity/integrity.js";
 import type { ResourceScope, ResourceReservation } from "../resources/resource-manager.js";
 import type { PendingWrite } from "../transactions/transaction.js";
@@ -42,10 +43,11 @@ export class CommitCoordinator {
     private readonly storage: StorageDriver,
     private readonly keys = new StorageKeyManager(),
     private readonly coordinationStorage = storage,
+    nodes?: BPlusTreeNodeIO,
   ) {
-    this.primary = new PrimaryIndex(storage, keys);
-    this.secondary = new SecondaryIndexManager(storage, keys);
-    this.foreignKeys = new ForeignKeyManager(storage, keys);
+    this.primary = new PrimaryIndex(storage, keys, nodes);
+    this.secondary = new SecondaryIndexManager(storage, keys, nodes);
+    this.foreignKeys = new ForeignKeyManager(storage, keys, nodes);
   }
 
   public async commit(transaction: Transaction): Promise<void> {
@@ -214,6 +216,12 @@ export class CommitCoordinator {
         catalog,
         staged,
         () => transaction.captureTimestamp(),
+        {
+          requireIndex: transaction.requiresIndexedMutations,
+          resources: cache.scope,
+          maxCandidates: transaction.limits.maxSelectionCandidates,
+          signal: transaction.signal,
+        },
       );
 
       for (const [name, schema] of prepared.schemaChanges) {

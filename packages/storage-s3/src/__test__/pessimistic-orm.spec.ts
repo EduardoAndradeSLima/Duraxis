@@ -1,6 +1,7 @@
 import { decodeObject } from "../s3-object.codec.js";
 import "reflect-metadata";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
 import {
   DuraxisDatabase,
   TransactionConcurrency,
@@ -194,7 +195,6 @@ it("reclaims terminal lease receipts only after retention, preserving the monoto
   expect((await database.cleanupOwnership()).removedLocks).toBe(1);
   expect((await database.cleanupOwnership()).removedLeases).toBe(0);
   const originalNow = Date.now;
-  const { vi } = await import("vitest");
   const clock = vi.spyOn(Date, "now").mockReturnValue(originalNow() + 25 * 60 * 60_000);
   try {
     expect((await database.cleanupOwnership()).removedLeases).toBe(1);
@@ -230,7 +230,6 @@ it("reuses prepared data after control-only CAS contention and preserves a new f
     raced = false,
     transactionId = "";
   let foreign: Awaited<ReturnType<RecordLockManager["acquire"]>> | undefined;
-  const { PutObjectCommand } = await import("@aws-sdk/client-s3");
   fake.before = async (command) => {
     if (
       armed &&

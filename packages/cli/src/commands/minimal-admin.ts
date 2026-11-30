@@ -9,6 +9,7 @@ import {
   property,
   replaceExpression,
   setLiteralProperty,
+  staticDriverInfo,
 } from "../init/static-config.js";
 import { validateConnectionName as connectionName } from "@duraxis/core";
 import { initializationOptions } from "../init/initialization-options.js";
@@ -19,6 +20,8 @@ import { resolveDependencies } from "../dependencies/dependency-resolver.js";
 import { RegistryClient } from "../dependencies/registry-client.js";
 import { configuredRegistry } from "../dependencies/configured-registry.js";
 import { installCommands, runProcess } from "../dependencies/package-manager.js";
+import { assertStorageDirectory } from "../init/initialization-options.js";
+import { exists } from "../init/project-detector.js";
 
 export async function minimalAdmin(
   parsed: ParsedCommand,
@@ -201,7 +204,7 @@ export async function minimalAdmin(
       const driverKey = key === "storageDirectory" ? "directory" : key;
       const target = property(options, driverKey);
       if (key === "storageDirectory")
-        (await import("../init/initialization-options.js")).assertStorageDirectory(
+        assertStorageDirectory(
           project.root,
           text,
           project.sourceDir,
@@ -294,7 +297,6 @@ export async function minimalAdmin(
     if (options.driver === "disk" && !values["storage-directory"])
       throw new Error("Named Disk connections require an explicit distinct --storage-directory");
     if (options.driver === "disk") {
-      const { staticDriverInfo } = await import("../init/static-config.js");
       for (const existing of inspected.connections.values()) {
         const info = staticDriverInfo(inspected, existing);
         if (
@@ -415,9 +417,7 @@ export async function minimalAdmin(
           "JavaScript feature modules require explicit application registration; use DuraxisModule.forFeature([])",
         );
       const entityFile = `${name.replace(/[A-Z]/g, (letter, index: number) => `${index ? "-" : ""}${letter.toLowerCase()}`)}.entity`;
-      const hasEntity = await (
-        await import("../init/project-detector.js")
-      ).exists(join(project.root, `${base}/${entityFile}.${format.source}`));
+      const hasEntity = await exists(join(project.root, `${base}/${entityFile}.${format.source}`));
       await addFile(
         files,
         `${base}/${name.toLowerCase()}.module.ts`,

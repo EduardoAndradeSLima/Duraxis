@@ -554,7 +554,8 @@ class GeneratedService {
     const second = await this.repository.save({ name: "second" });
     expect(second.id).toBe(first.id + 1);
     if (fail) throw Error("rollback generated");
-    return this.repository.update(first.id, { name: "updated" });
+    return (await this.repository.update(first.id, { name: "updated" }, { returning: "entities" }))
+      .entities![0]!;
   }
 }
 it("shares generated identifiers, partial writes and rollback through injected transactional repositories", async () => {
@@ -591,7 +592,9 @@ class PessimisticUserService {
   async rename(id: string): Promise<User> {
     const before = await this.users.findById(id);
     if (!before) throw new Error("User missing");
-    return this.users.update(id, { name: before.name + " protected" });
+    return (
+      await this.users.update(id, { name: before.name + " protected" }, { returning: "entities" })
+    ).entities![0]!;
   }
   @Transactional({ concurrency: TransactionConcurrency.PESSIMISTIC_WRITE })
   async nestedRename(id: string): Promise<User> {
@@ -603,7 +606,9 @@ class PessimisticUserService {
     } catch (error) {
       if (!(error instanceof Error) || !error.message.includes("ancestor")) throw error;
     }
-    return this.users.update(id, { name: before.name + " nested" });
+    return (
+      await this.users.update(id, { name: before.name + " nested" }, { returning: "entities" })
+    ).entities![0]!;
   }
   @Transactional({
     concurrency: TransactionConcurrency.PESSIMISTIC_WRITE,

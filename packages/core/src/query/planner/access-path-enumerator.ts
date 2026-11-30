@@ -61,7 +61,15 @@ export class AccessPathEnumerator {
     ];
 
     const analysis = this.analyzer.analyze(predicate, schema);
-    if (!analysis.conjunctive) return candidates;
+    if (analysis.unsatisfiable)
+      return [
+        {
+          access: { type: "empty", collection: schema.name, ...noOrdering() },
+          rulePriority: -1,
+          constrainedFields: 1,
+          reason: "contradictory predicate",
+        },
+      ];
 
     const id =
       analysis.constraints.get("$id") ?? analysis.constraints.get(primaryColumn(schema)[0]);
@@ -84,6 +92,42 @@ export class AccessPathEnumerator {
         reason: "primary key equality",
       });
 
+    if (
+      id?.in &&
+      id.in.every(
+        (value) => typeof value === "string" || typeof value === "number" || value instanceof Date,
+      )
+    )
+      candidates.push({
+        access: {
+          type: "primary-multi-lookup",
+          collection: schema.name,
+          ids: id.in as readonly (string | number | Date)[],
+          ...noOrdering(),
+        },
+        rulePriority: 2,
+        constrainedFields: 1,
+        reason: "primary IN lookups",
+      });
+    if (id && Object.values(logicalRange(id)).some((value) => value !== undefined))
+      candidates.push({
+        access: {
+          type: "primary-range-scan",
+          collection: schema.name,
+          range: logicalRange(id),
+          ...noOrdering(),
+        },
+        rulePriority: 10,
+        constrainedFields: 1,
+        reason: "restricted primary range",
+      });
+    if ([...analysis.constraints.values()].some((value) => value.in?.length === 0))
+      candidates.push({
+        access: { type: "empty", collection: schema.name, ...noOrdering() },
+        rulePriority: -1,
+        constrainedFields: 1,
+        reason: "empty IN",
+      });
     for (const index of schema.indexes) {
       const fields = indexFields(index);
       const prefix: IndexScalar[] = [];
@@ -157,34 +201,22 @@ export class AccessPathEnumerator {
         });
       }
 
-      const first = analysis.constraints.get(fields[0]!.field);
-
-      if (first?.in && first.in.length <= 64) {
-        const inputs: PhysicalAccess[] = first.in.map(
-          (value) =>
-            ({
-              type:
-                index.unique && fields.length == 1
-                  ? "unique-index-lookup"
-                  : "secondary-index-range-scan",
-              collection: schema.name,
-              index: index.name,
-              ...(index.unique && fields.length == 1
-                ? { values: [value] }
-                : { prefix: [value], direction: "ASC" as const }),
-              ...noOrdering(),
-            }) as PhysicalAccess,
-        );
-
+      const values = next ? analysis.constraints.get(next.field)?.in : undefined;
+      if (values)
         candidates.push({
-          access: { type: "union", collection: schema.name, inputs, ...noOrdering() },
+          access: {
+            type: "secondary-multi-lookup",
+            collection: schema.name,
+            index: index.name,
+            prefix,
+            values,
+            ...noOrdering(),
+          },
           rulePriority: 15,
-          constrainedFields: 1,
-          reason: "bounded IN expansion",
+          constrainedFields: prefix.length + 1,
+          reason: "bounded secondary IN traversal",
         });
-      }
     }
-
     return candidates;
   }
 }

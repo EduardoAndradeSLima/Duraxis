@@ -98,7 +98,7 @@ export class QueryMapper<TEntity extends object> {
       };
 
     if (operator == "in") {
-      if (!Array.isArray(value) || value.length == 0)
+      if (!Array.isArray(value))
         throw new InvalidQueryError(`IN on ${property} requires a non-empty array`);
 
       return { type: "in", field, values: value.map((item) => this.scalar(property, item)) };

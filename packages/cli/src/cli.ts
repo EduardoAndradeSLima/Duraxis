@@ -2,6 +2,8 @@ import { parseCommand } from "./registry/argument-parser.js";
 import { helpText, findCommand } from "./registry/command-registry.js";
 import type { ProcessRunner } from "./dependencies/package-manager.js";
 import type { Prompt } from "./terminal/prompts.js";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 export interface CLIIO {
   readonly cwd?: string;
   readonly out?: (message: string) => void;
@@ -38,8 +40,6 @@ export async function runCLI(args: readonly string[], io: CLIIO = {}): Promise<n
       return 0;
     }
     if (parsed.definition.handler === "version") {
-      const { readFile } = await import("node:fs/promises");
-      const { dirname, join } = await import("node:path");
       let root = import.meta.dirname;
       while (true) {
         try {

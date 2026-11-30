@@ -1,5 +1,6 @@
 import { readFile, access, readdir, opendir } from "node:fs/promises";
-import { dirname, resolve, join } from "node:path";
+import { dirname, resolve, join, relative } from "node:path";
+import { safeRelative } from "../filesystem/file-plan.js";
 export function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -126,7 +127,6 @@ export async function detectProject(cwd: string, exact = false): Promise<Project
     if (!raw.error) {
       const parsed = ts.parseJsonConfigFileContent(raw.config, ts.sys, root);
       if (parsed.options.rootDir) {
-        const { relative } = await import("node:path");
         const candidate = relative(root, parsed.options.rootDir).replaceAll("\\", "/");
         if (candidate && !candidate.startsWith("..")) {
           sourceDir = candidate;
@@ -135,7 +135,6 @@ export async function detectProject(cwd: string, exact = false): Promise<Project
       }
     }
   }
-  const { safeRelative } = await import("../filesystem/file-plan.js");
   for (const source of sourceRoots) safeRelative(source);
   const nestModules: string[] = [];
   const entryPoints: string[] = [];

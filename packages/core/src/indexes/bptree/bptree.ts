@@ -8,6 +8,7 @@ import type {
   LeafNode,
   NodeId,
   ScanOptions,
+  ScanMetrics,
 } from "./bptree-node.js";
 
 import {
@@ -61,7 +62,11 @@ export class BPlusTree {
       throw new Error("Invalid B+tree page byte limit");
   }
 
-  public async get(root: NodeId | null, key: Uint8Array): Promise<Uint8Array | null> {
+  public async get(
+    root: NodeId | null,
+    key: Uint8Array,
+    metrics?: ScanMetrics,
+  ): Promise<Uint8Array | null> {
     const target = encodeIndexKey(key);
 
     if (root == null) return null;
@@ -75,6 +80,7 @@ export class BPlusTree {
       seen.add(cursor);
 
       const node = await this.nodes.read(cursor);
+      if (metrics) metrics.nodesVisited++;
 
       if (node.type == "leaf") {
         const position = lowerBound(node.keys, target);
@@ -121,18 +127,19 @@ export class BPlusTree {
       maxNodeBytes: this.maxNodeBytes,
     });
 
-    let next = root;
-
-    for (const op of operations) {
-      if (op.type == "put") {
-        const key = encodeIndexKey(op.key);
-        const value = encodeIndexValue(op.value);
-
-        next = await working.insertRoot(next, key, value);
-      } else next = await working.removeRoot(next, encodeIndexKey(op.key));
+    try {
+      let next = root;
+      for (const op of operations) {
+        if (op.type == "put") {
+          const key = encodeIndexKey(op.key);
+          const value = encodeIndexValue(op.value);
+          next = await working.insertRoot(next, key, value);
+        } else next = await working.removeRoot(next, encodeIndexKey(op.key));
+      }
+      return await stage.flush(next);
+    } finally {
+      stage.dispose();
     }
-
-    return stage.flush(next);
   }
 
   public async *scan(root: NodeId | null, options: ScanOptions = {}): AsyncIterable<IndexEntry> {

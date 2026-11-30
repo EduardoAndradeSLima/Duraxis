@@ -19,7 +19,7 @@ export interface FieldConstraint {
 }
 
 export interface PredicateAnalysis {
-  readonly conjunctive: boolean;
+  readonly unsatisfiable?: boolean;
   readonly constraints: ReadonlyMap<string, FieldConstraint>;
   readonly conjuncts: readonly QueryPredicate[];
 }
@@ -59,10 +59,9 @@ export class PredicateAnalyzer {
     predicate: QueryPredicate | undefined,
     schema: CollectionDefinition,
   ): PredicateAnalysis {
-    if (!predicate) return { conjunctive: true, constraints: new Map(), conjuncts: [] };
+    if (!predicate) return { constraints: new Map(), conjuncts: [] };
 
     const conjuncts = this.flattenAnd(predicate);
-    if (!conjuncts) return { conjunctive: false, constraints: new Map(), conjuncts: [predicate] };
 
     const mutable = new Map<
       string,
@@ -76,6 +75,7 @@ export class PredicateAnalyzer {
       }
     >();
 
+    let unsatisfiable = false;
     for (const item of conjuncts) {
       let field: string | undefined;
       if (item.type == "comparison" || item.type == "in" || item.type == "isNull")
@@ -88,13 +88,22 @@ export class PredicateAnalyzer {
       target.predicates.push(item);
 
       if (item.type == "isNull") {
+        if (target.hasEquality && target.equality !== null) unsatisfiable = true;
         target.hasEquality = true;
         target.equality = null;
       } else if (item.type == "in") {
-        target.in = item.values.map((value) => normalized(schema, field!, value));
+        const values = item.values.map((value) => normalized(schema, field!, value));
+        target.in = target.in
+          ? values.filter((value) =>
+              target.in!.some((previous) => compareIndexScalars(value, previous) === 0),
+            )
+          : values;
       } else if (item.type == "comparison" && item.operator == "eq") {
+        const value = normalized(schema, field, item.value);
+        if (target.hasEquality && compareIndexScalars(target.equality!, value) !== 0)
+          unsatisfiable = true;
         target.hasEquality = true;
-        target.equality = normalized(schema, field, item.value);
+        target.equality = value;
       } else if (item.type == "comparison" && (item.operator == "gt" || item.operator == "gte")) {
         target.lower = strongerLower(target.lower, {
           value: normalized(schema, field, item.value),
@@ -131,18 +140,42 @@ export class PredicateAnalyzer {
         predicates: value.predicates,
       });
 
-    return { conjunctive: true, constraints, conjuncts };
+    for (const value of mutable.values()) {
+      const fits = (candidate: IndexScalar) =>
+        (!value.lower ||
+          (value.lower.inclusive
+            ? compareIndexScalars(candidate, value.lower.value) >= 0
+            : compareIndexScalars(candidate, value.lower.value) > 0)) &&
+        (!value.upper ||
+          (value.upper.inclusive
+            ? compareIndexScalars(candidate, value.upper.value) <= 0
+            : compareIndexScalars(candidate, value.upper.value) < 0));
+      if (value.lower && value.upper) {
+        const comparison = compareIndexScalars(value.lower.value, value.upper.value);
+        if (
+          comparison > 0 ||
+          (comparison === 0 && (!value.lower.inclusive || !value.upper.inclusive))
+        )
+          unsatisfiable = true;
+      }
+      if (
+        value.hasEquality &&
+        (!fits(value.equality!) ||
+          (value.in && !value.in.some((item) => compareIndexScalars(item, value.equality!) === 0)))
+      )
+        unsatisfiable = true;
+      if (value.in && !value.in.some(fits)) unsatisfiable = true;
+    }
+    return { constraints, conjuncts, unsatisfiable };
   }
 
-  private flattenAnd(predicate: QueryPredicate): QueryPredicate[] | null {
-    if (predicate.type != "and")
-      return predicate.type == "or" || predicate.type == "not" ? null : [predicate];
+  private flattenAnd(predicate: QueryPredicate): QueryPredicate[] {
+    if (predicate.type != "and") return [predicate];
 
     const result: QueryPredicate[] = [];
 
     for (const item of predicate.predicates) {
       const nested = this.flattenAnd(item);
-      if (!nested) return null;
       result.push(...nested);
     }
 

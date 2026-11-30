@@ -3,6 +3,7 @@ import { assertDigest } from "../integrity/integrity.js";
 import type { StorageDriver } from "@duraxis/storage";
 
 import type { Snapshot } from "../commit/manifest.js";
+import type { ResourceScope } from "../resources/resource-manager.js";
 
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 
@@ -39,7 +40,7 @@ export class ImmutableSnapshotCache {
   public constructor(
     source: StorageDriver,
     keys: StorageKeyManager,
-    private readonly resources: import("../resources/resource-manager.js").ResourceScope,
+    private readonly resources: ResourceScope,
     private readonly maximum = 4 * 1024 * 1024,
   ) {
     this.reservation = resources.reserve({});

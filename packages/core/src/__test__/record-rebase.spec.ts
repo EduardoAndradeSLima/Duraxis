@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { DuraxisDatabase, TransactionConflictError } from "../index.js";
+import { decodeManifest, encodeManifest, MANIFEST_KEY } from "../commit/manifest.js";
+import { ResourceExhaustedError } from "../resources/resource-manager.js";
 
 describe("record dependency validation", () => {
   it.each([false, true])(
@@ -49,7 +51,6 @@ describe("record dependency validation", () => {
 });
 
 it("rejects inconsistent data roots reused under the same data generation", async () => {
-  const { decodeManifest, encodeManifest, MANIFEST_KEY } = await import("../commit/manifest.js");
   const storage = new MemoryStorageDriver(),
     first = new DuraxisDatabase({ storage }),
     second = new DuraxisDatabase({ storage });
@@ -89,7 +90,6 @@ it("rejects inconsistent data roots reused under the same data generation", asyn
 });
 
 it("keeps cached immutable reads within pending-operation and memory admission", async () => {
-  const { ResourceExhaustedError } = await import("../resources/resource-manager.js");
   const database = new DuraxisDatabase({
     storage: new MemoryStorageDriver(),
     resources: { maxPendingOperations: 2 },

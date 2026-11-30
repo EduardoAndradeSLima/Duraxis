@@ -1,6 +1,7 @@
 import type { PrimaryKeyValue } from "../../generation/primary-key.js";
 import type { DocumentRecord, IndexScalar } from "../../catalog/collection-schema.js";
 import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../model/query.js";
+import type { AccessPolicy } from "../model/query.js";
 
 interface AccessBase {
   readonly collection: string;
@@ -10,6 +11,18 @@ interface AccessBase {
 
 export type PhysicalAccess =
   | (AccessBase & { readonly type: "collection-scan" })
+  | (AccessBase & { readonly type: "empty" })
+  | (AccessBase & {
+      readonly type: "primary-multi-lookup";
+      readonly ids: readonly PrimaryKeyValue[];
+    })
+  | (AccessBase & { readonly type: "primary-range-scan"; readonly range: LogicalIndexRange })
+  | (AccessBase & {
+      readonly type: "secondary-multi-lookup";
+      readonly index: string;
+      readonly prefix: readonly IndexScalar[];
+      readonly values: readonly IndexScalar[];
+    })
   | (AccessBase & { readonly type: "primary-lookup"; readonly id: PrimaryKeyValue })
   | (AccessBase & {
       readonly type: "unique-index-lookup";
@@ -33,6 +46,7 @@ export type PhysicalAccess =
 
 export interface PhysicalPlan {
   readonly format: 1;
+  readonly accessPolicy?: AccessPolicy;
   readonly collection: string;
   readonly access: PhysicalAccess;
   readonly appliedPredicates: readonly QueryPredicate[];

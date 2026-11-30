@@ -69,3 +69,12 @@ export { discoverEntities, isDuraxisEntity } from "./discovery.js";
 export { createORM } from "./database/create-orm.js";
 
 export type { WriteInput } from "./metadata/entity-metadata.js";
+
+export * from "./repository/mutation.types.js";
+export {
+  MultipleRecordsFoundError,
+  DuplicateMutationTargetError,
+  IndexRequiredError,
+} from "@duraxis/core";
+
+export { MutationQueryBuilder } from "./query/mutation-query-builder.js";

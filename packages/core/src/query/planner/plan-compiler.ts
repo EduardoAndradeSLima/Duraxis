@@ -1,5 +1,10 @@
+import { assertIndexedAccess } from "./access-policy.js";
 import { indexFields, type CollectionDefinition } from "../../catalog/collection-schema.js";
 import {
+  EmptyResult,
+  PrimaryMultiLookup,
+  PrimaryRangeScan,
+  SecondaryMultiLookup,
   CollectionScan,
   Intersection,
   PrimaryLookup,
@@ -26,6 +31,7 @@ export class PlanCompiler {
     const schema = catalog.get(plan.collection);
     if (!schema) throw new Error(`Physical plan references unknown collection: ${plan.collection}`);
 
+    if (plan.accessPolicy === "require-index") assertIndexedAccess(plan.access);
     return this.access(plan.access, schema, 0, new Set());
   }
 
@@ -48,6 +54,15 @@ export class PlanCompiler {
         : undefined;
 
       switch (access.type) {
+        case "empty":
+          return new EmptyResult();
+        case "primary-multi-lookup":
+          return new PrimaryMultiLookup(schema.name, access.ids);
+        case "primary-range-scan":
+          return new PrimaryRangeScan(schema.name, access.range);
+        case "secondary-multi-lookup":
+          this.index(schema, access.index);
+          return new SecondaryMultiLookup(schema.name, access.index, access.prefix, access.values);
         case "collection-scan":
           return new CollectionScan(schema.name);
 

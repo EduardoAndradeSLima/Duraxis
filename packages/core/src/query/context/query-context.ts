@@ -1,3 +1,5 @@
+import { IndexRequiredError, hasLogicalRange } from "../planner/access-policy.js";
+import type { AccessPolicy, LogicalIndexRange } from "../model/query.js";
 import {
   PrimaryKeyCodec,
   primaryIdentity,
@@ -6,6 +8,7 @@ import {
 import {
   ResourceScope,
   OperationCancelledError,
+  ResourceExhaustedError,
   resourceLimits,
   estimateBytes,
   type ResourceLimits,
@@ -40,6 +43,9 @@ import { compareBytes, encodeSecondaryKey, prefixSuccessor } from "../../indexes
 import type { QueryRow } from "../executor/predicate.js";
 
 export interface QueryMetrics {
+  pendingWritesExamined: number;
+  primaryLookups: number;
+  secondaryIndexLookups: number;
   storageReads: number;
   storageWrites: number;
   nodesVisited: number;
@@ -52,6 +58,7 @@ export interface QueryMetrics {
 }
 
 export interface QueryContextOptions {
+  readonly accessPolicy?: AccessPolicy;
   readonly assertAccess?: () => void;
   readonly resources?: ResourceScope;
   readonly limits?: ResourceLimits;
@@ -86,6 +93,10 @@ export class QueryContext {
   private readonly secondary: SecondaryIndexManager;
   private readonly nodeCache: BPlusTreeNodeCache;
   private readonly writes: Map<string, PendingWrite>;
+  private readonly pendingCollections = new Map<
+    string,
+    Map<string, { id: PrimaryKeyValue; write: PendingWrite }>
+  >();
   private readonly controller = new AbortController();
   private readonly startedAt = performance.now();
   private active = true;
@@ -94,6 +105,9 @@ export class QueryContext {
   private readonly cancellationReturns = new Set<() => Promise<unknown>>();
 
   public readonly metrics: QueryMetrics = {
+    pendingWritesExamined: 0,
+    primaryLookups: 0,
+    secondaryIndexLookups: 0,
     storageReads: 0,
     storageWrites: 0,
     nodesVisited: 0,
@@ -125,6 +139,23 @@ export class QueryContext {
     this.snapshotValue = snapshot;
 
     this.limits = options.limits ?? resourceLimits();
+    if (options.accessPolicy === "require-index")
+      for (const metric of [
+        "entriesExamined",
+        "recordsExamined",
+        "pendingWritesExamined",
+      ] as const) {
+        let count = 0;
+        Object.defineProperty(this.metrics, metric, {
+          enumerable: true,
+          get: () => count,
+          set: (value: number) => {
+            if (value > this.limits.maxSelectionCandidates)
+              throw new ResourceExhaustedError(metric, this.limits.maxSelectionCandidates);
+            count = value;
+          },
+        });
+      }
 
     this.resources = (options.resources ?? new ResourceScope({})).child({
       workingBytes: this.limits.maxQueryWorkingBytes,
@@ -146,11 +177,13 @@ export class QueryContext {
       put: storage.put.bind(storage),
       delete: storage.delete.bind(storage),
       list: storage.list.bind(storage),
-      get: (key, options) =>
-        storage.get(key, {
+      get: (key, options) => {
+        this.metrics.storageReads++;
+        return storage.get(key, {
           ...options,
           signal: options?.signal ? AbortSignal.any([this.signal, options.signal]) : this.signal,
-        }),
+        });
+      },
     };
 
     this.nodeCache = new BPlusTreeNodeCache(
@@ -212,7 +245,19 @@ export class QueryContext {
       readonly signal?: AbortSignal;
     } = {},
   ): AsyncIterable<QueryRow> {
+    if (this.options.accessPolicy === "require-index")
+      throw new IndexRequiredError(collection, "collection scan forbidden");
     return this.managed(() => this.scanCollectionRows(collection, options));
+  }
+
+  public normalizeId(collection: string, id: PrimaryKeyValue): PrimaryKeyValue {
+    return PrimaryKeyCodec.normalize(primaryType(this.schema(collection)), id);
+  }
+
+  public scanPrimaryRange(collection: string, range: LogicalIndexRange): AsyncIterable<QueryRow> {
+    if (!hasLogicalRange(range))
+      throw new IndexRequiredError(collection, "unrestricted primary range");
+    return this.managed(() => this.scanCollectionRows(collection, {}, range));
   }
 
   public scanIndex(
@@ -220,6 +265,7 @@ export class QueryContext {
     index: string,
     options: SecondaryIndexScanOptions = {},
   ): AsyncIterable<QueryRow> {
+    this.metrics.secondaryIndexLookups++;
     return this.managed(() => this.scanIndexRows(collection, index, options));
   }
 
@@ -242,6 +288,7 @@ export class QueryContext {
     this.controller.abort(reason);
     this.nodeCache.clear();
     this.writes.clear();
+    this.pendingCollections.clear();
     this.catalogValue.clear();
 
     this.snapshotValue = undefined;
@@ -316,6 +363,7 @@ export class QueryContext {
     id: PrimaryKeyValue,
   ): Promise<DocumentRecord | null> {
     this.assertActive();
+    this.metrics.recordsExamined++;
     id = PrimaryKeyCodec.normalize(primaryType(this.schema(collection)), id);
 
     const key = recordKey(collection, id);
@@ -323,9 +371,8 @@ export class QueryContext {
 
     if (pending) return pending.type == "delete" ? null : decodeDocument(pending.data);
 
-    this.metrics.storageReads++;
-
-    const bytes = await this.primary.read(this.snapshot.manifest, key);
+    this.metrics.primaryLookups++;
+    const bytes = await this.primary.read(this.snapshot.manifest, key, this.metrics);
 
     this.assertActive();
 
@@ -335,14 +382,23 @@ export class QueryContext {
   private pendingFor(
     collection: string,
   ): Map<string, { id: PrimaryKeyValue; write: PendingWrite }> {
+    const cached = this.pendingCollections.get(collection);
+    if (cached) return cached;
     const result = new Map<string, { id: PrimaryKeyValue; write: PendingWrite }>();
-
+    const memory = this.resources.reserve({});
+    let bytes = 0;
     for (const [key, write] of this.writes) {
       const parsed = parseRecordKey(key);
-      if (parsed?.collection == collection)
-        result.set(primaryIdentity(parsed.id), { id: parsed.id, write });
+      if (parsed?.collection == collection) {
+        this.metrics.pendingWritesExamined++;
+        const identity = primaryIdentity(parsed.id);
+        bytes += identity.length * 2 + 128;
+        memory.resize({ workingBytes: bytes });
+        result.set(identity, { id: parsed.id, write });
+      }
     }
 
+    this.pendingCollections.set(collection, result);
     return result;
   }
 
@@ -353,6 +409,7 @@ export class QueryContext {
       readonly limit?: number;
       readonly signal?: AbortSignal;
     } = {},
+    range?: LogicalIndexRange,
   ): AsyncIterable<QueryRow> {
     this.begin();
     try {
@@ -368,10 +425,26 @@ export class QueryContext {
 
       if (direction != "ASC" && direction != "DESC") throw new Error("Invalid scan direction");
 
+      const type = primaryType(this.schema(collection));
+      const matches = (id: PrimaryKeyValue) =>
+        !range ||
+        Object.entries(range).every(([op, value]) => {
+          if (value === undefined) return true;
+          const c = PrimaryKeyCodec.compare(type, id, value);
+          return op === "gt" ? c > 0 : op === "gte" ? c >= 0 : op === "lt" ? c < 0 : c <= 0;
+        });
+      const bounds: { gt?: Uint8Array; gte?: Uint8Array; lt?: Uint8Array; lte?: Uint8Array } = {};
+      for (const op of ["gt", "gte", "lt", "lte"] as const) {
+        const value = range?.[op];
+        if (value !== undefined)
+          bounds[op] = new TextEncoder().encode(
+            recordKey(collection, PrimaryKeyCodec.normalize(type, value)),
+          );
+      }
       const pending = this.pendingFor(collection);
 
       const pendingRows = [...pending]
-        .filter(([, { write }]) => write.type == "put")
+        .filter(([, { id, write }]) => write.type == "put" && matches(id))
         .map(([, { id, write }]) => ({
           id,
           key: new TextEncoder().encode(recordKey(collection, id)),
@@ -384,8 +457,9 @@ export class QueryContext {
       const end = prefixSuccessor(prefix);
       const committed = this.primary
         .scanReferences(this.snapshot.manifest.primaryRoot, {
-          gte: prefix,
-          ...(end == null ? {} : { lt: end }),
+          ...(bounds.gt || bounds.gte ? {} : { gte: prefix }),
+          ...(bounds.lt || bounds.lte || end == null ? {} : { lt: end }),
+          ...bounds,
           direction,
           signal: this.signal,
           metrics: this.metrics,
@@ -426,8 +500,6 @@ export class QueryContext {
           } else {
             const parsed = parseRecordKey(next.value.key);
             if (!parsed) throw new Error("Invalid record reference in collection scan");
-
-            this.metrics.storageReads++;
 
             row = {
               id: parsed.id,
@@ -478,8 +550,9 @@ export class QueryContext {
     const memory = this.resources.reserve({});
 
     for (const { id, write } of this.pendingFor(collection).values()) {
+      this.metrics.pendingWritesExamined++;
       if (write.type != "put") continue;
-
+      this.metrics.recordsExamined++;
       const document = decodeDocument(write.data);
       const values: IndexScalar[] = [];
 
@@ -523,9 +596,25 @@ export class QueryContext {
       if (!schema.indexes.some((index) => index.name == indexName))
         throw new Error(`Index is not available in captured snapshot: ${collection}/${indexName}`);
 
+      if (
+        this.options.accessPolicy === "require-index" &&
+        !(options.eq !== undefined && (!Array.isArray(options.eq) || options.eq.length)) &&
+        !options.prefix?.length &&
+        !hasLogicalRange(options.range) &&
+        !options.gt?.length &&
+        !options.gte?.length &&
+        !options.lt?.length &&
+        !options.lte?.length
+      )
+        throw new IndexRequiredError(collection, "unrestricted secondary scan");
       const previous = this.snapshot.manifest.catalog.get(collection);
 
       if (JSON.stringify(previous) != JSON.stringify(schema)) {
+        if (this.options.accessPolicy === "require-index")
+          throw new IndexRequiredError(
+            collection,
+            "schema differs from captured snapshot; commit schema changes first",
+          );
         const index = schema.indexes.find((item) => item.name == indexName);
 
         if (!index) throw new Error(`Unknown index: ${collection}/${indexName}`);
@@ -634,7 +723,6 @@ export class QueryContext {
             next = await committed.next();
           }
 
-          this.metrics.recordsExamined++;
           this.metrics.recordsReturned++;
 
           emitted++;

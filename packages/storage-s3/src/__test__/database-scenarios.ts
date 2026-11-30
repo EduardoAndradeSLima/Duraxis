@@ -10,6 +10,56 @@ class User {
 }
 
 export function defineDatabaseScenarios(fixture: () => () => S3StorageDriver): void {
+  it("executes indexed atomic and streamed mutations through independent S3 clients", async () => {
+    const create = fixture();
+    const first = new DuraxisDatabase({ storage: create() });
+    const second = new DuraxisDatabase({ storage: create() });
+    try {
+      await first.defineCollection({
+        name: "mutations",
+        fields: {
+          id: { type: "number", primary: true },
+          group: { type: "string" },
+          value: { type: "number" },
+        },
+        indexes: [{ name: "group", field: "group", unique: false }],
+      });
+      await first.transaction(async (tx) => {
+        for (let id = 0; id < 8; id++)
+          await tx.insertDocument("mutations", { id, group: id % 2 ? "odd" : "even", value: 0 });
+      });
+      expect(
+        (
+          await first.transaction((tx) =>
+            tx.updateMany(
+              "mutations",
+              { type: "comparison", field: "group", operator: "eq", value: "odd" },
+              { value: 5 },
+            ),
+          )
+        ).modifiedCount,
+      ).toBe(4);
+      async function* updates() {
+        yield { id: 0, changes: { value: 10 } };
+        yield { id: 2, changes: { value: 20 } };
+      }
+      expect(
+        (
+          await second.transaction((tx) => tx.updateBatch("mutations", updates()), {
+            concurrency: TransactionConcurrency.PESSIMISTIC_WRITE,
+          })
+        ).modifiedCount,
+      ).toBe(2);
+      expect((await first.getDocument("mutations", 2))?.value).toBe(20);
+      expect(
+        (await second.transaction((tx) => tx.deleteByIds("mutations", [0, 0, 2]))).deletedCount,
+      ).toBe(2);
+      await first.verifyIntegrity();
+    } finally {
+      await first.close({ closeStorage: true });
+      await second.close({ closeStorage: true });
+    }
+  });
   it("commits independent pessimistic records across independent storage clients", async () => {
     const create = fixture();
     const first = new DuraxisDatabase({ storage: create() }),
@@ -105,7 +155,7 @@ export function defineDatabaseScenarios(fixture: () => () => S3StorageDriver): v
       expect(
         (await orm.getRepository(User).find({ where: { name: "Alicia" } })).map((user) => user.id),
       ).toEqual(["a"]);
-      expect(await orm.getRepository(User).delete("b")).toBe(true);
+      expect(await orm.getRepository(User).delete("b")).toMatchObject({ deletedCount: 1 });
       await expect(
         orm.transaction(async (manager) => {
           await manager.getRepository(User).save({ id: "rolled-back", name: "Rollback" });

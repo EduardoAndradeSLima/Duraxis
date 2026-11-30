@@ -15,6 +15,7 @@ import { satisfies } from "../dependencies/version-compatibility.js";
 import { RegistryClient } from "../dependencies/registry-client.js";
 import { resolveDependencies } from "../dependencies/dependency-resolver.js";
 import { addFile, executeFiles, type FilePlan } from "../filesystem/file-plan.js";
+import type { ProcessRequest } from "../dependencies/package-manager.js";
 const roots: string[] = [];
 beforeEach(() => {
   for (const key of Object.keys(process.env))
@@ -619,7 +620,7 @@ describe("administrative trust and update boundaries", () => {
     const commands: string[][] = [];
     const injected = {
       fetch: request,
-      runProcess: async (request: import("../dependencies/package-manager.js").ProcessRequest) => {
+      runProcess: async (request: ProcessRequest) => {
         commands.push([request.command, ...request.args]);
       },
     };

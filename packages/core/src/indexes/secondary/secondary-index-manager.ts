@@ -287,8 +287,23 @@ export class SecondaryIndexManager {
         const root = roots.get(id)!;
         const operations: BatchOperation[] = [];
         const released = new Map<string, string>();
+        const indexChanges = changes.filter((change) => {
+          const before =
+            change.previous === undefined
+              ? undefined
+              : valuesFor(schema, index, change.previous, change.recordId);
+          const after =
+            change.next === undefined
+              ? undefined
+              : valuesFor(schema, index, change.next, change.recordId);
+          if (before === undefined || after === undefined) return before !== after;
+          return (
+            keyId(entryKey(index, before, change.recordId)) !==
+            keyId(entryKey(index, after, change.recordId))
+          );
+        });
 
-        for (const change of changes) {
+        for (const change of indexChanges) {
           if (change.previous === undefined) continue;
 
           const values = valuesFor(schema, index, change.previous, change.recordId);
@@ -302,7 +317,7 @@ export class SecondaryIndexManager {
         }
 
         const planned = new Map<string, string>();
-        for (const change of changes) {
+        for (const change of indexChanges) {
           if (change.next === undefined) continue;
 
           const values = valuesFor(schema, index, change.next, change.recordId);

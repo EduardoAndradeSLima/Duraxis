@@ -1,3 +1,6 @@
+import { BPlusTreeNodeCache } from "../indexes/bptree/bptree-node-cache.js";
+import { explainMutationPlan } from "../mutations/mutation-explain.js";
+import { createMutationMetrics, type MutationMetrics } from "../mutations/mutation-metrics.js";
 import {
   RecordLockManager,
   createConcurrencyMetrics,
@@ -25,6 +28,7 @@ import {
 } from "../resources/resource-manager.js";
 import type { StorageDriver } from "@duraxis/storage";
 import { randomBytes, randomUUID } from "node:crypto";
+import type { QueryPredicate } from "../query/model/query.js";
 
 import {
   decodeManifest,
@@ -36,7 +40,11 @@ import {
 import { encodeCommitRecord } from "../commit/commit-record.js";
 
 import { CommitCoordinator } from "../commit/commit-coordinator.js";
-import { Transaction, TransactionState } from "../transactions/transaction.js";
+import {
+  Transaction,
+  TransactionState,
+  TRANSACTION_COMMIT_STORAGE,
+} from "../transactions/transaction.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 import { RecoveryManager } from "../recovery/recovery-manager.js";
 import type { SnapshotReader } from "../snapshots/snapshot-reader.js";
@@ -78,6 +86,7 @@ import {
   type DocumentRecord,
   type IndexScalar,
 } from "../catalog/collection-schema.js";
+import { MutationOptions } from "../mutations/mutation.types.js";
 
 export interface DuraxisDatabaseOptions {
   readonly transactions?: LockOptions & { concurrency?: TransactionConcurrency };
@@ -99,6 +108,7 @@ export interface CollectionRow {
 }
 
 export interface DuraxisMetrics {
+  readonly mutations: Readonly<MutationMetrics>;
   readonly concurrency: Readonly<ConcurrencyMetrics>;
   readonly transactionsStarted: number;
   readonly transactionsCommitted: number;
@@ -172,6 +182,7 @@ export class DuraxisDatabase {
   private readonly planner = new RuleBasedPlanner();
   private readonly planCompiler = new PlanCompiler();
   private readonly metrics = {
+    mutations: createMutationMetrics(),
     transactionsStarted: 0,
     transactionsCommitted: 0,
     transactionConflicts: 0,
@@ -316,7 +327,7 @@ export class DuraxisDatabase {
     let tx: Transaction;
     let explicitLocks: RecordLockManager | undefined;
 
-    let explicitIdentity: TransactionOwnership | undefined;
+    let explicitIdentity: TransactionOwnership | undefined = ownership;
 
     let heartbeat: ReturnType<typeof setInterval> | undefined;
 
@@ -335,13 +346,16 @@ export class DuraxisDatabase {
         () => this.assertAccess(),
         {
           observeConcurrency: concurrency.record,
+          observeMutation: (metric, amount) => {
+            this.metrics.mutations[metric] += amount;
+          },
           onPublicationRejected: () => owner.resumeAfterPublication(),
           transactionId: ownership?.ownerId,
           concurrency: ownership
             ? TransactionConcurrency.PESSIMISTIC_WRITE
             : TransactionConcurrency.OPTIMISTIC,
           ownership,
-          onLock: async (collection, id, lockOptions) => {
+          onLock: async (collection, ids, lockOptions) => {
             explicitLocks ??= new RecordLockManager(
               owner.storage,
               this.keys,
@@ -350,8 +364,8 @@ export class DuraxisDatabase {
               concurrency.record,
             );
 
-            const acquired = await explicitLocks.acquire(
-              explicitLocks.tables.resource(collection, id),
+            const acquired = await explicitLocks.acquireBatch(
+              ids.map((id) => explicitLocks!.tables.resource(collection, id)),
               explicitIdentity,
               {
                 ...transactionOptions,
@@ -384,7 +398,12 @@ export class DuraxisDatabase {
               heartbeat.unref();
             }
 
-            return acquired;
+            return {
+              ...acquired,
+              ids: ids.filter((id) =>
+                acquired.resources.includes(explicitLocks!.tables.resource(collection, id)),
+              ),
+            };
           },
           cursorEncryption: this.cursorEncryption,
           clock: this.options.clock,
@@ -415,10 +434,17 @@ export class DuraxisDatabase {
       await renewing;
 
       const started = performance.now();
-
+      const commitStorage = tx[TRANSACTION_COMMIT_STORAGE]();
+      const nodes = new BPlusTreeNodeCache(
+        new BPlusTreeNodeStore(commitStorage, this.keys),
+        256,
+        Math.min(4 * 1024 * 1024, tx.limits.maxTransactionWorkingBytes),
+        tx.resources,
+      );
       try {
-        await new CommitCoordinator(owner.storage, this.keys, this.storage).commit(tx);
+        await new CommitCoordinator(commitStorage, this.keys, this.storage, nodes).commit(tx);
       } finally {
+        nodes.dispose();
         this.metrics.commitDurationMs += performance.now() - started;
       }
 
@@ -798,6 +824,82 @@ export class DuraxisDatabase {
               );
             });
           };
+
+        if (property === "explainMutation")
+          return (
+            collection: string,
+            where: QueryPredicate,
+            operation: "update" | "delete" = "update",
+            lock?: LockOptions,
+          ) =>
+            enqueue(async () => {
+              if (active) return active.explainMutation(collection, where, operation, lock);
+
+              const explained = await this.explain({
+                collection,
+                where,
+                accessPolicy: "require-index",
+              });
+
+              return explainMutationPlan(explained.plan, operation, true);
+            });
+
+        if (
+          [
+            "updateOne",
+            "updateMany",
+            "updateByIds",
+            "updateBatch",
+            "deleteOne",
+            "deleteMany",
+            "deleteByIds",
+            "deleteBatch",
+          ].includes(String(property))
+        )
+          return (...args: readonly unknown[]) =>
+            enqueue(async () => {
+              const predicate = args[1];
+              if (
+                !active &&
+                ["updateOne", "updateMany", "deleteOne", "deleteMany"].includes(String(property)) &&
+                typeof args[0] === "string" &&
+                predicate &&
+                typeof predicate === "object" &&
+                "type" in predicate &&
+                predicate.type === "comparison" &&
+                "field" in predicate &&
+                predicate.field === "$id" &&
+                "operator" in predicate &&
+                predicate.operator === "eq" &&
+                "value" in predicate &&
+                (typeof predicate.value === "string" ||
+                  typeof predicate.value === "number" ||
+                  predicate.value instanceof Date)
+              ) {
+                const mutationOptions = args[String(property).startsWith("update") ? 3 : 2] as
+                  MutationOptions | undefined;
+
+                const signal = AbortSignal.any([
+                  options.signal!,
+                  ...(mutationOptions?.signal ? [mutationOptions.signal] : []),
+                  ...(mutationOptions?.lock?.signal ? [mutationOptions.lock.signal] : []),
+                ]);
+
+                await ensureLock(
+                  [locks.tables.resource(args[0], predicate.value)],
+                  [recordKey(args[0], predicate.value)],
+                  { ...options, ...mutationOptions?.lock, signal },
+                );
+              }
+
+              if (!active) await ensureLock(null);
+
+              const method: unknown = Reflect.get(active!, property);
+
+              if (typeof method !== "function") throw new Error("Invalid mutation operation");
+
+              return Reflect.apply(method, active!, args);
+            });
 
         if (property === "insertDocument" || property === "upsertDocument")
           return (collection: string, input: DocumentRecord) => {
@@ -1909,6 +2011,7 @@ export class DuraxisDatabase {
   public getMetrics(): DuraxisMetrics {
     return {
       ...this.metrics,
+      mutations: { ...this.metrics.mutations },
       concurrency: { ...this.concurrencyMetrics },
       resources: this.resources.metrics(),
       ...(this.storage.getMetrics ? { storage: this.storage.getMetrics() } : {}),

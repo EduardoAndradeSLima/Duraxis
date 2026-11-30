@@ -30,7 +30,10 @@ export interface LogicalIndexRange {
   readonly lte?: IndexScalar;
 }
 
+export type AccessPolicy = "allow-scan" | "require-index";
+
 export interface LogicalQuery {
+  readonly accessPolicy?: AccessPolicy;
   readonly lock?: LockOptions;
   readonly collection: string;
   readonly where?: QueryPredicate;
@@ -41,6 +44,23 @@ export interface LogicalQuery {
 }
 
 export type AccessPath =
+  | {
+      readonly type: "primary-multi-lookup";
+      readonly collection: string;
+      readonly ids: readonly PrimaryKeyValue[];
+    }
+  | {
+      readonly type: "primary-range-scan";
+      readonly collection: string;
+      readonly range: LogicalIndexRange;
+    }
+  | {
+      readonly type: "secondary-multi-lookup";
+      readonly collection: string;
+      readonly index: string;
+      readonly prefix: readonly IndexScalar[];
+      readonly values: readonly IndexScalar[];
+    }
   | {
       readonly type: "collection-scan";
       readonly collection: string;

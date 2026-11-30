@@ -91,7 +91,10 @@ async function setup() {
     await tx.insertDocument("accounts", { id: 1, balance: 10 });
     await tx.insertDocument("accounts", { id: 2, balance: 20 });
   });
-  function worker(id: number): {
+  function worker(
+    id: number,
+    nativeMutation = false,
+  ): {
     child: ChildProcess;
     locked: Promise<{ stage: string; transactionId: string; balance: number }>;
     done: Promise<{ stage: string; error?: string; calls: number }>;
@@ -105,7 +108,7 @@ async function setup() {
         await database.transaction(async tx => {
           calls++;
           const row = await tx.getDocument("accounts", ${id});
-          await tx.updateDocument("accounts", ${id}, { balance: row.balance + 1 });
+          ${nativeMutation ? `await tx.updateByIds("accounts", [${id}], { balance: row.balance + 1 });` : `await tx.updateDocument("accounts", ${id}, { balance: row.balance + 1 });`}
           process.send({ stage: "locked", transactionId: tx.id, balance: row.balance });
           await new Promise(resolve => process.once("message", resolve));
         }, { concurrency: TransactionConcurrency.PESSIMISTIC_WRITE, timeout: 5000 });
@@ -154,6 +157,22 @@ async function setup() {
   }
   return { database, storage, worker };
 }
+
+it("publishes native indexed mutations from independent processes over SDK HTTP", async () => {
+  const { database, worker } = await setup();
+  const first = worker(1, true),
+    second = worker(2, true);
+  const exited = [once(first.child, "exit"), once(second.child, "exit")];
+  expect((await first.locked).stage).toBe("locked");
+  expect((await second.locked).stage).toBe("locked");
+  first.child.send("commit");
+  second.child.send("commit");
+  expect(await first.done).toEqual({ stage: "done", calls: 1 });
+  expect(await second.done).toEqual({ stage: "done", calls: 1 });
+  await Promise.all(exited);
+  expect((await database.getDocument("accounts", 1))?.balance).toBe(11);
+  expect((await database.getDocument("accounts", 2))?.balance).toBe(21);
+});
 
 it("commits independent pessimistic records from separate processes over the real S3 HTTP stack", async () => {
   const { database, worker } = await setup();

@@ -10,6 +10,9 @@ import { fieldDefinition, type IndexScalar } from "../../catalog/collection-sche
 import type { QueryRow } from "./predicate.js";
 
 import {
+  PrimaryMultiLookup,
+  PrimaryRangeScan,
+  SecondaryMultiLookup,
   CollectionScan,
   Filter,
   Limit,
@@ -103,6 +106,12 @@ export class QueryExecutor {
 
   public access(path: AccessPath): QueryOperator {
     switch (path.type) {
+      case "primary-multi-lookup":
+        return new PrimaryMultiLookup(path.collection, path.ids);
+      case "primary-range-scan":
+        return new PrimaryRangeScan(path.collection, path.range);
+      case "secondary-multi-lookup":
+        return new SecondaryMultiLookup(path.collection, path.index, path.prefix, path.values);
       case "collection-scan":
         return new CollectionScan(path.collection, path.direction);
 

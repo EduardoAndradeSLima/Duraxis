@@ -1,3 +1,4 @@
+import { assertIndexedAccess } from "./access-policy.js";
 import type { CollectionDefinition } from "../../catalog/collection-schema.js";
 import type { LogicalQuery, QueryPredicate } from "../model/query.js";
 import { validateQuery } from "../validation/query-validator.js";
@@ -41,6 +42,7 @@ export class RuleBasedPlanner {
     const schema = validateQuery(query, catalog, limits);
     const selected = this.choose(query, schema, query.where);
 
+    if (query.accessPolicy === "require-index") assertIndexedAccess(selected.access);
     const required = query.orderBy ?? [];
 
     const requiresSort =
@@ -54,6 +56,7 @@ export class RuleBasedPlanner {
 
     return deepFreeze({
       format: 1,
+      accessPolicy: query.accessPolicy ?? "allow-scan",
       collection: query.collection,
       access: selected.access,
       appliedPredicates: [],
@@ -78,7 +81,7 @@ export class RuleBasedPlanner {
   ): AccessCandidate {
     if (predicate?.type == "or") {
       const branches = predicate.predicates.map((item) =>
-        best(this.enumerator.enumerate({ ...query, where: item }, schema, item)),
+        this.choose({ ...query, where: item }, schema, item),
       );
 
       if (branches.every((item) => item.access.type != "collection-scan"))
@@ -97,35 +100,19 @@ export class RuleBasedPlanner {
     }
 
     if (predicate?.type == "and") {
-      const branches = predicate.predicates
-        .map((item) => best(this.enumerator.enumerate({ ...query, where: item }, schema, item)))
-        .filter(
-          (item) =>
-            item.access.type != "collection-scan" &&
-            item.access.type != "primary-lookup" &&
-            item.access.type != "unique-index-lookup",
-        );
-
       const combined = best(this.enumerator.enumerate(query, schema, predicate));
-
-      if (combined.access.type == "primary-lookup" || combined.access.type == "unique-index-lookup")
+      if (
+        combined.access.type === "empty" ||
+        combined.access.type === "primary-lookup" ||
+        combined.access.type === "unique-index-lookup"
+      )
         return combined;
-
-      if (branches.length >= 2 && combined.constrainedFields < 2)
-        return {
-          access: {
-            type: "intersection",
-            collection: schema.name,
-            inputs: branches.map((item) => item.access),
-            producedOrdering: [],
-            deterministicOrdering: false,
-          },
-          rulePriority: 12,
-          constrainedFields: branches.length,
-          reason: "indexed AND intersection",
-        };
-
-      return combined;
+      // Without cardinality statistics, intersecting row-producing streams can multiply
+      // document reads. Prefer one restricting path and retain the complete residual.
+      const branches = predicate.predicates.map((item) =>
+        this.choose({ ...query, where: item }, schema, item),
+      );
+      return best([combined, ...branches]);
     }
 
     return best(this.enumerator.enumerate(query, schema, predicate));

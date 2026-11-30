@@ -1,5 +1,6 @@
-import { access, writeFile, unlink } from "node:fs/promises";
+import { access, writeFile, unlink, readdir } from "node:fs/promises";
 import { resolve, join } from "node:path";
+import { createRequire } from "node:module";
 import { exportSchema } from "@duraxis/orm";
 import {
   MigrationRunner,
@@ -118,7 +119,7 @@ export async function executeMigration(parsed: ParsedCommand, io: CLIIO): Promis
     let schemaExporter = exportSchema;
     let Runner = MigrationRunner;
     if (config.moduleFormat === "cjs") {
-      const require = (await import("node:module")).createRequire(path);
+      const require = createRequire(path);
       const migrations: unknown = require("@duraxis/migrations");
       const isMigrationModule = (
         value: unknown,
@@ -154,8 +155,6 @@ export async function executeMigration(parsed: ParsedCommand, io: CLIIO): Promis
         throw new Error("Provide --schema with a JSON array of expected collection definitions");
 
       await withArtifactLock(directory, async () => {
-        const { readdir } = await import("node:fs/promises");
-
         const files = (await readdir(directory))
           .filter((file) => /\.(ts|mts|js|mjs)$/.test(file) && !/\.d\.(?:ts|mts)$/.test(file))
           .sort();

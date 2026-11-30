@@ -1,3 +1,20 @@
+import { ForeignKeyManager } from "../relations/foreign-key-manager.js";
+import { PreparedWrites } from "../resources/prepared-writes.js";
+import type { MutationMetrics } from "../mutations/mutation-metrics.js";
+import { IndexRequiredError } from "../query/planner/access-policy.js";
+import type { AccessPolicy } from "../query/model/query.js";
+import { executeMutation } from "../mutations/mutation-executor.js";
+import type {
+  BatchInput,
+  BatchUpdate,
+  BatchDelete,
+  RecordSelector,
+  MutationOptions,
+  BatchMutationOptions,
+  MutationResult,
+} from "../mutations/mutation.types.js";
+import type { QueryPredicate } from "../query/model/query.js";
+import { explainMutationPlan } from "../mutations/mutation-explain.js";
 import type {
   ConcurrencyObserver,
   ConcurrencyMetrics,
@@ -40,6 +57,7 @@ import {
   normalizeCollection,
   fieldDefinition,
   recordKey,
+  parseRecordKey,
   encodeDocument,
   decodeDocument,
   indexedValue,
@@ -62,6 +80,7 @@ import { RuleBasedPlanner } from "../query/planner/rule-based-planner.js";
 import { PlanCompiler } from "../query/planner/plan-compiler.js";
 
 export const SCHEMA_TRANSFORMATION = Symbol("Duraxis administrative schema transformation");
+export const TRANSACTION_COMMIT_STORAGE = Symbol("Duraxis internal commit storage");
 
 export interface DocumentWriteResult {
   readonly id: PrimaryKeyValue;
@@ -114,6 +133,14 @@ function cloneSnapshot(snapshot: Snapshot): Snapshot {
 }
 
 export class Transaction {
+  public [TRANSACTION_COMMIT_STORAGE](): StorageDriver {
+    this.assertActive();
+    return this.storage;
+  }
+  private indexedMutationValue = false;
+  public get requiresIndexedMutations(): boolean {
+    return this.indexedMutationValue;
+  }
   private ownershipValue?: TransactionOwnership;
 
   public get ownership(): TransactionOwnership | undefined {
@@ -194,13 +221,18 @@ export class Transaction {
     private readonly assertAccessScope?: () => void,
 
     private readonly runtimeHooks: {
+      readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;
       readonly observeConcurrency?: ConcurrencyObserver;
       readonly onPublicationRejected?: () => void;
       readonly onLock?: (
         collection: string,
-        id: PrimaryKeyValue,
+        ids: readonly PrimaryKeyValue[],
         options: LockOptions,
-      ) => Promise<{ identity: TransactionOwnership; snapshot: Snapshot }>;
+      ) => Promise<{
+        identity: TransactionOwnership;
+        snapshot: Snapshot;
+        ids: readonly PrimaryKeyValue[];
+      }>;
 
       readonly concurrency?: TransactionConcurrency;
       readonly transactionId?: string;
@@ -467,23 +499,17 @@ export class Transaction {
     queryOptions: QueryExecutorOptions,
     page: boolean,
     runtime: {
-      options: import("../concurrency/record-lock-manager.js").LockOptions;
+      options: LockOptions;
       limits: ResourceLimits;
       signal: AbortSignal;
       discover: (query: LogicalQuery, options: QueryExecutorOptions) => AsyncIterable<QueryRow>;
-      acquire: (
-        collection: string,
-        id: PrimaryKeyValue,
-        options: import("../concurrency/record-lock-manager.js").LockOptions,
-      ) => Promise<void>;
+      acquire: (collection: string, id: PrimaryKeyValue, options: LockOptions) => Promise<void>;
       acquireBatch?: (
         collection: string,
         ids: readonly PrimaryKeyValue[],
         options: LockOptions,
       ) => Promise<readonly PrimaryKeyValue[]>;
-      initialize: (
-        options: import("../concurrency/record-lock-manager.js").LockOptions,
-      ) => Promise<void>;
+      initialize: (options: LockOptions) => Promise<void>;
       active: () => Transaction;
       resource: (collection: string, id: PrimaryKeyValue) => string;
       owns: (collection: string, id: PrimaryKeyValue) => boolean;
@@ -608,25 +634,52 @@ export class Transaction {
     id: PrimaryKeyValue,
     options: LockOptions,
   ): Promise<void> {
+    return this.lockRecords(collection, [id], options).then((ids) => {
+      if (!ids.length) throw new LockUnavailableError("Record lock unavailable");
+    });
+  }
+
+  private lockRecords(
+    collection: string,
+    ids: readonly PrimaryKeyValue[],
+    options: LockOptions = {},
+  ): Promise<readonly PrimaryKeyValue[]> {
     this.assertActive();
-    id = PrimaryKeyCodec.normalize(primaryType(this.requireCollection(collection)), id);
-    const key = recordKey(collection, id);
-    if (this.lockedRecords.size >= this.limits.maxTransactionLocks && !this.lockedRecords.has(key))
+    assertLockOptions(options);
+    if (!Array.isArray(ids) || ids.length > 64) throw new RangeError("Invalid lock batch size");
+    if (!this.runtimeHooks.onLock)
+      return Promise.reject(new Error("Transaction locking is unavailable"));
+    if (!ids.length) return Promise.resolve([]);
+    ids = ids.map((id) =>
+      PrimaryKeyCodec.normalize(primaryType(this.requireCollection(collection)), id),
+    );
+    const keys = [...new Set(ids.map((id) => recordKey(collection, id)))].sort();
+    if (
+      this.lockedRecords.size + keys.filter((key) => !this.lockedRecords.has(key)).length >
+      this.limits.maxTransactionLocks
+    )
       throw new ResourceExhaustedError("transactionLocks", this.limits.maxTransactionLocks);
     const admission = this.resources.reserve({ queuedOperations: 1 });
     this.pendingLocks++;
     const operation = this.lockQueue.then(async () => {
       this.assertActive();
       try {
-        const acquired = await this.runtimeHooks.onLock!(collection, id, options);
+        if (
+          this.lockedRecords.size + keys.filter((key) => !this.lockedRecords.has(key)).length >
+          this.limits.maxTransactionLocks
+        )
+          throw new ResourceExhaustedError("transactionLocks", this.limits.maxTransactionLocks);
+        const acquired = await this.runtimeHooks.onLock!(collection, ids, options);
         if (acquired.identity.ownerId !== this.id)
           throw new Error("Transaction fencing identity mismatch");
         this.ownershipValue = Object.freeze({ ...acquired.identity });
-        await this.validateRebase(acquired.snapshot, options.snapshotAdvancement ?? false, key);
-        if (!this.lockedRecords.has(key)) {
-          this.resources.reserve({ workingBytes: key.length * 2 + 128 });
-          this.lockedRecords.add(key);
-        }
+        await this.validateRebase(acquired.snapshot, options.snapshotAdvancement ?? false, keys);
+        for (const key of acquired.ids.map((id) => recordKey(collection, id)))
+          if (!this.lockedRecords.has(key)) {
+            this.resources.reserve({ workingBytes: key.length * 2 + 128 });
+            this.lockedRecords.add(key);
+          }
+        return acquired.ids;
       } catch (error) {
         if (!(options.onLocked === "skip_locked" && error instanceof LockUnavailableError))
           this.abort();
@@ -667,9 +720,9 @@ export class Transaction {
     });
   }
 
-  public createQueryContext(): QueryContext {
+  public createQueryContext(accessPolicy?: AccessPolicy, observePredicate = true): QueryContext {
     this.assertActive();
-    this.predicateObserved = true;
+    if (observePredicate) this.predicateObserved = true;
 
     const catalog = new Map(this.capturedSnapshot.manifest.catalog);
 
@@ -681,6 +734,7 @@ export class Transaction {
     let context!: QueryContext;
 
     context = new QueryContext(this.storage, cloneSnapshot(this.capturedSnapshot), this.keys, {
+      accessPolicy,
       assertAccess: this.assertAccessScope,
       onPendingCleanup: (promise) => {
         this.pendingCleanup.add(promise);
@@ -699,7 +753,18 @@ export class Transaction {
         this.pendingReads++;
       },
       onIteratorEnd: () => this.releaseRead(),
-      onClose: () => this.queryContexts.delete(context),
+      onClose: () => {
+        if (accessPolicy === "require-index") {
+          this.recordMutationEvent("documentsExamined", context.metrics.recordsExamined);
+          this.recordMutationEvent("pendingWritesExamined", context.metrics.pendingWritesExamined);
+          this.recordMutationEvent("primaryLookups", context.metrics.primaryLookups);
+          this.recordMutationEvent("secondaryIndexLookups", context.metrics.secondaryIndexLookups);
+          this.recordMutationEvent("indexEntriesExamined", context.metrics.entriesExamined);
+          this.recordMutationEvent("btreeNodesVisited", context.metrics.nodesVisited);
+          this.recordMutationEvent("storageReads", context.metrics.storageReads);
+        }
+        this.queryContexts.delete(context);
+      },
     });
 
     this.queryContexts.add(context);
@@ -735,7 +800,7 @@ export class Transaction {
         }
       })();
     }
-    const context = this.createQueryContext();
+    const context = this.createQueryContext(query.accessPolicy);
 
     const explicit = this.isOperator(sourceOrOptions) ? sourceOrOptions : undefined;
 
@@ -788,7 +853,7 @@ export class Transaction {
         throw new Error("Explicit operators cannot request record locking");
       return this.protectedQuery(query, sourceOrOptions as QueryExecutorOptions | undefined, true);
     }
-    const context = this.createQueryContext();
+    const context = this.createQueryContext(query.accessPolicy);
     let unbindSignal = () => {};
 
     try {
@@ -811,6 +876,220 @@ export class Transaction {
       unbindSignal();
       context.close();
     }
+  }
+
+  private async prepareMutationRelations(options: MutationOptions): Promise<void> {
+    const catalog = new Map(this.getCollectionDefinitions().map((schema) => [schema.name, schema]));
+    if (![...catalog.values()].some((schema) => schema.foreignKeys?.length)) return;
+    // Referential expansion observes predicates too: advancing afterward could add
+    // cascade targets that were absent from the statement's ownership set.
+    this.predicateObserved = true;
+    const scope = this.resources.child({});
+    try {
+      const prepared = new PreparedWrites(scope, this.limits, this.writes);
+      const manager = new ForeignKeyManager(this.storage, this.keys);
+      await manager.prepare(
+        this.capturedSnapshot,
+        prepared,
+        catalog,
+        prepared,
+        () => this.captureTimestamp(),
+        {
+          requireIndex: true,
+          resources: scope,
+          maxCandidates: this.limits.maxSelectionCandidates,
+          signal: options.signal ?? this.signal,
+        },
+      );
+      if (this.concurrency === TransactionConcurrency.PESSIMISTIC_WRITE || options.lock) {
+        const records = [...prepared.keys()]
+          .map(parseRecordKey)
+          .filter((record) => record !== null)
+          .sort((a, b) =>
+            recordKey(a.collection, a.id).localeCompare(recordKey(b.collection, b.id)),
+          );
+        for (let offset = 0; offset < records.length;) {
+          const collection = records[offset]!.collection;
+          const ids: PrimaryKeyValue[] = [];
+          while (
+            offset < records.length &&
+            records[offset]!.collection === collection &&
+            ids.length < 32
+          ) {
+            const record = records[offset++]!;
+            if (!this.lockedRecords.has(recordKey(collection, record.id))) ids.push(record.id);
+          }
+          if (ids.length)
+            await this.lockRecords(collection, ids, {
+              ...options.lock,
+              onLocked:
+                options.lock?.onLocked === "skip_locked" ? "nowait" : options.lock?.onLocked,
+              signal: options.signal,
+            });
+        }
+      }
+      this.stageDocumentBatch(prepared);
+    } finally {
+      scope.close();
+    }
+  }
+
+  private recordMutationEvent(metric: keyof MutationMetrics, amount = 1): void {
+    this.runtimeHooks.observeMutation?.(metric, amount);
+  }
+
+  public explainMutation(
+    collection: string,
+    predicate: QueryPredicate,
+    operation: "update" | "delete" = "update",
+    lock?: LockOptions,
+  ) {
+    const context = this.createQueryContext("require-index", false);
+    try {
+      return explainMutationPlan(
+        this.planner.plan(
+          { collection, where: predicate, accessPolicy: "require-index" },
+          context.catalog,
+          context.limits,
+        ),
+        operation,
+        this.concurrency === TransactionConcurrency.PESSIMISTIC_WRITE || !!lock,
+      );
+    } finally {
+      context.close();
+    }
+  }
+
+  private mutate(
+    collection: string,
+    input: BatchInput<RecordSelector | BatchUpdate>,
+    update: boolean,
+    options: BatchMutationOptions = {},
+    many = false,
+    deduplicate = false,
+  ): Promise<MutationResult> {
+    return this.documentOperation(async () => {
+      this.indexedMutationValue = true;
+      if (this.schemas.size) {
+        this.abort();
+        throw new IndexRequiredError(collection, "commit schema changes before mutations");
+      }
+      if (options.mode && options.mode !== "atomic") {
+        this.abort();
+        throw new Error("Chunked execution requires an independent repository operation");
+      }
+      if (
+        options.batchSize !== undefined &&
+        (!Number.isSafeInteger(options.batchSize) ||
+          options.batchSize < 1 ||
+          options.batchSize > this.limits.maxPendingWrites)
+      ) {
+        this.abort();
+        throw new RangeError("Invalid batchSize");
+      }
+      return executeMutation(
+        {
+          transaction: this,
+          assertActive: () => this.assertActive(),
+          observePredicate: () => {
+            this.predicateObserved = true;
+          },
+          observe: (metric, amount) => this.recordMutationEvent(metric, amount),
+          lockRecords: (ids, options) => this.lockRecords(collection, ids, options),
+          remove: (id) => this.stageDelete(recordKey(collection, id)),
+          prepareRelations: (options) => this.prepareMutationRelations(options),
+          write: (id: PrimaryKeyValue, changes: DocumentRecord, previous: DocumentRecord) =>
+            this.writeDocument(collection, changes, "update", id, previous),
+        },
+        collection,
+        input,
+        update,
+        options,
+        many,
+        deduplicate,
+      ).catch((error) => {
+        this.abort();
+        throw error;
+      });
+    });
+  }
+
+  public updateOne(
+    collection: string,
+    predicate: QueryPredicate,
+    changes: DocumentRecord,
+    options: MutationOptions = {},
+  ): Promise<MutationResult> {
+    return this.mutate(collection, [{ where: predicate, changes }], true, options);
+  }
+  public updateMany(
+    collection: string,
+    predicate: QueryPredicate,
+    changes: DocumentRecord,
+    options: MutationOptions = {},
+  ): Promise<MutationResult> {
+    return this.mutate(collection, [{ where: predicate, changes }], true, options, true);
+  }
+  public deleteOne(
+    collection: string,
+    predicate: QueryPredicate,
+    options: MutationOptions = {},
+  ): Promise<MutationResult> {
+    return this.mutate(collection, [{ where: predicate }], false, options);
+  }
+  public deleteMany(
+    collection: string,
+    predicate: QueryPredicate,
+    options: MutationOptions = {},
+  ): Promise<MutationResult> {
+    return this.mutate(collection, [{ where: predicate }], false, options, true);
+  }
+  public updateBatch(
+    collection: string,
+    operations: BatchInput<BatchUpdate>,
+    options: BatchMutationOptions = {},
+  ): Promise<MutationResult> {
+    return this.mutate(collection, operations, true, options);
+  }
+  public deleteBatch(
+    collection: string,
+    operations: BatchInput<BatchDelete>,
+    options: BatchMutationOptions = {},
+  ): Promise<MutationResult> {
+    return this.mutate(collection, operations, false, options);
+  }
+  public updateByIds(
+    collection: string,
+    ids: BatchInput<PrimaryKeyValue>,
+    changes: DocumentRecord,
+    options: BatchMutationOptions = {},
+  ): Promise<MutationResult> {
+    return this.mutate(
+      collection,
+      (async function* () {
+        for await (const id of ids) yield { id, changes };
+      })(),
+      true,
+      options,
+      false,
+      true,
+    );
+  }
+  public deleteByIds(
+    collection: string,
+    ids: BatchInput<PrimaryKeyValue>,
+    options: BatchMutationOptions = {},
+  ): Promise<MutationResult> {
+    return this.mutate(
+      collection,
+      (async function* () {
+        for await (const id of ids) yield { id };
+      })(),
+      false,
+      options,
+      false,
+      true,
+    );
   }
 
   public insertDocument(collection: string, data: DocumentRecord): Promise<DocumentWriteResult> {
@@ -895,6 +1174,7 @@ export class Transaction {
     input: DocumentRecord,
     operation: "insert" | "update",
     suppliedId?: PrimaryKeyValue,
+    protectedPrevious?: DocumentRecord,
   ): Promise<DocumentWriteResult> {
     this.assertActive();
     const schema = this.requireCollection(collection);
@@ -909,7 +1189,9 @@ export class Transaction {
     });
     try {
       const previous =
-        operation === "update" ? await this.getDocument(collection, suppliedId!) : undefined;
+        operation === "update"
+          ? (protectedPrevious ?? (await this.getDocument(collection, suppliedId!)))
+          : undefined;
       if (operation === "update" && !previous)
         throw new Error(`Record not found: ${collection}/${String(suppliedId)}`);
       const sequenceKey = "__duraxis/metadata/sequences";
@@ -1011,6 +1293,11 @@ export class Transaction {
   }
 
   private async sequenceMaximum(collection: string, column: string, high: number): Promise<number> {
+    if (this.requiresIndexedMutations)
+      throw new IndexRequiredError(
+        collection,
+        "initialize sequence metadata before indexed mutations",
+      );
     const [primary] = primaryColumn(this.requireCollection(collection));
     for await (const row of this.scanCollection(collection)) {
       const value = column === primary ? row.id : row.document[column];
@@ -1314,6 +1601,13 @@ export class Transaction {
   }
 
   private stageSchema(name: string, schema: CollectionDefinition | null): void {
+    if (this.requiresIndexedMutations) {
+      this.abort();
+      throw new IndexRequiredError(
+        name,
+        "schema changes must use a separate transaction from mutations",
+      );
+    }
     const amounts = { workingBytes: estimateBytes(schema) + 128 };
     const current = this.schemaReservations.get(name);
 

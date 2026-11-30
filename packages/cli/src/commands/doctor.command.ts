@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join, delimiter, dirname } from "node:path";
 import { createRequire } from "node:module";
 import { exists, type ProjectContext } from "../init/project-detector.js";
+import { readFile } from "node:fs/promises";
 interface Diagnostic {
   level: "PASS" | "WARN" | "FAIL" | "SKIP";
   check: string;
@@ -105,7 +106,6 @@ export async function diagnostics(project: ProjectContext): Promise<Diagnostic[]
   if (project.configFiles.length === 1) {
     try {
       const { inspectStaticConfig, property } = await import("../init/static-config.js");
-      const { readFile } = await import("node:fs/promises");
       const inspection = inspectStaticConfig(
         await readFile(join(project.root, project.configFiles[0]!), "utf8"),
         project.configFiles[0]!,
