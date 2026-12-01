@@ -1,5 +1,13 @@
 # @duraxis/nestjs changelog
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [0887253]
+  - @duraxis/core@0.8.0
+  - @duraxis/orm@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

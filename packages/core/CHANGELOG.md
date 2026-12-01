@@ -1,5 +1,11 @@
 # @duraxis/core changelog
 
+## 0.8.0
+
+### Minor Changes
+
+- 0887253: Add native JSON columns with validated, independent literal defaults and centralized Unicode string and numeric constraints. Preserve JSON arrays through schema normalization and persistence, reject JSON keys/indexes/scalar query operations, and classify constraint evolution with atomic streaming validation of existing data.
+
 ## 0.7.0
 
 ### Minor Changes
