@@ -5,7 +5,7 @@ import { mapEntitySchema, mapJunctionSchemas } from "./schema-mapper.js";
 
 export function exportRegistrySchema(registry: MetadataRegistry): readonly CollectionDefinition[] {
   return [...registry.all().map(mapEntitySchema), ...mapJunctionSchemas(registry.all())].map(
-    normalizeCollection,
+    (schema) => normalizeCollection(schema),
   );
 }
 

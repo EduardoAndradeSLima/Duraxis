@@ -1,0 +1,3607 @@
+{
+  "baselineCommit": "a016c22",
+  "node": "v24.21.0",
+  "platform": "win32",
+  "configuration": {
+    "iterations": 100,
+    "batchIterations": 20,
+    "batchSize": 20,
+    "warmup": 10,
+    "batchWarmup": 3,
+    "sizes": [256, 32768, 262144],
+    "memoryStorageBytes": 536870912,
+    "maxStorageReadBytes": 1048576,
+    "maxTransactionWorkingBytes": 268435456,
+    "maxDatabaseWorkingBytes": 536870912,
+    "samplingInterval": 32768,
+    "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+  },
+  "cpuProfiles": {
+    "baseline": {
+      "samples": 8520,
+      "gcSamples": 662,
+      "topApplicationSelfSamples": [
+        {
+          "name": "estimateBytes",
+          "samples": 869
+        },
+        {
+          "name": "decodeDocument",
+          "samples": 703
+        },
+        {
+          "name": "keys",
+          "samples": 500
+        },
+        {
+          "name": "serializeJson",
+          "samples": 383
+        },
+        {
+          "name": "inspectJsonValue",
+          "samples": 339
+        },
+        {
+          "name": "change",
+          "samples": 178
+        },
+        {
+          "name": "isShallowJson",
+          "samples": 141
+        },
+        {
+          "name": "decodeIndexValue",
+          "samples": 124
+        },
+        {
+          "name": "readObject",
+          "samples": 120
+        },
+        {
+          "name": "get",
+          "samples": 114
+        },
+        {
+          "name": "",
+          "samples": 109
+        },
+        {
+          "name": "resize",
+          "samples": 97
+        },
+        {
+          "name": "serializeDocumentJson",
+          "samples": 84
+        },
+        {
+          "name": "decodeDataManifest",
+          "samples": 81
+        },
+        {
+          "name": "writeDocument",
+          "samples": 81
+        }
+      ]
+    },
+    "current": {
+      "samples": 5993,
+      "gcSamples": 510,
+      "topApplicationSelfSamples": [
+        {
+          "name": "decodeDocument",
+          "samples": 437
+        },
+        {
+          "name": "serializeJson",
+          "samples": 333
+        },
+        {
+          "name": "estimateBytes",
+          "samples": 269
+        },
+        {
+          "name": "inspectJsonValue",
+          "samples": 244
+        },
+        {
+          "name": "isShallowJson",
+          "samples": 160
+        },
+        {
+          "name": "change",
+          "samples": 149
+        },
+        {
+          "name": "",
+          "samples": 127
+        },
+        {
+          "name": "decodeIndexValue",
+          "samples": 103
+        },
+        {
+          "name": "decodeDataManifest",
+          "samples": 93
+        },
+        {
+          "name": "get",
+          "samples": 85
+        },
+        {
+          "name": "resize",
+          "samples": 79
+        },
+        {
+          "name": "serializeDocumentJson",
+          "samples": 77
+        },
+        {
+          "name": "validateCollection",
+          "samples": 68
+        },
+        {
+          "name": "normalizeCollection",
+          "samples": 63
+        },
+        {
+          "name": "prepareForCommit",
+          "samples": 57
+        }
+      ]
+    }
+  },
+  "comparisons": [
+    {
+      "workload": "validate-encode",
+      "payloadBytes": 256,
+      "throughputChangePercent": 97.54316875273865,
+      "p50ChangePercent": -53.371868978808145,
+      "p95ChangePercent": -50.845525365762015,
+      "p99ChangePercent": -17.209053167269563,
+      "allocationChangePercent": -56.49445915440311,
+      "peakHeapChangePercent": -40.486629690048936,
+      "peakRssChangePercent": -12.091782283884733,
+      "eventLoopP99ChangePercent": -14.77273273730939,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "validate-encode",
+        "payloadBytes": 256,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 2672.310586625619,
+        "latencyMs": {
+          "p50": 0.2594999999999743,
+          "p95": 0.5263000000000204,
+          "p99": 0.7467000000000041
+        },
+        "eventLoopDelayMs": {
+          "p50": 1.017343,
+          "p95": 1.608703,
+          "p99": 2.703359,
+          "max": 2.703359
+        },
+        "memory": {
+          "start": {
+            "rss": 64610304,
+            "heapTotal": 13504512,
+            "heapUsed": 7291888,
+            "external": 2623179,
+            "arrayBuffers": 144596
+          },
+          "end": {
+            "rss": 76615680,
+            "heapTotal": 19271680,
+            "heapUsed": 7576928,
+            "external": 2628097,
+            "arrayBuffers": 144596
+          },
+          "afterGc": {
+            "rss": 76632064,
+            "heapTotal": 17436672,
+            "heapUsed": 7527288,
+            "external": 2618971,
+            "arrayBuffers": 144596
+          },
+          "peakHeap": 15325000,
+          "peakRss": 76759040
+        },
+        "sampledAllocatedBytes": 25083536,
+        "topAllocations": [
+          {
+            "name": "inspectJsonValue",
+            "bytes": 6585472
+          },
+          {
+            "name": "keys",
+            "bytes": 5744432
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 5422312
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 4164656
+          },
+          {
+            "name": "next",
+            "bytes": 590200
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 561832
+          },
+          {
+            "name": "add",
+            "bytes": 492680
+          },
+          {
+            "name": "join",
+            "bytes": 401512
+          },
+          {
+            "name": "cloneJsonValue",
+            "bytes": 328296
+          },
+          {
+            "name": "entries",
+            "bytes": 197144
+          },
+          {
+            "name": "push",
+            "bytes": 131424
+          },
+          {
+            "name": "wrappedFn",
+            "bytes": 98360
+          },
+          {
+            "name": "hasOwn",
+            "bytes": 67968
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 66680
+          },
+          {
+            "name": "processImmediate",
+            "bytes": 33720
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "validate-encode",
+        "payloadBytes": 256,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 5278.967011735147,
+        "latencyMs": {
+          "p50": 0.1209999999999809,
+          "p95": 0.2587000000000046,
+          "p99": 0.6182000000000016
+        },
+        "eventLoopDelayMs": {
+          "p50": 1.004543,
+          "p95": 1.797119,
+          "p99": 2.303999,
+          "max": 2.303999
+        },
+        "memory": {
+          "start": {
+            "rss": 65298432,
+            "heapTotal": 12455936,
+            "heapUsed": 7326424,
+            "external": 2634645,
+            "arrayBuffers": 144596
+          },
+          "end": {
+            "rss": 68329472,
+            "heapTotal": 12455936,
+            "heapUsed": 7403256,
+            "external": 2623885,
+            "arrayBuffers": 144596
+          },
+          "afterGc": {
+            "rss": 68333568,
+            "heapTotal": 12455936,
+            "heapUsed": 7352616,
+            "external": 2618971,
+            "arrayBuffers": 144596
+          },
+          "peakHeap": 9120424,
+          "peakRss": 67477504
+        },
+        "sampledAllocatedBytes": 10912728,
+        "topAllocations": [
+          {
+            "name": "inspectJsonValue",
+            "bytes": 4939016
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 3213744
+          },
+          {
+            "name": "keys",
+            "bytes": 590520
+          },
+          {
+            "name": "cloneJsonValue",
+            "bytes": 491960
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 459144
+          },
+          {
+            "name": "add",
+            "bytes": 295800
+          },
+          {
+            "name": "entries",
+            "bytes": 131800
+          },
+          {
+            "name": "next",
+            "bytes": 131160
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 98600
+          },
+          {
+            "name": "processTimers",
+            "bytes": 68120
+          },
+          {
+            "name": "encodeOwnedDocument",
+            "bytes": 66240
+          },
+          {
+            "name": "monitorEventLoopDelay",
+            "bytes": 65712
+          },
+          {
+            "name": "pushAsyncContext",
+            "bytes": 65616
+          },
+          {
+            "name": "setTimeout",
+            "bytes": 32928
+          },
+          {
+            "name": "push",
+            "bytes": 32832
+          }
+        ]
+      }
+    },
+    {
+      "workload": "insert",
+      "payloadBytes": 256,
+      "throughputChangePercent": 22.754308229634223,
+      "p50ChangePercent": -14.737804181419511,
+      "p95ChangePercent": -15.8395031338178,
+      "p99ChangePercent": -14.669822565813806,
+      "allocationChangePercent": -26.21624144418796,
+      "peakHeapChangePercent": -56.63089256097133,
+      "peakRssChangePercent": -29.5615173806433,
+      "eventLoopP99ChangePercent": -16.571792565368614,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "insert",
+        "payloadBytes": 256,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 254.78765105404378,
+        "latencyMs": {
+          "p50": 3.501199999999926,
+          "p95": 5.281100000000038,
+          "p99": 5.872599999999977
+        },
+        "eventLoopDelayMs": {
+          "p50": 3.756031,
+          "p95": 5.558271,
+          "p99": 6.475775,
+          "max": 7.077887
+        },
+        "memory": {
+          "start": {
+            "rss": 79220736,
+            "heapTotal": 19271680,
+            "heapUsed": 8516376,
+            "external": 2757485,
+            "arrayBuffers": 168853
+          },
+          "end": {
+            "rss": 114245632,
+            "heapTotal": 44494848,
+            "heapUsed": 10434960,
+            "external": 3412539,
+            "arrayBuffers": 938164
+          },
+          "afterGc": {
+            "rss": 113721344,
+            "heapTotal": 44429312,
+            "heapUsed": 9745672,
+            "external": 3412539,
+            "arrayBuffers": 938164
+          },
+          "peakHeap": 30571088,
+          "peakRss": 113590272
+        },
+        "sampledAllocatedBytes": 192579032,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 37177288
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 25021200
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 12707440
+          },
+          {
+            "name": "next",
+            "bytes": 11411288
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 11316184
+          },
+          {
+            "name": "entries",
+            "bytes": 9380320
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 9123960
+          },
+          {
+            "name": "change",
+            "bytes": 6328880
+          },
+          {
+            "name": "keys",
+            "bytes": 6198936
+          },
+          {
+            "name": "sort",
+            "bytes": 3868624
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 3246608
+          },
+          {
+            "name": "decode",
+            "bytes": 3207888
+          },
+          {
+            "name": "Set",
+            "bytes": 3185536
+          },
+          {
+            "name": "values",
+            "bytes": 3115008
+          },
+          {
+            "name": "encodeNode",
+            "bytes": 2870880
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "insert",
+        "payloadBytes": 256,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 312.7628185059258,
+        "latencyMs": {
+          "p50": 2.985200000000077,
+          "p95": 4.44459999999998,
+          "p99": 5.011099999999999
+        },
+        "eventLoopDelayMs": {
+          "p50": 3.119103,
+          "p95": 4.607999,
+          "p99": 5.402623,
+          "max": 5.419007
+        },
+        "memory": {
+          "start": {
+            "rss": 70418432,
+            "heapTotal": 13242368,
+            "heapUsed": 8327184,
+            "external": 2710748,
+            "arrayBuffers": 168853
+          },
+          "end": {
+            "rss": 79548416,
+            "heapTotal": 18714624,
+            "heapUsed": 9913736,
+            "external": 4456049,
+            "arrayBuffers": 938164
+          },
+          "afterGc": {
+            "rss": 79257600,
+            "heapTotal": 18747392,
+            "heapUsed": 9337392,
+            "external": 3412539,
+            "arrayBuffers": 938164
+          },
+          "peakHeap": 13258408,
+          "peakRss": 80011264
+        },
+        "sampledAllocatedBytes": 142092048,
+        "topAllocations": [
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 21086120
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 11288640
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 11151920
+          },
+          {
+            "name": "next",
+            "bytes": 9116104
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 8205328
+          },
+          {
+            "name": "entries",
+            "bytes": 7971080
+          },
+          {
+            "name": "change",
+            "bytes": 6001568
+          },
+          {
+            "name": "sort",
+            "bytes": 3969544
+          },
+          {
+            "name": "keys",
+            "bytes": 3380256
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 3379496
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 3345368
+          },
+          {
+            "name": "encodeNode",
+            "bytes": 3211696
+          },
+          {
+            "name": "toString",
+            "bytes": 3078584
+          },
+          {
+            "name": "values",
+            "bytes": 2918144
+          },
+          {
+            "name": "Set",
+            "bytes": 2823968
+          }
+        ]
+      }
+    },
+    {
+      "workload": "update",
+      "payloadBytes": 256,
+      "throughputChangePercent": 57.24042156429654,
+      "p50ChangePercent": -40.84586202051198,
+      "p95ChangePercent": -28.144611918682173,
+      "p99ChangePercent": -3.8705965426164,
+      "allocationChangePercent": -32.02863990014332,
+      "peakHeapChangePercent": -67.2159001561769,
+      "peakRssChangePercent": -39.74986239373739,
+      "eventLoopP99ChangePercent": -28.12759475318025,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "update",
+        "payloadBytes": 256,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 325.54001391358014,
+        "latencyMs": {
+          "p50": 2.84680000000003,
+          "p95": 3.7286000000000286,
+          "p99": 3.8237000000000307
+        },
+        "eventLoopDelayMs": {
+          "p50": 2.893823,
+          "p95": 4.575231,
+          "p99": 4.943871,
+          "max": 5.017599
+        },
+        "memory": {
+          "start": {
+            "rss": 116248576,
+            "heapTotal": 45740032,
+            "heapUsed": 9888352,
+            "external": 3526385,
+            "arrayBuffers": 1052010
+          },
+          "end": {
+            "rss": 134410240,
+            "heapTotal": 81248256,
+            "heapUsed": 10465080,
+            "external": 4105423,
+            "arrayBuffers": 1070492
+          },
+          "afterGc": {
+            "rss": 133918720,
+            "heapTotal": 78372864,
+            "heapUsed": 9102320,
+            "external": 3541251,
+            "arrayBuffers": 1070492
+          },
+          "peakHeap": 40953560,
+          "peakRss": 133947392
+        },
+        "sampledAllocatedBytes": 167907848,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 43145152
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 24430832
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 14323176
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 12991224
+          },
+          {
+            "name": "entries",
+            "bytes": 8756728
+          },
+          {
+            "name": "next",
+            "bytes": 6755512
+          },
+          {
+            "name": "keys",
+            "bytes": 6232696
+          },
+          {
+            "name": "sort",
+            "bytes": 3738688
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 3508944
+          },
+          {
+            "name": "Set",
+            "bytes": 3185656
+          },
+          {
+            "name": "values",
+            "bytes": 2590304
+          },
+          {
+            "name": "change",
+            "bytes": 2493072
+          },
+          {
+            "name": "serializeDocumentJson",
+            "bytes": 2321880
+          },
+          {
+            "name": "validateCollection",
+            "bytes": 2131256
+          },
+          {
+            "name": "add",
+            "bytes": 1906240
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "update",
+        "payloadBytes": 256,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 511.88049023818303,
+        "latencyMs": {
+          "p50": 1.6840000000000828,
+          "p95": 2.679200000000037,
+          "p99": 3.675700000000006
+        },
+        "eventLoopDelayMs": {
+          "p50": 1.816575,
+          "p95": 2.727935,
+          "p99": 3.553279,
+          "max": 4.243455
+        },
+        "memory": {
+          "start": {
+            "rss": 80011264,
+            "heapTotal": 18747392,
+            "heapUsed": 9467904,
+            "external": 3464154,
+            "arrayBuffers": 951381
+          },
+          "end": {
+            "rss": 80805888,
+            "heapTotal": 19423232,
+            "heapUsed": 10625600,
+            "external": 3906090,
+            "arrayBuffers": 1070492
+          },
+          "afterGc": {
+            "rss": 80478208,
+            "heapTotal": 19533824,
+            "heapUsed": 9498256,
+            "external": 3544867,
+            "arrayBuffers": 1070492
+          },
+          "peakHeap": 13426256,
+          "peakRss": 80703488
+        },
+        "sampledAllocatedBytes": 114129248,
+        "topAllocations": [
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 20167632
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 12928920
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 12743616
+          },
+          {
+            "name": "entries",
+            "bytes": 8625840
+          },
+          {
+            "name": "next",
+            "bytes": 4460520
+          },
+          {
+            "name": "sort",
+            "bytes": 3803504
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 3640488
+          },
+          {
+            "name": "keys",
+            "bytes": 3215480
+          },
+          {
+            "name": "Set",
+            "bytes": 3185856
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 2854392
+          },
+          {
+            "name": "change",
+            "bytes": 2459840
+          },
+          {
+            "name": "validateCollection",
+            "bytes": 2393712
+          },
+          {
+            "name": "normalizeCollection",
+            "bytes": 2296072
+          },
+          {
+            "name": "serializeDocumentJson",
+            "bytes": 2288592
+          },
+          {
+            "name": "values",
+            "bytes": 1737712
+          }
+        ]
+      }
+    },
+    {
+      "workload": "indexed-update",
+      "payloadBytes": 256,
+      "throughputChangePercent": 65.56289466624956,
+      "p50ChangePercent": -32.0309780717014,
+      "p95ChangePercent": -47.96126985165294,
+      "p99ChangePercent": -52.73761190589023,
+      "allocationChangePercent": -28.54462553848508,
+      "peakHeapChangePercent": -69.7804839923094,
+      "peakRssChangePercent": -45.3580272933242,
+      "eventLoopP99ChangePercent": -52.59606066502342,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "indexed-update",
+        "payloadBytes": 256,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 240.39172312065963,
+        "latencyMs": {
+          "p50": 3.447599999999966,
+          "p95": 6.114100000000008,
+          "p99": 7.807900000000018
+        },
+        "eventLoopDelayMs": {
+          "p50": 3.459071,
+          "p95": 6.889471,
+          "p99": 7.888895,
+          "max": 11.108351
+        },
+        "memory": {
+          "start": {
+            "rss": 134758400,
+            "heapTotal": 79421440,
+            "heapUsed": 8995080,
+            "external": 4045595,
+            "arrayBuffers": 962997
+          },
+          "end": {
+            "rss": 154775552,
+            "heapTotal": 101978112,
+            "heapUsed": 10934048,
+            "external": 3184772,
+            "arrayBuffers": 424110
+          },
+          "afterGc": {
+            "rss": 154226688,
+            "heapTotal": 79347712,
+            "heapUsed": 9637168,
+            "external": 2894869,
+            "arrayBuffers": 424110
+          },
+          "peakHeap": 59060112,
+          "peakRss": 155475968
+        },
+        "sampledAllocatedBytes": 206057704,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 50719896
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 29678104
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 17206672
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 16660992
+          },
+          {
+            "name": "next",
+            "bytes": 11674544
+          },
+          {
+            "name": "entries",
+            "bytes": 9248416
+          },
+          {
+            "name": "keys",
+            "bytes": 6985976
+          },
+          {
+            "name": "sort",
+            "bytes": 4299544
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 4033728
+          },
+          {
+            "name": "Set",
+            "bytes": 3907352
+          },
+          {
+            "name": "serializeDocumentJson",
+            "bytes": 3316528
+          },
+          {
+            "name": "values",
+            "bytes": 3278848
+          },
+          {
+            "name": "change",
+            "bytes": 3083536
+          },
+          {
+            "name": "decode",
+            "bytes": 2354344
+          },
+          {
+            "name": "add",
+            "bytes": 2242120
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "indexed-update",
+        "payloadBytes": 256,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 397.99949533664,
+        "latencyMs": {
+          "p50": 2.3432999999999993,
+          "p95": 3.1817000000000917,
+          "p99": 3.6902000000000044
+        },
+        "eventLoopDelayMs": {
+          "p50": 2.428927,
+          "p95": 3.215359,
+          "p99": 3.739647,
+          "max": 3.831807
+        },
+        "memory": {
+          "start": {
+            "rss": 81436672,
+            "heapTotal": 19009536,
+            "heapUsed": 9446672,
+            "external": 3592298,
+            "arrayBuffers": 921328
+          },
+          "end": {
+            "rss": 85065728,
+            "heapTotal": 27914240,
+            "heapUsed": 10889856,
+            "external": 3411906,
+            "arrayBuffers": 424110
+          },
+          "afterGc": {
+            "rss": 84631552,
+            "heapTotal": 27922432,
+            "heapUsed": 9815736,
+            "external": 2898485,
+            "arrayBuffers": 424110
+          },
+          "peakHeap": 17847680,
+          "peakRss": 84955136
+        },
+        "sampledAllocatedBytes": 147239304,
+        "topAllocations": [
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 26201776
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 17405408
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 16295256
+          },
+          {
+            "name": "next",
+            "bytes": 9575824
+          },
+          {
+            "name": "entries",
+            "bytes": 8888136
+          },
+          {
+            "name": "values",
+            "bytes": 4754600
+          },
+          {
+            "name": "keys",
+            "bytes": 4560552
+          },
+          {
+            "name": "sort",
+            "bytes": 4298888
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 3935256
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 3904248
+          },
+          {
+            "name": "Set",
+            "bytes": 3382728
+          },
+          {
+            "name": "change",
+            "bytes": 3313032
+          },
+          {
+            "name": "serializeDocumentJson",
+            "bytes": 3284408
+          },
+          {
+            "name": "validateGenerationRule",
+            "bytes": 1934784
+          },
+          {
+            "name": "decode",
+            "bytes": 1923616
+          }
+        ]
+      }
+    },
+    {
+      "workload": "batch-20",
+      "payloadBytes": 256,
+      "throughputChangePercent": 67.93876206922187,
+      "p50ChangePercent": -38.301241946026444,
+      "p95ChangePercent": -25.888370501604452,
+      "p99ChangePercent": -28.437228907187574,
+      "allocationChangePercent": -50.44287613769056,
+      "peakHeapChangePercent": -82.75374812310594,
+      "peakRssChangePercent": -62.54882323485228,
+      "eventLoopP99ChangePercent": -28.346121794590783,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "batch-20",
+        "payloadBytes": 256,
+        "iterations": 20,
+        "documentsPerOperation": 20,
+        "throughputDocumentsPerSecond": 699.3697804066306,
+        "latencyMs": {
+          "p50": 26.77249999999981,
+          "p95": 34.487300000000005,
+          "p99": 38.38629999999989
+        },
+        "eventLoopDelayMs": {
+          "p50": 26.607615,
+          "p95": 34.996223,
+          "p99": 38.436863,
+          "max": 38.436863
+        },
+        "memory": {
+          "start": {
+            "rss": 162119680,
+            "heapTotal": 80658432,
+            "heapUsed": 9468888,
+            "external": 4124530,
+            "arrayBuffers": 1286085
+          },
+          "end": {
+            "rss": 245583872,
+            "heapTotal": 166043648,
+            "heapUsed": 11586688,
+            "external": 4671263,
+            "arrayBuffers": 736114
+          },
+          "afterGc": {
+            "rss": 241999872,
+            "heapTotal": 146718720,
+            "heapUsed": 9928672,
+            "external": 3206873,
+            "arrayBuffers": 736114
+          },
+          "peakHeap": 99558096,
+          "peakRss": 245391360
+        },
+        "sampledAllocatedBytes": 355669648,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 110376856
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 40335736
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 33898928
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 21627792
+          },
+          {
+            "name": "keys",
+            "bytes": 15350656
+          },
+          {
+            "name": "entries",
+            "bytes": 14921136
+          },
+          {
+            "name": "next",
+            "bytes": 12559064
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 12152704
+          },
+          {
+            "name": "decode",
+            "bytes": 7796104
+          },
+          {
+            "name": "decodeIndexKey",
+            "bytes": 6562232
+          },
+          {
+            "name": "change",
+            "bytes": 6133624
+          },
+          {
+            "name": "decodeNode",
+            "bytes": 5189568
+          },
+          {
+            "name": "add",
+            "bytes": 4632560
+          },
+          {
+            "name": "nodeSize",
+            "bytes": 4519968
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 3771704
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "batch-20",
+        "payloadBytes": 256,
+        "iterations": 20,
+        "documentsPerOperation": 20,
+        "throughputDocumentsPerSecond": 1174.5129515011308,
+        "latencyMs": {
+          "p50": 16.518299999999954,
+          "p95": 25.55910000000017,
+          "p99": 27.47030000000018
+        },
+        "eventLoopDelayMs": {
+          "p50": 14.598143,
+          "p95": 25.640959,
+          "p99": 27.541503,
+          "max": 27.541503
+        },
+        "memory": {
+          "start": {
+            "rss": 90320896,
+            "heapTotal": 27660288,
+            "heapUsed": 9760592,
+            "external": 4094928,
+            "arrayBuffers": 1143119
+          },
+          "end": {
+            "rss": 91697152,
+            "heapTotal": 28626944,
+            "heapUsed": 11150928,
+            "external": 4241744,
+            "arrayBuffers": 736114
+          },
+          "afterGc": {
+            "rss": 91361280,
+            "heapTotal": 28708864,
+            "heapUsed": 9931304,
+            "external": 3210489,
+            "arrayBuffers": 736114
+          },
+          "peakHeap": 17170040,
+          "peakRss": 91901952
+        },
+        "sampledAllocatedBytes": 176259648,
+        "topAllocations": [
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 28007024
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 25924848
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 15293448
+          },
+          {
+            "name": "entries",
+            "bytes": 12461968
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 9328568
+          },
+          {
+            "name": "keys",
+            "bytes": 7907280
+          },
+          {
+            "name": "next",
+            "bytes": 6460136
+          },
+          {
+            "name": "decodeIndexKey",
+            "bytes": 5676704
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 5149776
+          },
+          {
+            "name": "change",
+            "bytes": 4165448
+          },
+          {
+            "name": "nodeSize",
+            "bytes": 3945944
+          },
+          {
+            "name": "decode",
+            "bytes": 3721240
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 3190056
+          },
+          {
+            "name": "encodeNode",
+            "bytes": 3035992
+          },
+          {
+            "name": "decodeNode",
+            "bytes": 2824760
+          }
+        ]
+      }
+    },
+    {
+      "workload": "validate-encode",
+      "payloadBytes": 32768,
+      "throughputChangePercent": 80.99356779632423,
+      "p50ChangePercent": -50.42958535676239,
+      "p95ChangePercent": -31.23437144803122,
+      "p99ChangePercent": -46.14965986395377,
+      "allocationChangePercent": -57.37639934798975,
+      "peakHeapChangePercent": -59.72264778531362,
+      "peakRssChangePercent": -61.8689275740397,
+      "eventLoopP99ChangePercent": 21.587619110193266,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "validate-encode",
+        "payloadBytes": 32768,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 3101.073281462705,
+        "latencyMs": {
+          "p50": 0.26769999999987704,
+          "p95": 0.4398999999998523,
+          "p99": 0.7350000000001273
+        },
+        "eventLoopDelayMs": {
+          "p50": 1.008127,
+          "p95": 1.502207,
+          "p99": 2.115583,
+          "max": 2.115583
+        },
+        "memory": {
+          "start": {
+            "rss": 242618368,
+            "heapTotal": 146718720,
+            "heapUsed": 9743568,
+            "external": 3548652,
+            "arrayBuffers": 969593
+          },
+          "end": {
+            "rss": 242335744,
+            "heapTotal": 148029440,
+            "heapUsed": 9679616,
+            "external": 6382068,
+            "arrayBuffers": 589909
+          },
+          "afterGc": {
+            "rss": 242323456,
+            "heapTotal": 146194432,
+            "heapUsed": 8697880,
+            "external": 3060668,
+            "arrayBuffers": 589909
+          },
+          "peakHeap": 41226424,
+          "peakRss": 244936704
+        },
+        "sampledAllocatedBytes": 31866984,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 9846864
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 6523056
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 4656696
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 4237504
+          },
+          {
+            "name": "join",
+            "bytes": 3091632
+          },
+          {
+            "name": "keys",
+            "bytes": 1082480
+          },
+          {
+            "name": "next",
+            "bytes": 655800
+          },
+          {
+            "name": "add",
+            "bytes": 558480
+          },
+          {
+            "name": "cloneJsonValue",
+            "bytes": 459488
+          },
+          {
+            "name": "entries",
+            "bytes": 131168
+          },
+          {
+            "name": "withResolvers",
+            "bytes": 98584
+          },
+          {
+            "name": "delete",
+            "bytes": 65760
+          },
+          {
+            "name": "pushAsyncContext",
+            "bytes": 65688
+          },
+          {
+            "name": "Set",
+            "bytes": 65640
+          },
+          {
+            "name": "snapshotDocumentInput",
+            "bytes": 65616
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "validate-encode",
+        "payloadBytes": 32768,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 5612.7431720978975,
+        "latencyMs": {
+          "p50": 0.13269999999988613,
+          "p95": 0.3025000000000091,
+          "p99": 0.39580000000000837
+        },
+        "eventLoopDelayMs": {
+          "p50": 1.008127,
+          "p95": 1.645567,
+          "p99": 2.572287,
+          "max": 2.572287
+        },
+        "memory": {
+          "start": {
+            "rss": 92049408,
+            "heapTotal": 27922432,
+            "heapUsed": 9748640,
+            "external": 3552268,
+            "arrayBuffers": 691700
+          },
+          "end": {
+            "rss": 91537408,
+            "heapTotal": 27922432,
+            "heapUsed": 8747456,
+            "external": 4658556,
+            "arrayBuffers": 589909
+          },
+          "afterGc": {
+            "rss": 91643904,
+            "heapTotal": 27660288,
+            "heapUsed": 8065072,
+            "external": 3060668,
+            "arrayBuffers": 589909
+          },
+          "peakHeap": 16604912,
+          "peakRss": 93396992
+        },
+        "sampledAllocatedBytes": 13582856,
+        "topAllocations": [
+          {
+            "name": "inspectJsonValue",
+            "bytes": 4317552
+          },
+          {
+            "name": "encodeOwnedDocument",
+            "bytes": 3688752
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 3246488
+          },
+          {
+            "name": "keys",
+            "bytes": 525232
+          },
+          {
+            "name": "cloneJsonValue",
+            "bytes": 426632
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 426472
+          },
+          {
+            "name": "add",
+            "bytes": 164200
+          },
+          {
+            "name": "entries",
+            "bytes": 98712
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 98584
+          },
+          {
+            "name": "create",
+            "bytes": 98368
+          },
+          {
+            "name": "normalizeOwnedDocument",
+            "bytes": 98344
+          },
+          {
+            "name": "now",
+            "bytes": 65584
+          },
+          {
+            "name": "setImmediate",
+            "bytes": 65568
+          },
+          {
+            "name": "cloneDocumentInput",
+            "bytes": 65560
+          },
+          {
+            "name": "next",
+            "bytes": 65560
+          }
+        ]
+      }
+    },
+    {
+      "workload": "insert",
+      "payloadBytes": 32768,
+      "throughputChangePercent": 6.490871036145807,
+      "p50ChangePercent": -8.881093057610912,
+      "p95ChangePercent": 6.521501258342077,
+      "p99ChangePercent": 19.84413707678825,
+      "allocationChangePercent": -28.215759976675127,
+      "peakHeapChangePercent": -78.88348154501682,
+      "peakRssChangePercent": -60.44531106777995,
+      "eventLoopP99ChangePercent": -22.77628407049611,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "insert",
+        "payloadBytes": 32768,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 339.9235443963946,
+        "latencyMs": {
+          "p50": 2.7080000000000837,
+          "p95": 3.6556000000000495,
+          "p99": 3.8752000000004045
+        },
+        "eventLoopDelayMs": {
+          "p50": 2.758655,
+          "p95": 3.729407,
+          "p99": 6.078463,
+          "max": 7.041023
+        },
+        "memory": {
+          "start": {
+            "rss": 243392512,
+            "heapTotal": 146194432,
+            "heapUsed": 8651616,
+            "external": 4507471,
+            "arrayBuffers": 1219684
+          },
+          "end": {
+            "rss": 243576832,
+            "heapTotal": 161955840,
+            "heapUsed": 10147128,
+            "external": 10293004,
+            "arrayBuffers": 4514484
+          },
+          "afterGc": {
+            "rss": 243027968,
+            "heapTotal": 146194432,
+            "heapUsed": 9492592,
+            "external": 6985243,
+            "arrayBuffers": 4514484
+          },
+          "peakHeap": 76238704,
+          "peakRss": 245772288
+        },
+        "sampledAllocatedBytes": 203291976,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 36234760
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 22594672
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 13109664
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 11942656
+          },
+          {
+            "name": "next",
+            "bytes": 11575608
+          },
+          {
+            "name": "decode",
+            "bytes": 9462088
+          },
+          {
+            "name": "entries",
+            "bytes": 8166344
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 7548720
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 7212656
+          },
+          {
+            "name": "keys",
+            "bytes": 5871664
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 5259416
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 5025824
+          },
+          {
+            "name": "sort",
+            "bytes": 4031808
+          },
+          {
+            "name": "join",
+            "bytes": 3985192
+          },
+          {
+            "name": "values",
+            "bytes": 3934880
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "insert",
+        "payloadBytes": 32768,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 361.98754328466043,
+        "latencyMs": {
+          "p50": 2.4674999999999727,
+          "p95": 3.8940000000000055,
+          "p99": 4.644200000000183
+        },
+        "eventLoopDelayMs": {
+          "p50": 2.521087,
+          "p95": 3.899391,
+          "p99": 4.694015,
+          "max": 4.702207
+        },
+        "memory": {
+          "start": {
+            "rss": 92901376,
+            "heapTotal": 27136000,
+            "heapUsed": 8035960,
+            "external": 3973146,
+            "arrayBuffers": 1183152
+          },
+          "end": {
+            "rss": 96030720,
+            "heapTotal": 27852800,
+            "heapUsed": 9254168,
+            "external": 7924151,
+            "arrayBuffers": 4514484
+          },
+          "afterGc": {
+            "rss": 95600640,
+            "heapTotal": 27922432,
+            "heapUsed": 8749352,
+            "external": 6985243,
+            "arrayBuffers": 4514484
+          },
+          "peakHeap": 16098960,
+          "peakRss": 97214464
+        },
+        "sampledAllocatedBytes": 145931600,
+        "topAllocations": [
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 22561296
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 11315944
+          },
+          {
+            "name": "entries",
+            "bytes": 9445728
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 9416176
+          },
+          {
+            "name": "next",
+            "bytes": 8525760
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 6957848
+          },
+          {
+            "name": "decode",
+            "bytes": 5346728
+          },
+          {
+            "name": "sort",
+            "bytes": 4496424
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 4361896
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 4072640
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 3737392
+          },
+          {
+            "name": "encodeOwnedDocument",
+            "bytes": 3687552
+          },
+          {
+            "name": "keys",
+            "bytes": 3576608
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 3281224
+          },
+          {
+            "name": "serializeDocumentJson",
+            "bytes": 3242848
+          }
+        ]
+      }
+    },
+    {
+      "workload": "update",
+      "payloadBytes": 32768,
+      "throughputChangePercent": 38.05277883088023,
+      "p50ChangePercent": -27.861245293067693,
+      "p95ChangePercent": -29.239328126665576,
+      "p99ChangePercent": -20.524713726627162,
+      "allocationChangePercent": -34.305803829807516,
+      "peakHeapChangePercent": -78.13333300967221,
+      "peakRssChangePercent": -60.11319534282018,
+      "eventLoopP99ChangePercent": -46.80539942971833,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "update",
+        "payloadBytes": 32768,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 347.6169122580155,
+        "latencyMs": {
+          "p50": 2.6291000000001077,
+          "p95": 3.738800000000083,
+          "p99": 4.139400000000023
+        },
+        "eventLoopDelayMs": {
+          "p50": 2.646015,
+          "p95": 3.848191,
+          "p99": 6.987775,
+          "max": 7.213055
+        },
+        "memory": {
+          "start": {
+            "rss": 245608448,
+            "heapTotal": 146980864,
+            "heapUsed": 9648472,
+            "external": 10107298,
+            "arrayBuffers": 5997105
+          },
+          "end": {
+            "rss": 250900480,
+            "heapTotal": 166137856,
+            "heapUsed": 10933872,
+            "external": 15272621,
+            "arrayBuffers": 8255644
+          },
+          "afterGc": {
+            "rss": 250355712,
+            "heapTotal": 146718720,
+            "heapUsed": 9646504,
+            "external": 10726403,
+            "arrayBuffers": 8255644
+          },
+          "peakHeap": 79095072,
+          "peakRss": 253296640
+        },
+        "sampledAllocatedBytes": 199734320,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 41683904
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 23741968
+          },
+          {
+            "name": "decode",
+            "bytes": 14982368
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 14691024
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 12996648
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 12556752
+          },
+          {
+            "name": "next",
+            "bytes": 9739864
+          },
+          {
+            "name": "entries",
+            "bytes": 9084528
+          },
+          {
+            "name": "keys",
+            "bytes": 5641176
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 4861736
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 4820824
+          },
+          {
+            "name": "sort",
+            "bytes": 3867768
+          },
+          {
+            "name": "join",
+            "bytes": 3420936
+          },
+          {
+            "name": "values",
+            "bytes": 3278840
+          },
+          {
+            "name": "Set",
+            "bytes": 2922776
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "update",
+        "payloadBytes": 32768,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 479.89480705829305,
+        "latencyMs": {
+          "p50": 1.896600000000035,
+          "p95": 2.645600000000286,
+          "p99": 3.289800000000014
+        },
+        "eventLoopDelayMs": {
+          "p50": 1.997823,
+          "p95": 2.758655,
+          "p99": 3.717119,
+          "max": 4.085759
+        },
+        "memory": {
+          "start": {
+            "rss": 97087488,
+            "heapTotal": 27922432,
+            "heapUsed": 8848936,
+            "external": 8423086,
+            "arrayBuffers": 4885333
+          },
+          "end": {
+            "rss": 100061184,
+            "heapTotal": 28340224,
+            "heapUsed": 9947304,
+            "external": 11058051,
+            "arrayBuffers": 8255644
+          },
+          "afterGc": {
+            "rss": 99663872,
+            "heapTotal": 28446720,
+            "heapUsed": 8896160,
+            "external": 10726403,
+            "arrayBuffers": 8255644
+          },
+          "peakHeap": 17295456,
+          "peakRss": 101031936
+        },
+        "sampledAllocatedBytes": 131213856,
+        "topAllocations": [
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 20856216
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 12894536
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 12020448
+          },
+          {
+            "name": "decode",
+            "bytes": 7938384
+          },
+          {
+            "name": "entries",
+            "bytes": 7838184
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 6852032
+          },
+          {
+            "name": "next",
+            "bytes": 6427120
+          },
+          {
+            "name": "sort",
+            "bytes": 4165488
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 4001064
+          },
+          {
+            "name": "keys",
+            "bytes": 3740704
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 3412368
+          },
+          {
+            "name": "values",
+            "bytes": 3377184
+          },
+          {
+            "name": "Set",
+            "bytes": 2988496
+          },
+          {
+            "name": "encodeOwnedDocument",
+            "bytes": 2890784
+          },
+          {
+            "name": "serializeDocumentJson",
+            "bytes": 2844624
+          }
+        ]
+      }
+    },
+    {
+      "workload": "indexed-update",
+      "payloadBytes": 32768,
+      "throughputChangePercent": 204.8003952481206,
+      "p50ChangePercent": -68.0904134951649,
+      "p95ChangePercent": -69.16902299278355,
+      "p99ChangePercent": -64.50886754278775,
+      "allocationChangePercent": -26.181524318621683,
+      "peakHeapChangePercent": -79.63198218141133,
+      "peakRssChangePercent": -59.80476414405942,
+      "eventLoopP99ChangePercent": -68.24637274164864,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "indexed-update",
+        "payloadBytes": 32768,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 121.6914527817692,
+        "latencyMs": {
+          "p50": 7.777599999999893,
+          "p95": 10.751200000000154,
+          "p99": 10.972599999999602
+        },
+        "eventLoopDelayMs": {
+          "p50": 7.852031,
+          "p95": 11.059199,
+          "p99": 12.402687,
+          "max": 14.139391
+        },
+        "memory": {
+          "start": {
+            "rss": 252596224,
+            "heapTotal": 147243008,
+            "heapUsed": 9673208,
+            "external": 13929243,
+            "arrayBuffers": 9684137
+          },
+          "end": {
+            "rss": 245575680,
+            "heapTotal": 148914176,
+            "heapUsed": 11320848,
+            "external": 13104405,
+            "arrayBuffers": 7641774
+          },
+          "afterGc": {
+            "rss": 244973568,
+            "heapTotal": 146980864,
+            "heapUsed": 9938656,
+            "external": 10112533,
+            "arrayBuffers": 7641774
+          },
+          "peakHeap": 80246984,
+          "peakRss": 252596224
+        },
+        "sampledAllocatedBytes": 235755960,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 48902640
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 28923584
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 18112032
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 16975992
+          },
+          {
+            "name": "decode",
+            "bytes": 14585184
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 14425632
+          },
+          {
+            "name": "next",
+            "bytes": 13444888
+          },
+          {
+            "name": "entries",
+            "bytes": 8953344
+          },
+          {
+            "name": "keys",
+            "bytes": 6330216
+          },
+          {
+            "name": "values",
+            "bytes": 5738248
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 5093904
+          },
+          {
+            "name": "join",
+            "bytes": 4052944
+          },
+          {
+            "name": "Set",
+            "bytes": 3907960
+          },
+          {
+            "name": "sort",
+            "bytes": 3705744
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 3476576
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "indexed-update",
+        "payloadBytes": 32768,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 370.91602906201257,
+        "latencyMs": {
+          "p50": 2.481800000000021,
+          "p95": 3.3146999999999025,
+          "p99": 3.89429999999993
+        },
+        "eventLoopDelayMs": {
+          "p50": 2.553855,
+          "p95": 3.575807,
+          "p99": 3.938303,
+          "max": 4.411391
+        },
+        "memory": {
+          "start": {
+            "rss": 101531648,
+            "heapTotal": 27922432,
+            "heapUsed": 8916624,
+            "external": 11592041,
+            "arrayBuffers": 8635033
+          },
+          "end": {
+            "rss": 99721216,
+            "heapTotal": 28442624,
+            "heapUsed": 10217432,
+            "external": 10510613,
+            "arrayBuffers": 7641774
+          },
+          "afterGc": {
+            "rss": 99278848,
+            "heapTotal": 28446720,
+            "heapUsed": 9140024,
+            "external": 10112533,
+            "arrayBuffers": 7641774
+          },
+          "peakHeap": 16344720,
+          "peakRss": 101531648
+        },
+        "sampledAllocatedBytes": 174031456,
+        "topAllocations": [
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 25972616
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 16647456
+          },
+          {
+            "name": "decode",
+            "bytes": 15348848
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 14354864
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 13376256
+          },
+          {
+            "name": "entries",
+            "bytes": 10297640
+          },
+          {
+            "name": "next",
+            "bytes": 10296704
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 4560648
+          },
+          {
+            "name": "values",
+            "bytes": 4524984
+          },
+          {
+            "name": "keys",
+            "bytes": 4264824
+          },
+          {
+            "name": "sort",
+            "bytes": 3669112
+          },
+          {
+            "name": "change",
+            "bytes": 3509440
+          },
+          {
+            "name": "(anonymous)",
+            "bytes": 3509040
+          },
+          {
+            "name": "encodeOwnedDocument",
+            "bytes": 3223104
+          },
+          {
+            "name": "serializeDocumentJson",
+            "bytes": 3215936
+          }
+        ]
+      }
+    },
+    {
+      "workload": "batch-20",
+      "payloadBytes": 32768,
+      "throughputChangePercent": 152.21236853770787,
+      "p50ChangePercent": -69.69387563932,
+      "p95ChangePercent": -45.106780620235874,
+      "p99ChangePercent": -41.79030749960293,
+      "allocationChangePercent": -51.805518770443804,
+      "peakHeapChangePercent": -33.334029670491084,
+      "peakRssChangePercent": -42.22997768224916,
+      "eventLoopP99ChangePercent": -39.32112936689002,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "batch-20",
+        "payloadBytes": 32768,
+        "iterations": 20,
+        "documentsPerOperation": 20,
+        "throughputDocumentsPerSecond": 266.80905376502585,
+        "latencyMs": {
+          "p50": 74.72779999999966,
+          "p95": 83.57790000000023,
+          "p99": 85.02449999999953
+        },
+        "eventLoopDelayMs": {
+          "p50": 73.400319,
+          "p95": 84.279295,
+          "p99": 85.917695,
+          "max": 85.917695
+        },
+        "memory": {
+          "start": {
+            "rss": 264847360,
+            "heapTotal": 148291584,
+            "heapUsed": 9856960,
+            "external": 28413979,
+            "arrayBuffers": 24386826
+          },
+          "end": {
+            "rss": 266444800,
+            "heapTotal": 147804160,
+            "heapUsed": 11998288,
+            "external": 21771225,
+            "arrayBuffers": 19300466
+          },
+          "afterGc": {
+            "rss": 265650176,
+            "heapTotal": 147767296,
+            "heapUsed": 10268008,
+            "external": 21771225,
+            "arrayBuffers": 19300466
+          },
+          "peakHeap": 61273000,
+          "peakRss": 273461248
+        },
+        "sampledAllocatedBytes": 510653456,
+        "topAllocations": [
+          {
+            "name": "estimateBytes",
+            "bytes": 107458408
+          },
+          {
+            "name": "decode",
+            "bytes": 71925824
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 70848312
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 40237528
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 33076856
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 20544488
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 16593104
+          },
+          {
+            "name": "keys",
+            "bytes": 15023176
+          },
+          {
+            "name": "entries",
+            "bytes": 14789112
+          },
+          {
+            "name": "next",
+            "bytes": 14198624
+          },
+          {
+            "name": "join",
+            "bytes": 13697808
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 11134912
+          },
+          {
+            "name": "decodeIndexKey",
+            "bytes": 6628192
+          },
+          {
+            "name": "change",
+            "bytes": 6428832
+          },
+          {
+            "name": "add",
+            "bytes": 5553200
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "batch-20",
+        "payloadBytes": 32768,
+        "iterations": 20,
+        "documentsPerOperation": 20,
+        "throughputDocumentsPerSecond": 672.9254339738181,
+        "latencyMs": {
+          "p50": 22.647100000000137,
+          "p95": 45.878600000000006,
+          "p99": 49.492499999999836
+        },
+        "eventLoopDelayMs": {
+          "p50": 23.003135,
+          "p95": 49.807359,
+          "p99": 52.133887,
+          "max": 52.133887
+        },
+        "memory": {
+          "start": {
+            "rss": 104669184,
+            "heapTotal": 28446720,
+            "heapUsed": 9060320,
+            "external": 15765555,
+            "arrayBuffers": 11724282
+          },
+          "end": {
+            "rss": 154288128,
+            "heapTotal": 48861184,
+            "heapUsed": 10370160,
+            "external": 26134707,
+            "arrayBuffers": 19300466
+          },
+          "afterGc": {
+            "rss": 155242496,
+            "heapTotal": 79040512,
+            "heapUsed": 9186024,
+            "external": 21771225,
+            "arrayBuffers": 19300466
+          },
+          "peakHeap": 40848240,
+          "peakRss": 157978624
+        },
+        "sampledAllocatedBytes": 246106784,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 31751584
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 28294200
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 28202576
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 25800728
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 15916936
+          },
+          {
+            "name": "encodeOwnedDocument",
+            "bytes": 13590648
+          },
+          {
+            "name": "entries",
+            "bytes": 11412656
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 10609192
+          },
+          {
+            "name": "keys",
+            "bytes": 8793760
+          },
+          {
+            "name": "next",
+            "bytes": 6787792
+          },
+          {
+            "name": "decodeIndexKey",
+            "bytes": 5052840
+          },
+          {
+            "name": "nodeSize",
+            "bytes": 4160920
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 3969144
+          },
+          {
+            "name": "change",
+            "bytes": 3607616
+          },
+          {
+            "name": "add",
+            "bytes": 3122760
+          }
+        ]
+      }
+    },
+    {
+      "workload": "validate-encode",
+      "payloadBytes": 262144,
+      "throughputChangePercent": 57.951973200651,
+      "p50ChangePercent": -31.874442462085973,
+      "p95ChangePercent": -35.85885431575133,
+      "p99ChangePercent": -28.83626893290303,
+      "allocationChangePercent": -16.61199360525333,
+      "peakHeapChangePercent": 2.3851762400335375,
+      "peakRssChangePercent": -29.15358342973613,
+      "eventLoopP99ChangePercent": -46.52256172840568,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "validate-encode",
+        "payloadBytes": 262144,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 487.77513566246006,
+        "latencyMs": {
+          "p50": 1.7935999999999694,
+          "p95": 2.4457000000002154,
+          "p99": 2.91820000000007
+        },
+        "eventLoopDelayMs": {
+          "p50": 1.851391,
+          "p95": 2.670591,
+          "p99": 8.716287,
+          "max": 9.543679
+        },
+        "memory": {
+          "start": {
+            "rss": 269012992,
+            "heapTotal": 148033536,
+            "heapUsed": 10279808,
+            "external": 24406764,
+            "arrayBuffers": 20876987
+          },
+          "end": {
+            "rss": 262746112,
+            "heapTotal": 147509248,
+            "heapUsed": 10334488,
+            "external": 23530578,
+            "arrayBuffers": 15545429
+          },
+          "afterGc": {
+            "rss": 262746112,
+            "heapTotal": 147247104,
+            "heapUsed": 9218352,
+            "external": 18016188,
+            "arrayBuffers": 15545429
+          },
+          "peakHeap": 47949832,
+          "peakRss": 297418752
+        },
+        "sampledAllocatedBytes": 75942336,
+        "topAllocations": [
+          {
+            "name": "serializeJson",
+            "bytes": 26612824
+          },
+          {
+            "name": "join",
+            "bytes": 26529192
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 9944760
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 5868176
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 4131944
+          },
+          {
+            "name": "keys",
+            "bytes": 885880
+          },
+          {
+            "name": "cloneJsonValue",
+            "bytes": 492248
+          },
+          {
+            "name": "add",
+            "bytes": 394280
+          },
+          {
+            "name": "next",
+            "bytes": 360680
+          },
+          {
+            "name": "entries",
+            "bytes": 98752
+          },
+          {
+            "name": "delete",
+            "bytes": 98640
+          },
+          {
+            "name": "Set",
+            "bytes": 98520
+          },
+          {
+            "name": "normalizeOwnedDocument",
+            "bytes": 65584
+          },
+          {
+            "name": "(V8 API)",
+            "bytes": 65576
+          },
+          {
+            "name": "snapshotDocumentInput",
+            "bytes": 65560
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "validate-encode",
+        "payloadBytes": 262144,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 770.450451561008,
+        "latencyMs": {
+          "p50": 1.221900000000005,
+          "p95": 1.568699999999808,
+          "p99": 2.0767000000000735
+        },
+        "eventLoopDelayMs": {
+          "p50": 1.317887,
+          "p95": 1.841151,
+          "p99": 4.661247,
+          "max": 9.666559
+        },
+        "memory": {
+          "start": {
+            "rss": 161148928,
+            "heapTotal": 79306752,
+            "heapUsed": 9186776,
+            "external": 24406764,
+            "arrayBuffers": 19826627
+          },
+          "end": {
+            "rss": 159629312,
+            "heapTotal": 78520320,
+            "heapUsed": 9227296,
+            "external": 18016188,
+            "arrayBuffers": 15545429
+          },
+          "afterGc": {
+            "rss": 160071680,
+            "heapTotal": 78520320,
+            "heapUsed": 8556432,
+            "external": 18016188,
+            "arrayBuffers": 15545429
+          },
+          "peakHeap": 49093520,
+          "peakRss": 210710528
+        },
+        "sampledAllocatedBytes": 63326800,
+        "topAllocations": [
+          {
+            "name": "serializeJson",
+            "bytes": 26643392
+          },
+          {
+            "name": "join",
+            "bytes": 26362080
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 3836896
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 3623952
+          },
+          {
+            "name": "keys",
+            "bytes": 721848
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 491976
+          },
+          {
+            "name": "cloneJsonValue",
+            "bytes": 393984
+          },
+          {
+            "name": "add",
+            "bytes": 328800
+          },
+          {
+            "name": "push",
+            "bytes": 300224
+          },
+          {
+            "name": "measureDocumentEncoding",
+            "bytes": 98376
+          },
+          {
+            "name": "normalizeOwnedDocument",
+            "bytes": 98368
+          },
+          {
+            "name": "entries",
+            "bytes": 65920
+          },
+          {
+            "name": "next",
+            "bytes": 65560
+          },
+          {
+            "name": "append",
+            "bytes": 32976
+          },
+          {
+            "name": "encode",
+            "bytes": 32864
+          }
+        ]
+      }
+    },
+    {
+      "workload": "insert",
+      "payloadBytes": 262144,
+      "throughputChangePercent": 26.306372224721475,
+      "p50ChangePercent": -20.432341124908127,
+      "p95ChangePercent": -26.75538009885804,
+      "p99ChangePercent": -13.22242760320077,
+      "allocationChangePercent": -28.74065774637241,
+      "peakHeapChangePercent": -37.58029154237569,
+      "peakRssChangePercent": -23.247941941074522,
+      "eventLoopP99ChangePercent": -11.619719023351482,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "insert",
+        "payloadBytes": 262144,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 104.75610526438193,
+        "latencyMs": {
+          "p50": 8.761599999999817,
+          "p95": 11.956099999999424,
+          "p99": 12.172499999999673
+        },
+        "eventLoopDelayMs": {
+          "p50": 8.830975,
+          "p95": 14.540799,
+          "p99": 16.285695,
+          "max": 18.350079
+        },
+        "memory": {
+          "start": {
+            "rss": 261570560,
+            "heapTotal": 147513344,
+            "heapUsed": 9329936,
+            "external": 26344271,
+            "arrayBuffers": 18280531
+          },
+          "end": {
+            "rss": 282054656,
+            "heapTotal": 147013632,
+            "heapUsed": 10717344,
+            "external": 34855639,
+            "arrayBuffers": 29745844
+          },
+          "afterGc": {
+            "rss": 281505792,
+            "heapTotal": 146464768,
+            "heapUsed": 10079352,
+            "external": 32216603,
+            "arrayBuffers": 29745844
+          },
+          "peakHeap": 59017424,
+          "peakRss": 302514176
+        },
+        "sampledAllocatedBytes": 334744712,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 54977584
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 52694672
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 35841720
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 27669168
+          },
+          {
+            "name": "join",
+            "bytes": 26725152
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 23644072
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 12934784
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 12205152
+          },
+          {
+            "name": "next",
+            "bytes": 12132688
+          },
+          {
+            "name": "entries",
+            "bytes": 7905880
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 6300960
+          },
+          {
+            "name": "keys",
+            "bytes": 5313440
+          },
+          {
+            "name": "sort",
+            "bytes": 4234256
+          },
+          {
+            "name": "values",
+            "bytes": 4229792
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 3350424
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "insert",
+        "payloadBytes": 262144,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 132.31363624335128,
+        "latencyMs": {
+          "p50": 6.971399999999903,
+          "p95": 8.757200000000012,
+          "p99": 10.563000000000102
+        },
+        "eventLoopDelayMs": {
+          "p50": 7.073791,
+          "p95": 12.861439,
+          "p99": 14.393343,
+          "max": 14.434303
+        },
+        "memory": {
+          "start": {
+            "rss": 169103360,
+            "heapTotal": 78262272,
+            "heapUsed": 8683616,
+            "external": 26409407,
+            "arrayBuffers": 19687117
+          },
+          "end": {
+            "rss": 218406912,
+            "heapTotal": 79253504,
+            "heapUsed": 9951536,
+            "external": 34232251,
+            "arrayBuffers": 29745844
+          },
+          "afterGc": {
+            "rss": 217944064,
+            "heapTotal": 79048704,
+            "heapUsed": 9416768,
+            "external": 32216603,
+            "arrayBuffers": 29745844
+          },
+          "peakHeap": 36838504,
+          "peakRss": 232185856
+        },
+        "sampledAllocatedBytes": 238536880,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 28464512
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 27203888
+          },
+          {
+            "name": "join",
+            "bytes": 26592672
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 26281568
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 20266608
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 12202384
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 11359232
+          },
+          {
+            "name": "next",
+            "bytes": 9771920
+          },
+          {
+            "name": "entries",
+            "bytes": 8888024
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 7187448
+          },
+          {
+            "name": "values",
+            "bytes": 4360976
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 4204376
+          },
+          {
+            "name": "sort",
+            "bytes": 3404016
+          },
+          {
+            "name": "Set",
+            "bytes": 3217856
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 3018712
+          }
+        ]
+      }
+    },
+    {
+      "workload": "update",
+      "payloadBytes": 262144,
+      "throughputChangePercent": -17.45131661834064,
+      "p50ChangePercent": 1.4784895019638755,
+      "p95ChangePercent": 33.57255085142159,
+      "p99ChangePercent": 231.18917387340306,
+      "allocationChangePercent": -35.75110204798943,
+      "peakHeapChangePercent": -53.118368655791784,
+      "peakRssChangePercent": -24.22656987380417,
+      "eventLoopP99ChangePercent": 205.7471367469693,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "update",
+        "payloadBytes": 262144,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 87.27263841331362,
+        "latencyMs": {
+          "p50": 10.497199999999793,
+          "p95": 14.129399999999805,
+          "p99": 16.234800000000178
+        },
+        "eventLoopDelayMs": {
+          "p50": 10.674175,
+          "p95": 17.252351,
+          "p99": 19.955711,
+          "max": 21.004287
+        },
+        "memory": {
+          "start": {
+            "rss": 291762176,
+            "heapTotal": 147513344,
+            "heapUsed": 10233408,
+            "external": 54376866,
+            "arrayBuffers": 39369442
+          },
+          "end": {
+            "rss": 320516096,
+            "heapTotal": 149372928,
+            "heapUsed": 11577872,
+            "external": 76333387,
+            "arrayBuffers": 58947740
+          },
+          "afterGc": {
+            "rss": 319967232,
+            "heapTotal": 147513344,
+            "heapUsed": 10300192,
+            "external": 61418499,
+            "arrayBuffers": 58947740
+          },
+          "peakHeap": 64115960,
+          "peakRss": 351514624
+        },
+        "sampledAllocatedBytes": 432545592,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 106336512
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 105356096
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 42603328
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 27897704
+          },
+          {
+            "name": "join",
+            "bytes": 26624648
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 25447248
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 15148040
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 11776368
+          },
+          {
+            "name": "next",
+            "bytes": 11116432
+          },
+          {
+            "name": "entries",
+            "bytes": 8986856
+          },
+          {
+            "name": "keys",
+            "bytes": 6035056
+          },
+          {
+            "name": "values",
+            "bytes": 4885544
+          },
+          {
+            "name": "sort",
+            "bytes": 3801624
+          },
+          {
+            "name": "Set",
+            "bytes": 3218208
+          },
+          {
+            "name": "change",
+            "bytes": 2722272
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "update",
+        "payloadBytes": 262144,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 72.04241396262668,
+        "latencyMs": {
+          "p50": 10.652399999999943,
+          "p95": 18.873000000000502,
+          "p99": 53.76789999999983
+        },
+        "eventLoopDelayMs": {
+          "p50": 11.059199,
+          "p95": 25.608191,
+          "p99": 61.014015,
+          "max": 89.063423
+        },
+        "memory": {
+          "start": {
+            "rss": 224219136,
+            "heapTotal": 79310848,
+            "heapUsed": 9568464,
+            "external": 49057870,
+            "arrayBuffers": 39617958
+          },
+          "end": {
+            "rss": 255123456,
+            "heapTotal": 80281600,
+            "heapUsed": 10633264,
+            "external": 65501080,
+            "arrayBuffers": 58947740
+          },
+          "afterGc": {
+            "rss": 254676992,
+            "heapTotal": 79572992,
+            "heapUsed": 9565664,
+            "external": 61418499,
+            "arrayBuffers": 58947740
+          },
+          "peakHeap": 30058608,
+          "peakRss": 266354688
+        },
+        "sampledAllocatedBytes": 277905776,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 53612832
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 52727120
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 27803192
+          },
+          {
+            "name": "join",
+            "bytes": 26492384
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 20463672
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 13962872
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 11449928
+          },
+          {
+            "name": "next",
+            "bytes": 10886688
+          },
+          {
+            "name": "entries",
+            "bytes": 7969880
+          },
+          {
+            "name": "values",
+            "bytes": 5115256
+          },
+          {
+            "name": "keys",
+            "bytes": 4199520
+          },
+          {
+            "name": "sort",
+            "bytes": 4069512
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 3281112
+          },
+          {
+            "name": "Set",
+            "bytes": 3053696
+          },
+          {
+            "name": "serializeDocumentJson",
+            "bytes": 2586376
+          }
+        ]
+      }
+    },
+    {
+      "workload": "indexed-update",
+      "payloadBytes": 262144,
+      "throughputChangePercent": -6.530482910227264,
+      "p50ChangePercent": 5.49638055843209,
+      "p95ChangePercent": 9.549452991227646,
+      "p99ChangePercent": 14.03486189326748,
+      "allocationChangePercent": -11.559497997426515,
+      "peakHeapChangePercent": -35.34770270179632,
+      "peakRssChangePercent": -18.96654614385509,
+      "eventLoopP99ChangePercent": 14.912281367085845,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "indexed-update",
+        "payloadBytes": 262144,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 77.29340150096063,
+        "latencyMs": {
+          "p50": 11.60399999999936,
+          "p95": 15.301400000000285,
+          "p99": 18.645000000000437
+        },
+        "eventLoopDelayMs": {
+          "p50": 11.722751,
+          "p95": 19.513343,
+          "p99": 22.413311,
+          "max": 26.722303
+        },
+        "memory": {
+          "start": {
+            "rss": 324911104,
+            "heapTotal": 148299776,
+            "heapUsed": 10221560,
+            "external": 83659547,
+            "arrayBuffers": 68329899
+          },
+          "end": {
+            "rss": 321445888,
+            "heapTotal": 147869696,
+            "heapUsed": 11893576,
+            "external": 61034005,
+            "arrayBuffers": 58563246
+          },
+          "afterGc": {
+            "rss": 320962560,
+            "heapTotal": 148037632,
+            "heapUsed": 10509328,
+            "external": 61034005,
+            "arrayBuffers": 58563246
+          },
+          "peakHeap": 67986472,
+          "peakRss": 350048256
+        },
+        "sampledAllocatedBytes": 461064728,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 106463720
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 105192240
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 48378440
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 28333176
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 27902640
+          },
+          {
+            "name": "join",
+            "bytes": 26822536
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 17680520
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 17107216
+          },
+          {
+            "name": "next",
+            "bytes": 12526824
+          },
+          {
+            "name": "entries",
+            "bytes": 8953040
+          },
+          {
+            "name": "keys",
+            "bytes": 6724488
+          },
+          {
+            "name": "values",
+            "bytes": 5180768
+          },
+          {
+            "name": "sort",
+            "bytes": 4494272
+          },
+          {
+            "name": "Set",
+            "bytes": 3316720
+          },
+          {
+            "name": "change",
+            "bytes": 3279888
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "indexed-update",
+        "payloadBytes": 262144,
+        "iterations": 100,
+        "documentsPerOperation": 1,
+        "throughputDocumentsPerSecond": 72.24576912520705,
+        "latencyMs": {
+          "p50": 12.241799999999785,
+          "p95": 16.76260000000002,
+          "p99": 21.26180000000022
+        },
+        "eventLoopDelayMs": {
+          "p50": 12.582911,
+          "p95": 19.906559,
+          "p99": 25.755647,
+          "max": 30.179327
+        },
+        "memory": {
+          "start": {
+            "rss": 253149184,
+            "heapTotal": 79572992,
+            "heapUsed": 9486152,
+            "external": 83594011,
+            "arrayBuffers": 68535019
+          },
+          "end": {
+            "rss": 261758976,
+            "heapTotal": 147210240,
+            "heapUsed": 10840656,
+            "external": 66648994,
+            "arrayBuffers": 58563246
+          },
+          "afterGc": {
+            "rss": 261230592,
+            "heapTotal": 147206144,
+            "heapUsed": 9709528,
+            "external": 61034005,
+            "arrayBuffers": 58563246
+          },
+          "peakHeap": 43954816,
+          "peakRss": 283656192
+        },
+        "sampledAllocatedBytes": 407767960,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 107101328
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 105323232
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 27965312
+          },
+          {
+            "name": "join",
+            "bytes": 26590824
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 25808304
+          },
+          {
+            "name": "isShallowJson",
+            "bytes": 18489744
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 16626928
+          },
+          {
+            "name": "entries",
+            "bytes": 10527648
+          },
+          {
+            "name": "next",
+            "bytes": 10099856
+          },
+          {
+            "name": "values",
+            "bytes": 5606912
+          },
+          {
+            "name": "keys",
+            "bytes": 4232264
+          },
+          {
+            "name": "Set",
+            "bytes": 4137248
+          },
+          {
+            "name": "sort",
+            "bytes": 4134064
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 3805928
+          },
+          {
+            "name": "change",
+            "bytes": 2820784
+          }
+        ]
+      }
+    },
+    {
+      "workload": "batch-20",
+      "payloadBytes": 262144,
+      "throughputChangePercent": 70.28846636221846,
+      "p50ChangePercent": -41.64732977565341,
+      "p95ChangePercent": -39.93278315282128,
+      "p99ChangePercent": -32.96165040273935,
+      "allocationChangePercent": -49.16854330754264,
+      "peakHeapChangePercent": -44.68019015958337,
+      "peakRssChangePercent": -30.109978637243128,
+      "eventLoopP99ChangePercent": -33.72524768397477,
+      "baseline": {
+        "implementation": "a016c22",
+        "workload": "batch-20",
+        "payloadBytes": 262144,
+        "iterations": 20,
+        "documentsPerOperation": 20,
+        "throughputDocumentsPerSecond": 111.59110786256993,
+        "latencyMs": {
+          "p50": 173.07160000000113,
+          "p95": 202.47900000000118,
+          "p99": 208.38550000000032
+        },
+        "eventLoopDelayMs": {
+          "p50": 173.539327,
+          "p95": 203.030527,
+          "p99": 211.812351,
+          "max": 211.812351
+        },
+        "memory": {
+          "start": {
+            "rss": 356073472,
+            "heapTotal": 147513344,
+            "heapUsed": 10339120,
+            "external": 83936009,
+            "arrayBuffers": 73789454
+          },
+          "end": {
+            "rss": 459685888,
+            "heapTotal": 148938752,
+            "heapUsed": 12606696,
+            "external": 152744921,
+            "arrayBuffers": 150274162
+          },
+          "afterGc": {
+            "rss": 458784768,
+            "heapTotal": 148561920,
+            "heapUsed": 10876592,
+            "external": 152744921,
+            "arrayBuffers": 150274162
+          },
+          "peakHeap": 90810464,
+          "peakRss": 569454592
+        },
+        "sampledAllocatedBytes": 1607173064,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 531413032
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 527666744
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 108896552
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 108076320
+          },
+          {
+            "name": "join",
+            "bytes": 105450464
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 39188080
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 33571296
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 20084856
+          },
+          {
+            "name": "keys",
+            "bytes": 14334072
+          },
+          {
+            "name": "entries",
+            "bytes": 13609376
+          },
+          {
+            "name": "next",
+            "bytes": 12919408
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 12579952
+          },
+          {
+            "name": "decodeIndexKey",
+            "bytes": 6430872
+          },
+          {
+            "name": "add",
+            "bytes": 4994280
+          },
+          {
+            "name": "decodeNode",
+            "bytes": 4828040
+          }
+        ]
+      },
+      "current": {
+        "implementation": "current",
+        "workload": "batch-20",
+        "payloadBytes": 262144,
+        "iterations": 20,
+        "documentsPerOperation": 20,
+        "throughputDocumentsPerSecond": 190.0267861757793,
+        "latencyMs": {
+          "p50": 100.9919000000009,
+          "p95": 121.6234999999997,
+          "p99": 139.69819999999982
+        },
+        "eventLoopDelayMs": {
+          "p50": 100.532223,
+          "p95": 122.552319,
+          "p99": 140.378111,
+          "max": 140.378111
+        },
+        "memory": {
+          "start": {
+            "rss": 281096192,
+            "heapTotal": 146157568,
+            "heapUsed": 9614904,
+            "external": 96970722,
+            "arrayBuffers": 85156825
+          },
+          "end": {
+            "rss": 345321472,
+            "heapTotal": 146976768,
+            "heapUsed": 11078224,
+            "external": 152744921,
+            "arrayBuffers": 150274162
+          },
+          "afterGc": {
+            "rss": 344764416,
+            "heapTotal": 147206144,
+            "heapUsed": 9824216,
+            "external": 152744921,
+            "arrayBuffers": 150274162
+          },
+          "peakHeap": 50236176,
+          "peakRss": 397991936
+        },
+        "sampledAllocatedBytes": 816949480,
+        "topAllocations": [
+          {
+            "name": "decode",
+            "bytes": 213705888
+          },
+          {
+            "name": "decodeDocument",
+            "bytes": 211204304
+          },
+          {
+            "name": "serializeJson",
+            "bytes": 107906720
+          },
+          {
+            "name": "join",
+            "bytes": 105780656
+          },
+          {
+            "name": "getOwnPropertyDescriptor",
+            "bytes": 29055048
+          },
+          {
+            "name": "inspectJsonValue",
+            "bytes": 26622288
+          },
+          {
+            "name": "Uint8Array",
+            "bytes": 15457688
+          },
+          {
+            "name": "entries",
+            "bytes": 11708608
+          },
+          {
+            "name": "decodeIndexValue",
+            "bytes": 9984672
+          },
+          {
+            "name": "next",
+            "bytes": 8952136
+          },
+          {
+            "name": "keys",
+            "bytes": 8924104
+          },
+          {
+            "name": "decodeIndexKey",
+            "bytes": 5873336
+          },
+          {
+            "name": "estimateBytes",
+            "bytes": 4493880
+          },
+          {
+            "name": "change",
+            "bytes": 3903136
+          },
+          {
+            "name": "nodeSize",
+            "bytes": 3885504
+          }
+        ]
+      }
+    }
+  ],
+  "validation": [
+    {
+      "workload": "small-scalars",
+      "implementation": "baseline",
+      "iterations": 500,
+      "repeats": 7,
+      "warmup": 1000,
+      "encodedBytes": 44,
+      "p50Ms": 0.00769580000000002,
+      "throughputDocumentsPerSecond": 129941.00678292022
+    },
+    {
+      "workload": "small-scalars",
+      "implementation": "current",
+      "iterations": 500,
+      "repeats": 7,
+      "warmup": 1000,
+      "encodedBytes": 44,
+      "p50Ms": 0.0037437999999999647,
+      "throughputDocumentsPerSecond": 267108.2856990249
+    },
+    {
+      "workload": "declared-json-32k",
+      "implementation": "baseline",
+      "iterations": 500,
+      "repeats": 7,
+      "warmup": 1000,
+      "encodedBytes": 33201,
+      "p50Ms": 0.23145259999999984,
+      "throughputDocumentsPerSecond": 4320.539065018067
+    },
+    {
+      "workload": "declared-json-32k",
+      "implementation": "current",
+      "iterations": 500,
+      "repeats": 7,
+      "warmup": 1000,
+      "encodedBytes": 33201,
+      "p50Ms": 0.14322379999999976,
+      "throughputDocumentsPerSecond": 6982.07979400073
+    },
+    {
+      "workload": "additional-json-32k",
+      "implementation": "baseline",
+      "iterations": 500,
+      "repeats": 7,
+      "warmup": 1000,
+      "encodedBytes": 33202,
+      "p50Ms": 0.23105379999999967,
+      "throughputDocumentsPerSecond": 4327.996336783906
+    },
+    {
+      "workload": "additional-json-32k",
+      "implementation": "current",
+      "iterations": 500,
+      "repeats": 7,
+      "warmup": 1000,
+      "encodedBytes": 33202,
+      "p50Ms": 0.24657560000000012,
+      "throughputDocumentsPerSecond": 4055.5513197575087
+    }
+  ]
+}

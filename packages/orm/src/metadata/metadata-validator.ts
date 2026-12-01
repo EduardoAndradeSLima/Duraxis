@@ -1,3 +1,4 @@
+import { cloneGenerationRule } from "@duraxis/core";
 import { validateGenerationRule } from "@duraxis/core";
 import { InvalidMetadataError, MissingPrimaryKeyError } from "../errors/index.js";
 import { ownDraft, type DecoratorDraft } from "./decorator-metadata.js";
@@ -10,7 +11,8 @@ import {
 } from "./entity-metadata.js";
 
 const NAME = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
-const TYPES = new Set(["string", "number", "boolean", "date"]);
+
+const TYPES = new Set(["string", "number", "boolean", "date", "json"]);
 
 function requireName(name: unknown, label: string): asserts name is string {
   if (typeof name != "string" || !NAME.test(name))
@@ -24,7 +26,9 @@ export function decoratorHierarchy(entity: Function): readonly DecoratorDraft[] 
 
   while (typeof current == "function" && current != Function.prototype) {
     const draft = ownDraft(current);
+
     if (draft) result.unshift(draft);
+
     current = Object.getPrototypeOf(current);
   }
 
@@ -45,8 +49,10 @@ export function buildEntityMetadata<TEntity extends object>(
 
   const drafts = decoratorHierarchy(entity);
   const columns: ColumnMetadata<TEntity>[] = [];
+
   const byProperty = new Map<string, ColumnMetadata<TEntity>>();
   const byField = new Map<string, ColumnMetadata<TEntity>>();
+
   const primaryKeys: string[] = [];
 
   for (const draft of drafts) {
@@ -75,7 +81,7 @@ export function buildEntityMetadata<TEntity extends object>(
       }
 
       const metadata: ColumnMetadata<TEntity> = {
-        ...structuredClone(column.options),
+        ...cloneGenerationRule(column.options),
         property: column.property as EntityProperty<TEntity>,
         field,
         type: column.options.type,
@@ -84,6 +90,7 @@ export function buildEntityMetadata<TEntity extends object>(
       };
 
       if (column.options.primary) primaryKeys.push(column.property);
+
       columns.push(metadata);
       byProperty.set(column.property, metadata);
       byField.set(field, metadata);
@@ -130,6 +137,8 @@ export function buildEntityMetadata<TEntity extends object>(
             `Index ${name} references unknown column property: ${part.property}`,
           );
 
+        if (column.type === "json")
+          throw new InvalidMetadataError("JSON columns cannot be indexed");
         if (seen.has(part.property))
           throw new InvalidMetadataError(`Index ${name} repeats property: ${part.property}`);
 

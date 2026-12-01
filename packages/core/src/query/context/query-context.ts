@@ -1,3 +1,4 @@
+import { collectionSchemaSignature } from "../../catalog/collection-schema.js";
 import { IndexRequiredError, hasLogicalRange } from "../planner/access-policy.js";
 import type { AccessPolicy, LogicalIndexRange } from "../model/query.js";
 import {
@@ -166,7 +167,11 @@ export class QueryContext {
       this.resources.reserve({
         queries: 1,
         iterators: 1,
-        workingBytes: estimateBytes([...(options.writes ?? [])]),
+        workingBytes: estimateBytes(
+          [...(options.writes ?? [])],
+          this.limits.maxQueryWorkingBytes,
+          this.limits.maxDocumentDepth + 4,
+        ),
       });
     } catch (error) {
       this.resources.close();
@@ -574,7 +579,10 @@ export class QueryContext {
       const key = encodeSecondaryKey(values, index.unique ? undefined : id, orders);
 
       if (matches(key)) {
-        bytes += estimateBytes(document) + key.byteLength + String(id).length * 2;
+        bytes +=
+          estimateBytes(document, this.limits.maxQueryWorkingBytes, this.limits.maxDocumentDepth) +
+          key.byteLength +
+          String(id).length * 2;
 
         memory.resize({ workingBytes: bytes });
         result.push({ key, row: { id, document } });
@@ -609,7 +617,7 @@ export class QueryContext {
         throw new IndexRequiredError(collection, "unrestricted secondary scan");
       const previous = this.snapshot.manifest.catalog.get(collection);
 
-      if (JSON.stringify(previous) != JSON.stringify(schema)) {
+      if (collectionSchemaSignature(previous) !== collectionSchemaSignature(schema)) {
         if (this.options.accessPolicy === "require-index")
           throw new IndexRequiredError(
             collection,
@@ -646,7 +654,12 @@ export class QueryContext {
             (bounds.lt == null || compareBytes(key, bounds.lt) < 0) &&
             (bounds.lte == null || compareBytes(key, bounds.lte) <= 0)
           ) {
-            bytes += estimateBytes(row) + key.byteLength;
+            bytes +=
+              estimateBytes(
+                row,
+                this.limits.maxQueryWorkingBytes,
+                this.limits.maxDocumentDepth + 2,
+              ) + key.byteLength;
             memory.resize({ workingBytes: bytes });
             entries.push({ key, row });
           }

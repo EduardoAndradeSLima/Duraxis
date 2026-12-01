@@ -3,7 +3,11 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { CommitOutcomeUnknownError, DuraxisDatabase } from "@duraxis/core";
+import {
+  CommitOutcomeUnknownError,
+  DuraxisDatabase,
+  TransactionConflictError,
+} from "@duraxis/core";
 import { Column, Entity, PrimaryColumn, type Repository } from "@duraxis/orm";
 import {
   DuraxisModule,
@@ -35,6 +39,84 @@ function create(prefix = "isolated"): S3StorageDriver {
 }
 
 describe("S3 driver with the real Duraxis engines and fake S3 transport", () => {
+  it.each([
+    ["writer", "score"],
+    ["migration", "score"],
+    ["writer", "id"],
+    ["migration", "id"],
+  ] as const)(
+    "rechecks %s assumptions for %s constraints after publication CAS",
+    async (kind, field) => {
+      const prefix = randomUUID();
+      const first = new DuraxisDatabase({ storage: create(prefix) });
+      const second = new DuraxisDatabase({ storage: create(prefix) });
+      const schema = {
+        name: "cas_schema",
+        fields: {
+          id: { type: "number" as const, primary: true },
+          score: { type: "number" as const },
+        },
+        indexes: [],
+      };
+      const target = {
+        ...schema,
+        fields: {
+          ...schema.fields,
+          [field]: { ...schema.fields[field], min: field === "id" ? 3 : 0 },
+        },
+      };
+      let release!: () => void, ready!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const started = new Promise<void>((resolve) => {
+        ready = resolve;
+      });
+      try {
+        await first.defineCollection(schema);
+        let armed = true;
+        service.before = async (command) => {
+          if (
+            armed &&
+            command instanceof PutObjectCommand &&
+            command.input.Key?.endsWith("/__duraxis/v1/manifest")
+          ) {
+            armed = false;
+            ready();
+            await gate;
+          }
+        };
+        const pending = first.transaction((tx) =>
+          kind === "writer"
+            ? tx.insertDocument("cas_schema", { id: 1, score: -1 }).then(() => {})
+            : tx.alterCollection("cas_schema", target),
+        );
+        const rejected =
+          kind === "writer"
+            ? expect(pending).rejects.toBeInstanceOf(TransactionConflictError)
+            : expect(pending).rejects.toThrow();
+        await started;
+        await second.transaction((tx) =>
+          kind === "writer"
+            ? tx.alterCollection("cas_schema", target)
+            : tx.insertDocument("cas_schema", { id: 2, score: -1 }).then(() => {}),
+        );
+        release();
+        await rejected;
+        expect(first.getMetrics().concurrency.controlCasConflicts).toBeGreaterThan(0);
+        const published = (await second.getCollectionDefinitions())[0]!;
+        expect((published.fields?.[field] as { min?: number }).min).toBe(
+          kind === "writer" ? (field === "id" ? 3 : 0) : undefined,
+        );
+        expect(await second.getDocument("cas_schema", 1)).toBeNull();
+        await second.verifyIntegrity();
+      } finally {
+        release?.();
+        service.before = undefined;
+        await Promise.all([first.close(), second.close()]);
+      }
+    },
+  );
   defineDatabaseScenarios(() => {
     const prefix = randomUUID();
     return () => create(prefix);

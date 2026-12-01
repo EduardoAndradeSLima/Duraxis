@@ -3,6 +3,7 @@ import { sha256, assertDigest } from "../integrity/integrity.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 import {
   validateCollection,
+  serializeDocumentJson,
   normalizeCollection,
   indexId,
   type CollectionDefinition,
@@ -11,6 +12,7 @@ import {
 export const MANIFEST_KEY = "__duraxis/v1/manifest";
 export const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
 
+const json = (value: unknown) => serializeDocumentJson(value, MAX_MANIFEST_BYTES, true);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -120,9 +122,9 @@ function encodeDataManifest(manifest: Manifest, keys = new StorageKeyManager()):
   validateManifest(manifest, keys);
 
   const data = payload(manifest);
-  const checksum = sha256(encoder.encode(JSON.stringify(data)));
+  const checksum = sha256(encoder.encode(json(data)));
 
-  const bytes = encoder.encode(JSON.stringify({ ...data, checksum }));
+  const bytes = encoder.encode(json({ ...data, checksum }));
 
   if (bytes.byteLength > MAX_MANIFEST_BYTES) throw new Error("Duraxis manifest exceeds size limit");
 
@@ -183,7 +185,7 @@ function decodeDataManifest(bytes: Uint8Array, keys = new StorageKeyManager()): 
 
   validateManifest(manifest, keys);
 
-  assertDigest(encoder.encode(JSON.stringify(payload(manifest))), parsed.checksum);
+  assertDigest(encoder.encode(json(payload(manifest))), parsed.checksum);
 
   return manifest;
 }
@@ -261,11 +263,11 @@ export function decodeControlHead(
     fencingSequence: parsed.fencingSequence,
   };
 
-  assertDigest(encoder.encode(JSON.stringify(data)), parsed.checksum);
+  assertDigest(encoder.encode(json(data)), parsed.checksum);
 
   validateControlOwnership(data, keys);
 
-  const manifest = decodeDataManifest(encoder.encode(JSON.stringify(parsed.manifest)), keys);
+  const manifest = decodeDataManifest(encoder.encode(json(parsed.manifest)), keys);
 
   if (parsed.dataGeneration !== (manifest.transactionId || "initial"))
     throw new Error("Control data generation mismatch");
@@ -299,7 +301,7 @@ export function encodeControlHead(
   if (head.format !== 2 || !TRANSACTION_ID.test(head.controlRevision))
     throw new Error("Invalid control head metadata");
 
-  const manifest = decodeDataManifest(encoder.encode(JSON.stringify(head.manifest)), keys);
+  const manifest = decodeDataManifest(encoder.encode(json(head.manifest)), keys);
 
   if (head.dataGeneration !== (manifest.transactionId || "initial"))
     throw new Error("Control data generation mismatch");
@@ -314,8 +316,8 @@ export function encodeControlHead(
     fencingSequence: head.fencingSequence,
   };
 
-  const checksum = sha256(encoder.encode(JSON.stringify(data)));
-  const bytes = encoder.encode(JSON.stringify({ ...data, checksum }));
+  const checksum = sha256(encoder.encode(json(data)));
+  const bytes = encoder.encode(json({ ...data, checksum }));
 
   if (bytes.byteLength > MAX_MANIFEST_BYTES) throw new Error("Duraxis manifest exceeds size limit");
 
@@ -324,5 +326,5 @@ export function encodeControlHead(
 
 export function decodeManifest(bytes: Uint8Array, keys = new StorageKeyManager()): Manifest {
   const head = decodeControlHead(bytes, keys);
-  return decodeDataManifest(encoder.encode(JSON.stringify(head.manifest)), keys);
+  return decodeDataManifest(encoder.encode(json(head.manifest)), keys);
 }

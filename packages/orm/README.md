@@ -80,3 +80,44 @@ See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bou
 Run `npx --package @duraxis/cli@latest duraxis init` to generate one source-root configuration. NestJS AppModule integration is automatic; standalone applications call the public runtime factories. See the [shared configuration API and examples](../../docs/CLI-SETUP.md) and [setup guide](../../docs/CLI-SETUP.md).
 
 `createORM(config, connectionName?)` resolves/validates entities before acquiring storage and releases owned resources after initialization failure or `orm.close()`. `discoverEntities` and `isDuraxisEntity` expose conventional file discovery and decorator checks. Explicit `entities` arrays/factories override discovery. Empty/missing/failed discovery is an error by default; named connections require isolated directories/lists. See the shared guide for filesystem boundaries, compiled deployments and Nest feature consistency.
+
+## JSON columns and declarative constraints
+
+```typescript
+interface UserMetadata {
+  theme: string;
+  notifications: boolean;
+}
+
+@Column({ type: "json" })
+metadata!: UserMetadata;
+
+@Column({ type: "json", default: [] })
+permissions!: string[];
+
+@Column({ type: "string", minLength: 3, maxLength: 100 })
+name!: string;
+
+@Column({ type: "number", min: 0, max: 100, integer: true })
+score!: number;
+
+await repository.updateById(id, { metadata: { theme: "dark", notifications: true } });
+```
+
+JSON uses standard JSON storage, with no extra serialization layer. Literal object and
+array defaults are validated and copied independently for each inserted record. Root
+null requires `nullable: true`; nested null is valid. Unsupported JavaScript values,
+sparse arrays, accessors, cycles, custom serialization hooks and unsafe object keys
+are rejected rather than converted or discarded.
+
+JSON values are hydrated as objects, arrays or primitives. Updates replace the entire
+column value. Projection retrieves whole columns. JSON columns cannot be keys, unique
+columns, indexes, scalar filters or sort fields; internal path queries and indexing
+are not currently supported. `isNull` and `isMissing` remain supported subject to the
+existing query access policy.
+
+String bounds count Unicode code points and are inclusive non-negative safe integers.
+Number bounds are inclusive finite numbers; `integer` must be boolean. Core validates
+all values, including defaults and generated values, for inserts, updates, upserts and
+batches. Values are never truncated, rounded or clamped. Schema exports preserve all
+constraints and literal JSON defaults for migration snapshots.

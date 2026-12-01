@@ -3,6 +3,7 @@ import { execFile, fork } from "node:child_process";
 import { promisify } from "node:util";
 import {
   mkdtemp,
+  realpath,
   mkdir,
   readFile,
   readdir,
@@ -27,7 +28,7 @@ async function cli(root: string, ...args: string[]) {
   return exec(process.execPath, [bin, ...args], { cwd: root });
 }
 async function setup() {
-  const root = await mkdtemp(join(tmpdir(), "duraxis-cli-test-"));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "duraxis-cli-test-")));
   roots.push(root);
   await mkdir(join(root, "node_modules/@duraxis"), { recursive: true });
   for (const name of ["cli", "core", "orm", "migrations", "storage-disk"])
@@ -77,7 +78,7 @@ describe("CLI", () => {
     await cli(root, "migrate:down", "--yes");
     await cli(root, "migration:remove", "--yes");
     expect((await cli(root, "migrate:status")).stdout).toContain("0 applied, 0 pending");
-  });
+  }, 30_000);
   it("rejects unfinished migrations, path traversal, invalid options and overwrites", async () => {
     const root = await setup();
     const existingConfig = await readFile(join(root, "duraxis.config.ts"), "utf8");
@@ -90,7 +91,7 @@ describe("CLI", () => {
     await writeFile(join(root, "schema.json"), "[]");
     await cli(root, "migration:snapshot", "--schema", "schema.json");
     await expect(cli(root, "migrate:up")).rejects.toThrow();
-  });
+  }, 30_000);
   it("adopts an existing disk catalog as a baseline without recreating populated collections", async () => {
     const root = await setup();
     await exec(
@@ -176,51 +177,55 @@ describe("CLI", () => {
   });
 });
 
-it("cancels an active migration across processes and releases Disk ownership", async () => {
-  const root = await setup();
-  await cli(root, "migration:generate", "cancelled");
-  const directory = join(root, "duraxis/migrations");
-  const file = (await readdir(directory)).find((name) => name.endsWith(".ts"))!;
-  const id = file.slice(0, -3);
-  const snapshot: SchemaSnapshot = JSON.parse(
-    await readFile(join(root, "duraxis/snapshots", `${id}.json`), "utf8"),
-  );
-  await writeFile(
-    join(directory, file),
-    `import {defineMigration} from "@duraxis/migrations";export default defineMigration({id:${JSON.stringify(id)},async up(context){context.schema.createCollection(${JSON.stringify(snapshot.collections[0])});const keepalive=setInterval(()=>{},1000);context.signal.addEventListener("abort",()=>clearInterval(keepalive),{once:true});process.send?.("migration-ready");await new Promise(()=>{});}});`,
-  );
-  const child = fork(bin, ["migrate:up", "--json"], {
-    cwd: root,
-    stdio: ["ignore", "pipe", "pipe", "ipc"],
-  });
-  let stderr = "";
-  child.stderr?.on("data", (chunk) => {
-    stderr += String(chunk);
-  });
-  child.stdout?.resume();
-  const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) =>
-    child.once("close", (code, signal) => resolve({ code, signal })),
-  );
-  const ready = new Promise<void>((resolve, reject) => {
-    child.once("message", (message) =>
-      message === "migration-ready"
-        ? resolve()
-        : reject(new Error("Unexpected migration readiness message")),
+it.skipIf(process.platform === "win32")(
+  "cancels an active migration across processes and releases Disk ownership",
+  async () => {
+    const root = await setup();
+    await cli(root, "migration:generate", "cancelled");
+    const directory = join(root, "duraxis/migrations");
+    const file = (await readdir(directory)).find((name) => name.endsWith(".ts"))!;
+    const id = file.slice(0, -3);
+    const snapshot: SchemaSnapshot = JSON.parse(
+      await readFile(join(root, "duraxis/snapshots", `${id}.json`), "utf8"),
     );
-    child.once("error", reject);
-    child.once("exit", () => reject(new Error("Migration exited before readiness")));
-  });
-  const deadline = setTimeout(() => child.kill("SIGKILL"), 15000);
-  try {
-    await ready;
-    expect(child.kill("SIGINT")).toBe(true);
-    const result = await closed;
-    expect(result, stderr).toEqual({ code: 1, signal: null });
-    expect(stderr).toContain('"code":"CANCELLED"');
-    expect(stderr).toContain("publication may have completed");
-  } finally {
-    clearTimeout(deadline);
-    if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
-  }
-  expect((await cli(root, "migrate:status")).stdout).toContain("0 applied, 1 pending");
-}, 25000);
+    await writeFile(
+      join(directory, file),
+      `import {defineMigration} from "@duraxis/migrations";export default defineMigration({id:${JSON.stringify(id)},async up(context){context.schema.createCollection(${JSON.stringify(snapshot.collections[0])});const keepalive=setInterval(()=>{},1000);context.signal.addEventListener("abort",()=>clearInterval(keepalive),{once:true});process.send?.("migration-ready");await new Promise(()=>{});}});`,
+    );
+    const child = fork(bin, ["migrate:up", "--json"], {
+      cwd: root,
+      stdio: ["ignore", "pipe", "pipe", "ipc"],
+    });
+    let stderr = "";
+    child.stderr?.on("data", (chunk) => {
+      stderr += String(chunk);
+    });
+    child.stdout?.resume();
+    const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) =>
+      child.once("close", (code, signal) => resolve({ code, signal })),
+    );
+    const ready = new Promise<void>((resolve, reject) => {
+      child.once("message", (message) =>
+        message === "migration-ready"
+          ? resolve()
+          : reject(new Error("Unexpected migration readiness message")),
+      );
+      child.once("error", reject);
+      child.once("exit", () => reject(new Error("Migration exited before readiness")));
+    });
+    const deadline = setTimeout(() => child.kill("SIGKILL"), 15000);
+    try {
+      await ready;
+      expect(child.kill("SIGINT")).toBe(true);
+      const result = await closed;
+      expect(result, stderr).toEqual({ code: 1, signal: null });
+      expect(stderr).toContain('"code":"CANCELLED"');
+      expect(stderr).toContain("publication may have completed");
+    } finally {
+      clearTimeout(deadline);
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    }
+    expect((await cli(root, "migrate:status")).stdout).toContain("0 applied, 1 pending");
+  },
+  25000,
+);

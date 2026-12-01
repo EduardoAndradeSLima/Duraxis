@@ -253,12 +253,7 @@ export class SecondaryIndexManager {
     for (const [collectionName, schema] of catalog) {
       const previousSchema = previousManifest.catalog.get(collectionName);
 
-      const changes = await this.collectChanges(
-        previousManifest,
-        collectionName,
-        writes,
-        resources,
-      );
+      let changes: RecordChange[] | undefined;
 
       for (const index of schema.indexes) {
         const id = indexId(collectionName, index.name);
@@ -287,6 +282,9 @@ export class SecondaryIndexManager {
         const root = roots.get(id)!;
         const operations: BatchOperation[] = [];
         const released = new Map<string, string>();
+
+        changes ??= await this.collectChanges(previousManifest, collectionName, writes, resources);
+
         const indexChanges = changes.filter((change) => {
           const before =
             change.previous === undefined

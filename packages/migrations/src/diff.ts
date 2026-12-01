@@ -47,6 +47,16 @@ function fieldRisk(before: FieldDefinition | null, after: FieldDefinition | null
   if (before.generated !== after.generated || before.unique !== after.unique)
     return "requires-validation";
 
+  for (const key of ["minLength", "min"] as const)
+    if (after[key] !== undefined && (before[key] === undefined || after[key]! > before[key]!))
+      return "requires-validation";
+
+  for (const key of ["maxLength", "max"] as const)
+    if (after[key] !== undefined && (before[key] === undefined || after[key]! < before[key]!))
+      return "requires-validation";
+
+  if (after.integer && !before.integer) return "requires-validation";
+
   if (before.nullable && !after.nullable) return "requires-validation";
 
   return "safe";

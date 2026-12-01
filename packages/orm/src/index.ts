@@ -78,3 +78,5 @@ export {
 } from "@duraxis/core";
 
 export { MutationQueryBuilder } from "./query/mutation-query-builder.js";
+
+export type { JsonValue } from "@duraxis/core";

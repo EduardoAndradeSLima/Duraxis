@@ -1,3 +1,4 @@
+import { cloneDefaultValue } from "@duraxis/core";
 import type { FieldType, IndexOrder, FieldDefinition } from "@duraxis/core";
 
 export type EntityClass<TEntity extends object = object> = new (...args: never[]) => TEntity;
@@ -88,7 +89,7 @@ export class EntityMetadata<TEntity extends object = object> {
         Object.freeze({
           ...column,
           ...(column.default && typeof column.default === "object"
-            ? { default: Object.freeze({ ...column.default }) }
+            ? { default: cloneDefaultValue(column.default) }
             : {}),
           ...(column.onUpdate ? { onUpdate: Object.freeze({ ...column.onUpdate }) } : {}),
         }),

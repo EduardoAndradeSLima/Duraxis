@@ -83,3 +83,40 @@ See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bou
 Run `npx --package @duraxis/cli@latest duraxis init` to generate one source-root configuration. NestJS AppModule integration is automatic; standalone applications call the public runtime factories. See the [shared configuration API and examples](../../docs/CLI-SETUP.md) and [setup guide](../../docs/CLI-SETUP.md).
 
 `defineDuraxisConfig`, `selectDuraxisConnection`, `normalizeDuraxisConnection`, `duraxisDriverContext` and `createDatabase` are framework-independent exports. Configuration accepts a driver/driver factory or a centralized named `connections` map. Core does not import ORM, NestJS or CLI. `createDatabase` owns factory-created drivers and closes them on initialization failure and default shutdown; supplied instances remain externally owned unless requested.
+
+## JSON columns and field constraints
+
+```typescript
+import type { JsonValue } from "@duraxis/core";
+
+await database.defineCollection({
+  name: "profiles",
+  fields: {
+    id: { type: "string", primary: true },
+    metadata: { type: "json", default: {} },
+    name: { type: "string", minLength: 3, maxLength: 100 },
+    score: { type: "number", min: 0, max: 100, integer: true },
+  },
+  indexes: [],
+});
+```
+
+JSON columns store standard JSON values directly in documents using the existing
+`JSON.stringify()` / `JSON.parse()` format. Objects, arrays, strings, finite numbers,
+booleans and nested nulls are supported. Root null requires `nullable: true`; omitted
+required columns need an explicit value or default. Each insertion gets an independent
+copy of a literal JSON default, including arrays and objects with `kind` or `version` keys.
+Unsupported JavaScript values, cycles, sparse arrays, accessors, serialization hooks,
+and unsafe keys (`__proto__`, `constructor`, `prototype`, `toJSON`) are rejected.
+Document size, depth and working memory limits still apply.
+
+JSON columns support whole-column retrieval and projection. They cannot be primary or
+foreign keys, unique columns, index components, scalar comparison operands, or sorting
+fields. Null and missing predicates remain available where the query access policy
+permits them. Internal path queries, structural equality, JSON indexing, and partial
+JSON updates are not supported. Updating a JSON column replaces its entire value.
+
+String length limits are inclusive and count Unicode code points without truncation.
+Limits must be non-negative safe integers. Numeric limits are inclusive and finite;
+`integer: true` uses `Number.isInteger()`, without rounding or clamping. All constraints
+apply to explicit, default, and generated values through Core validation.

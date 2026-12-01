@@ -10,6 +10,102 @@ class User {
 }
 
 export function defineDatabaseScenarios(fixture: () => () => S3StorageDriver): void {
+  it("rejects stale writers after schema publication across independent S3 clients", async () => {
+    const create = fixture();
+    const first = new DuraxisDatabase({ storage: create() });
+    const second = new DuraxisDatabase({ storage: create() });
+    const schema = {
+      name: "schema_race",
+      fields: {
+        id: { type: "number" as const, primary: true },
+        score: { type: "number" as const },
+      },
+      indexes: [],
+    };
+    let ready!: () => void, release!: () => void;
+    const started = new Promise<void>((resolve) => {
+      ready = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    try {
+      await first.defineCollection(schema);
+      const stale = first.transaction(async (tx) => {
+        await tx.insertDocument("schema_race", { id: 1, score: -1 });
+        ready();
+        await gate;
+      });
+      const rejected = expect(stale).rejects.toBeInstanceOf(TransactionConflictError);
+      await started;
+      await second.transaction((tx) =>
+        tx.alterCollection("schema_race", {
+          ...schema,
+          fields: { ...schema.fields, score: { type: "number", min: 0 } },
+        }),
+      );
+      release();
+      await rejected;
+      expect(await second.getDocument("schema_race", 1)).toBeNull();
+      await second.verifyIntegrity();
+    } finally {
+      release?.();
+      await Promise.all([first.close(), second.close()]);
+    }
+  });
+  it("persists JSON defaults and constraints across S3 clients and rejects invalid writes atomically", async () => {
+    const create = fixture();
+    const first = new DuraxisDatabase({ storage: create() });
+    const second = new DuraxisDatabase({ storage: create() });
+    try {
+      await first.defineCollection({
+        name: "json_values",
+        fields: {
+          id: { type: "number", primary: true },
+          label: { type: "string", minLength: 1, maxLength: 10 },
+          score: { type: "number", min: 0, max: 100, integer: true },
+          data: { type: "json", default: [] },
+        },
+        indexes: [{ name: "label", field: "label", unique: false }],
+      });
+      await first.transaction((tx) =>
+        tx.insertDocument("json_values", {
+          id: 1,
+          label: "one",
+          score: 1,
+          data: { nested: [null, true] },
+        }),
+      );
+      expect((await second.findByIndex("json_values", "label", "one"))[0]?.document.data).toEqual({
+        nested: [null, true],
+      });
+      await expect(
+        first.transaction(async (tx) => {
+          await tx.insertDocument("json_values", { id: 2, label: "two", score: 2 });
+          await tx.updateDocument("json_values", 1, { data: { invalid: undefined } });
+        }),
+      ).rejects.toThrow();
+      expect(await second.getDocument("json_values", 2)).toBeNull();
+      await expect(
+        first.transaction((tx) => tx.updateDocument("json_values", 1, { score: 1.5 })),
+      ).rejects.toThrow();
+      await first.transaction((tx) =>
+        tx.updateDocument("json_values", 1, { data: ["replacement"] }),
+      );
+      expect((await second.getDocument("json_values", 1))?.data).toEqual(["replacement"]);
+      expect(
+        (
+          await first.transaction((tx) =>
+            tx.insertDocument("json_values", { id: 3, label: "three", score: 3 }),
+          )
+        ).document.data,
+      ).toEqual([]);
+      await first.verifyIntegrity();
+    } finally {
+      await first.close();
+      await second.close();
+    }
+  });
   it("executes indexed atomic and streamed mutations through independent S3 clients", async () => {
     const create = fixture();
     const first = new DuraxisDatabase({ storage: create() });

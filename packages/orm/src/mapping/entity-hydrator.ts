@@ -1,3 +1,5 @@
+import { types } from "node:util";
+import { InvalidColumnError } from "../errors/index.js";
 import { PrimaryKeyCodec, type PrimaryKeyValue, type DocumentRecord } from "@duraxis/core";
 import type { EntityMetadata } from "../metadata/entity-metadata.js";
 import { ValueTransformer } from "./value-transformer.js";
@@ -30,6 +32,8 @@ export class EntityHydrator<TEntity extends object> {
   }
 
   public create(data: Partial<TEntity>): TEntity {
+    if (types.isProxy(data)) throw new InvalidColumnError("Entity proxies are not supported");
+
     const entity = Object.create(this.metadata.entity.prototype) as TEntity;
 
     const allowed = new Set<string>([
@@ -39,6 +43,9 @@ export class EntityHydrator<TEntity extends object> {
 
     for (const key of allowed) {
       const descriptor = Object.getOwnPropertyDescriptor(data, key);
+
+      if (descriptor && !("value" in descriptor))
+        throw new InvalidColumnError("Column accessors are not supported");
 
       if (descriptor && "value" in descriptor && descriptor.value !== undefined)
         this.define(entity, key, descriptor.value);

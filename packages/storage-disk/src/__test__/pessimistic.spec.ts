@@ -54,3 +54,60 @@ it("preserves pessimistic commit, rollback and ownership across Disk close and r
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+it.each(["score", "id"] as const)(
+  "rolls back %s tightening against a concurrent Disk insert and preserves the old schema on reopen",
+  async (field) => {
+    const directory = await mkdtemp(join(tmpdir(), "duraxis-schema-race-"));
+    let storage = await AsyncDiskStorageDriver.open({ directory });
+    let first = new DuraxisDatabase({ storage });
+    let second = new DuraxisDatabase({ storage });
+    const schema = {
+      name: "schema_race",
+      fields: {
+        id: { type: "number" as const, primary: true },
+        score: { type: "number" as const },
+      },
+      indexes: [],
+    };
+    let ready!: () => void, release!: () => void;
+    const started = new Promise<void>((resolve) => {
+      ready = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    try {
+      await first.defineCollection(schema);
+      const migration = first.transaction(async (tx) => {
+        tx.alterCollection("schema_race", {
+          ...schema,
+          fields: {
+            ...schema.fields,
+            [field]: { ...schema.fields[field], min: field === "id" ? 2 : 0 },
+          },
+        });
+        ready();
+        await gate;
+      });
+      const rejected = expect(migration).rejects.toThrow();
+      await started;
+      await second.transaction((tx) => tx.insertDocument("schema_race", { id: 1, score: -1 }));
+      release();
+      await rejected;
+      await Promise.all([first.close(), second.close()]);
+      await storage.close();
+      storage = await AsyncDiskStorageDriver.open({ directory });
+      first = new DuraxisDatabase({ storage });
+      second = new DuraxisDatabase({ storage });
+      expect((await first.getCollectionDefinitions())[0]?.fields?.[field].min).toBeUndefined();
+      expect(await second.getDocument("schema_race", 1)).toEqual({ score: -1 });
+      await first.verifyIntegrity();
+    } finally {
+      release?.();
+      await Promise.all([first.close(), second.close()]);
+      await storage.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  },
+);

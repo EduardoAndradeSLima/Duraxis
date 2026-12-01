@@ -14,7 +14,12 @@ import type { EntityProperty } from "../metadata/entity-metadata.js";
 import type { FindPage, SortDirection } from "./find-options.js";
 import type { MutationExplainResult } from "@duraxis/core";
 import { QueryMapper } from "./query-mapper.js";
-import type { QueryComparisonOperator, QueryComparisonValue, Where } from "./where-operator.js";
+import type {
+  QueryComparisonOperator,
+  QueryComparisonValue,
+  ScalarProperty,
+  Where,
+} from "./where-operator.js";
 
 export interface QueryBuilderExecutor<TEntity extends object> {
   readonly mutate?: (
@@ -125,7 +130,7 @@ export class QueryBuilder<TEntity extends object> {
     return this.combine("and", { type: "not", predicate: this.mapper.where(where) });
   }
 
-  public orderBy<K extends EntityProperty<TEntity>>(
+  public orderBy<K extends ScalarProperty<TEntity>>(
     property: K,
     direction: SortDirection,
   ): QueryBuilder<TEntity> {

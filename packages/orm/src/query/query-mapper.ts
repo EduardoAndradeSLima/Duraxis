@@ -40,6 +40,9 @@ export class QueryMapper<TEntity extends object> {
       if (direction !== "ASC" && direction !== "DESC")
         throw new InvalidQueryError(`Invalid order for ${property}`);
 
+      if (this.metadata.columnForProperty(property)?.type === "json")
+        throw new InvalidQueryError("JSON sorting is not supported");
+
       orderBy.push({ field: this.field(property), direction });
     }
 
@@ -88,6 +91,12 @@ export class QueryMapper<TEntity extends object> {
 
   public comparison(property: string, operator: string, value?: unknown): QueryPredicate {
     const field = this.field(property);
+
+    if (
+      this.metadata.columnForProperty(property)?.type === "json" &&
+      !["isNull", "isMissing"].includes(operator)
+    )
+      throw new InvalidQueryError("JSON comparisons are not supported");
 
     if (["eq", "ne", "gt", "gte", "lt", "lte"].includes(operator))
       return {

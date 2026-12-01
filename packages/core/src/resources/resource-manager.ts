@@ -1,3 +1,11 @@
+import { serializeJson } from "./json-serialization.js";
+import { types } from "node:util";
+
+const typedArrayByteLength = Object.getOwnPropertyDescriptor(
+  Object.getPrototypeOf(Uint8Array.prototype),
+  "byteLength",
+)!.get!;
+
 export type Resource =
   | "workingBytes"
   | "writeBytes"
@@ -214,46 +222,77 @@ export function databaseScope(limits: ResourceLimits): ResourceScope {
   });
 }
 
-export function estimateBytes(value: unknown, maximum = 128 * 1024 * 1024, maxDepth = 64): number {
+export function estimateBytes(
+  value: unknown,
+  maximum = 128 * 1024 * 1024,
+  maxDepth = 64,
+  inspect?: (value: unknown, depth: number) => void,
+): number {
   let bytes = 0;
 
   const ancestors = new Set<object>();
 
-  const visit = (item: unknown, depth: number): void => {
+  type Frame = { object: object; keys: string[]; offset: number; depth: number };
+  const stack: Frame[] = [];
+  let item = value,
+    depth = 0;
+  for (;;) {
     if (depth > maxDepth) throw new ResourceExhaustedError("documentDepth", maxDepth);
-    if (typeof item == "string") bytes += item.length * 2 + 24;
-    else if (item == null || typeof item != "object") bytes += 16;
-    else if (item instanceof Uint8Array) bytes += item.byteLength + 64;
-    else if (item instanceof Date) bytes += 32;
+    if (item !== null && typeof item === "object" && types.isProxy(item))
+      throw new TypeError("Proxy values are not supported");
+    if (item !== null && typeof item === "object") {
+      for (
+        let prototype = Object.getPrototypeOf(item);
+        prototype;
+        prototype = Object.getPrototypeOf(prototype)
+      )
+        if (types.isProxy(prototype)) throw new TypeError("Proxy prototypes are not supported");
+    }
+    if (Array.isArray(item) && item.length > maximum / 16)
+      throw new ResourceExhaustedError("workingBytes", maximum);
+    inspect?.(item, depth);
+    if (typeof item === "string") bytes += item.length * 2 + 24;
+    else if (item == null || typeof item !== "object") bytes += 16;
+    else if (types.isUint8Array(item)) bytes += typedArrayByteLength.call(item) + 64;
+    else if (types.isDate(item)) bytes += 32;
     else {
       if (ancestors.has(item)) throw new TypeError("Cyclic values are not supported");
-
       ancestors.add(item);
       bytes += 64;
-
-      for (const key in item)
-        if (Object.hasOwn(item, key)) {
-          if (key == "__proto__") throw new TypeError("Unsafe object property");
-
-          const descriptor = Object.getOwnPropertyDescriptor(item, key)!;
-
-          if (!("value" in descriptor))
-            throw new TypeError("Accessor properties are not supported");
-
-          bytes += key.length * 2 + 32;
-
-          visit(descriptor.value, depth + 1);
-
-          if (bytes > maximum) throw new ResourceExhaustedError("workingBytes", maximum);
-        }
-
-      ancestors.delete(item);
+      stack.push({ object: item, keys: Object.keys(item), offset: 0, depth });
     }
 
     if (bytes > maximum) throw new ResourceExhaustedError("workingBytes", maximum);
-  };
 
-  visit(value, 0);
+    while (stack.length) {
+      const frame = stack[stack.length - 1]!;
+
+      if (frame.offset === frame.keys.length) {
+        ancestors.delete(frame.object);
+        stack.pop();
+        continue;
+      }
+
+      const key = frame.keys[frame.offset++]!;
+
+      if (key === "__proto__") throw new TypeError("Unsafe object property");
+
+      const descriptor = Object.getOwnPropertyDescriptor(frame.object, key)!;
+
+      if (!("value" in descriptor)) throw new TypeError("Document accessors are not supported");
+
+      bytes += key.length * 2 + 32;
+
+      if (bytes > maximum) throw new ResourceExhaustedError("workingBytes", maximum);
+
+      item = descriptor.value;
+      depth = frame.depth + 1;
+
+      break;
+    }
+
+    if (!stack.length) break;
+  }
 
   return bytes;
 }
@@ -280,7 +319,9 @@ export function materialize<T>(
       let encoded: string | undefined;
 
       try {
-        encoded = JSON.stringify(value);
+        encoded = serializeJson(value, limits.maxResultBytes - bytes, () => {
+          throw new ResourceExhaustedError("resultBytes", limits.maxResultBytes);
+        });
       } finally {
         reservation.resize({ workingBytes: working + size });
       }

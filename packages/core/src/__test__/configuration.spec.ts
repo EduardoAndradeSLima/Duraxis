@@ -59,7 +59,7 @@ describe("shared configuration lifecycle", () => {
     const config = { driver: () => new MemoryStorageDriver(), migrations: true };
     expect(normalizeDuraxisConnection(config).schema.mode).toBe("validate-managed");
     expect(normalizeDuraxisConnection(config).migrations?.directory).toMatch(
-      /duraxis\/migrations$/,
+      /duraxis[\\/]migrations$/,
     );
     expect(() => normalizeDuraxisConnection({ ...config, schema: { mode: "create" } })).toThrow(
       "validation",

@@ -201,3 +201,16 @@ See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bou
 Run `npx --package @duraxis/cli@latest duraxis init` to generate one source-root configuration. NestJS AppModule integration is automatic; standalone applications call the public runtime factories. See the [shared configuration API and examples](../../docs/CLI-SETUP.md) and [setup guide](../../docs/CLI-SETUP.md).
 
 Enable shared migrations with `migrations: true`, or customize `directory` and `snapshots`. Core normalizes these settings for CLI/runtime; migrations imply validation and never enable schema creation. CLI resolves entity files without starting Nest. New CLI artifacts use `.mts`/`.mjs`; old artifacts, snapshots, history and locking remain unchanged.
+
+## JSON defaults and constraint evolution
+
+Schema snapshots preserve JSON field types, literal object/array defaults, and string
+(`minLength`, `maxLength`) and number (`min`, `max`, `integer`) constraints. Snapshot
+hashing compares JSON objects canonically and preserves array order.
+
+Generated plans classify constraint relaxation as safe. Adding or tightening bounds,
+or enabling integer validation, requires existing-data validation. Core streams the
+final collection state before committing the schema change; invalid existing or pending
+records fail the migration atomically. It never truncates, rounds, clamps or deletes
+values to satisfy constraints. Field-type changes require explicit transformations.
+JSON columns use the existing document format and need no storage-format migration.

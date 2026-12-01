@@ -250,8 +250,14 @@ export class Sort implements QueryOperator {
     const write = async (rows: readonly QueryRow[] | AsyncIterable<QueryRow>) => {
       const bounded = async function* () {
         for await (const row of rows) {
-          spilledBytes += estimateBytes(row);
+          spilledBytes += estimateBytes(
+            row,
+            context.limits.maxQueryWorkingBytes,
+            context.limits.maxDocumentDepth + 2,
+          );
+
           disk.resize({ spillBytes: spilledBytes });
+
           yield row;
         }
       };
@@ -290,7 +296,11 @@ export class Sort implements QueryOperator {
 
     try {
       for await (const row of this.input.execute(context)) {
-        const size = estimateBytes(row);
+        const size = estimateBytes(
+          row,
+          context.limits.maxQueryWorkingBytes,
+          context.limits.maxDocumentDepth + 2,
+        );
 
         if (
           chunkBytes + size > Math.floor(context.limits.maxQueryWorkingBytes / 2) &&
@@ -444,7 +454,12 @@ abstract class SetOperator implements QueryOperator {
         throw new QueryMemoryLimitError();
 
       if (!result.has(primaryIdentity(row.id))) {
-        bytes += estimateBytes(row);
+        bytes += estimateBytes(
+          row,
+          context.limits.maxQueryWorkingBytes,
+          context.limits.maxDocumentDepth + 2,
+        );
+
         memory.resize({ workingBytes: bytes });
       }
 

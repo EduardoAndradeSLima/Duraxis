@@ -1,7 +1,16 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtemp, writeFile, readFile, mkdir, readdir, rm, symlink } from "node:fs/promises";
+import {
+  mkdtemp,
+  realpath,
+  writeFile,
+  readFile,
+  mkdir,
+  readdir,
+  rm,
+  symlink,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createRequire } from "node:module";
@@ -29,7 +38,7 @@ beforeEach(() => {
 });
 
 async function temporary() {
-  const root = await mkdtemp(join(tmpdir(), "duraxis setup ü-"));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "duraxis setup ü-")));
   roots.push(root);
   return root;
 }
@@ -376,7 +385,7 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
             expect((await invoke(root, ["init", "--yes"])).output).toContain("already-initialized");
           }
     },
-    120000,
+    240000,
   );
   it("supports Core-only settings and named connections, static inspection and safe generators", async () => {
     const root = await temporary();

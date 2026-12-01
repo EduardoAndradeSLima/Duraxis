@@ -67,6 +67,8 @@ function predicate(schema: CollectionDefinition, value: QueryPredicate, depth: n
     case "comparison": {
       const definition = field(schema, value.field);
 
+      if (definition?.type === "json") throw new Error("JSON comparisons are not supported");
+
       if (!["eq", "ne", "gt", "gte", "lt", "lte"].includes(value.operator))
         throw new Error("Invalid comparison operator");
 
@@ -80,6 +82,8 @@ function predicate(schema: CollectionDefinition, value: QueryPredicate, depth: n
 
     case "in": {
       const definition = field(schema, value.field);
+
+      if (definition?.type === "json") throw new Error("JSON comparisons are not supported");
 
       if (!Array.isArray(value.values) || value.values.length > MAX_IN_VALUES)
         throw new Error("Invalid IN value list");
@@ -166,7 +170,8 @@ export function validateQuery(
   const orders = new Set<string>();
 
   for (const order of query.orderBy ?? []) {
-    field(schema, order.field);
+    if (field(schema, order.field)?.type === "json")
+      throw new Error("JSON sorting is not supported");
 
     if (order.direction != "ASC" && order.direction != "DESC")
       throw new Error("Invalid query order");

@@ -1,13 +1,18 @@
+import { cloneGenerationRule } from "@duraxis/core";
 import type { ColumnOptions } from "../metadata/entity-metadata.js";
 import { Column } from "./column.decorator.js";
 
 function rejectOptions(options: object, reserved: readonly string[]): void {
+  options = cloneGenerationRule(options);
+
   for (const key of reserved)
     if (Object.hasOwn(options, key))
       throw new TypeError(`Unsupported specialized column option: ${key}`);
 }
 
 export function PrimaryColumn(options: Omit<ColumnOptions, "primary">): PropertyDecorator {
+  options = cloneGenerationRule(options);
+
   rejectOptions(options, ["primary"]);
 
   return Column({ ...options, primary: true });

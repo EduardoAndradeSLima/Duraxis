@@ -175,7 +175,7 @@ describe("public transactional document generation", () => {
     const db = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
     await db.defineCollection({
       name: "special",
-      fields: { constructor: { type: "number", primary: true, generated: "increment" } as const },
+      fields: { toString: { type: "number", primary: true, generated: "increment" } as const },
       indexes: [],
     });
     expect((await db.transaction((tx) => tx.upsertDocument("special", {}))).id).toBe(1);

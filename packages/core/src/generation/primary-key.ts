@@ -1,3 +1,4 @@
+import { types } from "node:util";
 export type PrimaryKeyType = "string" | "number" | "date";
 export type PrimaryKeyValue = string | number | Date;
 
@@ -20,9 +21,16 @@ export class PrimaryKeyCodec {
         return Object.is(value, -0) ? 0 : value;
 
       case "date": {
-        if (!(value instanceof Date) || !Number.isFinite(value.getTime()))
+        if (
+          !types.isDate(value) ||
+          types.isProxy(value) ||
+          Object.getPrototypeOf(value) !== Date.prototype ||
+          Reflect.ownKeys(value).length ||
+          !Number.isFinite(Date.prototype.getTime.call(value))
+        )
           throw new TypeError("Date primary key must be a valid Date");
-        return new Date(value.getTime());
+
+        return new Date(Date.prototype.getTime.call(value));
       }
 
       default:

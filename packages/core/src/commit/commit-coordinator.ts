@@ -1,6 +1,11 @@
+import { normalizeColumnValue, jsonValuesEqual } from "../generation/generated-value.js";
 import type { BPlusTreeNodeIO } from "../indexes/bptree/bptree-node.js";
 import { sha256 } from "../integrity/integrity.js";
-import type { ResourceScope, ResourceReservation } from "../resources/resource-manager.js";
+import {
+  estimateBytes,
+  type ResourceScope,
+  type ResourceReservation,
+} from "../resources/resource-manager.js";
 import type { PendingWrite } from "../transactions/transaction.js";
 import { randomUUID } from "node:crypto";
 import { RecordLockManager } from "../concurrency/record-lock-manager.js";
@@ -174,9 +179,9 @@ export class CommitCoordinator {
         const requiresValidation =
           schema == null ||
           !previous ||
-          JSON.stringify(previous.fields) != JSON.stringify(schema.fields) ||
+          !jsonValuesEqual(previous.fields, schema.fields) ||
           previous.allowAdditionalFields != schema.allowAdditionalFields ||
-          JSON.stringify(previous.foreignKeys) != JSON.stringify(schema.foreignKeys);
+          !jsonValuesEqual(previous.foreignKeys, schema.foreignKeys);
 
         if (!requiresValidation) continue;
 
@@ -202,7 +207,21 @@ export class CommitCoordinator {
               )
                 throw new Error("Cannot change the primary column of a populated collection");
 
-              validateDocument(schema, row.document);
+              const validation = transaction.resources.reserve({
+                workingBytes:
+                  estimateBytes(
+                    row.document,
+                    transaction.limits.maxTransactionWorkingBytes,
+                    transaction.limits.maxDocumentDepth,
+                  ) * 4,
+              });
+
+              try {
+                normalizeColumnValue(primaryColumn(schema)[1], row.id, transaction.limits);
+                validateDocument(schema, row.document, transaction.limits);
+              } finally {
+                validation.release();
+              }
             }
           }
         } finally {
@@ -220,6 +239,7 @@ export class CommitCoordinator {
           requireIndex: transaction.requiresIndexedMutations,
           resources: cache.scope,
           maxCandidates: transaction.limits.maxSelectionCandidates,
+          limits: transaction.limits,
           signal: transaction.signal,
         },
       );

@@ -1,3 +1,11 @@
+import { types } from "node:util";
+import { serializeJson } from "../resources/json-serialization.js";
+import {
+  DEFAULT_RESOURCE_LIMITS,
+  ResourceExhaustedError,
+  estimateBytes,
+  type ResourceLimits,
+} from "../resources/resource-manager.js";
 import {
   PrimaryKeyCodec,
   type PrimaryKeyValue,
@@ -5,12 +13,17 @@ import {
 } from "../generation/primary-key.js";
 import {
   normalizeColumnValue,
+  validateJsonValue,
+  inspectJsonValue,
+  snapshotDocumentInput,
+  cloneJsonValue,
+  rememberGenerationRule,
   validateGenerationRule,
   type GenerationRule,
 } from "../generation/generated-value.js";
 import { InvalidForeignKeyDefinitionError } from "../errors/foreign-key.error.js";
 
-export type FieldType = "string" | "number" | "boolean" | "date";
+export type FieldType = "string" | "number" | "boolean" | "date" | "json";
 export type IndexOrder = "ASC" | "DESC";
 export type IndexScalar = string | number | boolean | Date | null;
 
@@ -66,16 +79,70 @@ export interface CollectionDefinition {
 
 export type DocumentRecord = Record<string, unknown>;
 
+const SCHEMA_LIMITS: Readonly<ResourceLimits> = {
+  ...DEFAULT_RESOURCE_LIMITS,
+  maxDocumentBytes: Number.MAX_SAFE_INTEGER,
+  maxTransactionWorkingBytes: Number.MAX_SAFE_INTEGER,
+  maxDocumentDepth: Number.MAX_SAFE_INTEGER - 4,
+};
+
+const normalizedSchemas = new WeakSet<object>();
+const defaultWorkingBytes = new WeakMap<object, number>();
+const schemaSignatures = new WeakMap<object, string>();
+
+export function collectionSchemaSignature(
+  schema: CollectionDefinition | undefined,
+): string | undefined {
+  if (!schema) return undefined;
+  if (!normalizedSchemas.has(schema)) schema = normalizeCollection(schema);
+
+  let signature = schemaSignatures.get(schema);
+
+  if (signature === undefined) {
+    signature = serializeDocumentJson(schema, Number.MAX_SAFE_INTEGER);
+    if (normalizedSchemas.has(schema)) schemaSignatures.set(schema, signature);
+  }
+
+  return signature;
+}
+
+export function collectionDefaultWorkingBytes(schema: CollectionDefinition): number {
+  let size = defaultWorkingBytes.get(schema);
+
+  if (size === undefined) {
+    size = 0;
+
+    for (const rule of Object.values(schema.fields ?? {}))
+      if (rule.default !== undefined)
+        size += estimateBytes(rule.default, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
+
+    if (normalizedSchemas.has(schema)) defaultWorkingBytes.set(schema, size);
+  }
+
+  return size;
+}
+
 const NAME = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
+
 export const RECORD_PREFIX = "@duraxis/records/";
 
 export function isValidSchemaName(name: unknown): name is string {
   return typeof name == "string" && NAME.test(name);
 }
 
+export function validateCollectionList(definitions: readonly CollectionDefinition[]): void {
+  if (types.isProxy(definitions) || !Array.isArray(definitions))
+    throw new TypeError("Collection definitions must be an array");
+
+  inspectJsonValue(definitions, true);
+}
+
 export function indexFields(index: SecondaryIndexDefinition): readonly IndexFieldDefinition[] {
-  if (index.fields != null) return index.fields;
-  return index.field == null ? [] : [{ field: index.field, order: "ASC" }];
+  return index.fields != null
+    ? index.fields
+    : index.field == null
+      ? []
+      : [{ field: index.field, order: "ASC" }];
 }
 
 export function fieldDefinition(
@@ -89,9 +156,31 @@ export function fieldDefinition(
       : undefined;
 }
 
+function canonicalDefault(value: unknown): unknown {
+  const result = cloneJsonValue(value);
+
+  if (!result || typeof result !== "object") return result;
+
+  const pending: object[] = [result];
+
+  while (pending.length) {
+    const item = pending.pop()!;
+    const entries = Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+    if (!Array.isArray(item)) {
+      for (const [key] of entries) delete (item as Record<string, unknown>)[key];
+      for (const [key, child] of entries) (item as Record<string, unknown>)[key] = child;
+    }
+
+    for (const [, child] of entries) if (child && typeof child === "object") pending.push(child);
+  }
+
+  return result;
+}
+
 function canonicalRule(rule: FieldDefinition): FieldDefinition {
   const normalized = {
-    ...structuredClone(rule),
+    ...rule,
     required: rule.primary ? true : (rule.required ?? false),
     nullable: rule.nullable ?? false,
   };
@@ -102,17 +191,18 @@ function canonicalRule(rule: FieldDefinition): FieldDefinition {
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([key, value]) => [
         key,
-        value && typeof value === "object"
-          ? Object.fromEntries(
-              Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-            )
-          : value,
+        key === "default" ? canonicalDefault(value) : cloneJsonValue(value),
       ]),
   ) as unknown as FieldDefinition;
 }
 
-export function normalizeCollection(schema: CollectionDefinition): CollectionDefinition {
-  validateCollection(schema);
+export function normalizeCollection(
+  schema: CollectionDefinition,
+  limits?: Readonly<ResourceLimits>,
+): CollectionDefinition {
+  if (normalizedSchemas.has(schema) && limits === undefined) return schema;
+  validateCollection(schema, limits);
+
   const fields = schema.fields
     ? Object.fromEntries(
         Object.entries(schema.fields)
@@ -176,16 +266,33 @@ export function normalizeCollection(schema: CollectionDefinition): CollectionDef
     });
   }
 
-  return {
+  const normalized: CollectionDefinition = {
     name: schema.name,
     ...(fields == null ? {} : { fields }),
     allowAdditionalFields: schema.allowAdditionalFields ?? true,
     indexes,
     ...(foreignKeys.length == 0 ? {} : { foreignKeys }),
   };
+  const pending: object[] = [normalized];
+  while (pending.length) {
+    const item = pending.pop()!;
+    for (const child of Object.values(item))
+      if (child && typeof child === "object") pending.push(child);
+    Object.freeze(item);
+  }
+  for (const rule of Object.values(normalized.fields ?? {})) rememberGenerationRule(rule);
+  normalizedSchemas.add(normalized);
+  return normalized;
 }
 
-export function validateCollection(schema: CollectionDefinition): void {
+export function validateCollection(
+  schema: CollectionDefinition,
+  limits: Readonly<ResourceLimits> = SCHEMA_LIMITS,
+): void {
+  if (normalizedSchemas.has(schema) && limits === SCHEMA_LIMITS) return;
+  estimateBytes(schema, limits.maxTransactionWorkingBytes, limits.maxDocumentDepth + 4, (item) => {
+    if (item !== undefined) inspectJsonValue(item, true);
+  });
   if (!schema || !isValidSchemaName(schema.name) || !Array.isArray(schema.indexes))
     throw new Error("Invalid collection definition");
 
@@ -197,13 +304,24 @@ export function validateCollection(schema: CollectionDefinition): void {
     if (typeof fields != "object" || Array.isArray(fields)) throw new Error("Invalid field map");
 
     for (const [name, field] of Object.entries(fields)) {
-      if (!isValidSchemaName(name) || !field || typeof field != "object")
+      if (
+        !isValidSchemaName(name) ||
+        ["constructor", "prototype", "toJSON"].includes(name) ||
+        !field ||
+        typeof field != "object"
+      )
         throw new Error(`Invalid field definition: ${name}`);
 
-      if (!["string", "number", "boolean", "date"].includes(field.type))
+      if (!["string", "number", "boolean", "date", "json"].includes(field.type))
         throw new Error(`Invalid field type: ${name}`);
 
-      validateGenerationRule(field);
+      validateGenerationRule(field, limits);
+      if (field.type === "json" && field.default !== undefined)
+        estimateBytes(
+          field.default,
+          limits.maxTransactionWorkingBytes,
+          limits.maxDocumentDepth - 1,
+        );
 
       if (field.unique !== undefined && typeof field.unique !== "boolean")
         throw new Error("Invalid unique rule");
@@ -216,6 +334,22 @@ export function validateCollection(schema: CollectionDefinition): void {
     }
   }
 
+  const defaults: DocumentRecord = Object.create(null);
+  for (const [name, field] of Object.entries(fields ?? {})) {
+    if (field.primary) continue;
+    if (field.generated === "uuid" || field.generated === "uuidv7")
+      defaults[name] = "00000000-0000-4000-8000-000000000000";
+    else if (field.default !== undefined) {
+      const value = field.default;
+      defaults[name] =
+        field.type !== "json" && value && typeof value === "object"
+          ? (value as { kind: string }).kind === "now"
+            ? "0000-01-01T00:00:00.000Z"
+            : "00000000-0000-4000-8000-000000000000"
+          : value;
+    }
+  }
+  serializeDocumentJson(defaults, limits.maxDocumentBytes);
   primaryColumn(schema);
   const names = new Set<string>();
 
@@ -244,6 +378,8 @@ export function validateCollection(schema: CollectionDefinition): void {
       if (indexed.has(part.field)) throw new Error(`Duplicate field in index ${index.name}`);
 
       indexed.add(part.field);
+
+      if (fields?.[part.field]?.type === "json") throw new Error("JSON columns cannot be indexed");
 
       if (fields && schema.allowAdditionalFields !== true && !Object.hasOwn(fields, part.field))
         throw new Error(`Unknown indexed field: ${part.field}`);
@@ -287,8 +423,10 @@ export function validateCollection(schema: CollectionDefinition): void {
     if (!definition)
       throw new InvalidForeignKeyDefinitionError(`Unknown foreign key field: ${foreignKey.field}`);
 
-    if (definition.type === "boolean")
-      throw new InvalidForeignKeyDefinitionError("Foreign keys cannot use boolean fields");
+    if (definition.type === "boolean" || definition.type === "json")
+      throw new InvalidForeignKeyDefinitionError(
+        "Foreign keys require string, number, or date fields",
+      );
 
     if (foreignKey.onDelete == "SET_NULL" && !definition.nullable)
       throw new InvalidForeignKeyDefinitionError(
@@ -297,10 +435,16 @@ export function validateCollection(schema: CollectionDefinition): void {
   }
 }
 
-function normalizeFieldValue(name: string, definition: FieldDefinition, value: unknown): unknown {
+function normalizeFieldValue(
+  name: string,
+  definition: FieldDefinition,
+  value: unknown,
+  limits: Readonly<ResourceLimits>,
+): unknown {
   try {
-    return normalizeColumnValue(definition, value);
+    return normalizeColumnValue(definition, value, limits);
   } catch (cause) {
+    if (cause instanceof ResourceExhaustedError) throw cause;
     throw new TypeError(
       `Invalid column ${name}: ${cause instanceof Error ? cause.message : "invalid value"}`,
     );
@@ -310,22 +454,44 @@ function normalizeFieldValue(name: string, definition: FieldDefinition, value: u
 export function validateDocument(
   schema: CollectionDefinition,
   document: DocumentRecord,
+  limits: Readonly<ResourceLimits> = DEFAULT_RESOURCE_LIMITS,
 ): DocumentRecord {
-  validateCollection(schema);
+  return normalizeOwnedDocument(schema, snapshotDocumentInput(document, limits), limits, true);
+}
+
+// Internal counterpart for values already owned by the transaction. Every
+// field still receives Core schema and structural validation.
+export function normalizeOwnedDocument(
+  schema: CollectionDefinition,
+  document: DocumentRecord,
+  limits: Readonly<ResourceLimits>,
+  jsonValidated = false,
+): DocumentRecord {
+  if (!normalizedSchemas.has(schema)) schema = normalizeCollection(schema, limits);
+  inspectJsonValue(document);
   if (!document || typeof document != "object" || Array.isArray(document))
     throw new Error("Document must be an object");
 
-  const result: DocumentRecord = Object.create(null);
+  const result: DocumentRecord = {};
 
   const fields = schema.fields;
 
   for (const [name, value] of Object.entries(document)) {
     const definition = fieldDefinition(schema, name);
 
-    if (definition) result[name] = normalizeFieldValue(name, definition, value);
+    if (definition && value === undefined) continue;
+
+    if (definition)
+      result[name] =
+        jsonValidated && definition.type === "json" && value !== null && !types.isDate(value)
+          ? value
+          : normalizeFieldValue(name, definition, value, limits);
     else {
       if (fields && schema.allowAdditionalFields === false)
         throw new Error(`Unknown document field: ${name}`);
+
+      if (!jsonValidated || value === undefined || types.isDate(value))
+        validateJsonValue(value, limits);
 
       result[name] = value;
     }
@@ -336,14 +502,7 @@ export function validateDocument(
       if (!definition.primary && (definition.required ?? false) && !Object.hasOwn(result, name))
         throw new Error(`Missing required field: ${name}`);
 
-  const serialized = JSON.stringify(result);
-  if (typeof serialized != "string") throw new Error("Document is not serializable");
-
-  const parsed: unknown = JSON.parse(serialized);
-  if (!parsed || typeof parsed != "object" || Array.isArray(parsed))
-    throw new Error("Invalid document");
-
-  return parsed as DocumentRecord;
+  return result;
 }
 
 export function recordKey(collection: string, id: PrimaryKeyValue): string {
@@ -388,19 +547,54 @@ export function indexId(collection: string, index: string): string {
   return `${collection}/${index}`;
 }
 
-export function encodeDocument(document: DocumentRecord): Uint8Array {
+export function encodeDocument(
+  document: DocumentRecord,
+  limits: Readonly<ResourceLimits> = DEFAULT_RESOURCE_LIMITS,
+): Uint8Array {
+  const encoding = measureDocumentEncoding(document, limits);
+  return encodeOwnedDocument(document, limits, encoding);
+}
+
+export function encodeOwnedDocument(
+  document: DocumentRecord,
+  limits: Readonly<ResourceLimits>,
+  encoding?: { bytes: number; depth: number },
+): Uint8Array {
   if (!document || typeof document != "object" || Array.isArray(document))
     throw new Error("Document must be an object");
 
-  const serialized = JSON.stringify(document);
+  encoding ??= measureDocumentEncoding(document, limits);
+
+  const serialized =
+    encoding.depth <= 128 && encoding.bytes * 3 <= limits.maxDocumentBytes
+      ? JSON.stringify(document)
+      : serializeDocumentJson(document, limits.maxDocumentBytes);
+
   if (typeof serialized != "string") throw new Error("Document is not serializable");
 
-  const result: unknown = JSON.parse(serialized);
-
-  if (!result || typeof result != "object" || Array.isArray(result))
-    throw new Error("Invalid document");
+  if (Buffer.byteLength(serialized) > limits.maxDocumentBytes)
+    throw new ResourceExhaustedError("documentBytes", limits.maxDocumentBytes);
 
   return new TextEncoder().encode(serialized);
+}
+
+export function measureDocumentEncoding(
+  document: DocumentRecord,
+  limits: Readonly<ResourceLimits>,
+): { bytes: number; depth: number } {
+  let depth = 0;
+
+  const bytes = estimateBytes(
+    document,
+    limits.maxTransactionWorkingBytes,
+    limits.maxDocumentDepth,
+    (item, level) => {
+      inspectJsonValue(item);
+      depth = Math.max(depth, level);
+    },
+  );
+
+  return { bytes, depth };
 }
 
 export function decodeDocument(bytes: Uint8Array): DocumentRecord {
@@ -440,4 +634,61 @@ export function indexedValue(
   if (value instanceof Date && Number.isFinite(value.getTime())) return value;
 
   throw new Error(`Unsupported indexed value for field ${field}`);
+}
+
+export function serializeDocumentJson(
+  value: unknown,
+  maximum: number,
+  shallowMetadata = false,
+): string {
+  if (shallowMetadata && isShallowJson(value)) {
+    const encoded = JSON.stringify(value);
+    if (Buffer.byteLength(encoded) > maximum)
+      throw new ResourceExhaustedError("documentBytes", maximum);
+    return encoded;
+  }
+  return serializeJson(value, maximum, () => {
+    throw new ResourceExhaustedError("documentBytes", maximum);
+  });
+}
+
+// Metadata alone opts into native encoding. This bounded iterative preflight
+// proves the recursion depth and excludes observable object hooks first.
+function isShallowJson(value: unknown): boolean {
+  const pending: Array<{ value: unknown; depth: number }> = [{ value, depth: 0 }];
+  let nodes = 0;
+  while (pending.length) {
+    const { value: item, depth } = pending.pop()!;
+    if (++nodes > 1024 || depth > 32) return false;
+    if (item === null || typeof item === "string" || typeof item === "boolean") continue;
+    if (typeof item === "number") {
+      if (!Number.isFinite(item)) return false;
+      continue;
+    }
+    if (!item || typeof item !== "object" || types.isProxy(item)) return false;
+    const array = Array.isArray(item),
+      prototype = Object.getPrototypeOf(item);
+    if (
+      prototype !== (array ? Array.prototype : Object.prototype) &&
+      !(!array && prototype === null)
+    )
+      return false;
+    for (let ancestor = prototype; ancestor; ancestor = Object.getPrototypeOf(ancestor))
+      if (types.isProxy(ancestor)) return false;
+    if ("toJSON" in item) return false;
+    const keys = Reflect.ownKeys(item);
+    if (keys.length + nodes + pending.length > 1024) return false;
+    let elements = 0;
+    for (const key of keys) {
+      if (array && key === "length") continue;
+      if (typeof key !== "string") return false;
+      const descriptor = Object.getOwnPropertyDescriptor(item, key)!;
+      if (!("value" in descriptor) || !descriptor.enumerable) return false;
+      if (array && (!/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= item.length)) return false;
+      elements++;
+      pending.push({ value: descriptor.value, depth: depth + 1 });
+    }
+    if (array && elements !== item.length) return false;
+  }
+  return true;
 }

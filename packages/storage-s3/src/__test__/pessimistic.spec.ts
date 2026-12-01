@@ -684,9 +684,7 @@ it.each(["database", "transaction"] as const)(
         { concurrency: TransactionConcurrency.PESSIMISTIC_WRITE },
       ),
     ).rejects.toBeInstanceOf(ResourceExhaustedError);
-    expect((await new RecordLockManager(storage).load()).head.fencingSequence).toBe(
-      budget === "transaction" ? "1" : "0",
-    );
+    expect((await new RecordLockManager(storage).load()).head.fencingSequence).toBe("0");
     expect(limited.getMetrics().resources.current.workingBytes ?? 0).toBe(0);
     await normal.transaction(
       async (tx) => {

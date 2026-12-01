@@ -1,4 +1,9 @@
-import { ResourceExhaustedError, type ResourceScope } from "../resources/resource-manager.js";
+import {
+  ResourceExhaustedError,
+  estimateBytes,
+  type ResourceScope,
+  type ResourceLimits,
+} from "../resources/resource-manager.js";
 import type { BPlusTreeNodeIO } from "../indexes/bptree/bptree-node.js";
 import { IndexRequiredError } from "../query/planner/access-policy.js";
 import {
@@ -6,7 +11,7 @@ import {
   primaryIdentity,
   type PrimaryKeyValue,
 } from "../generation/primary-key.js";
-import { generateDocumentValues } from "../generation/generated-value.js";
+import { generateDocumentValues, jsonValuesEqual } from "../generation/generated-value.js";
 import { primaryType } from "../catalog/collection-schema.js";
 import { prefixSuccessor } from "../indexes/index-key.js";
 import type { StorageDriver } from "@duraxis/storage";
@@ -38,6 +43,7 @@ import type { PendingWrite } from "../transactions/transaction.js";
 const MAX_CASCADE_OPERATIONS = 100_000;
 
 interface ForeignKeyPreparationOptions {
+  readonly limits?: Readonly<ResourceLimits>;
   readonly requireIndex?: boolean;
   readonly resources?: ResourceScope;
   readonly maxCandidates?: number;
@@ -139,25 +145,45 @@ export class ForeignKeyManager {
               break;
 
             case "SET_NULL": {
-              const next = await generateDocumentValues(
-                Object.fromEntries(
-                  Object.entries(relation.schema.fields ?? {}).filter(([, rule]) => !rule.primary),
-                ),
-                { [relation.foreignKey.field]: null },
-                {
-                  operation: "update",
-                  now: clock(),
-                  sequence: async () => {
-                    throw new Error("Referential actions cannot allocate sequences");
-                  },
-                },
-                document,
-              );
-
-              writes.set(childKey, {
-                type: "put",
-                data: encodeDocument(validateDocument(relation.schema, next)),
+              const memory = options.resources?.reserve({
+                workingBytes:
+                  estimateBytes(
+                    document,
+                    options.limits?.maxTransactionWorkingBytes,
+                    options.limits?.maxDocumentDepth,
+                  ) * 4,
               });
+
+              try {
+                const next = await generateDocumentValues(
+                  Object.fromEntries(
+                    Object.entries(relation.schema.fields ?? {}).filter(
+                      ([, rule]) => !rule.primary,
+                    ),
+                  ),
+                  { [relation.foreignKey.field]: null },
+                  {
+                    limits: options.limits,
+                    operation: "update",
+                    now: clock(),
+                    sequence: async () => {
+                      throw new Error("Referential actions cannot allocate sequences");
+                    },
+                  },
+                  document,
+                );
+
+                writes.set(childKey, {
+                  type: "put",
+                  data: encodeDocument(
+                    validateDocument(relation.schema, next, options.limits),
+                    options.limits,
+                  ),
+                });
+              } finally {
+                memory?.release();
+              }
+
               break;
             }
           }
@@ -317,11 +343,7 @@ export class ForeignKeyManager {
     try {
       const previousSchema = snapshot.manifest.catalog.get(relation.collection);
 
-      if (
-        requireIndex &&
-        previousSchema &&
-        JSON.stringify(previousSchema) !== JSON.stringify(relation.schema)
-      )
+      if (requireIndex && previousSchema && !jsonValuesEqual(previousSchema, relation.schema))
         throw new IndexRequiredError(
           relation.collection,
           "foreign key schema differs from snapshot",

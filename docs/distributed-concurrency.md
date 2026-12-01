@@ -69,3 +69,7 @@ S3 SDK requests have a cancellable 10-second deadline, including response-body c
 S3 clients require read and conditional-put permissions for their configured prefix (including HEAD reads). Listing and deletion should be restricted separately. Checkpoint publishers preserve ownership and reject active leases. Reachability scanning includes control roots. Destructive shared-storage garbage collection remains disabled until distributed snapshot reachability is established; logical ownership cleanup does not delete immutable S3 objects.
 
 Validation includes independent S3StorageDriver instances, lost-response injection and independent processes using the real SDK HTTP stack against a conditional loopback transport. FakeS3 request/CPU measurements are not AWS latency or throughput claims. Live AWS validation uses the existing opt-in integration configuration.
+
+## Schema changes
+
+Schema-only transactions may rebase onto newer committed records when their catalog and observed dependencies are unchanged. Commit preparation streams validation against that newer view before publishing. Transactions with record-dependent schema transformations conflict instead of replaying their work. Stale document writers conflict after a catalog change, including after a failed publication CAS. Schema, transformed data and migration metadata share one atomic control-head publication. See [document validation](document-validation.md) for admission and resource behavior.

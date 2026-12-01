@@ -1,3 +1,4 @@
+import { types } from "node:util";
 import { type PrimaryKeyValue, type DocumentRecord } from "@duraxis/core";
 import { InvalidColumnError } from "../errors/index.js";
 import type { EntityMetadata } from "../metadata/entity-metadata.js";
@@ -21,7 +22,9 @@ export class EntityMapper<TEntity extends object> {
   }
 
   public serialize(entity: Partial<TEntity>): SerializedEntity {
-    const document: DocumentRecord = {};
+    if (types.isProxy(entity)) throw new InvalidColumnError("Entity proxies are not supported");
+
+    const document: DocumentRecord = Object.create(null);
 
     for (const column of this.metadata.columns) {
       const descriptor = Object.getOwnPropertyDescriptor(entity, column.property);

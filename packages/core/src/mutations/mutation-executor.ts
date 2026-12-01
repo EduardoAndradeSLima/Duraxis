@@ -1,3 +1,12 @@
+import { validatePredicateComplexity } from "../query/validation/query-validator.js";
+import { types } from "node:util";
+import {
+  snapshotDocumentInput,
+  jsonValuesEqual,
+  cloneJsonValue,
+  inspectJsonValue,
+  normalizeColumnValue,
+} from "../generation/generated-value.js";
 import type { MutationMetrics } from "./mutation-metrics.js";
 import type { LockOptions } from "../concurrency/record-lock-manager.js";
 import { iterateBatch } from "./mutation-batch.js";
@@ -53,6 +62,11 @@ export async function executeMutation(
   deduplicate = false,
 ): Promise<MutationResult> {
   const tx = host.transaction;
+
+  const operationDepth = Math.max(
+    tx.limits.maxDocumentDepth + 4,
+    tx.limits.maxPredicateDepth * 2 + 8,
+  );
 
   const signal = AbortSignal.any([
     tx.signal,
@@ -121,19 +135,52 @@ export async function executeMutation(
       if (
         !operation ||
         typeof operation !== "object" ||
+        types.isProxy(operation) ||
+        (Object.getPrototypeOf(operation) !== Object.prototype &&
+          Object.getPrototypeOf(operation) !== null) ||
         Object.hasOwn(operation, "id") === Object.hasOwn(operation, "where")
       )
         throw new TypeError("Exactly one of id or where is required");
 
+      if (
+        Object.values(Object.getOwnPropertyDescriptors(operation)).some(
+          (descriptor) => !("value" in descriptor),
+        )
+      )
+        throw new TypeError("Mutation accessors are not supported");
+
       const inputMemory = tx.resources.reserve({
         workingBytes:
-          estimateBytes(
-            operation,
-            tx.limits.maxTransactionWorkingBytes,
-            tx.limits.maxDocumentDepth,
-          ) * 2,
+          estimateBytes(operation, tx.limits.maxTransactionWorkingBytes, operationDepth) * 2,
       });
+
       try {
+        let capturedWhere: QueryPredicate | undefined;
+
+        if (operation.where !== undefined) {
+          estimateBytes(
+            operation.where,
+            tx.limits.maxTransactionWorkingBytes,
+            tx.limits.maxPredicateDepth * 2 + 4,
+            (item) => {
+              if (item === undefined) return;
+              if (types.isDate(item)) {
+                normalizeColumnValue({ type: "date" }, item, tx.limits);
+                return;
+              }
+              inspectJsonValue(item, true);
+            },
+          );
+
+          validatePredicateComplexity(
+            { collection, where: operation.where },
+            tx.limits.maxPredicateDepth,
+            tx.limits.maxPredicateNodes,
+          );
+
+          capturedWhere = cloneJsonValue(operation.where);
+        }
+
         if (
           operation.where !== undefined &&
           !(
@@ -159,7 +206,7 @@ export async function executeMutation(
 
         const predicate: QueryPredicate =
           operation.where !== undefined
-            ? structuredClone(operation.where)
+            ? capturedWhere!
             : {
                 type: "comparison",
                 field: "$id",
@@ -169,18 +216,22 @@ export async function executeMutation(
                   operation.id,
                 ),
               };
+
         if (
           !predicate ||
           ((predicate.type === "and" || predicate.type === "or") && !predicate.predicates.length)
         )
           throw new IndexRequiredError(collection, "empty predicate");
+
         if (
           Object.values(Object.getOwnPropertyDescriptors(operation)).some(
             (descriptor) => !("value" in descriptor),
           )
         )
           throw new TypeError("Mutation accessors are not supported");
+
         const rawChanges = update && "changes" in operation ? operation.changes : undefined;
+
         if (
           rawChanges &&
           Object.values(Object.getOwnPropertyDescriptors(rawChanges)).some(
@@ -188,65 +239,100 @@ export async function executeMutation(
           )
         )
           throw new TypeError("Document accessors are not supported");
+
         const collectFields = (predicate: QueryPredicate): void => {
           if ("field" in predicate) fields.add(predicate.field);
+
           if (predicate.type === "and" || predicate.type === "or")
             for (const child of predicate.predicates) collectFields(child);
+
           if (predicate.type === "not") collectFields(predicate.predicate);
         };
-        const changes = rawChanges === undefined ? undefined : structuredClone(rawChanges);
+
+        const changes =
+          rawChanges === undefined ? undefined : snapshotDocumentInput(rawChanges, tx.limits);
+
         if (update && (!changes || typeof changes !== "object" || Array.isArray(changes)))
           throw new TypeError("Mutation changes must be an object");
+
         let matches = 0;
+
         const query = {
           collection,
           where: predicate,
           accessPolicy: "require-index" as const,
           ...(!many ? { limit: 2 } : {}),
         };
+
         let plan: ReturnType<RuleBasedPlanner["plan"]>;
+
         try {
           plan = planner.plan(query, selection.catalog, selection.limits);
         } catch (error) {
           if (error instanceof IndexRequiredError) collectFields(predicate);
           throw error;
         }
+
         collectFields(predicate);
+
         const source = compiler.compile(plan, selection.catalog);
+
         for await (const row of executor.execute(selection, query, source)) {
           check();
+
           if (++matches > 1 && !many) throw new MultipleRecordsFoundError(collection);
+
           const key = primaryIdentity(row.id);
+
           if (seen.has(key)) {
             if (deduplicate) continue;
             throw new DuplicateMutationTargetError();
           }
-          bytes += estimateBytes({ id: row.id, changes, predicate }) + key.length * 2 + 256;
+
+          bytes +=
+            estimateBytes(
+              { id: row.id, changes, predicate },
+              tx.limits.maxTransactionWorkingBytes,
+              operationDepth,
+            ) +
+            key.length * 2 +
+            256;
+
           memory.resize({ workingBytes: bytes });
+
           seen.add(key);
+
           targets.set(key, { id: row.id, changes, predicate });
+
           if (targets.size > tx.limits.maxSelectionCandidates)
             throw new ResourceExhaustedError(
               "selectionCandidates",
               tx.limits.maxSelectionCandidates,
             );
+
           if (options.maxAffectedRows !== undefined && targets.size > options.maxAffectedRows)
             throw new ResourceExhaustedError("maxAffectedRows", options.maxAffectedRows);
         }
+
         if (!matches) missingCount++;
       } finally {
         inputMemory.release();
       }
     }
+
     const schema = selection.catalog.get(collection)!;
+
     selection.close();
-    // All iterators are closed before ownership acquisition or writes. Membership cannot move.
+
     const ordered = [...targets].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     const skipped = new Set<string>();
+
     if (options.lock || tx.concurrency === TransactionConcurrency.PESSIMISTIC_WRITE)
       for (let offset = 0; offset < ordered.length; offset += 32) {
         check();
+
         const group = ordered.slice(offset, offset + 32);
+
         const granted = new Set(
           (
             await host.lockRecords(
@@ -255,40 +341,54 @@ export async function executeMutation(
             )
           ).map(primaryIdentity),
         );
+
         for (const [key] of group) if (!granted.has(key)) skipped.add(key);
       }
+
     for (const [key, target] of ordered) {
       check();
+
       if (skipped.has(key)) {
         matchedCount++;
         skippedCount++;
+
         continue;
       }
+
       const before = await tx.getDocument(collection, target.id);
+
       if (!before || !evaluatePredicate(schema, before, target.predicate, target.id)) continue;
+
       matchedCount++;
+
       let returned: QueryRow = { id: target.id, document: before };
+
       if (update) {
         returned = await host.write(target.id, target.changes!, before);
-        if (JSON.stringify(before) !== JSON.stringify(returned.document)) modifiedCount++;
+        if (!jsonValuesEqual(before, returned.document)) modifiedCount++;
       } else {
         host.remove(target.id);
         deletedCount++;
       }
+
       if (options.returning === "ids") {
         resultMemory.add(target.id);
         ids.push(target.id);
       }
+
       if (options.returning === "entities") {
         resultMemory.add(returned);
         entities.push(returned);
       }
     }
+
     await host.prepareRelations({ ...options, signal });
+
     host.observe("matchedRecords", matchedCount);
     host.observe("modifiedRecords", modifiedCount);
     host.observe("deletedRecords", deletedCount);
     host.observe("skippedRecords", skippedCount);
+
     return {
       matchedCount,
       modifiedCount,
@@ -300,7 +400,9 @@ export async function executeMutation(
     };
   } catch (error) {
     if (error instanceof IndexRequiredError) host.observe("rejectedUnindexedMutations");
+
     tx.abort();
+
     if (error instanceof IndexRequiredError)
       throw new IndexRequiredError(
         collection,
@@ -308,11 +410,14 @@ export async function executeMutation(
         update ? "update" : "delete",
         [...fields].sort(),
       );
+
     throw error;
   } finally {
     signal.removeEventListener("abort", cancel);
     selection.close();
+
     host.observe("durationMs", performance.now() - started);
+
     resultMemory.close();
     memory.release();
   }

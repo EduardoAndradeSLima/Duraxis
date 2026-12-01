@@ -1,3 +1,4 @@
+import { cloneDefaultValue, captureDocumentInput } from "../generation/generated-value.js";
 import { BPlusTreeNodeCache } from "../indexes/bptree/bptree-node-cache.js";
 import { explainMutationPlan } from "../mutations/mutation-explain.js";
 import { createMutationMetrics, type MutationMetrics } from "../mutations/mutation-metrics.js";
@@ -134,7 +135,7 @@ function immutableCollection(definition: CollectionDefinition): CollectionDefini
             Object.freeze({
               ...field,
               ...(field.default && typeof field.default === "object"
-                ? { default: Object.freeze({ ...field.default }) }
+                ? { default: cloneDefaultValue(field.default) }
                 : {}),
               ...(field.onUpdate ? { onUpdate: Object.freeze({ ...field.onUpdate }) } : {}),
             }),
@@ -524,7 +525,7 @@ export class DuraxisDatabase {
     });
 
     const controlOwner = new OperationOwner(
-      this.resources.child({}),
+      this.resources.child({ workingBytes: this.resourceLimits.maxTransactionWorkingBytes }),
       this.storage,
       Math.min(
         this.resourceLimits.maxTransactionDurationMs,
@@ -856,88 +857,121 @@ export class DuraxisDatabase {
             "deleteBatch",
           ].includes(String(property))
         )
-          return (...args: readonly unknown[]) =>
-            enqueue(async () => {
-              const predicate = args[1];
-              if (
-                !active &&
-                ["updateOne", "updateMany", "deleteOne", "deleteMany"].includes(String(property)) &&
-                typeof args[0] === "string" &&
-                predicate &&
-                typeof predicate === "object" &&
-                "type" in predicate &&
-                predicate.type === "comparison" &&
-                "field" in predicate &&
-                predicate.field === "$id" &&
-                "operator" in predicate &&
-                predicate.operator === "eq" &&
-                "value" in predicate &&
-                (typeof predicate.value === "string" ||
-                  typeof predicate.value === "number" ||
-                  predicate.value instanceof Date)
-              ) {
-                const mutationOptions = args[String(property).startsWith("update") ? 3 : 2] as
-                  MutationOptions | undefined;
+          return async (...original: readonly unknown[]) => {
+            const args = [...original];
 
-                const signal = AbortSignal.any([
-                  options.signal!,
-                  ...(mutationOptions?.signal ? [mutationOptions.signal] : []),
-                  ...(mutationOptions?.lock?.signal ? [mutationOptions.lock.signal] : []),
-                ]);
+            const captured = ["updateOne", "updateMany", "updateByIds"].includes(String(property))
+              ? captureDocumentInput(
+                  args[2] as DocumentRecord,
+                  active?.resources ?? controlOwner.scope,
+                  this.resourceLimits,
+                )
+              : undefined;
 
-                await ensureLock(
-                  [locks.tables.resource(args[0], predicate.value)],
-                  [recordKey(args[0], predicate.value)],
-                  { ...options, ...mutationOptions?.lock, signal },
-                );
-              }
+            if (captured) args[2] = captured.document;
 
-              if (!active) await ensureLock(null);
+            try {
+              return await enqueue(async () => {
+                const predicate = args[1];
+                if (
+                  !active &&
+                  ["updateOne", "updateMany", "deleteOne", "deleteMany"].includes(
+                    String(property),
+                  ) &&
+                  typeof args[0] === "string" &&
+                  predicate &&
+                  typeof predicate === "object" &&
+                  "type" in predicate &&
+                  predicate.type === "comparison" &&
+                  "field" in predicate &&
+                  predicate.field === "$id" &&
+                  "operator" in predicate &&
+                  predicate.operator === "eq" &&
+                  "value" in predicate &&
+                  (typeof predicate.value === "string" ||
+                    typeof predicate.value === "number" ||
+                    predicate.value instanceof Date)
+                ) {
+                  const mutationOptions = args[String(property).startsWith("update") ? 3 : 2] as
+                    MutationOptions | undefined;
 
-              const method: unknown = Reflect.get(active!, property);
+                  const signal = AbortSignal.any([
+                    options.signal!,
+                    ...(mutationOptions?.signal ? [mutationOptions.signal] : []),
+                    ...(mutationOptions?.lock?.signal ? [mutationOptions.lock.signal] : []),
+                  ]);
 
-              if (typeof method !== "function") throw new Error("Invalid mutation operation");
+                  await ensureLock(
+                    [locks.tables.resource(args[0], predicate.value)],
+                    [recordKey(args[0], predicate.value)],
+                    { ...options, ...mutationOptions?.lock, signal },
+                  );
+                }
 
-              return Reflect.apply(method, active!, args);
-            });
+                if (!active) await ensureLock(null);
+
+                const method: unknown = Reflect.get(active!, property);
+
+                if (typeof method !== "function") throw new Error("Invalid mutation operation");
+
+                return Reflect.apply(method, active!, args);
+              });
+            } finally {
+              captured?.release();
+            }
+          };
 
         if (property === "insertDocument" || property === "upsertDocument")
-          return (collection: string, input: DocumentRecord) => {
-            const data = structuredClone(input);
+          return async (collection: string, input: DocumentRecord) => {
+            const captured = captureDocumentInput(
+              input,
+              active?.resources ?? controlOwner.scope,
+              this.resourceLimits,
+            );
 
-            return enqueue(async () => {
-              const loaded = await locks.load();
+            const data = captured.document;
 
-              const schema = decodeManifest(
-                encodeControlHead(loaded.head, this.keys),
-                this.keys,
-              ).catalog.get(collection);
+            try {
+              return await enqueue(async () => {
+                const loaded = await locks.load();
 
-              if (!schema) throw new Error(`Unknown collection: ${collection}`);
+                const schema = decodeManifest(
+                  encodeControlHead(loaded.head, this.keys),
+                  this.keys,
+                ).catalog.get(collection);
 
-              const [primary] = primaryColumn(schema);
+                if (!schema) throw new Error(`Unknown collection: ${collection}`);
 
-              const supplied = data[primary];
+                const [primary] = primaryColumn(schema);
 
-              if (supplied !== undefined) {
-                const id = PrimaryKeyCodec.normalize(primaryType(schema), supplied);
-                await ensureLock(locks.tables.resource(collection, id), recordKey(collection, id));
-              } else if (!active) await ensureLock(null);
+                const supplied = data[primary];
 
-              const written = await active![property](collection, data);
+                if (supplied !== undefined) {
+                  const id = PrimaryKeyCodec.normalize(primaryType(schema), supplied);
 
-              try {
-                await ensureLock(
-                  locks.tables.resource(collection, written.id),
-                  recordKey(collection, written.id),
-                );
-              } catch (error) {
-                cancellation.abort(error);
-                throw error;
-              }
+                  await ensureLock(
+                    locks.tables.resource(collection, id),
+                    recordKey(collection, id),
+                  );
+                } else if (!active) await ensureLock(null);
 
-              return written;
-            });
+                const written = await active![property](collection, data);
+
+                try {
+                  await ensureLock(
+                    locks.tables.resource(collection, written.id),
+                    recordKey(collection, written.id),
+                  );
+                } catch (error) {
+                  cancellation.abort(error);
+                  throw error;
+                }
+
+                return written;
+              });
+            } finally {
+              captured.release();
+            }
           };
 
         if (property === "query" || property === "queryPage")
@@ -972,61 +1006,76 @@ export class DuraxisDatabase {
           throw new Error("Unsupported pessimistic transaction operation");
 
         return async (collection: string, id: PrimaryKeyValue, changes?: DocumentRecord) => {
-          if (closed) return Promise.reject(new Error("Transaction context closed"));
+          const captured =
+            changes === undefined
+              ? undefined
+              : captureDocumentInput(
+                  changes,
+                  active?.resources ?? controlOwner.scope,
+                  this.resourceLimits,
+                );
+
+          if (captured) changes = captured.document;
 
           try {
-            id = PrimaryKeyCodec.normalize(
-              id instanceof Date ? "date" : typeof id === "number" ? "number" : "string",
-              id,
-            );
-          } catch (error) {
-            return Promise.reject(error);
-          }
+            if (closed) return Promise.reject(new Error("Transaction context closed"));
 
-          if (++pending > this.resourceLimits.maxQueuedOperations) {
-            acquiring = false;
-            pending--;
-            return Promise.reject(new Error("Pending lock request limit exceeded"));
-          }
-
-          const operation = queue.then(async () => {
-            if (closed) throw new Error("Transaction context closed");
-
-            this.assertAccess();
-            options.signal?.throwIfAborted();
-
-            const resource = locks.tables.resource(collection, id);
-
-            if (
-              !resources.has(resource) &&
-              resources.size >= this.resourceLimits.maxTransactionLocks
-            )
-              throw new ResourceExhaustedError(
-                "transactionLocks",
-                this.resourceLimits.maxTransactionLocks,
+            try {
+              id = PrimaryKeyCodec.normalize(
+                id instanceof Date ? "date" : typeof id === "number" ? "number" : "string",
+                id,
               );
+            } catch (error) {
+              return Promise.reject(error);
+            }
 
-            await ensureLock(resource, recordKey(collection, id));
+            if (++pending > this.resourceLimits.maxQueuedOperations) {
+              acquiring = false;
+              pending--;
+              return Promise.reject(new Error("Pending lock request limit exceeded"));
+            }
 
-            acquiring = false;
+            const operation = queue.then(async () => {
+              if (closed) throw new Error("Transaction context closed");
 
-            if (property === "getDocument") return active!.getDocument(collection, id);
+              this.assertAccess();
+              options.signal?.throwIfAborted();
 
-            return property === "updateDocument"
-              ? active!.updateDocument(collection, id, changes!)
-              : active!.deleteDocument(collection, id);
-          });
+              const resource = locks.tables.resource(collection, id);
 
-          queue = operation.then(
-            () => {},
-            () => {},
-          );
+              if (
+                !resources.has(resource) &&
+                resources.size >= this.resourceLimits.maxTransactionLocks
+              )
+                throw new ResourceExhaustedError(
+                  "transactionLocks",
+                  this.resourceLimits.maxTransactionLocks,
+                );
 
-          try {
-            return await operation;
+              await ensureLock(resource, recordKey(collection, id));
+
+              acquiring = false;
+
+              if (property === "getDocument") return active!.getDocument(collection, id);
+
+              return property === "updateDocument"
+                ? active!.updateDocument(collection, id, changes!)
+                : active!.deleteDocument(collection, id);
+            });
+
+            queue = operation.then(
+              () => {},
+              () => {},
+            );
+
+            try {
+              return await operation;
+            } finally {
+              acquiring = false;
+              pending--;
+            }
           } finally {
-            acquiring = false;
-            pending--;
+            captured?.release();
           }
         };
       },
@@ -1991,8 +2040,16 @@ export class DuraxisDatabase {
 
       scope.reserve({
         workingBytes:
-          estimateBytes([...snapshot.manifest.catalog]) +
-          estimateBytes([...snapshot.manifest.indexRoots]),
+          estimateBytes(
+            [...snapshot.manifest.catalog],
+            this.resourceLimits.maxTransactionWorkingBytes,
+            this.resourceLimits.maxDocumentDepth + 8,
+          ) +
+          estimateBytes(
+            [...snapshot.manifest.indexRoots],
+            this.resourceLimits.maxTransactionWorkingBytes,
+            this.resourceLimits.maxDocumentDepth + 4,
+          ),
       });
 
       this.active.add(snapshot);

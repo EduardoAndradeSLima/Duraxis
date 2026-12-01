@@ -148,7 +148,7 @@ async function setup() {
     void done.catch(() => {});
     cleanups.push(async () => {
       if (child.exitCode === null && child.signalCode === null) {
-        child.kill("SIGCONT");
+        if (process.platform !== "win32") child.kill("SIGCONT");
         child.kill("SIGKILL");
         await once(child, "exit");
       }
@@ -188,34 +188,37 @@ it("commits independent pessimistic records from separate processes over the rea
   expect((await database.getDocument("accounts", 2))!.balance).toBe(21);
 });
 
-it("fences a suspended process after explicit expiry recovery, without replaying its callback", async () => {
-  const { database, storage, worker } = await setup();
-  const suspended = worker(1),
-    granted = await suspended.locked;
-  expect(granted.stage).toBe("locked");
-  suspended.child.kill("SIGSTOP");
-  const manager = new RecordLockManager(storage),
-    { head } = await manager.load(),
-    lease = await manager.tables.lease(head.leaseRoot, granted.transactionId);
-  const clock = vi.spyOn(Date, "now").mockReturnValue(lease!.expiresAt + 1);
-  try {
-    await database.transaction((tx) => tx.getDocument("accounts", 1), {
-      concurrency: TransactionConcurrency.PESSIMISTIC_WRITE,
-      recoveryClockSkewMs: 0,
+it.skipIf(process.platform === "win32")(
+  "fences a suspended process after explicit expiry recovery, without replaying its callback",
+  async () => {
+    const { database, storage, worker } = await setup();
+    const suspended = worker(1),
+      granted = await suspended.locked;
+    expect(granted.stage).toBe("locked");
+    suspended.child.kill("SIGSTOP");
+    const manager = new RecordLockManager(storage),
+      { head } = await manager.load(),
+      lease = await manager.tables.lease(head.leaseRoot, granted.transactionId);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(lease!.expiresAt + 1);
+    try {
+      await database.transaction((tx) => tx.getDocument("accounts", 1), {
+        concurrency: TransactionConcurrency.PESSIMISTIC_WRITE,
+        recoveryClockSkewMs: 0,
+      });
+    } finally {
+      clock.mockRestore();
+    }
+    suspended.child.kill("SIGCONT");
+    suspended.child.send("commit");
+    expect(await suspended.done).toMatchObject({
+      stage: "error",
+      error: "Transaction lease lost",
+      calls: 1,
     });
-  } finally {
-    clock.mockRestore();
-  }
-  suspended.child.kill("SIGCONT");
-  suspended.child.send("commit");
-  expect(await suspended.done).toMatchObject({
-    stage: "error",
-    error: "Transaction lease lost",
-    calls: 1,
-  });
-  expect((await database.getDocument("accounts", 1))!.balance).toBe(10);
-  manager.dispose();
-});
+    expect((await database.getDocument("accounts", 1))!.balance).toBe(10);
+    manager.dispose();
+  },
+);
 
 it("recovers an abandoned process only through explicit lease revocation and a higher fence", async () => {
   const { database, storage, worker } = await setup();

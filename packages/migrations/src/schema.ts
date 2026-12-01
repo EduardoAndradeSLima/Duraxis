@@ -1,21 +1,67 @@
 import { createHash } from "node:crypto";
-import { normalizeCollection, type CollectionDefinition } from "@duraxis/core";
+import {
+  normalizeCollection,
+  validateCollectionList,
+  validateJsonValue,
+  DEFAULT_RESOURCE_LIMITS,
+  type CollectionDefinition,
+} from "@duraxis/core";
+
+type Frame = { value: Record<string, unknown>; keys: string[]; offset: number; array: boolean };
 
 export function canonicalJSON(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJSON).join(",")}]`;
+  validateJsonValue(value, {
+    ...DEFAULT_RESOURCE_LIMITS,
+    maxTransactionWorkingBytes: Number.MAX_SAFE_INTEGER,
+    maxDocumentDepth: Number.MAX_SAFE_INTEGER,
+  });
 
-  if (value && typeof value == "object")
-    return `{${Object.entries(value)
-      .filter(([, v]) => v !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([k, v]) => `${JSON.stringify(k)}:${canonicalJSON(v)}`)
-      .join(",")}}`;
+  const chunks: string[] = [];
 
-  const json = JSON.stringify(value);
+  const stack: Frame[] = [];
 
-  if (json === undefined) throw new Error("Non-JSON schema value");
+  let current: unknown = value;
 
-  return json;
+  for (;;) {
+    if (current && typeof current === "object") {
+      const array = Array.isArray(current);
+
+      chunks.push(array ? "[" : "{");
+
+      const keys = Object.keys(current);
+
+      stack.push({
+        value: current as Record<string, unknown>,
+        keys: array ? keys : keys.sort(),
+        offset: 0,
+        array,
+      });
+    } else chunks.push(JSON.stringify(current));
+
+    while (stack.length) {
+      const frame = stack[stack.length - 1]!;
+
+      if (frame.offset === frame.keys.length) {
+        chunks.push(frame.array ? "]" : "}");
+        stack.pop();
+        continue;
+      }
+
+      if (frame.offset) chunks.push(",");
+
+      const key = frame.keys[frame.offset++]!;
+
+      if (!frame.array) chunks.push(JSON.stringify(key), ":");
+
+      current = frame.value[key];
+
+      break;
+    }
+
+    if (!stack.length) break;
+  }
+
+  return chunks.join("");
 }
 
 export function checksum(value: string): string {
@@ -25,15 +71,16 @@ export function checksum(value: string): string {
 export function canonicalSchema(
   collections: readonly CollectionDefinition[],
 ): readonly CollectionDefinition[] {
+  validateCollectionList(collections);
+
   const names = new Set<string>();
 
   return collections
     .map((definition) => {
-      if (names.has(definition.name)) throw new Error(`Duplicate collection: ${definition.name}`);
-
-      names.add(definition.name);
-
       const schema = normalizeCollection(definition);
+      if (names.has(schema.name)) throw new Error(`Duplicate collection: ${definition.name}`);
+
+      names.add(schema.name);
 
       return {
         ...schema,
