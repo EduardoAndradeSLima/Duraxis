@@ -573,6 +573,8 @@ export class Transaction {
       owns: (collection: string, id: PrimaryKeyValue) => boolean;
     },
   ): Promise<QueryPage> {
+    if (input.joins?.length) throw new Error("Joined queries do not support pessimistic locking");
+
     const query = { ...structuredClone({ ...input, lock: undefined }), lock: input.lock };
 
     const lockOptions = {
@@ -925,12 +927,19 @@ export class Transaction {
       ? explicitOptions
       : (sourceOrOptions as QueryExecutorOptions | undefined);
 
-    const source =
-      explicit ??
-      this.planCompiler.compile(
-        this.planner.plan(query, context.catalog, context.limits),
-        context.catalog,
-      );
+    let source: QueryOperator;
+
+    try {
+      source =
+        explicit ??
+        this.planCompiler.compile(
+          this.planner.plan(query, context.catalog, context.limits),
+          context.catalog,
+        );
+    } catch (error) {
+      context.close();
+      throw error;
+    }
 
     const executor = new QueryExecutor(this.queryOptions(options));
     const transaction = this;

@@ -61,6 +61,78 @@ async function fixture() {
 }
 
 describe("ORM relations", () => {
+  it("composes aliases, nested joins, filters and complete root pages", async () => {
+    const { orm, database } = await fixture();
+    try {
+      await orm.transaction(async (manager) => {
+        for (const id of ["u1", "u2", "u3"])
+          await manager.getRepository(RelationUser).insert({ id, name: id });
+        for (let i = 0; i < 7; i++)
+          await manager
+            .getRepository(RelationPost)
+            .insert({ id: `p${i}`, title: `title${i}`, authorId: i < 5 ? "u1" : "u2" });
+        await manager
+          .getRepository(RelationProfile)
+          .insert({ id: "profile1", userId: "u1", bio: "active" });
+        await manager.getRepository(RelationTag).insert({ id: "tag1", label: "tag" });
+        await manager.getRepository(RelationPost).relations("tags").add("p0", "tag1");
+      });
+      const base = orm.getRepository(RelationUser).createQueryBuilder("user");
+      const joined = base
+        .leftJoinAndSelect("user.posts", "post")
+        .leftJoinAndSelect("post.author", "author")
+        .leftJoinAndSelect("post.tags", "tag")
+        .leftJoinAndSelect("user.profile", "profile");
+      expect(base.toLogicalQuery().joins).toBeUndefined();
+      expect(await joined.getCount()).toBe(3);
+      const page = await joined.orderBy("user.id", "ASC").limit(1).getPage();
+      expect(page.items[0]?.posts).toHaveLength(5);
+      expect(page.items[0]?.posts?.[0]?.author?.id).toBe("u1");
+      expect(page.items[0]?.posts?.find((post) => post.id === "p0")?.tags?.[0]?.label).toBe("tag");
+      const next = await joined
+        .orderBy("user.id", "ASC")
+        .limit(1)
+        .cursor(page.nextCursor!)
+        .getPage();
+      expect(next.items[0]?.id).toBe("u2");
+      expect(next.items[0]?.posts).toHaveLength(2);
+      expect(next.items[0]?.profile).toBeNull();
+      const selected = await joined
+        .where("profile.bio", "eq", "active")
+        .select(["user.name"])
+        .getOne();
+      expect(selected?.name).toBe("u1");
+      expect(selected?.posts).toHaveLength(5);
+      const ordered = await joined.orderBy("post.title", "DESC").getOne();
+      expect(ordered?.id).toBe("u2");
+      expect(ordered?.posts?.map((post) => post.id)).toEqual(["p6", "p5"]);
+      expect(
+        base
+          .innerJoin(RelationPost, "post", [{ source: "user.id", target: "authorId" }])
+          .toLogicalQuery().joins?.[0]?.keys,
+      ).toEqual([{ source: "$id", target: "authorId" }]);
+      expect(
+        await base.innerJoin("user.posts", "post").where("post.title", "eq", "title6").getCount(),
+      ).toBe(1);
+      expect(
+        (await base.innerJoin(RelationPost, "post", "user.id", "authorId").getMany()).map(
+          (user) => user.id,
+        ),
+      ).toEqual(["u1", "u2"]);
+      if (false) {
+        // @ts-expect-error unknown alias
+        joined.where("unknown.name", "eq", "x");
+        // @ts-expect-error wrong property value
+        joined.where("author.name", "eq", 2);
+        // @ts-expect-error scalar is not a relationship
+        base.leftJoin("user.name", "name");
+        // @ts-expect-error duplicate alias
+        joined.leftJoin("user.posts", "post");
+      }
+    } finally {
+      await database.close();
+    }
+  });
   it("maps decorators to core foreign keys and batches nested relation loading", async () => {
     const { database, orm } = await fixture();
     await orm.transaction(async (manager) => {
@@ -85,7 +157,7 @@ describe("ORM relations", () => {
     expect(user?.posts?.map((post) => post.id).sort()).toEqual(["p1", "p2"]);
     expect(user?.posts?.[0]?.author?.id).toBe("u1");
     expect(user?.profile?.bio).toBe("bio");
-    expect(database.getMetrics().queries - queriesBefore).toBe(4);
+    expect(database.getMetrics().queries - queriesBefore).toBe(1);
     const definitions = await database.getCollectionDefinitions();
     expect(
       definitions.find((schema) => schema.name == "relation_posts")?.foreignKeys?.[0]?.field,

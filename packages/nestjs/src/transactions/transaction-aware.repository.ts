@@ -23,7 +23,13 @@ const WRITE_METHODS = new Set<PropertyKey>([
   "deleteByIds",
   "deleteBatch",
 ]);
+
 const BUILDER_METHODS = new Set<PropertyKey>([
+  "innerJoin",
+  "leftJoin",
+  "innerJoinAndSelect",
+  "leftJoinAndSelect",
+  "withJoinOptions",
   "update",
   "delete",
   "where",
@@ -64,19 +70,20 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   );
 }
 
-function transactionAwareBuilder<TEntity extends object>(
+function transactionAwareBuilder<TEntity extends object, A extends string>(
   entity: EntityClass<TEntity>,
   baseRepository: Repository<TEntity>,
   transactions: TransactionManager,
   captured: TransactionExecutionContext | undefined,
+  alias: A,
   steps: readonly BuilderStep[] = [],
-): QueryBuilder<TEntity> {
-  const target = baseRepository.createQueryBuilder();
+): QueryBuilder<TEntity, Record<A, TEntity>> {
+  const target = baseRepository.createQueryBuilder(alias);
   return new Proxy(target, {
     get(_target, property) {
       if (BUILDER_METHODS.has(property))
         return (...arguments_: readonly unknown[]) =>
-          transactionAwareBuilder(entity, baseRepository, transactions, captured, [
+          transactionAwareBuilder(entity, baseRepository, transactions, captured, alias, [
             ...steps,
             { method: property, arguments: arguments_ },
           ]);
@@ -85,9 +92,9 @@ function transactionAwareBuilder<TEntity extends object>(
         return (...arguments_: readonly unknown[]) => {
           transactions.assertCapturedContext(captured);
           if (property === "execute") transactions.assertWriteAllowed("mutation.execute");
-          let builder: QueryBuilder<TEntity> | MutationQueryBuilder<TEntity> = transactions
+          let builder: object = transactions
             .resolveRepository(entity, baseRepository)
-            .createQueryBuilder();
+            .createQueryBuilder(alias);
 
           for (const step of steps) {
             const method: unknown = Reflect.get(builder, step.method);
@@ -124,12 +131,13 @@ export function createTransactionAwareRepository<TEntity extends object>(
   return new Proxy(baseRepository, {
     get(_, property) {
       if (property == "createQueryBuilder")
-        return () =>
+        return (alias = "root") =>
           transactionAwareBuilder(
             entity,
             baseRepository,
             transactions,
             transactions.currentContext(),
+            alias,
           );
 
       if (property == "relations")

@@ -16,6 +16,10 @@ import {
   type QueryOperator,
 } from "../executor/operators/operators.js";
 import type { PhysicalAccess, PhysicalPlan } from "./physical-plan.js";
+import { BatchedIndexJoin } from "../executor/operators/batched-index-join.js";
+import { Filter } from "../executor/operators/operators.js";
+import { planJoins } from "../model/join-schema.js";
+import { validateQuery } from "../validation/query-validator.js";
 
 export class PlanCompiler {
   public compile(
@@ -32,7 +36,55 @@ export class PlanCompiler {
     if (!schema) throw new Error(`Physical plan references unknown collection: ${plan.collection}`);
 
     if (plan.accessPolicy === "require-index") assertIndexedAccess(plan.access);
-    return this.access(plan.access, schema, 0, new Set());
+
+    validateQuery(
+      {
+        collection: plan.collection,
+        alias: plan.alias,
+        joins: plan.joins,
+        where: plan.drivingPredicate,
+      },
+      catalog,
+    );
+
+    let operator = this.access(plan.access, schema, 0, new Set());
+
+    if (plan.drivingPredicate)
+      operator = new Filter(operator, plan.drivingPredicate, plan.collection);
+
+    const validated = planJoins(
+      {
+        collection: plan.collection,
+        alias: plan.alias,
+        joins: plan.joins,
+        joinBatchSize: plan.joins?.[0]?.batchSize,
+        joinCacheEntries: plan.joins?.[0]?.cacheEntries,
+      },
+      catalog,
+    );
+
+    for (let i = 0; i < validated.length; i++) {
+      const join = validated[i]!;
+      const physical = plan.joins![i]!;
+
+      if (
+        join.index !== physical.index ||
+        physical.strategy !== "batched-index-join" ||
+        physical.batchSize !== join.batchSize ||
+        physical.cacheEntries !== join.cacheEntries ||
+        physical.sourceCollection !== join.sourceCollection
+      )
+        throw new Error("Invalid physical join index");
+
+      operator = new BatchedIndexJoin(
+        operator,
+        plan.collection,
+        plan.alias ?? plan.collection,
+        join,
+      );
+    }
+
+    return operator;
   }
 
   private access(

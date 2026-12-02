@@ -8,6 +8,9 @@ import type { QueryContext } from "../context/query-context.js";
 import { compareIndexScalars } from "../../indexes/index-key.js";
 import { fieldDefinition, type IndexScalar } from "../../catalog/collection-schema.js";
 import type { QueryRow } from "./predicate.js";
+import { joinSchema } from "../model/join-schema.js";
+import { JoinedRoots } from "./operators/batched-index-join.js";
+import type { CollectionDefinition } from "../../catalog/collection-schema.js";
 
 import {
   PrimaryMultiLookup,
@@ -36,12 +39,13 @@ class CursorAfter implements QueryOperator {
     readonly values: readonly (IndexScalar | undefined)[],
     readonly id: PrimaryKeyValue,
     readonly collection: string,
+    readonly schemaOverride?: CollectionDefinition,
   ) {
     this.ordering = input.ordering;
   }
 
   public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
-    const schema = context.catalog.get(this.collection)!;
+    const schema = this.schemaOverride ?? context.catalog.get(this.collection)!;
     const compareId = compareIndexScalars;
 
     for await (const row of this.input.execute(context)) {
@@ -140,29 +144,53 @@ export class QueryExecutor {
   ): QueryOperator {
     validateQuery(query, context.catalog, context.limits);
     let operator = source;
+    const schema = joinSchema(query, context.catalog);
 
-    if (query.where) operator = new Filter(operator, query.where, query.collection);
+    if (query.where) operator = new Filter(operator, query.where, query.collection, schema);
+
+    if (query.joins?.length && (query.resultMode === "roots" || query.resultMode === "root-ids"))
+      operator = new JoinedRoots(
+        operator,
+        query.collection,
+        query.orderBy,
+        query.resultMode !== "root-ids",
+        schema,
+      );
 
     const orderBy = query.orderBy ?? [];
 
     const needsOrdering = forceDeterministicSort || query.orderBy != null || query.cursor != null;
+
     if (needsOrdering && !this.orderingSatisfies(operator, orderBy))
-      operator = new Sort(operator, query.collection, orderBy, {
-        maxRowsInMemory: this.options.maxSortRowsInMemory,
-        spill: this.options.sortSpill,
-      });
+      operator = new Sort(
+        operator,
+        query.collection,
+        orderBy,
+        {
+          maxRowsInMemory: this.options.maxSortRowsInMemory,
+          spill: this.options.sortSpill,
+        },
+        schema,
+      );
 
     if (query.cursor) {
       const cursor = decodeQueryCursor(
         query.cursor,
         context.generation,
-        context.catalog.get(query.collection)!,
+        schema,
         query,
         this.signingKey(),
         this.options.cursorNamespace,
       );
 
-      operator = new CursorAfter(operator, orderBy, cursor.values, cursor.id, query.collection);
+      operator = new CursorAfter(
+        operator,
+        orderBy,
+        cursor.values,
+        cursor.id,
+        query.collection,
+        schema,
+      );
     }
 
     if (executionLimit != null) operator = new Limit(operator, executionLimit);
@@ -207,8 +235,12 @@ export class QueryExecutor {
     query: LogicalQuery,
     source: QueryOperator,
   ): Promise<QueryPage> {
+    if (query.joins?.length && query.resultMode !== "roots")
+      throw new Error("Joined cursor pagination requires resultMode roots");
+
     const lookahead = query.limit == null ? undefined : query.limit + 1;
     const operator = this.semanticPipeline(context, query, source, true, lookahead);
+
     const raw: QueryRow[] = [];
 
     const results = materialize<QueryRow>(context.resources, context.limits);
@@ -222,7 +254,7 @@ export class QueryExecutor {
       results.close();
     }
 
-    const schema = context.catalog.get(query.collection)!;
+    const schema = joinSchema(query, context.catalog);
     const hasMore = query.limit != null && query.limit > 0 && raw.length > query.limit;
 
     if (hasMore) raw.pop();
@@ -241,6 +273,7 @@ export class QueryExecutor {
 
     const rows = query.projection
       ? raw.map((row) => ({
+          ...row,
           id: row.id,
           document: Object.fromEntries(
             query

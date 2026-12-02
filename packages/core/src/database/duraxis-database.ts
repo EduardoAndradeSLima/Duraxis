@@ -1596,6 +1596,16 @@ export class DuraxisDatabase {
 
       try {
         const source = database.planCompiler.compile(plan, context.catalog);
+        const expected = database.planner.plan(query, context.catalog, context.limits);
+
+        if (
+          JSON.stringify(plan.joins ?? []) !== JSON.stringify(expected.joins ?? []) ||
+          plan.alias !== expected.alias ||
+          plan.resultMode !== expected.resultMode ||
+          JSON.stringify(plan.drivingPredicate) !== JSON.stringify(expected.drivingPredicate)
+        )
+          throw new Error("Physical join plan is incompatible with the logical query");
+
         yield* new QueryExecutor(database.queryOptions(options)).execute(context, query, source);
       } finally {
         unbindSignal();

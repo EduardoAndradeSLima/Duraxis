@@ -19,7 +19,7 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 }
 
 export class QueryMapper<TEntity extends object> {
-  public constructor(private readonly metadata: EntityMetadata<TEntity>) {}
+  public constructor(public readonly metadata: EntityMetadata<TEntity>) {}
 
   public map(options: FindOptions<TEntity> = {}): LogicalQuery {
     if (

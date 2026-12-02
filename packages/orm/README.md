@@ -2,6 +2,22 @@
 
 Entity mapping, repositories, queries, relations and transactions on `@duraxis/core`. Requires Node.js 24.15.0 or newer and a storage driver.
 
+## Joined queries
+
+```ts
+const diagrams = await diagramRepository
+  .createQueryBuilder("diagram")
+  .innerJoinAndSelect("diagram.owner", "owner")
+  .leftJoinAndSelect("diagram.comments", "comment")
+  .leftJoinAndSelect("comment.author", "author")
+  .where("owner.active", "eq", true)
+  .orderBy("diagram.createdAt", "DESC")
+  .limit(20)
+  .getMany();
+```
+
+Aliases, relationship paths, properties and comparison values are typed. Joins are immutable and composable; `innerJoin` and `leftJoin` filter without selecting relationships. All relationship kinds, including junction collections, execute through Core joins. Repository `relations` options use the same infrastructure. Counts and limits apply to distinct roots and pages retain complete selected collections. The public `RelationLoader` API has been removed. See [native joins](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/batched-index-joins.md) for explicit equality joins, projection, cursor ordering, locking restrictions and resource limits.
+
 ## Installation
 
 ````bash

@@ -509,4 +509,17 @@ export class SecondaryIndexManager {
 
     return ids;
   }
+
+  public async *lookupMany(
+    manifest: Manifest,
+    collection: string,
+    indexName: string,
+    prefixes: readonly (readonly IndexScalar[])[],
+    options: { signal?: AbortSignal; metrics?: ScanMetrics } = {},
+  ): AsyncIterable<SecondaryIndexEntry> {
+    const { index, root } = this.resolve(manifest, collection, indexName);
+    const ranges = prefixes.map((prefix) => secondaryIndexBounds(index, { prefix }));
+    for await (const entry of new BPlusTree(this.nodes).scanMany(root, ranges, options))
+      yield { id: decodePrimaryIdentity(decoder.decode(entry.value)), key: entry.key };
+  }
 }

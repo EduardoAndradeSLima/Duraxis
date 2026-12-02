@@ -123,6 +123,7 @@ export { encodeQueryCursor, decodeQueryCursor } from "./query/model/cursor.js";
 
 export type {
   LogicalQuery,
+  LogicalJoin,
   QueryPredicate,
   QueryOrder,
   ComparisonOperator,
@@ -134,6 +135,7 @@ export { QueryExecutor } from "./query/executor/query-executor.js";
 export type { QueryPage, QueryExecutorOptions } from "./query/executor/query-executor.js";
 export { evaluatePredicate, compareRows } from "./query/executor/predicate.js";
 export type { QueryRow } from "./query/executor/predicate.js";
+export { BatchedIndexJoin, JoinedRoots } from "./query/executor/operators/batched-index-join.js";
 
 export {
   EmptyResult,
@@ -171,7 +173,13 @@ export type { AccessCandidate } from "./query/planner/access-path-enumerator.js"
 export { RuleBasedPlanner } from "./query/planner/rule-based-planner.js";
 export { PlanCompiler } from "./query/planner/plan-compiler.js";
 export { explainPhysicalPlan } from "./query/planner/explain.js";
-export type { PhysicalAccess, PhysicalPlan, ExplainResult } from "./query/planner/physical-plan.js";
+export type {
+  PhysicalAccess,
+  PhysicalPlan,
+  PhysicalJoin,
+  ExplainResult,
+  ExecutionOperatorDescription,
+} from "./query/planner/physical-plan.js";
 export {
   ResourceScope,
   ResourceExhaustedError,

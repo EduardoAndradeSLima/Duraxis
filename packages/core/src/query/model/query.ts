@@ -32,7 +32,21 @@ export interface LogicalIndexRange {
 
 export type AccessPolicy = "allow-scan" | "require-index";
 
+export interface LogicalJoin {
+  readonly type: "inner" | "left";
+  readonly source: string;
+  readonly alias: string;
+  readonly collection: string;
+  readonly keys: readonly { readonly source: string; readonly target: string }[];
+  readonly on?: QueryPredicate;
+}
+
 export interface LogicalQuery {
+  readonly alias?: string;
+  readonly joins?: readonly LogicalJoin[];
+  readonly joinBatchSize?: number;
+  readonly joinCacheEntries?: number;
+  readonly resultMode?: "rows" | "roots" | "root-ids";
   readonly accessPolicy?: AccessPolicy;
   readonly lock?: LockOptions;
   readonly collection: string;

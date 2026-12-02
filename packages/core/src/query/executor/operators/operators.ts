@@ -1,6 +1,10 @@
 import { primaryIdentity, type PrimaryKeyValue } from "../../../generation/primary-key.js";
 import { estimateBytes } from "../../../resources/resource-manager.js";
-import type { DocumentRecord, IndexScalar } from "../../../catalog/collection-schema.js";
+import type {
+  CollectionDefinition,
+  DocumentRecord,
+  IndexScalar,
+} from "../../../catalog/collection-schema.js";
 import type { QueryContext } from "../../context/query-context.js";
 import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../../model/query.js";
 import type { SecondaryIndexLogicalRange } from "../../../indexes/secondary/secondary-index-manager.js";
@@ -36,63 +40,98 @@ export class EmptyResult implements QueryOperator {
   public readonly name = "EmptyResult";
   public async *execute(): AsyncIterable<QueryRow> {}
 }
+
 export class PrimaryMultiLookup implements QueryOperator {
   public readonly name = "PrimaryMultiLookup";
+
   public constructor(
     readonly collection: string,
     readonly ids: readonly PrimaryKeyValue[],
   ) {}
+
   public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
     const seen = new Set<string>();
     const memory = context.resources.reserve({});
+
     let bytes = 0;
+    let batch: PrimaryKeyValue[] = [];
+
     try {
       for (const raw of this.ids) {
         const id = context.normalizeId(this.collection, raw);
         const key = primaryIdentity(id);
+
         if (seen.has(key)) continue;
+
         bytes += key.length * 2 + 64;
+
         memory.resize({ workingBytes: bytes });
         seen.add(key);
-        const document = await context.getDocument(this.collection, id);
-        if (document) yield { id, document };
+
+        batch.push(id);
+
+        if (batch.length === 64) {
+          yield* context.getDocumentsMany(this.collection, batch);
+          batch = [];
+        }
       }
+
+      if (batch.length) yield* context.getDocumentsMany(this.collection, batch);
     } finally {
       memory.release();
     }
   }
 }
+
 export class PrimaryRangeScan implements QueryOperator {
   public readonly name = "PrimaryRangeScan";
+
   public constructor(
     readonly collection: string,
     readonly range: LogicalIndexRange,
   ) {}
+
   public execute(context: QueryContext): AsyncIterable<QueryRow> {
     return context.scanPrimaryRange(this.collection, this.range);
   }
 }
 export class SecondaryMultiLookup implements QueryOperator {
   public readonly name = "SecondaryMultiLookup";
+
   public constructor(
     readonly collection: string,
     readonly index: string,
     readonly prefix: readonly IndexScalar[],
     readonly values: readonly IndexScalar[],
   ) {}
+
   public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
     const seen = new Set<string>();
     const memory = context.resources.reserve({});
+
     let bytes = 0;
+    let batch: (readonly IndexScalar[])[] = [];
+
     try {
       for (const value of this.values) {
         const key = JSON.stringify(value);
+
         if (seen.has(key)) continue;
+
         bytes += key.length * 2 + 64;
+
         memory.resize({ workingBytes: bytes });
         seen.add(key);
-        yield* context.scanIndex(this.collection, this.index, { prefix: [...this.prefix, value] });
+
+        batch.push([...this.prefix, value]);
+
+        if (batch.length === 64) {
+          yield* context.lookupMany(this.collection, this.index, batch);
+          batch = [];
+        }
       }
+
+      if (batch.length) yield* context.lookupMany(this.collection, this.index, batch);
     } finally {
       memory.release();
     }
@@ -183,12 +222,14 @@ export class Filter implements QueryOperator {
     readonly input: QueryOperator,
     readonly predicate: QueryPredicate,
     readonly collection: string,
+    readonly schemaOverride?: CollectionDefinition,
   ) {
     this.ordering = input.ordering;
   }
 
   public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
-    const schema = context.catalog.get(this.collection);
+    const schema = this.schemaOverride ?? context.catalog.get(this.collection);
+
     if (!schema) throw new Error(`Unknown collection: ${this.collection}`);
 
     for await (const row of this.input.execute(context)) {
@@ -220,12 +261,14 @@ export class Sort implements QueryOperator {
     readonly collection: string,
     readonly orders: readonly QueryOrder[],
     readonly options: { readonly maxRowsInMemory?: number; readonly spill?: SortSpillStore } = {},
+    readonly schemaOverride?: CollectionDefinition,
   ) {
     this.ordering = { fields: orders, deterministic: true };
   }
 
   public async *execute(context: QueryContext): AsyncIterable<QueryRow> {
-    const schema = context.catalog.get(this.collection);
+    const schema = this.schemaOverride ?? context.catalog.get(this.collection);
+
     if (!schema) throw new Error(`Unknown collection: ${this.collection}`);
 
     const maximum = this.options.maxRowsInMemory ?? 10_000;
@@ -427,7 +470,7 @@ export class Projection implements QueryOperator {
       for (const field of this.fields)
         if (Object.hasOwn(row.document, field)) document[field] = row.document[field];
 
-      yield { id: row.id, document };
+      yield { ...row, document };
     }
   }
 }

@@ -48,7 +48,15 @@ export interface DecoratorDraft {
   readonly joinTables: DraftJoinTable[];
 }
 
-const drafts = new WeakMap<Function, DecoratorDraft>();
+const DRAFTS = Symbol.for("@duraxis/orm/decorator-metadata/v1");
+
+const host = globalThis as typeof globalThis & {
+  [DRAFTS]?: WeakMap<Function, DecoratorDraft>;
+};
+
+const drafts = host[DRAFTS] ?? new WeakMap<Function, DecoratorDraft>();
+
+if (!host[DRAFTS]) Object.defineProperty(host, DRAFTS, { value: drafts });
 
 export function ownDraft(entity: Function): DecoratorDraft | undefined {
   return drafts.get(entity);

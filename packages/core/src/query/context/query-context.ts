@@ -384,6 +384,206 @@ export class QueryContext {
     return bytes == null ? null : decodeDocument(bytes);
   }
 
+  public async *getDocumentsMany(
+    collection: string,
+    ids: readonly PrimaryKeyValue[],
+  ): AsyncIterable<QueryRow> {
+    this.begin();
+    try {
+      this.assertActive();
+
+      const keys = new Set(
+        ids.map((id) => recordKey(collection, this.normalizeId(collection, id))),
+      );
+
+      const committed: string[] = [];
+
+      for (const key of keys) {
+        const pending = this.writes.get(key);
+
+        if (!pending) committed.push(key);
+        else if (pending.type === "put")
+          yield { id: parseRecordKey(key)!.id, document: decodeDocument(pending.data) };
+      }
+
+      this.metrics.primaryLookups += committed.length;
+
+      const memory = this.resources.reserve({});
+
+      const context = this;
+
+      const readWindow = () =>
+        Math.max(
+          1,
+          Math.min(
+            8,
+            this.limits.maxPendingOperations,
+            Math.floor(
+              (this.limits.maxQueryWorkingBytes -
+                (this.resources.metrics().current.workingBytes ?? 0)) /
+                (this.limits.maxDocumentBytes * 6),
+            ),
+          ),
+        );
+
+      async function* read(
+        entries: readonly { key: string; ref: string }[],
+      ): AsyncIterable<QueryRow> {
+        let bytes = 0;
+
+        try {
+          const results = await Promise.allSettled(
+            entries.map(async (entry) => {
+              context.assertActive();
+              const document = decodeDocument(
+                await context.primary.readObject(entry.ref, {
+                  maxBytes: context.limits.maxDocumentBytes,
+                }),
+              );
+
+              context.assertActive();
+
+              bytes +=
+                estimateBytes(
+                  document,
+                  context.limits.maxQueryWorkingBytes,
+                  context.limits.maxDocumentDepth,
+                ) + 96;
+
+              memory.resize({ workingBytes: bytes });
+              context.metrics.recordsExamined++;
+
+              return { id: parseRecordKey(entry.key)!.id, document };
+            }),
+          );
+
+          const failed = results.find((result) => result.status === "rejected");
+
+          if (failed?.status === "rejected") throw failed.reason;
+
+          for (const result of results)
+            if (result.status === "fulfilled") {
+              context.assertActive();
+              yield result.value;
+            }
+        } finally {
+          if (context.isActive) memory.resize({});
+        }
+      }
+
+      try {
+        let entries: { key: string; ref: string }[] = [];
+
+        for await (const entry of this.primary.referencesMany(this.snapshot.manifest, committed, {
+          signal: this.signal,
+          metrics: this.metrics,
+        })) {
+          entries.push(entry);
+
+          if (entries.length >= readWindow()) {
+            yield* read(entries);
+            entries = [];
+          }
+        }
+
+        if (entries.length) yield* read(entries);
+      } finally {
+        memory.release();
+      }
+    } finally {
+      this.end();
+    }
+  }
+
+  public async *lookupMany(
+    collection: string,
+    indexName: string,
+    prefixes: readonly (readonly IndexScalar[])[],
+  ): AsyncIterable<QueryRow> {
+    this.assertActive();
+
+    if (!prefixes.length) return;
+
+    if (prefixes.length > 4096) throw new Error("Lookup batch limit exceeded");
+
+    if (indexName === "$primary") {
+      yield* this.getDocumentsMany(
+        collection,
+        prefixes.map((prefix) => prefix[0] as PrimaryKeyValue),
+      );
+
+      return;
+    }
+
+    this.begin();
+
+    try {
+      const schema = this.schema(collection);
+
+      if (
+        collectionSchemaSignature(this.snapshot.manifest.catalog.get(collection)) !==
+        collectionSchemaSignature(schema)
+      )
+        throw new Error(
+          "Batched index lookups require indexes in the captured snapshot; commit schema changes first",
+        );
+
+      const index = schema.indexes.find((index) => index.name === indexName);
+
+      if (!index) throw new Error(`Unknown index: ${collection}/${indexName}`);
+
+      const fields = indexFields(index);
+      const wanted = new Set(
+        prefixes.map((prefix) => Buffer.from(encodeSecondaryKey(prefix)).toString("hex")),
+      );
+
+      for (const { id, write } of this.pendingFor(collection).values()) {
+        this.assertActive();
+
+        if (write.type !== "put") continue;
+
+        const document = decodeDocument(write.data);
+        const values = fields
+          .slice(0, prefixes[0]!.length)
+          .map((part) =>
+            indexedValue(document, part.field, fieldDefinition(schema, part.field), id),
+          );
+
+        if (values.some((value) => value === undefined)) continue;
+
+        if (wanted.has(Buffer.from(encodeSecondaryKey(values as IndexScalar[])).toString("hex")))
+          yield { id, document };
+      }
+
+      this.metrics.secondaryIndexLookups++;
+
+      let ids: PrimaryKeyValue[] = [];
+
+      const pending = this.pendingFor(collection);
+
+      for await (const entry of this.secondary.lookupMany(
+        this.snapshot.manifest,
+        collection,
+        indexName,
+        prefixes,
+        { signal: this.signal, metrics: this.metrics },
+      )) {
+        if (pending.has(primaryIdentity(entry.id))) continue;
+
+        ids.push(entry.id);
+
+        if (ids.length === 64) {
+          yield* this.getDocumentsMany(collection, ids);
+          ids = [];
+        }
+      }
+
+      if (ids.length) yield* this.getDocumentsMany(collection, ids);
+    } finally {
+      this.end();
+    }
+  }
+
   private pendingFor(
     collection: string,
   ): Map<string, { id: PrimaryKeyValue; write: PendingWrite }> {

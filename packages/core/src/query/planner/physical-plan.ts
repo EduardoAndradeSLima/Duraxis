@@ -2,6 +2,15 @@ import type { PrimaryKeyValue } from "../../generation/primary-key.js";
 import type { DocumentRecord, IndexScalar } from "../../catalog/collection-schema.js";
 import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../model/query.js";
 import type { AccessPolicy } from "../model/query.js";
+import type { LogicalJoin } from "../model/query.js";
+
+export interface PhysicalJoin extends LogicalJoin {
+  readonly sourceCollection: string;
+  readonly strategy: "batched-index-join";
+  readonly index: string;
+  readonly batchSize: number;
+  readonly cacheEntries: number;
+}
 
 interface AccessBase {
   readonly collection: string;
@@ -45,6 +54,10 @@ export type PhysicalAccess =
   | (AccessBase & { readonly type: "intersection"; readonly inputs: readonly PhysicalAccess[] });
 
 export interface PhysicalPlan {
+  readonly resultMode?: "rows" | "roots" | "root-ids";
+  readonly alias?: string;
+  readonly joins?: readonly PhysicalJoin[];
+  readonly drivingPredicate?: QueryPredicate;
   readonly format: 1;
   readonly accessPolicy?: AccessPolicy;
   readonly collection: string;
@@ -60,8 +73,17 @@ export interface PhysicalPlan {
 }
 
 export interface ExplainResult {
+  readonly operatorTree: ExecutionOperatorDescription;
+  readonly materialization: readonly string[];
   readonly plan: PhysicalPlan;
   readonly selectedIndexes: readonly string[];
   readonly operators: readonly string[];
   readonly residualFilter: QueryPredicate | null;
+}
+
+export interface ExecutionOperatorDescription {
+  readonly operator: string;
+  readonly collection?: string;
+  readonly alias?: string;
+  readonly input?: ExecutionOperatorDescription;
 }

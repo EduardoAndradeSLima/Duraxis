@@ -49,7 +49,6 @@ export { SchemaManager } from "./schema/schema-manager.js";
 export type { SchemaMode } from "./schema/schema-manager.js";
 
 export type { FindOptions, FindPage, SortDirection, Relations } from "./query/find-options.js";
-export { RelationLoader } from "./relations/relation-loader.js";
 export { RelationOperations } from "./relations/relation-operations.js";
 export type {
   Where,

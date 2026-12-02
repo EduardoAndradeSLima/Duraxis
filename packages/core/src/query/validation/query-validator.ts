@@ -6,6 +6,7 @@ import {
   type IndexScalar,
 } from "../../catalog/collection-schema.js";
 import type { LogicalQuery, QueryPredicate } from "../model/query.js";
+import { joinSchema, planJoins } from "../model/join-schema.js";
 
 const MAX_PREDICATE_DEPTH = 64;
 const MAX_IN_VALUES = 10_000;
@@ -48,7 +49,8 @@ function validateValue(
 
 function field(schema: CollectionDefinition, name: string): FieldDefinition | undefined {
   if (name == "$id") return fieldDefinition(schema, "$id")!;
-  if (!isValidSchemaName(name)) throw new Error(`Invalid query field: ${name}`);
+  if (!(name.includes(".") && fieldDefinition(schema, name)) && !isValidSchemaName(name))
+    throw new Error(`Invalid query field: ${name}`);
 
   const definition = fieldDefinition(schema, name);
 
@@ -161,10 +163,31 @@ export function validateQuery(
     query.accessPolicy !== "require-index"
   )
     throw new Error("Invalid query access policy");
-  const schema = catalog.get(query.collection);
-  if (!schema) throw new Error(`Unknown collection: ${query.collection}`);
+
+  if (!catalog.has(query.collection)) throw new Error(`Unknown collection: ${query.collection}`);
+
+  if (query.resultMode !== undefined && !["rows", "roots", "root-ids"].includes(query.resultMode))
+    throw new Error("Invalid join result mode");
+
+  if (query.resultMode === "root-ids" && (query.orderBy || query.cursor || query.projection))
+    throw new Error("Root ID selection cannot order, project or use cursors");
 
   validatePredicateComplexity(query, limits?.maxPredicateDepth, limits?.maxPredicateNodes);
+  planJoins(query, catalog);
+
+  const schema = joinSchema(query, catalog);
+
+  for (const join of query.joins ?? [])
+    if (join.on) {
+      validatePredicateComplexity(
+        { collection: join.collection, where: join.on },
+        limits?.maxPredicateDepth,
+        limits?.maxPredicateNodes,
+      );
+
+      predicate(catalog.get(join.collection)!, join.on, 0);
+    }
+
   if (query.where) predicate(schema, query.where, 0);
 
   const orders = new Set<string>();

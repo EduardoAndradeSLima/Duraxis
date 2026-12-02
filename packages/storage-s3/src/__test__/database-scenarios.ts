@@ -10,6 +10,59 @@ class User {
 }
 
 export function defineDatabaseScenarios(fixture: () => () => S3StorageDriver): void {
+  it("executes native multi-stage indexed joins with transaction overlays on S3", async () => {
+    const db = new DuraxisDatabase({ storage: fixture()() });
+    try {
+      await db.defineCollection({
+        name: "join_users",
+        fields: { id: { type: "number", primary: true } },
+        indexes: [],
+      });
+      await db.defineCollection({
+        name: "join_posts",
+        fields: { id: { type: "number", primary: true }, user: { type: "number" } },
+        indexes: [{ name: "by_user", unique: false, field: "user" }],
+      });
+      await db.transaction(async (tx) => {
+        for (const id of [1, 2, 3]) await tx.insertDocument("join_users", { id });
+        for (const id of [1, 2, 3, 4])
+          await tx.insertDocument("join_posts", { id, user: (id % 2) + 1 });
+      });
+      const query = {
+        collection: "join_users",
+        alias: "u",
+        resultMode: "roots" as const,
+        joinBatchSize: 2,
+        joins: [
+          {
+            type: "left" as const,
+            source: "u",
+            alias: "p",
+            collection: "join_posts",
+            keys: [{ source: "$id", target: "user" }],
+          },
+          {
+            type: "left" as const,
+            source: "p",
+            alias: "owner",
+            collection: "join_users",
+            keys: [{ source: "user", target: "$id" }],
+          },
+        ],
+      };
+      const rows = await db.queryAll(query);
+      expect(rows.map((row) => row.matches?.length)).toEqual([2, 2, 1]);
+      expect(rows[2]?.matches?.[0]?.p).toBeNull();
+      await db.transaction(async (tx) => {
+        await tx.insertDocument("join_posts", { id: 5, user: 3 });
+        const selected = [];
+        for await (const row of tx.query(query)) selected.push(row);
+        expect(selected[2]?.matches?.[0]?.owner?.id).toBe(3);
+      });
+    } finally {
+      await db.close();
+    }
+  });
   it("rejects stale writers after schema publication across independent S3 clients", async () => {
     const create = fixture();
     const first = new DuraxisDatabase({ storage: create() });

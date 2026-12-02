@@ -46,6 +46,10 @@ await database.close();
 
 The only runtime package dependency is `@duraxis/storage`. Install drivers separately. `@duraxis/orm` adds entities and repositories.
 
+## Native indexed joins
+
+`LogicalQuery.joins` describes INNER and LEFT equality joins between aliased collections. The planner selects primary, unique or composite-prefix secondary indexes, and `BatchedIndexJoin` executes bounded multi-lookups on a shared snapshot. `resultMode: "roots"` preserves complete root graphs before pagination; `root-ids` supports counting without retaining graphs. Missing target indexes and joined pessimistic locks are rejected. See [join API, execution and resource semantics](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/batched-index-joins.md) and [measured benchmarks](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/join-benchmarks-2026-12-02.md).
+
 Duraxis is at `0.x`; guarantees depend on the driver and the persisted format may evolve. Cooperating shared-storage writers use conditional publication and distributed ownership; see [distributed concurrency](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/distributed-concurrency.md). Requires Node.js 24.15.0+.
 
 ## Transactional schema evolution

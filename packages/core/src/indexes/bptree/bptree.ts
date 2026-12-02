@@ -93,6 +93,67 @@ export class BPlusTree {
     throw new Error("B+tree maximum depth exceeded");
   }
 
+  /** Traverse the union of bounded ranges, visiting each relevant page once. */
+  public async *scanMany(
+    root: NodeId | null,
+    ranges: readonly Pick<ScanOptions, "gte" | "lt" | "lte">[],
+    options: Pick<ScanOptions, "signal" | "metrics"> = {},
+  ): AsyncIterable<IndexEntry> {
+    if (ranges.length > 4096) throw new Error("B+tree lookup batch limit exceeded");
+    const encoded = ranges.map((range) => {
+      if (!range.gte || (!range.lt && !range.lte))
+        throw new Error("Multi-lookup requires bounded ranges");
+      return {
+        lower: encodeIndexKey(range.gte),
+        upper: encodeIndexKey((range.lt ?? range.lte)!),
+        inclusive: range.lt === undefined,
+      };
+    });
+    const tree = this;
+    async function* visit(
+      ref: NodeId,
+      active: typeof encoded,
+      depth: number,
+      ancestors: Set<NodeId>,
+    ): AsyncIterable<IndexEntry> {
+      options.signal?.throwIfAborted();
+      tree.enter(ref, depth, ancestors);
+      try {
+        const node = await tree.nodes.read(ref);
+        if (options.metrics) options.metrics.nodesVisited++;
+        if (node.type === "leaf") {
+          for (let i = 0; i < node.keys.length; i++) {
+            const key = node.keys[i]!;
+            if (
+              !active.some(
+                (range) =>
+                  key >= range.lower && (range.inclusive ? key <= range.upper : key < range.upper),
+              )
+            )
+              continue;
+            options.signal?.throwIfAborted();
+            if (options.metrics) options.metrics.entriesExamined++;
+            yield { key: decodeIndexKey(key), value: decodeIndexValue(node.values[i]!) };
+          }
+        } else {
+          for (let i = 0; i < node.children.length; i++) {
+            const low = i ? node.keys[i - 1] : undefined,
+              high = node.keys[i];
+            const selected = active.filter(
+              (range) =>
+                (high === undefined || range.lower < high) &&
+                (low === undefined || (range.inclusive ? range.upper >= low : range.upper > low)),
+            );
+            if (selected.length) yield* visit(node.children[i]!, selected, depth + 1, ancestors);
+          }
+        }
+      } finally {
+        ancestors.delete(ref);
+      }
+    }
+    if (root && encoded.length) yield* visit(root, encoded, 0, new Set());
+  }
+
   public async put(root: NodeId | null, key: Uint8Array, value: Uint8Array): Promise<NodeId> {
     const result = await this.batch(root, [
       {

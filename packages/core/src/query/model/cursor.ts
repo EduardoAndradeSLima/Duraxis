@@ -47,6 +47,9 @@ function canonical(value: unknown): string {
 function shape(query: LogicalQuery): unknown {
   return {
     collection: query.collection,
+    alias: query.alias,
+    joins: query.joins,
+    resultMode: query.resultMode,
     where: query.where,
     orderBy: query.orderBy ?? [],
     projection: query.projection ?? null,

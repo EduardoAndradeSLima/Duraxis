@@ -10,6 +10,7 @@ const suites = {
   validation: ["benchmarks/document-validation.mjs"],
   paths: ["--expose-gc", "benchmarks/document-paths.mjs"],
   mutations: ["benchmarks/mutations.mjs"],
+  joins: ["--expose-gc", "benchmarks/joins.mjs"],
   concurrency: ["scripts/stress/concurrency-baseline.mjs", "50", "4", "optimistic"],
 };
 const selected = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(suites);
@@ -34,6 +35,10 @@ const configKeys = [
   "BENCH_SIZES",
   "BENCH_SIZE",
   "BENCH_DRIVER",
+  "BENCH_FANOUT",
+  "BENCH_TAG_FANOUT",
+  "BENCH_BATCHES",
+  "BENCH_WORKLOAD",
   "BENCH_LABEL",
   "BENCH_CORE_PATH",
   "BASELINE_CORE_PATH",
@@ -63,7 +68,7 @@ const report = {
 };
 const outputDirectory = resolve(process.env.BENCH_OUTPUT_DIR ?? "benchmarks/runs");
 mkdirSync(outputDirectory, { recursive: true });
-const stamp = new Date().toISOString().replaceAll(":", "-");
+const stamp = new Date().toISOString().toLowerCase().replace(/[:.]/g, "-");
 const filename = `${stamp}-${process.pid}`;
 let failed = false;
 for (const suite of selected) {

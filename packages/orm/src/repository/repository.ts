@@ -1,3 +1,4 @@
+import { JoinGraph } from "../query/join-graph.js";
 import { types } from "node:util";
 import {
   explainMutationPlan,
@@ -42,7 +43,7 @@ import type { FindOptions, FindPage, Relations } from "../query/find-options.js"
 import { QueryBuilder } from "../query/query-builder.js";
 import { QueryMapper } from "../query/query-mapper.js";
 import type { RepositoryRuntime } from "./repository-options.js";
-import { RelationLoader } from "../relations/relation-loader.js";
+import { relationGraph } from "../relations/relation-graph.js";
 import { RelationOperations } from "../relations/relation-operations.js";
 
 export class Repository<TEntity extends object> {
@@ -472,6 +473,25 @@ export class Repository<TEntity extends object> {
     options: Pick<FindOptions<TEntity>, "relations" | "signal" | "lock"> = {},
   ): Promise<TEntity | null> {
     this.runtime.assertUsable();
+    if (options.relations) {
+      const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
+
+      const rows = await this.queryRows(
+        {
+          collection: this.metadata.collection,
+          alias: graph.rootAlias,
+          joins: graph.joins,
+          resultMode: "roots",
+          where: { type: "comparison", field: "$id", operator: "eq", value: id },
+          limit: 1,
+          lock: options.lock,
+        },
+        options.signal,
+      );
+
+      return graph.hydrate(rows, (row) => this.hydrate(row))[0] ?? null;
+    }
+
     if (options.lock) {
       if (!this.runtime.transaction)
         throw new InvalidQueryError("Record locking requires a transaction context");
@@ -499,7 +519,6 @@ export class Repository<TEntity extends object> {
       if (!document) return null;
 
       const entity = this.#entityMapper.hydrate(id, document);
-      await this.loadRelations([entity], options.relations, options.signal);
 
       return entity;
     }
@@ -517,37 +536,31 @@ export class Repository<TEntity extends object> {
     if (!row) return null;
 
     const entity = this.#entityMapper.hydrate(row.id, row.document);
-    await this.loadRelations([entity], options.relations, options.signal);
 
     return entity;
   }
 
   public async findOne(options: FindOptions<TEntity> = {}): Promise<TEntity | null> {
+    const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
     const rows = await this.queryRows({ ...this.mapFind(options), limit: 1 }, options.signal);
-    if (!rows[0]) return null;
-
-    const entity = this.hydrate(rows[0]);
-    await this.loadRelations([entity], options.relations, options.signal);
-
-    return entity;
+    return graph.hydrate(rows, (row) => this.hydrate(row))[0] ?? null;
   }
 
   public async find(options: FindOptions<TEntity> = {}): Promise<readonly TEntity[]> {
-    const entities = (await this.queryRows(this.mapFind(options), options.signal)).map((row) =>
+    const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
+    return graph.hydrate(await this.queryRows(this.mapFind(options), options.signal), (row) =>
       this.hydrate(row),
     );
-
-    await this.loadRelations(entities, options.relations, options.signal);
-    return entities;
   }
 
   public async findPage(options: FindOptions<TEntity>): Promise<FindPage<TEntity>> {
+    const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
     const page = await this.queryPage(this.mapFind(options), options.signal);
-    const items = page.rows.map((row) => this.hydrate(row));
 
-    await this.loadRelations(items, options.relations, options.signal);
-
-    return { items, nextCursor: page.nextCursor };
+    return {
+      items: graph.hydrate(page.rows, (row) => this.hydrate(row)),
+      nextCursor: page.nextCursor,
+    };
   }
 
   public async exists(options: FindOptions<TEntity> = {}): Promise<boolean> {
@@ -565,7 +578,9 @@ export class Repository<TEntity extends object> {
     return count;
   }
 
-  public createQueryBuilder(): QueryBuilder<TEntity> {
+  public createQueryBuilder<A extends string = "root">(
+    alias: A = "root" as A,
+  ): QueryBuilder<TEntity, Record<A, TEntity>> {
     this.runtime.assertUsable();
 
     return new QueryBuilder(
@@ -600,6 +615,8 @@ export class Repository<TEntity extends object> {
         explain: (query) => this.runtime.database.explain(query),
       },
       this.metadata.collection,
+      undefined,
+      new JoinGraph(this.metadata as unknown as EntityMetadata, this.runtime.registry, alias),
     );
   }
 
@@ -617,30 +634,16 @@ export class Repository<TEntity extends object> {
     return this.#entityMapper.hydrate(row.id, row.document);
   }
 
-  private loadRelations(
-    entities: readonly TEntity[],
-    relations?: Relations<TEntity>,
-    signal?: AbortSignal,
-  ): Promise<readonly TEntity[]> {
-    return new RelationLoader(this.metadata, this.runtime).load(entities, relations, signal);
-  }
-
   private mapFind(options: FindOptions<TEntity>): LogicalQuery {
     if (options.lock && !this.runtime.transaction)
       throw new InvalidQueryError("Record locking requires a transaction context");
 
     const query = this.#queryMapper.map(options);
-    if (!query.projection || !options.relations) return query;
+    const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
 
-    const projection = new Set(query.projection);
-
-    for (const [property, enabled] of Object.entries(options.relations)) {
-      if (!enabled) continue;
-      const relation = this.metadata.relationForProperty(property);
-      if (relation?.owner && relation.foreignKeyField) projection.add(relation.foreignKeyField);
-    }
-
-    return { ...query, projection: [...projection] };
+    return graph.joins.length
+      ? { ...query, alias: graph.rootAlias, joins: graph.joins, resultMode: "roots" }
+      : query;
   }
 
   private async queryRows(query: LogicalQuery, signal?: AbortSignal): Promise<readonly QueryRow[]> {

@@ -12,6 +12,8 @@ import type { QueryOrder, QueryPredicate } from "../model/query.js";
 export interface QueryRow {
   readonly id: PrimaryKeyValue;
   readonly document: DocumentRecord;
+  readonly bindings?: Readonly<Record<string, QueryRow | null>>;
+  readonly matches?: readonly Readonly<Record<string, QueryRow | null>>[];
 }
 
 function value(

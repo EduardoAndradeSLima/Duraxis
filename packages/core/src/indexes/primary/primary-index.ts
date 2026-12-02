@@ -69,16 +69,37 @@ export class PrimaryIndex {
     return this.tree.batch(root, operations);
   }
 
-  public async readObject(ref: string): Promise<Uint8Array> {
+  public async readObject(
+    ref: string,
+    options?: { readonly maxBytes?: number },
+  ): Promise<Uint8Array> {
     this.keys.validateObjectKey(ref);
 
-    const object = await this.storage.get(ref);
+    const object = await this.storage.get(ref, options);
 
     if (object == null) throw new Error(`Missing committed object: ${ref}`);
 
     this.keys.verifyObject(ref, object.data);
 
     return new Uint8Array(object.data);
+  }
+
+  public async *referencesMany(
+    manifest: Manifest,
+    logicalKeys: readonly string[],
+    options: { signal?: AbortSignal; metrics?: ScanMetrics } = {},
+  ): AsyncIterable<{ key: string; ref: string }> {
+    const ranges = logicalKeys.map((key) => {
+      this.keys.validateIndexEntryKey(key);
+      const encoded = encoder.encode(key);
+      return { gte: encoded, lte: encoded };
+    });
+    for await (const entry of this.tree.scanMany(manifest.primaryRoot, ranges, options)) {
+      const key = decoder.decode(entry.key),
+        ref = decoder.decode(entry.value);
+      this.keys.validateObjectKey(ref);
+      yield { key, ref };
+    }
   }
 
   public async read(

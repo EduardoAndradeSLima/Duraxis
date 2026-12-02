@@ -90,6 +90,13 @@ class RelationalTransactionalService {
     await this.posts.insert({ id: "post", title: "Post" });
     await this.tags.insert({ id: "tag", label: "Tag" });
     await this.posts.relations("tags").add("post", "tag");
+    const joined = await this.posts
+      .createQueryBuilder("post")
+      .leftJoinAndSelect("post.tags", "tag")
+      .withJoinOptions({ batchSize: 1 })
+      .where("tag.label", "eq", "Tag")
+      .getOne();
+    expect(joined?.tags?.[0]?.id).toBe("tag");
     if (rollback) throw new Error("rollback relation");
   }
 

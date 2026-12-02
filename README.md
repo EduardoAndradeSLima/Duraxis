@@ -2,6 +2,8 @@
 
 Duraxis is a modular embedded database engine for Node.js, written in TypeScript. It separates an object storage contract and drivers from a transactional document engine, an optional ORM, migrations, and NestJS integration. Immutable indexes and conditional publication permit cooperating instances to use shared storage without a separate database server.
 
+[Native batched index joins](docs/batched-index-joins.md) support indexed multi-collection queries, typed ORM aliases, nested relationship hydration and root pagination on a shared snapshot.
+
 Duraxis is **early-stage software** (`0.x`): APIs and persisted formats may change, and production readiness depends on your driver, workload, failure model, and operational controls. Evaluate recovery and backups before relying on it for important data. See [production hardening](docs/production-hardening.md) and [distributed concurrency](docs/distributed-concurrency.md).
 
 ## Architecture

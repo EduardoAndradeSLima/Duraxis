@@ -2,6 +2,7 @@ import { assertIndexedAccess } from "./access-policy.js";
 import type { CollectionDefinition } from "../../catalog/collection-schema.js";
 import type { LogicalQuery, QueryPredicate } from "../model/query.js";
 import { validateQuery } from "../validation/query-validator.js";
+import { drivingPredicate, planJoins } from "../model/join-schema.js";
 import { AccessPathEnumerator, type AccessCandidate } from "./access-path-enumerator.js";
 import type { PhysicalPlan } from "./physical-plan.js";
 
@@ -39,8 +40,27 @@ export class RuleBasedPlanner {
     catalog: ReadonlyMap<string, CollectionDefinition>,
     limits?: { readonly maxPredicateDepth: number; readonly maxPredicateNodes: number },
   ): PhysicalPlan {
-    const schema = validateQuery(query, catalog, limits);
-    const selected = this.choose(query, schema, query.where);
+    validateQuery(query, catalog, limits);
+    const schema = catalog.get(query.collection)!;
+    const joins = planJoins(query, catalog);
+    const rootAlias = query.alias ?? query.collection;
+
+    const rootField = (field: string) =>
+      field.startsWith(`${rootAlias}.`) ? field.slice(rootAlias.length + 1) : field;
+
+    const pushed = joins.length ? drivingPredicate(query.where, rootAlias) : query.where;
+
+    const accessQuery = joins.length
+      ? {
+          ...query,
+          where: pushed,
+          orderBy: query.orderBy
+            ?.map((order) => ({ ...order, field: rootField(order.field) }))
+            .filter((order) => !order.field.includes(".")),
+        }
+      : query;
+
+    const selected = this.choose(accessQuery, schema, pushed);
 
     if (query.accessPolicy === "require-index") assertIndexedAccess(selected.access);
     const required = query.orderBy ?? [];
@@ -58,6 +78,14 @@ export class RuleBasedPlanner {
       format: 1,
       accessPolicy: query.accessPolicy ?? "allow-scan",
       collection: query.collection,
+      ...(query.resultMode ? { resultMode: query.resultMode } : {}),
+      ...(joins.length
+        ? {
+            alias: query.alias ?? query.collection,
+            joins,
+            ...(pushed ? { drivingPredicate: pushed } : {}),
+          }
+        : {}),
       access: selected.access,
       appliedPredicates: [],
       ...(query.where ? { residualPredicate: query.where } : {}),
