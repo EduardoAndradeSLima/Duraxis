@@ -1,22 +1,16 @@
 # @duraxis/storage
 
-Contratos e tipos compartilhados por todos os drivers Duraxis. O pacote não implementa
-persistência: ele define `StorageDriver`, operações condicionais, resultados, métricas,
-`StorageError` e `assertStorageKey`.
+Shared contracts and types for Duraxis storage drivers. This package does not provide persistence; it defines `StorageDriver`, conditional operations and results, metrics, `StorageError`, and key validation.
 
-## Instalação
+## Installation
 
 ```bash
-pnpm add @duraxis/storage
 npm install @duraxis/storage
-yarn add @duraxis/storage
 ```
 
-## API principal
+Requires Node.js 24.15.0 or newer. ESM, CommonJS, and TypeScript declarations are provided.
 
-- `StorageDriver` e `StorageDriverMetrics`;
-- `StorageObject`, `StorageObjectInfo`, `WriteOptions` e `DeleteOptions`;
-- `WriteResult`, `DeleteResult`, `StorageError` e `assertStorageKey`.
+## Usage
 
 ```ts
 import type { StorageDriver } from "@duraxis/storage";
@@ -27,16 +21,4 @@ export async function readUtf8(storage: StorageDriver, key: string): Promise<str
 }
 ```
 
-Use `@duraxis/storage-memory` ou `@duraxis/storage-disk` para uma implementação pronta. Um
-driver customizado deve respeitar a semântica de versões, condições e listagem do contrato;
-o testkit de conformidade ainda é interno e não é publicado.
-
-Requer Node.js 24.15.0+. O pacote inclui ESM, CommonJS e declarações TypeScript.
-
-## Production resource and lifecycle limits
-
-See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bounded defaults, cancellation, verified maintenance, tenant trust boundaries, encrypted cursors, upgrade instructions and remaining pilot limitations. Core rejects storage adapters without bounded-read capability; destructive shared-storage garbage collection is unsupported.
-
-## Shared application configuration
-
-Storage drivers remain independently usable. The [shared configuration guide](../../docs/CLI-SETUP.md) shows minimal memory, asynchronous disk, S3 and custom-driver configurations for standalone and NestJS applications. Configuration factories preserve existing conditional-operation, bounded-read, ownership and resource-limit guarantees.
+Use an official memory, disk, or S3 driver, or implement the contract. Core additionally requires verified bounded reads. A driver must implement object versions and conditional writes correctly for Core's transaction and concurrency guarantees. The shared conformance testkit is private to this repository. See [architecture](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/architecture.md) and [production hardening](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/production-hardening.md).

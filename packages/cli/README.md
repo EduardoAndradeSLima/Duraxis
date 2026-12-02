@@ -23,13 +23,13 @@ pnpm exec duraxis doctor
 
 Use `--no-install` for offline scaffolding, `--dry-run` to inspect a plan, and `--yes` for redirected input. Migrations are optional; Memory defaults to no migrations. NestJS requires ORM. One source-root configuration serves runtime and administration without importing the CLI. Existing NestJS AppModules receive direct registration; unrelated application code and persistence integrations are preserved.
 
-The [setup and administration guide](../../docs/CLI-SETUP.md) documents all options, package managers, storage configurations, named connections, environment provisioning, generated code, production deployment, safeguards and limitations.
+The [setup and administration guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli-setup.md) documents all options, package managers, storage configurations, named connections, environment provisioning, generated code, production deployment, safeguards and limitations.
 
 `duraxis help` lists every command; `duraxis help init` lists every initialization option. New administration commands include `doctor`, `config:show`, `config:validate`, `config:set`, `connection:add`, `connection:list`, `storage:list`, `storage:check`, `generate:entity`, `generate:module`, `upgrade --check/--apply`. An unscoped `npx duraxis` does not identify this package.
 
 ## Configuration and loading
 
-The preferred configuration uses `defineDuraxisConfig` from `@duraxis/core`, a driver factory, `location: import.meta.url` (or `__filename`), optional `autoLoadEntities` and `migrations: true`. See the [shared configuration API](../../docs/CLI-SETUP.md) for complete examples, exact discovery boundaries and source/compiled behavior.
+The preferred configuration uses `defineDuraxisConfig` from `@duraxis/core`, a driver factory, `location: import.meta.url` (or `__filename`), optional `autoLoadEntities` and `migrations: true`. See the [shared configuration API](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli-setup.md) for complete examples, exact discovery boundaries and source/compiled behavior.
 
 The CLI searches conventional root config names and actual source roots detected from Nest/TypeScript project configuration. `--config <path>` resolves ambiguity. Runtime and CLI use the same normalized package-relative storage/migration paths and validated entity schema. Standalone `createDatabase(config)` and `createORM(config)` own factory-created resources without depending on CLI or NestJS.
 
@@ -232,9 +232,5 @@ schema changes; use staged compatible releases for rolling deployments.
 All transformed writes and affected-schema validation writes are staged in memory
 until one atomic commit. Streaming reads do not provide bounded transaction size.
 There is no online DDL, resumable batching, distributed maintenance lock, or
-implicit partial migration commit. See [`@duraxis/migrations`](../migrations/README.md)
+implicit partial migration commit. See [`@duraxis/migrations`](https://github.com/Joaopdiasventura/Duraxis/blob/main/packages/migrations/README.md)
 for the programmatic API, recovery guarantees, and Core compatibility details.
-
-## Production resource and lifecycle limits
-
-See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bounded defaults, cancellation, verified maintenance, tenant trust boundaries, encrypted cursors, upgrade instructions and remaining pilot limitations. Core rejects storage adapters without bounded-read capability; destructive shared-storage garbage collection is unsupported.

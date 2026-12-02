@@ -1,17 +1,16 @@
 # @duraxis/storage-memory
 
-Implementação volátil de `StorageDriver`. É adequada para testes, exemplos e desenvolvimento
-local, mas todo o conteúdo desaparece quando a instância é descartada.
+Volatile, process-local implementation of `StorageDriver` for tests and development. Data is lost when the instance is discarded or the process exits. Separate instances do not share data.
 
-## Instalação
+## Installation
 
 ```bash
-pnpm add @duraxis/storage-memory
 npm install @duraxis/storage-memory
-yarn add @duraxis/storage-memory
 ```
 
-`@duraxis/storage` é instalado como dependência.
+Requires Node.js 24.15.0 or newer. ESM, CommonJS, and TypeScript declarations are provided.
+
+## Usage
 
 ```ts
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
@@ -24,19 +23,4 @@ const object = await storage.get("example");
 console.log(object?.version);
 ```
 
-A API pública é `MemoryStorageDriver`, que implementa leitura, escrita e remoção
-condicionais, listagem e métricas. Ela pode ser passada diretamente a `DuraxisDatabase` ou
-`DuraxisModule.forRoot`.
-
-Não há persistência entre processos nem coordenação distribuída. Requer Node.js 24.15.0+ e é
-distribuído em ESM, CommonJS e TypeScript.
-
-Release automation verification.
-
-## Production resource and lifecycle limits
-
-See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bounded defaults, cancellation, verified maintenance, tenant trust boundaries, encrypted cursors, upgrade instructions and remaining pilot limitations. Core rejects storage adapters without bounded-read capability; destructive shared-storage garbage collection is unsupported.
-
-## Shared application configuration
-
-Storage drivers remain independently usable. The [shared configuration guide](../../docs/CLI-SETUP.md) shows minimal memory, asynchronous disk, S3 and custom-driver configurations for standalone and NestJS applications. Configuration factories preserve existing conditional-operation, bounded-read, ownership and resource-limit guarantees.
+Options can bound stored bytes, entry count, and object size. The driver supplies conditional operations, bounded reads, listing and metrics. Pass the same instance to Core when sharing in-process state. See [architecture](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/architecture.md) and [production hardening](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/production-hardening.md).

@@ -274,24 +274,3 @@ requests. Each run creates a random `duraxis-integration/<UUID>/` namespace. Cle
 deletes only that run's current objects. Versioned buckets retain historical versions/delete markers;
 use a dedicated bucket and arrange their cleanup separately. Interrupted tests can leave isolated
 test objects. Never point live tests at an active application's namespace.
-
-## Local architecture reviewed
-
-The implementation follows `storage`'s exact interface and errors, `storage-memory`/`storage-disk`
-byte isolation and CAS conventions, and `storage-testkit`'s complete conformance suite. Core's
-`CommitCoordinator` publishes through manifest CAS; `RecoveryManager` follows transaction IDs and
-history; `GarbageCollector` relies on current versions/timestamps and conditional deletion. Nest's
-`DuraxisNestConnection` owns factory-created drivers and optionally closes external ones. None of
-these production implementations are changed.
-
-The package follows the local ESM/CommonJS Vite build, strict TypeScript declarations, pnpm
-workspace, Vitest project, package-validation and Changesets conventions. Public declarations only
-reference Duraxis types. The repository has no Turborepo build configuration to extend.
-
-## Production resource and lifecycle limits
-
-See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bounded defaults, cancellation, verified maintenance, tenant trust boundaries, encrypted cursors, upgrade instructions and remaining pilot limitations. Core rejects storage adapters without bounded-read capability; destructive shared-storage garbage collection is unsupported.
-
-## Shared application configuration
-
-Storage drivers remain independently usable. The [shared configuration guide](../../docs/CLI-SETUP.md) shows minimal memory, asynchronous disk, S3 and custom-driver configurations for standalone and NestJS applications. Configuration factories preserve existing conditional-operation, bounded-read, ownership and resource-limit guarantees.

@@ -71,3 +71,6 @@ credentials.json
 
 # Package archives
 *.tgz
+
+# Generated benchmark runs (historical curated results are tracked)
+benchmarks/runs/

@@ -1,11 +1,10 @@
 # @duraxis/core
 
-Motor embutido do Duraxis. Ele usa um `StorageDriver` para manter catálogo, documentos, índices,
-manifests e histórico de commits, e expõe transações, snapshots, consultas e manutenção.
+The embedded Duraxis engine uses a `StorageDriver` for catalogs, documents, indexes, manifests, and commit history. It exposes transactions, snapshots, queries, and maintenance.
 
-## Instalação
+## Installation
 
-Escolha também um driver:
+Install a storage driver as well:
 
 ```bash
 pnpm add @duraxis/core @duraxis/storage-memory
@@ -13,7 +12,7 @@ npm install @duraxis/core @duraxis/storage-memory
 yarn add @duraxis/core @duraxis/storage-memory
 ```
 
-## Uso
+## Usage
 
 ```ts
 import { DuraxisDatabase } from "@duraxis/core";
@@ -23,33 +22,31 @@ const database = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
 
 await database.defineCollection({
   name: "notes",
-  fields: { title: { type: "string", required: true } },
+  fields: { id: { type: "string", primary: true }, title: { type: "string", required: true } },
   allowAdditionalFields: true,
   indexes: [],
 });
 
-await database.transaction((transaction) => {
-  transaction.putDocument("notes", "1", { title: "Duraxis" });
+await database.transaction(async (transaction) => {
+  await transaction.insertDocument("notes", { id: "1", title: "Duraxis" });
 });
 
 const note = await database.getDocument("notes", "1");
 await database.close();
 ```
 
-## API principal
+## Main API
 
-- `DuraxisDatabase`, `Transaction` e leitura por snapshot;
-- definições de coleção, campos e índices;
-- modelo, validação, planejamento e execução de consultas;
-- B+ tree, índices primário/secundário e verificadores;
-- recuperação, integridade, checkpoint de histórico e garbage collection;
-- erros de conflito, estado de transação e resultado de commit desconhecido.
+- `DuraxisDatabase`, `Transaction`, and snapshot reads;
+- collection, field, and index definitions;
+- query validation, planning, and execution;
+- B+ trees, primary and secondary indexes, and consistency checks;
+- recovery, integrity checks, history checkpoints, and garbage collection;
+- conflict, transaction state, and unknown commit outcome errors.
 
-O pacote depende somente de `@duraxis/storage` em runtime. Drivers são instalados
-separadamente. `@duraxis/orm` adiciona entidades e repositórios sobre esta API.
+The only runtime package dependency is `@duraxis/storage`. Install drivers separately. `@duraxis/orm` adds entities and repositories.
 
-Duraxis ainda está em `0.x`. As garantias efetivas dependem do driver; não há coordenação
-distribuída, e o formato persistido pode evoluir. Requer Node.js 24.15.0+.
+Duraxis is at `0.x`; guarantees depend on the driver and the persisted format may evolve. Cooperating shared-storage writers use conditional publication and distributed ownership; see [distributed concurrency](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/distributed-concurrency.md). Requires Node.js 24.15.0+.
 
 ## Transactional schema evolution
 
@@ -72,15 +69,11 @@ upgrade Core before adopting migrations and do not downgrade migrated databases.
 
 Affected-schema validation stages final records in memory. Streaming reads do not
 bound transaction memory, and schema-mutated index queries may scan and sort.
-For versioned evolution use [`@duraxis/migrations`](../migrations/README.md).
-
-## Production resource and lifecycle limits
-
-See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bounded defaults, cancellation, verified maintenance, tenant trust boundaries, encrypted cursors, upgrade instructions and remaining pilot limitations. Core rejects storage adapters without bounded-read capability; destructive shared-storage garbage collection is unsupported.
+For versioned evolution use [`@duraxis/migrations`](https://github.com/Joaopdiasventura/Duraxis/blob/main/packages/migrations/README.md).
 
 ## CLI project setup
 
-Run `npx --package @duraxis/cli@latest duraxis init` to generate one source-root configuration. NestJS AppModule integration is automatic; standalone applications call the public runtime factories. See the [shared configuration API and examples](../../docs/CLI-SETUP.md) and [setup guide](../../docs/CLI-SETUP.md).
+Run `npx --package @duraxis/cli@latest duraxis init` to generate one source-root configuration. NestJS AppModule integration is automatic; standalone applications call the public runtime factories. See the [shared configuration API and examples](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli-setup.md) and [setup guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli-setup.md).
 
 `defineDuraxisConfig`, `selectDuraxisConnection`, `normalizeDuraxisConnection`, `duraxisDriverContext` and `createDatabase` are framework-independent exports. Configuration accepts a driver/driver factory or a centralized named `connections` map. Core does not import ORM, NestJS or CLI. `createDatabase` owns factory-created drivers and closes them on initialization failure and default shutdown; supplied instances remain externally owned unless requested.
 

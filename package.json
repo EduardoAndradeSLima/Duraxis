@@ -31,7 +31,9 @@
     "pack:check": "pnpm build && node scripts/validate-packages.mjs pack",
     "pack:check:built": "node scripts/validate-packages.mjs pack",
     "validate:release": "pnpm format:check && pnpm build && pnpm typecheck && pnpm test:run && pnpm pack:check:built",
-    "preinstall": "node scripts/check-runtime.mjs"
+    "preinstall": "node scripts/check-runtime.mjs",
+    "validate:docs": "node scripts/check-doc-links.mjs",
+    "bench": "node benchmarks/run.mjs"
   },
   "devEngines": {
     "packageManager": {

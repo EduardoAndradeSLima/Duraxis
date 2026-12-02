@@ -1,0 +1,41 @@
+﻿name: Benchmarks
+
+on:
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: Independent process repetitions
+        required: true
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 12.16.1
+          run_install: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Run memory benchmarks
+        env:
+          BENCH_RUN_REPETITIONS: ${{ inputs.repetitions }}
+          BENCH_DRIVER: memory
+        run: node benchmarks/run.mjs
+      - name: Upload raw data and summaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: benchmark-results
+          path: benchmarks/runs/
+          if-no-files-found: warn

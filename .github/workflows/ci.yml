@@ -41,14 +41,23 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
+      - name: Validate documentation links
+        run: pnpm validate:docs
+
       - name: Build ESM, CommonJS, and declarations
         run: pnpm build
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm typecheck:only
 
-      - name: Run automated tests
-        run: pnpm test:run
+      - name: Test storage drivers and contracts
+        run: pnpm exec vitest run --project @duraxis/storage --project @duraxis/storage-memory --project @duraxis/storage-disk --project @duraxis/storage-s3
+
+      - name: Test core engine
+        run: pnpm exec vitest run --project @duraxis/core
+
+      - name: Test integrations and CLI
+        run: pnpm exec vitest run --project @duraxis/orm --project @duraxis/nestjs --project @duraxis/migrations --project @duraxis/cli
 
       - name: Validate generated exports and npm metadata
         run: pnpm validate:artifacts

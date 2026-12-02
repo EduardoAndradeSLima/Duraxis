@@ -25,6 +25,23 @@ The authoritative control envelope separates control revisions from data generat
 
 Data publication and terminal lease revocation share one CAS. Read-only unlocks preserve the data generation and cursors. Known CAS failures retry bounded preparation without rerunning application callbacks. Prepared data/index objects are reused when only the control state changed. An uncertain acquisition is reconciled before access. If its lease is absent during rollback, a terminal receipt and a new control revision fence any delayed grant using the old CAS token. Unknown commit outcomes remain unknown until resolved through `getCommitStatus` or `resolveCommitOutcome`; pending ownership is not blindly rolled back after an unknown commit.
 
+### Ownership and fencing
+
+```mermaid
+sequenceDiagram
+  participant T as Transaction
+  participant H as Control head
+  participant W as Competing writer
+  T->>H: CAS acquire record ownership and lease
+  H-->>T: Lease and fencing priority
+  W->>H: Request conflicting ownership
+  H-->>W: Wait, fail, or skip according to policy
+  T->>H: CAS publish and revoke lease
+  Note over H,W: Expiry recovery requires an explicit clock-skew assumption
+```
+
+Ownership protects record identities, not arbitrary key ranges. A stale or revoked owner cannot publish successfully under the protocol; all participants must use conditional operations.
+
 ## Queries and contention
 
 Repository `findById`, `findOne`, `find`, QueryBuilder and Core logical queries support explicit transaction-only locks:

@@ -115,4 +115,4 @@ The benchmark uses Memory storage on Windows. It does not measure live AWS laten
 
 Deep and conservatively near-limit documents intentionally retain the iterative serializer. Public `validateDocument()` followed by public `encodeDocument()` still rechecks mutable results; removing that check would invalidate the security contract. Stored JSON decoding for conflict, index and durability work remains where required by the existing architecture. This change does not introduce a parsed-document cache or relax schema, isolation or integrity checks.
 
-See the [Changeset](../.changeset/validate-identities-and-streamline-json.md), [benchmark runner](../benchmarks/document-paths.mjs) and [document admission contract](document-validation.md).
+See the original Changeset (consumed during release), [benchmark runner](../benchmarks/document-paths.mjs) and [document admission contract](document-validation.md).

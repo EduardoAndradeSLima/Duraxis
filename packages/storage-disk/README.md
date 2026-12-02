@@ -169,11 +169,3 @@ lock, and the same directory can then be reopened with its persisted data intact
 The driver does not coordinate multiple hosts. It preserves atomic storage operations, journal
 recovery, object versions, and checksummed physical formats, but should be evaluated against the
 failure model and storage stack of each deployment.
-
-## Production resource and lifecycle limits
-
-See the [production hardening guide](../../docs/PRODUCTION-HARDENING.md) for bounded defaults, cancellation, verified maintenance, tenant trust boundaries, encrypted cursors, upgrade instructions and remaining pilot limitations. Core rejects storage adapters without bounded-read capability; destructive shared-storage garbage collection is unsupported.
-
-## Shared application configuration
-
-Storage drivers remain independently usable. The [shared configuration guide](../../docs/CLI-SETUP.md) shows minimal memory, asynchronous disk, S3 and custom-driver configurations for standalone and NestJS applications. Configuration factories preserve existing conditional-operation, bounded-read, ownership and resource-limit guarantees.

@@ -55,7 +55,7 @@ No new global or collection lock was introduced. Existing pessimistic ownership 
 - Live AWS behavior was not executed here without its existing explicit opt-in. POSIX process suspension and graceful signal-delivery scenarios are skipped on Windows. AbortSignal cancellation, resource cleanup and the remaining independent-process SDK scenarios were exercised.
 - Benchmarks are local measurements. The small write comparison is not a production capacity or AWS latency claim. Performance regressions and higher sampled allocation peaks are reported rather than hidden behind an aggregate average.
 
-See [document admission](document-validation.md) for the operational contract, [distributed concurrency](distributed-concurrency.md) for ownership details, and the [Changeset](../.changeset/safe-document-admission.md) for release scope.
+See [document admission](document-validation.md) for the operational contract, [distributed concurrency](distributed-concurrency.md) for ownership details, and the original Changeset (consumed during release) for release scope.
 
 ## Verification results
 
@@ -118,7 +118,7 @@ node --expose-gc benchmarks/document-validation.mjs
 
 ## Modified files
 
-- [.changeset/safe-document-admission.md](../.changeset/safe-document-admission.md)
+- Original `.changeset/safe-document-admission.md` (consumed during release)
 - [benchmarks/document-validation.mjs](../benchmarks/document-validation.mjs)
 - [benchmarks/results/document-security.json](../benchmarks/results/document-security.json)
 - [docs/distributed-concurrency.md](../docs/distributed-concurrency.md)
