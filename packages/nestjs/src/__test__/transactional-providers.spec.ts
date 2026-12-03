@@ -434,6 +434,12 @@ describe("ordinary Nest transactional providers", () => {
         expect(this.firstManager.currentStatus()?.connectionName).toBe("first");
         expect(this.secondManager.currentStatus()?.connectionName).toBe("second");
         await this.second.save({ id: "second", name: "second" });
+        expect(await this.second.createQueryBuilder().count("*", "total").getRawOne()).toEqual({
+          total: 1,
+        });
+        expect(await this.first.createQueryBuilder().count("*", "total").getRawOne()).toEqual({
+          total: 1,
+        });
       }
 
       @Transactional({ connectionName: "unknown" })
@@ -1030,6 +1036,77 @@ it("isolates concurrent transaction contexts across proxy receivers", async () =
     expect((await results).map((result) => result.status)).toEqual(["fulfilled", "rejected"]);
     expect(await service.repository.findById("concurrent-commit")).not.toBeNull();
     expect(await service.repository.findById("concurrent-rollback")).toBeNull();
+  } finally {
+    await module.close();
+  }
+});
+
+it("replays native aggregate builders and keeps raw iteration bound to the transaction", async () => {
+  @Injectable()
+  class AggregateService {
+    constructor(@InjectDuraxisRepository(User) readonly users: Repository<User>) {}
+    @Transactional()
+    async totals(fail = false) {
+      await this.users.save({ id: "aggregate", name: "group" });
+      const query = this.users
+        .createQueryBuilder("u")
+        .select({ name: "u.name" })
+        .count("*", "total")
+        .groupBy(["u.name"])
+        .having("total", "gte", 1)
+        .orderBy("total", "DESC");
+      const rows = [];
+      for await (const row of query.streamRaw()) rows.push(row);
+      expect(await query.getRawOne()).toEqual({ name: "group", total: 1 });
+      if (fail) throw new Error("aggregate rollback");
+      return rows;
+    }
+    @Transactional({ readOnly: true })
+    async escaped() {
+      return this.users.createQueryBuilder().count("*", "total").streamRaw();
+    }
+  }
+  const module = await Test.createTestingModule({
+    imports: [root(), DuraxisModule.forFeature([User])],
+    providers: [AggregateService],
+  }).compile();
+  try {
+    const service = module.get(AggregateService);
+    await expect(service.totals(true)).rejects.toThrow("aggregate rollback");
+    expect(await service.users.count()).toBe(0);
+    expect(await service.totals()).toEqual([{ name: "group", total: 1 }]);
+    const createdOutside = service.users.createQueryBuilder().count("*", "total").streamRaw();
+    const preparedIterator = createdOutside[Symbol.asyncIterator]();
+    const manager = module.get<TransactionManager>(getDuraxisTransactionManagerToken());
+    expect(
+      await manager.execute({ readOnly: true }, "read-only native aggregate", async () =>
+        service.users.createQueryBuilder().count("*", "total").getRawOne(),
+      ),
+    ).toEqual({ total: 1 });
+    await expect(
+      manager.execute({}, "consume prepared stream", async () => {
+        await service.users.save({ id: "pending-stream", name: "group" });
+        expect(await preparedIterator.next()).toMatchObject({ done: false, value: { total: 2 } });
+        await preparedIterator.return?.();
+        throw new Error("stream rollback");
+      }),
+    ).rejects.toThrow("stream rollback");
+    const startedOutside = service.users
+      .createQueryBuilder()
+      .count("*", "total")
+      .streamRaw()
+      [Symbol.asyncIterator]();
+    expect(await startedOutside.next()).toMatchObject({ done: false, value: { total: 1 } });
+    await expect(
+      manager.execute({}, "reject iterator context switch", async () => startedOutside.next()),
+    ).rejects.toThrow(/context.*active|context.*closed/i);
+    const escaped = await service.escaped();
+    await expect(
+      (async () => {
+        for await (const _ of escaped) {
+        }
+      })(),
+    ).rejects.toThrow(/context.*active|context.*closed/i);
   } finally {
     await module.close();
   }

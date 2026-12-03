@@ -1,3 +1,4 @@
+import type { AggregateQuery, RelationalRow } from "@duraxis/core";
 import { JoinGraph } from "../query/join-graph.js";
 import { types } from "node:util";
 import {
@@ -572,10 +573,17 @@ export class Repository<TEntity extends object> {
   ): Promise<number> {
     const query = this.#queryMapper.map(options);
 
-    let count = 0;
-    for await (const _row of this.sourceQuery(query, options.signal)) count++;
+    const rows = await this.sourceAggregateAll(
+      {
+        ...query,
+        relational: {
+          select: [{ type: "aggregate", function: "count", field: "*", alias: "count" }],
+        },
+      },
+      options.signal,
+    );
 
-    return count;
+    return rows[0]!.count as number;
   }
 
   public createQueryBuilder<A extends string = "root">(
@@ -604,15 +612,41 @@ export class Repository<TEntity extends object> {
           });
           return explainMutationPlan(explained.plan, operation, !!lock);
         },
+        aggregateRows: (query, signal) => this.sourceAggregateAll(query, signal),
+        aggregateStream: (query, signal) => this.sourceAggregate(query, signal),
         queryRows: (query, signal) => this.queryRows(query, signal),
         queryPage: (query, signal) => this.queryPage(query, signal),
         count: async (query, signal) => {
+          if (!query.lock) {
+            const rows = await this.sourceAggregateAll(
+              {
+                ...query,
+                resultMode: undefined,
+                relational: {
+                  select: [
+                    {
+                      type: "aggregate",
+                      function: query.joins?.length ? "countDistinct" : "count",
+                      field: query.joins?.length ? "$id" : "*",
+                      alias: "count",
+                    },
+                  ],
+                },
+              },
+              signal,
+            );
+
+            return rows[0]!.count as number;
+          }
+
           let count = 0;
+
           for await (const _row of this.sourceQuery(query, signal)) count++;
+
           return count;
         },
         hydrate: (row) => this.hydrate(row),
-        explain: (query) => this.runtime.database.explain(query),
+        explain: (query) => (this.runtime.transaction ?? this.runtime.database).explain(query),
       },
       this.metadata.collection,
       undefined,
@@ -669,6 +703,22 @@ export class Repository<TEntity extends object> {
     return this.runtime.transaction
       ? this.runtime.transaction.queryPage(query, { signal })
       : this.runtime.database.queryPage(query, { signal });
+  }
+
+  private sourceAggregateAll(
+    query: AggregateQuery,
+    signal?: AbortSignal,
+  ): Promise<readonly RelationalRow[]> {
+    this.runtime.assertUsable();
+    return (this.runtime.transaction ?? this.runtime.database).aggregateAll(query, { signal });
+  }
+
+  private sourceAggregate(
+    query: AggregateQuery,
+    signal?: AbortSignal,
+  ): AsyncIterable<RelationalRow> {
+    this.runtime.assertUsable();
+    return (this.runtime.transaction ?? this.runtime.database).aggregate(query, { signal });
   }
 
   private sourceQuery(query: LogicalQuery, signal?: AbortSignal): AsyncIterable<QueryRow> {

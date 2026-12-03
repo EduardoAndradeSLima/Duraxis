@@ -1,6 +1,7 @@
 import type { LockOptions } from "../../concurrency/record-lock-manager.js";
 import type { PrimaryKeyValue } from "../../generation/primary-key.js";
 import type { IndexScalar, IndexOrder } from "../../catalog/collection-schema.js";
+import { RelationalSelection } from "./relational.js";
 
 export type ComparisonOperator = "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
 
@@ -42,6 +43,7 @@ export interface LogicalJoin {
 }
 
 export interface LogicalQuery {
+  readonly relational?: RelationalSelection;
   readonly alias?: string;
   readonly joins?: readonly LogicalJoin[];
   readonly joinBatchSize?: number;

@@ -1,3 +1,4 @@
+import type { AggregateQuery, RelationalRow } from "../model/relational.js";
 import {
   QueryExecutor,
   type QueryExecutorOptions,
@@ -105,6 +106,10 @@ export class ReferenceQueryExecutor {
 
   public execute(context: QueryContext, query: LogicalQuery): AsyncIterable<QueryRow> {
     return this.executor.execute(context, query, this.source(query));
+  }
+
+  public aggregate(context: QueryContext, query: AggregateQuery): AsyncIterable<RelationalRow> {
+    return this.executor.aggregate(context, query, this.source(query));
   }
 
   public page(context: QueryContext, query: LogicalQuery): Promise<QueryPage> {

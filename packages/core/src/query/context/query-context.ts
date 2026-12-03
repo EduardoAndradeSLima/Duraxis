@@ -1,3 +1,5 @@
+import { evaluatePredicate } from "../executor/predicate.js";
+import type { QueryPredicate } from "../model/query.js";
 import { collectionSchemaSignature } from "../../catalog/collection-schema.js";
 import { IndexRequiredError, hasLogicalRange } from "../planner/access-policy.js";
 import type { AccessPolicy, LogicalIndexRange } from "../model/query.js";
@@ -40,10 +42,24 @@ import {
   secondaryIndexBounds,
   type SecondaryIndexScanOptions,
 } from "../../indexes/secondary/secondary-index-manager.js";
-import { compareBytes, encodeSecondaryKey, prefixSuccessor } from "../../indexes/index-key.js";
+import {
+  decodeSecondaryKey,
+  compareBytes,
+  encodeSecondaryKey,
+  prefixSuccessor,
+} from "../../indexes/index-key.js";
 import type { QueryRow } from "../executor/predicate.js";
 
 export interface QueryMetrics {
+  aggregateInputRows: number;
+  aggregateOutputRows: number;
+  groupsCreated: number;
+  indexOnlyExecutions: number;
+  storageBytes: number;
+  documentsRetrieved: number;
+  peakWorkingBytes: number;
+  lateMaterializationFetches: number;
+
   pendingWritesExamined: number;
   primaryLookups: number;
   secondaryIndexLookups: number;
@@ -106,6 +122,14 @@ export class QueryContext {
   private readonly cancellationReturns = new Set<() => Promise<unknown>>();
 
   public readonly metrics: QueryMetrics = {
+    aggregateInputRows: 0,
+    aggregateOutputRows: 0,
+    groupsCreated: 0,
+    indexOnlyExecutions: 0,
+    storageBytes: 0,
+    documentsRetrieved: 0,
+    peakWorkingBytes: 0,
+    lateMaterializationFetches: 0,
     pendingWritesExamined: 0,
     primaryLookups: 0,
     secondaryIndexLookups: 0,
@@ -182,12 +206,17 @@ export class QueryContext {
       put: storage.put.bind(storage),
       delete: storage.delete.bind(storage),
       list: storage.list.bind(storage),
-      get: (key, options) => {
+      get: async (key, options) => {
         this.metrics.storageReads++;
-        return storage.get(key, {
+
+        const result = await storage.get(key, {
           ...options,
           signal: options?.signal ? AbortSignal.any([this.signal, options.signal]) : this.signal,
         });
+
+        this.metrics.storageBytes += result?.data.byteLength ?? 0;
+
+        return result;
       },
     };
 
@@ -274,6 +303,24 @@ export class QueryContext {
     return this.managed(() => this.scanIndexRows(collection, index, options));
   }
 
+  public scanPrimaryKeys(
+    collection: string,
+    range?: LogicalIndexRange,
+    direction: "ASC" | "DESC" = "ASC",
+  ): AsyncIterable<QueryRow> {
+    this.metrics.indexOnlyExecutions++;
+    return this.managed(() => this.scanCollectionRows(collection, { direction }, range, true));
+  }
+
+  public scanIndexOnly(
+    collection: string,
+    index: string,
+    options: SecondaryIndexScanOptions = {},
+  ): AsyncIterable<QueryRow> {
+    this.metrics.secondaryIndexLookups++;
+    return this.managed(() => this.scanIndexRows(collection, index, options, true));
+  }
+
   public close(
     reason: unknown = new Error("Query context is closed"),
     cleanup?: () => Promise<unknown>,
@@ -289,6 +336,7 @@ export class QueryContext {
     this.metrics.cacheHits = cache.hits;
     this.metrics.cacheMisses = cache.misses;
     this.metrics.durationMs = performance.now() - this.startedAt;
+    this.metrics.peakWorkingBytes = this.resources.metrics().highWater.workingBytes ?? 0;
 
     this.controller.abort(reason);
     this.nodeCache.clear();
@@ -377,6 +425,8 @@ export class QueryContext {
     if (pending) return pending.type == "delete" ? null : decodeDocument(pending.data);
 
     this.metrics.primaryLookups++;
+    this.metrics.documentsRetrieved++;
+
     const bytes = await this.primary.read(this.snapshot.manifest, key, this.metrics);
 
     this.assertActive();
@@ -387,8 +437,10 @@ export class QueryContext {
   public async *getDocumentsMany(
     collection: string,
     ids: readonly PrimaryKeyValue[],
+    keysOnly = false,
   ): AsyncIterable<QueryRow> {
     this.begin();
+
     try {
       this.assertActive();
 
@@ -403,7 +455,10 @@ export class QueryContext {
 
         if (!pending) committed.push(key);
         else if (pending.type === "put")
-          yield { id: parseRecordKey(key)!.id, document: decodeDocument(pending.data) };
+          yield {
+            id: parseRecordKey(key)!.id,
+            document: keysOnly ? {} : decodeDocument(pending.data),
+          };
       }
 
       this.metrics.primaryLookups += committed.length;
@@ -435,6 +490,11 @@ export class QueryContext {
           const results = await Promise.allSettled(
             entries.map(async (entry) => {
               context.assertActive();
+
+              if (keysOnly) return { id: parseRecordKey(entry.key)!.id, document: {} };
+
+              context.metrics.documentsRetrieved++;
+
               const document = decodeDocument(
                 await context.primary.readObject(entry.ref, {
                   maxBytes: context.limits.maxDocumentBytes,
@@ -495,10 +555,50 @@ export class QueryContext {
     }
   }
 
+  private decodeIndexEntry(
+    schema: CollectionDefinition,
+    indexName: string,
+    key: Uint8Array,
+    id: PrimaryKeyValue,
+  ): QueryRow {
+    const index = schema.indexes.find((item) => item.name === indexName)!;
+    const parts = indexFields(index);
+
+    const decoded = decodeSecondaryKey(
+      key,
+      parts.map((part) => ({
+        type: fieldDefinition(schema, part.field)!.type as "string" | "number" | "boolean" | "date",
+        order: part.order,
+        nullable: fieldDefinition(schema, part.field)!.nullable === true,
+      })),
+      index.unique ? undefined : primaryType(schema),
+    );
+
+    if (decoded.id !== undefined && primaryIdentity(decoded.id) !== primaryIdentity(id))
+      throw new Error("Index identifier suffix mismatch");
+
+    return {
+      id,
+      document: Object.fromEntries(parts.map((part, i) => [part.field, decoded.values[i]])),
+    };
+  }
+
+  private ambiguousIndexStrings(schema: CollectionDefinition, document: DocumentRecord): boolean {
+    return Object.entries(document).some(
+      ([field, value]) =>
+        !fieldDefinition(schema, field)?.primary &&
+        typeof value === "string" &&
+        value.includes("\ufffd"),
+    );
+  }
+
   public async *lookupMany(
     collection: string,
     indexName: string,
     prefixes: readonly (readonly IndexScalar[])[],
+    indexOnly = false,
+    scanFallback = false,
+    indexPredicate?: QueryPredicate,
   ): AsyncIterable<QueryRow> {
     this.assertActive();
 
@@ -507,35 +607,84 @@ export class QueryContext {
     if (prefixes.length > 4096) throw new Error("Lookup batch limit exceeded");
 
     if (indexName === "$primary") {
-      yield* this.getDocumentsMany(
-        collection,
-        prefixes.map((prefix) => prefix[0] as PrimaryKeyValue),
-      );
+      if (indexOnly) this.metrics.indexOnlyExecutions++;
+
+      const ids: PrimaryKeyValue[] = [];
+
+      for (const prefix of prefixes) {
+        let id: PrimaryKeyValue;
+
+        try {
+          const candidate =
+            typeof prefix[0] === "string" ? Buffer.from(prefix[0]).toString("utf8") : prefix[0];
+
+          id = this.normalizeId(collection, candidate as PrimaryKeyValue);
+        } catch (error) {
+          if (error instanceof TypeError) continue;
+          throw error;
+        }
+
+        if (!indexPredicate || evaluatePredicate(this.schema(collection), {}, indexPredicate, id))
+          ids.push(id);
+      }
+
+      for await (const row of this.getDocumentsMany(collection, ids, indexOnly)) {
+        if (!indexOnly && indexPredicate) this.metrics.lateMaterializationFetches++;
+        yield row;
+      }
 
       return;
     }
 
     this.begin();
 
+    const lookupScope = this.resources.child({});
+    const entryMemory = lookupScope.reserve({});
+
     try {
       const schema = this.schema(collection);
 
-      if (
+      const schemaChanged =
         collectionSchemaSignature(this.snapshot.manifest.catalog.get(collection)) !==
-        collectionSchemaSignature(schema)
-      )
-        throw new Error(
-          "Batched index lookups require indexes in the captured snapshot; commit schema changes first",
-        );
+        collectionSchemaSignature(schema);
 
       const index = schema.indexes.find((index) => index.name === indexName);
 
       if (!index) throw new Error(`Unknown index: ${collection}/${indexName}`);
 
       const fields = indexFields(index);
-      const wanted = new Set(
-        prefixes.map((prefix) => Buffer.from(encodeSecondaryKey(prefix)).toString("hex")),
-      );
+      const wanted = new Set<string>();
+
+      const keyMemory = lookupScope.reserve({});
+
+      let keyBytes = 0;
+
+      for (const prefix of prefixes) {
+        const key = Buffer.from(encodeSecondaryKey(prefix)).toString("hex");
+        keyBytes += key.length * 4 + 128;
+
+        keyMemory.resize({ workingBytes: keyBytes });
+        wanted.add(key);
+      }
+
+      if (schemaChanged || scanFallback) {
+        for await (const row of this.scanCollection(collection)) {
+          const values = fields
+            .slice(0, prefixes[0]!.length)
+            .map((part) =>
+              indexedValue(row.document, part.field, fieldDefinition(schema, part.field), row.id),
+            );
+
+          if (values.some((value) => value === undefined)) continue;
+
+          if (wanted.has(Buffer.from(encodeSecondaryKey(values as IndexScalar[])).toString("hex")))
+            yield row;
+        }
+
+        return;
+      }
+
+      if (indexOnly) this.metrics.indexOnlyExecutions++;
 
       for (const { id, write } of this.pendingFor(collection).values()) {
         this.assertActive();
@@ -552,8 +701,10 @@ export class QueryContext {
 
         if (values.some((value) => value === undefined)) continue;
 
-        if (wanted.has(Buffer.from(encodeSecondaryKey(values as IndexScalar[])).toString("hex")))
+        if (wanted.has(Buffer.from(encodeSecondaryKey(values as IndexScalar[])).toString("hex"))) {
+          entryMemory.resize({ workingBytes: estimateBytes(document) + 96 });
           yield { id, document };
+        }
       }
 
       this.metrics.secondaryIndexLookups++;
@@ -571,16 +722,46 @@ export class QueryContext {
       )) {
         if (pending.has(primaryIdentity(entry.id))) continue;
 
+        if (indexPredicate) {
+          const candidate = this.decodeIndexEntry(schema, indexName, entry.key, entry.id);
+          entryMemory.resize({ workingBytes: estimateBytes(candidate) });
+          if (!evaluatePredicate(schema, candidate.document, indexPredicate, entry.id)) continue;
+        }
+
+        if (indexOnly) {
+          let row = this.decodeIndexEntry(schema, indexName, entry.key, entry.id);
+
+          if (this.ambiguousIndexStrings(schema, row.document)) {
+            const document = await this.getDocument(collection, entry.id);
+            if (!document) throw new Error("Index references missing document");
+            row = { id: entry.id, document };
+          }
+
+          entryMemory.resize({ workingBytes: estimateBytes(row) });
+
+          yield row;
+          continue;
+        }
+
         ids.push(entry.id);
 
         if (ids.length === 64) {
-          yield* this.getDocumentsMany(collection, ids);
+          for await (const row of this.getDocumentsMany(collection, ids)) {
+            if (indexPredicate) this.metrics.lateMaterializationFetches++;
+            yield row;
+          }
+
           ids = [];
         }
       }
 
-      if (ids.length) yield* this.getDocumentsMany(collection, ids);
+      if (ids.length)
+        for await (const row of this.getDocumentsMany(collection, ids)) {
+          if (indexPredicate) this.metrics.lateMaterializationFetches++;
+          yield row;
+        }
     } finally {
+      lookupScope.close();
       this.end();
     }
   }
@@ -624,8 +805,10 @@ export class QueryContext {
       readonly signal?: AbortSignal;
     } = {},
     range?: LogicalIndexRange,
+    keysOnly = false,
   ): AsyncIterable<QueryRow> {
     this.begin();
+
     try {
       this.schema(collection);
 
@@ -653,6 +836,7 @@ export class QueryContext {
 
       for (const op of ["gt", "gte", "lt", "lte"] as const) {
         const value = range?.[op];
+
         if (value !== undefined)
           bounds[op] = new TextEncoder().encode(
             recordKey(collection, PrimaryKeyCodec.normalize(type, value)),
@@ -666,7 +850,7 @@ export class QueryContext {
         .map(([, { id, write }]) => ({
           id,
           key: new TextEncoder().encode(recordKey(collection, id)),
-          document: decodeDocument((write as { data: Uint8Array }).data),
+          document: keysOnly ? {} : decodeDocument((write as { data: Uint8Array }).data),
         }))
         .sort((a, b) => compareBytes(a.key, b.key) * (direction == "ASC" ? 1 : -1));
 
@@ -718,11 +902,15 @@ export class QueryContext {
             pendingIndex++;
           } else {
             const parsed = parseRecordKey(next.value.key);
+
             if (!parsed) throw new Error("Invalid record reference in collection scan");
+            if (!keysOnly) this.metrics.documentsRetrieved++;
 
             row = {
               id: parsed.id,
-              document: decodeDocument(await this.primary.readObject(next.value.ref)),
+              document: keysOnly
+                ? {}
+                : decodeDocument(await this.primary.readObject(next.value.ref)),
             };
 
             next = await committed.next();
@@ -747,6 +935,7 @@ export class QueryContext {
     collection: string,
     indexName: string,
     options: SecondaryIndexScanOptions,
+    resources = this.resources,
   ): Array<{ key: Uint8Array; row: QueryRow }> {
     const schema = this.schema(collection);
     const index = schema.indexes.find((item) => item.name == indexName);
@@ -765,8 +954,9 @@ export class QueryContext {
       (bounds.lte == null || compareBytes(key, bounds.lte) <= 0);
 
     const result: Array<{ key: Uint8Array; row: QueryRow }> = [];
+    const memory = resources.reserve({});
+
     let bytes = 0;
-    const memory = this.resources.reserve({});
 
     for (const { id, write } of this.pendingFor(collection).values()) {
       this.metrics.pendingWritesExamined++;
@@ -813,8 +1003,12 @@ export class QueryContext {
     collection: string,
     indexName: string,
     options: SecondaryIndexScanOptions = {},
+    indexOnly = false,
   ): AsyncIterable<QueryRow> {
     this.begin();
+    const indexScope = this.resources.child({});
+    const decodedMemory = indexScope.reserve({});
+
     try {
       const schema = this.schema(collection);
 
@@ -832,6 +1026,7 @@ export class QueryContext {
         !options.lte?.length
       )
         throw new IndexRequiredError(collection, "unrestricted secondary scan");
+
       const previous = this.snapshot.manifest.catalog.get(collection);
 
       if (collectionSchemaSignature(previous) !== collectionSchemaSignature(schema)) {
@@ -840,6 +1035,7 @@ export class QueryContext {
             collection,
             "schema differs from captured snapshot; commit schema changes first",
           );
+
         const index = schema.indexes.find((item) => item.name == indexName);
 
         if (!index) throw new Error(`Unknown index: ${collection}/${indexName}`);
@@ -848,7 +1044,7 @@ export class QueryContext {
         const bounds = secondaryIndexBounds(index, options);
 
         const entries: Array<{ key: Uint8Array; row: QueryRow }> = [];
-        const memory = this.resources.reserve({});
+        const memory = indexScope.reserve({});
 
         let bytes = 0;
 
@@ -899,10 +1095,12 @@ export class QueryContext {
 
       if (limit == 0) return;
 
+      if (indexOnly) this.metrics.indexOnlyExecutions++;
+
       const direction = options.direction ?? "ASC";
       const pending = this.pendingFor(collection);
 
-      const staged = this.pendingIndexEntries(collection, indexName, options).sort(
+      const staged = this.pendingIndexEntries(collection, indexName, options, indexScope).sort(
         (a, b) => compareBytes(a.key, b.key) * (direction == "ASC" ? 1 : -1),
       );
 
@@ -944,7 +1142,19 @@ export class QueryContext {
             row = pendingEntry.row;
             stagedIndex++;
           } else {
-            const document = await this.getDocument(collection, next.value.id);
+            let document: DocumentRecord | null;
+
+            if (indexOnly) {
+              document = this.decodeIndexEntry(
+                schema,
+                indexName,
+                next.value.key,
+                next.value.id,
+              ).document;
+
+              if (this.ambiguousIndexStrings(schema, document))
+                document = await this.getDocument(collection, next.value.id);
+            } else document = await this.getDocument(collection, next.value.id);
 
             if (document == null)
               throw new Error(`Index references missing record: ${collection}/${next.value.id}`);
@@ -953,6 +1163,7 @@ export class QueryContext {
             next = await committed.next();
           }
 
+          if (indexOnly) decodedMemory.resize({ workingBytes: estimateBytes(row) });
           this.metrics.recordsReturned++;
 
           emitted++;
@@ -964,6 +1175,7 @@ export class QueryContext {
 
       void schema;
     } finally {
+      indexScope.close();
       this.end();
     }
   }

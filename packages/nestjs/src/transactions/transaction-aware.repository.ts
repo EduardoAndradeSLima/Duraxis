@@ -1,3 +1,4 @@
+import { TransactionContextClosedError } from "./transaction.errors.js";
 import {
   MutationQueryBuilder,
   QueryBuilder,
@@ -40,6 +41,19 @@ const BUILDER_METHODS = new Set<PropertyKey>([
   "notWhere",
   "orderBy",
   "select",
+  "addSelect",
+  "count",
+  "countDistinct",
+  "sum",
+  "avg",
+  "min",
+  "max",
+  "groupBy",
+  "addGroupBy",
+  "having",
+  "andHaving",
+  "orHaving",
+  "distinct",
   "limit",
   "cursor",
   "withSignal",
@@ -53,6 +67,9 @@ const BUILDER_TERMINALS = new Set<PropertyKey>([
   "getOne",
   "getCount",
   "getPage",
+  "getRawOne",
+  "getRawMany",
+  "streamRaw",
   "explain",
   "toLogicalQuery",
 ]);
@@ -91,28 +108,97 @@ function transactionAwareBuilder<TEntity extends object, A extends string>(
       if (BUILDER_TERMINALS.has(property))
         return (...arguments_: readonly unknown[]) => {
           transactions.assertCapturedContext(captured);
+
           if (property === "execute") transactions.assertWriteAllowed("mutation.execute");
-          let builder: object = transactions
-            .resolveRepository(entity, baseRepository)
-            .createQueryBuilder(alias);
 
-          for (const step of steps) {
-            const method: unknown = Reflect.get(builder, step.method);
+          const invoke = (): unknown => {
+            let builder: object = transactions
+              .resolveRepository(entity, baseRepository)
+              .createQueryBuilder(alias);
 
-            if (typeof method != "function") throw new TypeError("Invalid QueryBuilder method");
+            for (const step of steps) {
+              const method: unknown = Reflect.get(builder, step.method);
 
-            const next: unknown = Reflect.apply(method, builder, step.arguments);
+              if (typeof method != "function") throw new TypeError("Invalid QueryBuilder method");
 
-            if (!(next instanceof QueryBuilder) && !(next instanceof MutationQueryBuilder))
-              throw new TypeError("QueryBuilder chain returned an invalid value");
+              const next: unknown = Reflect.apply(method, builder, step.arguments);
 
-            builder = next;
-          }
+              if (!(next instanceof QueryBuilder) && !(next instanceof MutationQueryBuilder))
+                throw new TypeError("QueryBuilder chain returned an invalid value");
 
-          const terminal = Reflect.get(builder, property);
-          if (typeof terminal != "function") throw new TypeError("Invalid QueryBuilder terminal");
+              builder = next;
+            }
 
-          const result: unknown = Reflect.apply(terminal, builder, arguments_);
+            const terminal = Reflect.get(builder, property);
+
+            if (typeof terminal != "function") throw new TypeError("Invalid QueryBuilder terminal");
+
+            return Reflect.apply(terminal, builder, arguments_);
+          };
+
+          const creationContext = transactions.currentContext();
+
+          if (property === "streamRaw")
+            return {
+              [Symbol.asyncIterator]() {
+                let iterator: AsyncIterator<unknown> | undefined;
+                let iterationContext: TransactionExecutionContext | undefined;
+
+                let finished = false;
+
+                return {
+                  async next() {
+                    if (finished) return { done: true as const, value: undefined };
+
+                    try {
+                      if (!iterator) {
+                        transactions.assertCapturedContext(captured);
+                        transactions.assertCapturedContext(creationContext);
+
+                        iterationContext = transactions.currentContext();
+
+                        iterator = (invoke() as AsyncIterable<unknown>)[Symbol.asyncIterator]();
+                      } else {
+                        transactions.assertCapturedContext(iterationContext);
+
+                        if (!iterationContext && transactions.currentContext())
+                          throw new TransactionContextClosedError();
+                      }
+
+                      const result = (await transactions.track(
+                        iterator.next(),
+                      )) as IteratorResult<unknown>;
+
+                      finished = result.done === true;
+
+                      return result;
+                    } catch (error) {
+                      finished = true;
+
+                      await iterator?.return?.();
+
+                      throw error;
+                    }
+                  },
+                  async return() {
+                    finished = true;
+
+                    return (
+                      (await iterator?.return?.()) ?? { done: true as const, value: undefined }
+                    );
+                  },
+                  async throw(error: unknown) {
+                    finished = true;
+
+                    if (iterator?.throw) return await iterator.throw(error);
+
+                    throw error;
+                  },
+                };
+              },
+            };
+
+          const result = invoke();
 
           return isPromiseLike(result) ? transactions.track(result) : result;
         };

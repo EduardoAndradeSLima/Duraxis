@@ -265,3 +265,11 @@ export { iterateBatch } from "./mutations/mutation-batch.js";
 export type { TraversalOptions } from "./resources/traversal-budget.js";
 
 export type { HistoryPageOptions, HistoryPage } from "./recovery/recovery-manager.js";
+
+export type {
+  AggregateQuery,
+  RelationalRow,
+  RelationalExpression,
+  RelationalSelection,
+  AggregateFunction,
+} from "./query/model/relational.js";

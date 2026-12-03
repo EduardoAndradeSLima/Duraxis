@@ -4,9 +4,9 @@ NestJS integration for connections, injected repositories and declarative transa
 
 ## Installation
 
-````bash
+```bash
 npm install @duraxis/nestjs @duraxis/orm @duraxis/core @duraxis/storage-memory @nestjs/common @nestjs/core reflect-metadata rxjs
-``
+```
 
 ## Quick start
 
@@ -48,7 +48,7 @@ class UserService {
   providers: [UserService],
 })
 export class AppModule {}
-````
+```
 
 `forRoot` registers the connection; `forFeature` makes repositories available to its module. Supply the same connection name to named connections, features, injections and `@Transactional({ connectionName })`. The decorator defaults to `default`. `forRootAsync` supports injected factories; `autoLoadEntities` aggregates feature entities for the connection.
 
@@ -59,3 +59,49 @@ Register transactional services as Nest class providers. `@Transactional()` supp
 Transactional methods require Nest's property injection: do not invoke them in constructors or field initializers. Manually created objects, `useValue` and `useFactory` instances do not receive this injection. Lifecycle hooks can be explicitly decorated after injection. Static methods, accessors and method replacement after injection are unsupported. See the [architecture](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/architecture.md) and [distributed concurrency guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/distributed-concurrency.md) for the underlying semantics.
 
 A supplied driver is externally owned unless `closeStorage: true`; factory-created drivers are owned by default. At shutdown, new transactions are rejected and active transactions are drained. In Nest 12, monitor hook errors: a resolved `app.close()` does not by itself prove storage cleanup succeeded. Apply migrations before application startup, stop the disk owner before opening it from a migration job, and coordinate S3 writers separately. See [CLI setup](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli-setup.md) and [production hardening](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/production-hardening.md).
+
+## Transactional relational aggregation
+
+Injected repositories expose the ORM's typed native aggregate query builder:
+
+```ts
+@Injectable()
+class CommentService {
+  constructor(@InjectDuraxisRepository(Comment) readonly comments: Repository<Comment>) {}
+
+  @Transactional()
+  async counts(diagramId: string) {
+    return this.comments
+      .createQueryBuilder("comment")
+      .select({ nodeId: "comment.node_id" })
+      .count("*", "count")
+      .where("comment.fk_diagram_id", "eq", diagramId)
+      .groupBy(["comment.node_id"])
+      .having("count", "gte", 1)
+      .orderBy("count", "DESC")
+      .getRawMany();
+  }
+}
+```
+
+All selection, aggregate, GROUP BY, HAVING and DISTINCT steps participate in transaction-aware
+builder replay. `getRawMany`, `getRawOne` and `streamRaw` resolve the repository for the
+active connection and transaction. Named connection injection uses that connection's manager;
+there is no fallback connection. Pending writes are visible, rollback remains effective,
+and aggregate reads are allowed in read-only transactions.
+
+Consume `streamRaw()` within the active transaction. Its iterator steps are tracked and
+validate the captured transaction context, so returning an iterable from a transactional
+method and iterating after commit is rejected. Early iterator return closes the underlying
+query. Use `.withSignal(signal)` for cancellation. Existing REQUIRED/REQUIRES_NEW behavior
+continues to determine the active physical transaction. Aggregation itself does not acquire
+record locks; locking and cursors on raw relational queries are rejected.
+
+See the Core and ORM READMEs for aggregate joins, typed aliases, null/empty-input semantics,
+DISTINCT, index coverage, compensated numeric precision, resource limits and EXPLAIN.
+
+Aggregate consumer smoke tests cover Nest 10.4.22, 11.2.9 and 12.6.3. The fixture in
+`scripts/fixtures/nestjs-aggregation-smoke.mjs` exercises default/named repositories,
+transaction-local reads, rollback and stream closure against installed package artifacts.
+Root options use a factory to keep driver state out of Nest 10's metadata serialization,
+and private registration identifiers keep independently registered modules distinct.

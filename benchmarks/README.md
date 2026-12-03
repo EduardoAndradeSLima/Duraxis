@@ -17,7 +17,7 @@ These workloads exercise several domains but do not constitute dedicated driver,
 
 Join samples report p50/p95/p99 per completed entity query, root throughput, CPU, 5ms-sampled peak RSS/heap, storage operations, payload bytes, index page reads and S3 HTTP request attempts when running S3. Very short samples can complete between memory samples and Windows CPU accounting can be coarser than the operation. Cold means reopened engine; OS/provider caches remain uncontrolled. Page caches are query-local in both modes. The default run is a functional comparison, not a statistically robust capacity study.
 
-`node benchmarks/run.mjs validation paths mutations joins concurrency` runs the selected suites in fresh processes and writes a JSON record and Markdown summary under `benchmarks/runs`. Omit suite names to run all five. Set `BENCH_RUN_REPETITIONS` for independent process repetitions; `BENCH_ITERATIONS`, `BENCH_REPEATS`, `BENCH_SIZES`, and `BENCH_SIZE` configure workloads where supported. Record other deployment-specific settings alongside the artifact. Use a quiet machine, report the commit and dirty state, compare identical workload settings and driver configurations, and retain all results including regressions. The workflow is manually invoked, not required on pull requests.
+`node benchmarks/run.mjs validation paths mutations joins concurrency` runs the selected suites in fresh processes and writes a JSON record and Markdown summary under `benchmarks/runs`. Omit suite names to run all suites. Set `BENCH_RUN_REPETITIONS` for independent process repetitions; `BENCH_ITERATIONS`, `BENCH_REPEATS`, `BENCH_SIZES`, and `BENCH_SIZE` configure workloads where supported. Record other deployment-specific settings alongside the artifact. Use a quiet machine, report the commit and dirty state, compare identical workload settings and driver configurations, and retain all results including regressions. The workflow is manually invoked, not required on pull requests.
 
 The runner records machine, OS, Node, package versions, selected non-secret settings, command, timestamps, exit code and unmodified stdout/stderr. Each workload defines its own warmup, measured iterations and metrics: inspect its output. For example, the validation suite reports a median of batch-average timings, not individual-operation p99; do not compare it to the per-operation percentiles in other suites. Percentiles from few observations are unstable. CPU, RSS, event-loop delay, storage operations, bytes, conflicts, retries and request cost are not universally instrumented; absent fields mean **not measured**, never zero. Record payload size, dataset size, concurrency, provider, pricing and storage configuration when evaluating a run. Derive request cost only from observed operations and explicitly stated current pricing. The runner does not infer cloud costs or create missing metrics.
 
@@ -43,3 +43,17 @@ actual FileHandle.sync invocations and maintenance reports. p99.9 is omitted bel
 Instrumentation changes absolute timings and sampled peaks are not hard memory ceilings. This
 suite does not measure AWS, power loss or independent-writer network latency. Existing mutation,
 join and concurrency suites cover additional paths; keep those artifacts and limitations separate.
+
+## Native aggregation
+
+Run `pnpm bench aggregates` after building. Configure `BENCH_DRIVER=memory`, `disk`, or
+`s3-fixture`, `BENCH_SIZES=1000,10000`, `BENCH_REPEATS`, and `BENCH_DOCUMENT_BYTES`.
+Set `BENCH_WORKLOAD` to one aggregate workload name to run it in isolation.
+The suite compares application grouping, native document/hash grouping, covering streaming
+grouping, high-cardinality grouping, COUNT, indexed MIN/MAX, Top-K, selective access and overlays.
+It records actual logical GETs/bytes, document GETs, latency samples, CPU, sampled process memory,
+accounted query peaks, index visits and time to first result. SDK fixture runs do not measure
+AWS network latency or real AWS service operations. OS caches are not forcibly flushed.
+
+See [measured aggregation results](results/aggregates-2026-12-03.md) for the executed sizes,
+measurements, resource limits and reproducibility details.

@@ -3,8 +3,12 @@ import type { DocumentRecord, IndexScalar } from "../../catalog/collection-schem
 import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../model/query.js";
 import type { AccessPolicy } from "../model/query.js";
 import type { LogicalJoin } from "../model/query.js";
+import { RelationalSelection } from "../model/relational.js";
 
 export interface PhysicalJoin extends LogicalJoin {
+  readonly indexPredicate?: QueryPredicate;
+  readonly indexOnly?: boolean;
+  readonly scanFallback?: boolean;
   readonly sourceCollection: string;
   readonly strategy: "batched-index-join";
   readonly index: string;
@@ -13,6 +17,8 @@ export interface PhysicalJoin extends LogicalJoin {
 }
 
 interface AccessBase {
+  readonly scanDirection?: "ASC" | "DESC";
+  readonly indexOnly?: boolean;
   readonly collection: string;
   readonly producedOrdering: readonly QueryOrder[];
   readonly deterministicOrdering: boolean;
@@ -54,6 +60,13 @@ export type PhysicalAccess =
   | (AccessBase & { readonly type: "intersection"; readonly inputs: readonly PhysicalAccess[] });
 
 export interface PhysicalPlan {
+  readonly distinctStrategy?: "streaming" | "hash";
+  readonly requiredFields?: readonly string[];
+  readonly indexOnly?: boolean;
+  readonly aggregationStrategy?: "global" | "streaming" | "hash" | "projection";
+  readonly boundary?: "min" | "max";
+  readonly lateMaterialization?: boolean;
+  readonly relational?: RelationalSelection;
   readonly resultMode?: "rows" | "roots" | "root-ids";
   readonly alias?: string;
   readonly joins?: readonly PhysicalJoin[];
@@ -73,6 +86,15 @@ export interface PhysicalPlan {
 }
 
 export interface ExplainResult {
+  readonly distinctStrategy?: PhysicalPlan["distinctStrategy"];
+  readonly aggregationStrategy?: PhysicalPlan["aggregationStrategy"];
+  readonly indexOnly?: boolean;
+  readonly documentFetchRequired?: boolean;
+  readonly requiredFields?: readonly string[];
+  readonly groupingOrder?: readonly string[];
+  readonly boundaryOptimization?: "min" | "max";
+  readonly topK?: boolean;
+  readonly lateMaterialization?: boolean;
   readonly operatorTree: ExecutionOperatorDescription;
   readonly materialization: readonly string[];
   readonly plan: PhysicalPlan;

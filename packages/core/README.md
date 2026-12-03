@@ -144,3 +144,134 @@ These budgets estimate engine-owned working memory; they are not a hard V8 heap 
 Cancellation returns promptly and retains admission for unresponsive I/O until it settles.
 Built-in adapters receive the cancellation signal. Index consistency checks stream expected
 entries and actual cardinality instead of building complete maps.
+
+## Native relational aggregation
+
+`aggregate()` streams relational records, and `aggregateAll()` materializes them under the
+configured result budget. Both are available on `DuraxisDatabase` and `Transaction`.
+Relational records contain selected aliases; they have no synthetic record ID.
+
+```ts
+const query = {
+  collection: "comments",
+  where: { type: "comparison", field: "fk_diagram_id", operator: "eq", value: diagramId },
+  relational: {
+    select: [
+      { type: "field", field: "node_id", alias: "nodeId" },
+      { type: "aggregate", function: "count", field: "*", alias: "count" },
+    ],
+    groupBy: ["node_id"],
+    having: { type: "comparison", field: "count", operator: "gte", value: 2 },
+  },
+  orderBy: [{ field: "count", direction: "DESC" }],
+  limit: 10,
+} as const;
+for await (const row of database.aggregate(query)) console.log(row.nodeId, row.count);
+const rows = await database.aggregateAll(query);
+await database.transaction(async (transaction) => {
+  await transaction.insertDocument("comments", comment);
+  // Includes this transaction's pending insert, updates and deletes.
+  console.log(await transaction.aggregateAll(query));
+});
+```
+
+Expressions are data, not SQL or callbacks. Supported functions are `count`,
+`countDistinct`, `sum`, `avg`, `min`, and `max`. Only `count` accepts `"*"`.
+Use `relational.distinct: true` for distinct projected result records. Field-only
+selections are supported without grouping. Non-aggregate selected fields must be grouped
+when any aggregate or grouping is present. HAVING and result ordering reference output aliases.
+Aliases must be unique safe identifiers of at most 64 characters; `__proto__`, `constructor` and `prototype` are rejected.
+
+`COUNT(*)` counts qualifying input rows. All other aggregate arguments ignore missing
+and null values. Empty global input produces one record: counts are zero and other
+aggregates are null. Empty grouped input produces no records. Missing grouping values
+belong to the null group. SUM/AVG accept numbers; MIN/MAX accept strings, finite numbers,
+booleans and dates using the existing index scalar ordering. Compensated summation reduces
+floating-point cancellation; results remain IEEE-754 numbers, not exact decimal arithmetic.
+Non-finite numeric results and unsafe integer counters throw instead of producing partial values.
+
+JOINs run before aggregation, without entity hydration or root deduplication. For example,
+with an ordinary indexed LEFT JOIN in `joins`, selecting
+`{ type: "aggregate", function: "count", field: "child.value", alias: "matched" }`
+ignores unmatched child bindings. COUNT(*) counts joined rows, including multiplication
+from multiple to-many joins. Locking, entity projections, root result modes and cursors are
+unsupported on relational queries and are rejected explicitly. Use `aggregate()`, not
+`query()`, for relational selections.
+
+### Index coverage and execution
+
+A composite index on `[fk_diagram_id ASC, node_id ASC]`, with complete row coverage,
+can serve the equality-filtered grouped count above directly from encoded index keys.
+The equality prefix is excluded when proving contiguous grouping order. Index-only plans
+avoid document-object GETs, JSON decoding and hydration; primary-key-only scans serve
+unfiltered counts. Secondary indexes omit missing indexed fields. Coverage therefore
+requires each index component to be required or guaranteed present by the predicate;
+global aggregates can also prove that omitted rows contribute nothing when every accumulator ignores the same missing indexed argument. Otherwise the engine uses a document-producing path. Explicit nulls are indexed separately
+from missing values. Index values are decoded from the existing persistent key format.
+
+Partially covering restrictive index paths filter covered predicates first and retrieve
+surviving documents through bounded lookup windows, preserving candidate order. Residual
+predicates remain in the pipeline. Schema changes inside a transaction can require the
+existing document fallback until the new indexes are committed. Pending writes shadow
+committed entries; aggregate reads retain ordinary predicate dependencies and snapshot
+conflict detection.
+
+Global aggregation retains accumulator state rather than input rows. Ordered grouping
+retains one active group. Other grouping uses a resource-bounded hash table; COUNT DISTINCT
+and hash DISTINCT retain distinct keys and can exhaust their budget. No external aggregation
+or silent truncation is performed. ORDER BY with LIMIT uses a stable bounded Top-K heap;
+without LIMIT, sorting retains result records under the working-memory budget. Result-value tie-breaks make Top-K choices independent of access path; identical records retain arrival order. Hash
+aggregation must consume input before its first result; streaming grouping can emit completed
+groups incrementally. `aggregateAll()` additionally enforces result-row/result-byte limits.
+Cancellation, errors, iterator return and transaction/database closure release query scopes.
+Iteration after transaction closure is rejected.
+
+```ts
+const explanation = await database.explain(query);
+console.log(explanation.aggregationStrategy, explanation.indexOnly);
+console.log(explanation.requiredFields, explanation.operators);
+await database.aggregateAll(query, {
+  signal: abortController.signal,
+  onMetrics(metrics) {
+    console.log(metrics.documentsRetrieved, metrics.storageReads, metrics.storageBytes);
+    console.log(metrics.entriesExamined, metrics.nodesVisited);
+    console.log(metrics.aggregateInputRows, metrics.aggregateOutputRows, metrics.groupsCreated);
+    console.log(metrics.peakWorkingBytes, metrics.durationMs);
+  },
+});
+```
+
+Metrics are observations of the executed query context, not planner estimates. Storage reads
+and bytes count logical driver GETs and returned payload bytes; a storage driver's internal
+requests, retries and wire-envelope overhead require driver/transport instrumentation.
+Peak working bytes are accounted resource reservations, not process RSS. EXPLAIN also reports
+late materialization, MIN/MAX boundary eligibility, grouping and DISTINCT strategies, Top-K and retained-state
+requirements. A single eligible MIN or MAX uses the appropriate index direction and stops at
+the first non-null qualifying value. Mixed aggregate selections share one traversal.
+
+See [measured aggregation benchmarks](https://github.com/Joaopdiasventura/Duraxis/blob/main/benchmarks/results/aggregates-2026-12-03.md)
+for reproducible local workloads, observed GET reductions and measurement limitations.
+Supplied aggregate physical plans may be executed through `executePlan(query, plan)`;
+they must match the validated planner output for that exact relational query and catalog.
+
+Relational fields are declared scalar columns. JSON columns are rejected as raw selections,
+aggregate arguments, grouping keys and DISTINCT values. Aggregate result sorting uses the
+query working-memory budget; it does not use entity-query sort spill stores.
+
+Coverage is analyzed per join alias as well as for the root. Covered target bindings use the
+existing batched lookup iterators and encoded keys. Partially covered targets evaluate
+covered ON and safely pushed INNER JOIN predicates before bounded document retrieval;
+the full predicate is retained after retrieval. Foreign values outside a primary-key
+lookup domain are unmatched bindings. If a target's only usable index is sparse
+and cannot cover all relevant matches, the batched join uses a bounded, predicate-filtered
+collection fallback; `require-index` rejects that fallback. Transaction-local index changes
+also use the existing snapshot's document path until the index is committed.
+
+Legacy string values containing unpaired UTF-16 surrogates cannot be reconstructed losslessly
+from their UTF-8 index keys. Ambiguous replacement-character entries are validated against
+the original documents. This conservative runtime fallback preserves raw values; actual
+metrics report those reads even when EXPLAIN identifies a normally covering access path.
+
+`aggregateInputRows` counts rows delivered to aggregation or raw projection after physical
+filtering/boundary optimizations. `aggregateOutputRows` counts records emitted after HAVING,
+DISTINCT, sorting and LIMIT. `groupsCreated` counts initialized group states before HAVING.

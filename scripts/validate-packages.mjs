@@ -350,7 +350,7 @@ console.log("CommonJS smoke test passed");
     join(consumer, "typescript-smoke.ts"),
     `import { DuraxisDatabase } from "@duraxis/core";
 import { DuraxisModule } from "@duraxis/nestjs";
-import type { DuraxisORM } from "@duraxis/orm";
+import type { DuraxisORM, Repository } from "@duraxis/orm";
 import { AsyncDiskStorageDriver } from "@duraxis/storage-disk";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { S3StorageDriver, type S3StorageDriverOptions } from "@duraxis/storage-s3";
@@ -366,6 +366,21 @@ void database;
 void ormTypeCheck;
 void AsyncDiskStorageDriver;
 void DuraxisModule;
+function aggregateTypes(repository: Repository<{ id: string; amount: number }>) {
+  const rows: Promise<readonly { id: string | null; count: number; sum: number | null }[]> = repository
+    .createQueryBuilder("entry")
+    .select({ id: "entry.id" })
+    .count("*", "count")
+    .sum("entry.amount", "sum")
+    .groupBy(["entry.id"])
+    .getRawMany();
+  return rows;
+}
+void aggregateTypes;
+const stream = database.aggregate({ collection: "entries", relational: { select: [
+  { type: "aggregate", function: "count", field: "*", alias: "count" }
+] } });
+void stream;
 `,
   );
   await writeFile(
@@ -373,6 +388,9 @@ void DuraxisModule;
     `${JSON.stringify({ compilerOptions: { target: "ES2022", module: "NodeNext", moduleResolution: "NodeNext", strict: true, skipLibCheck: true, noEmit: true }, include: ["typescript-smoke.ts"] }, null, 2)}\n`,
   );
   run("node", [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.json"], {
+    cwd: consumer,
+  });
+  run("node", [join(root, "scripts/fixtures/nestjs-aggregation-smoke.mjs"), consumer], {
     cwd: consumer,
   });
   await writeFile(

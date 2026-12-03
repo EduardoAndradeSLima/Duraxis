@@ -20,9 +20,9 @@ Aliases, relationship paths, properties and comparison values are typed. Joins a
 
 ## Installation
 
-````bash
+```bash
 npm install @duraxis/orm @duraxis/core @duraxis/storage-memory
-``
+```
 
 Enable TypeScript's `experimentalDecorators` and `emitDecoratorMetadata` options.
 
@@ -55,7 +55,7 @@ const users = orm.getRepository(User);
 await users.insert({ id: "1", email: "user@example.com" });
 const user = await users.findById("1");
 await orm.close();
-````
+```
 
 Initialize the ORM before obtaining a repository. Memory storage is volatile. `closeDatabase: true` closes the database when the ORM closes; driver ownership is configured separately.
 
@@ -67,3 +67,71 @@ Initialize the ORM before obtaining a repository. Memory storage is volatile. `c
 - `exportSchema` produces normalized schema definitions for migrations. `create` creates missing structures; `validate` checks existing schema; `validate-managed` also rejects unexpected indexes in managed collections. None automatically runs migrations.
 
 JSON columns accept standard JSON values, reject unsafe or unsupported JavaScript values, and update as whole values. They cannot be keys, indexes, scalar filters or sort fields. Constraints and defaults are validated by Core. For details see [document validation](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/document-validation.md), [configuration](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli-setup.md), and [production hardening](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/production-hardening.md).
+
+## Typed relational queries and aggregates
+
+Object-form `select()` produces aliased raw records. Array-form entity projection remains
+available for `getMany()` and `getOne()`. Raw queries execute in Core without hydration:
+
+```ts
+const rows = await repository
+  .createQueryBuilder("comment")
+  .select({ nodeId: "comment.node_id" })
+  .count("*", "count")
+  .where("comment.fk_diagram_id", "eq", diagramId)
+  .groupBy(["comment.node_id"])
+  .getRawMany();
+// readonly { readonly nodeId: string | null; count: number }[]
+
+const revenue = await transactions
+  .createQueryBuilder("transaction")
+  .select({ customerId: "transaction.customerId" })
+  .count("*", "total")
+  .sum("transaction.amount", "revenue")
+  .avg("transaction.amount", "average")
+  .groupBy(["transaction.customerId"])
+  .having("revenue", "gte", 1000)
+  .orderBy("revenue", "DESC")
+  .limit(10)
+  .getRawMany();
+```
+
+Use `addSelect`, `countDistinct`, `min`, `max`, `addGroupBy`, `andHaving`, `orHaving`,
+`distinct`, `getRawOne`, and `streamRaw` to compose further queries. Every operation returns
+an independent builder. Output aliases are inferred, and duplicate aliases are rejected
+statically where possible and at execution. Numeric aggregates accept only numeric paths.
+COUNT returns `number`; SUM/AVG return `number | null`; field projections and MIN/MAX preserve
+supported property types with nullability. Primary keys are valid relational arguments.
+Qualified join paths preserve their scalar types; unmatched LEFT JOIN values become null.
+
+```ts
+for await (const row of repository
+  .createQueryBuilder("c")
+  .select({ node: "c.node_id" })
+  .distinct()
+  .streamRaw())
+  console.log(row.node);
+
+await orm.transaction(async (manager) => {
+  const current = manager.getRepository(Comment);
+  await current.save(comment);
+  return current.createQueryBuilder().count("*", "count").getRawOne();
+});
+```
+
+JOINs retain relational multiplication for raw aggregation, including multiple to-many joins.
+HAVING and ORDER BY use selected output aliases. Raw records have no entity hydration or
+synthetic IDs. `getCount()` retains its distinct-root semantics on joined entity queries;
+native `.count("*", "rows").getRawOne()` counts relational input rows instead. Eligible
+repository counts use the native primary/index-only paths.
+
+The Core aggregation documentation describes null/empty-input semantics, compensated
+floating-point arithmetic, index coverage, memory budgets, cancellation, EXPLAIN and metrics.
+Hash grouping and distinct sets can throw `ResourceExhaustedError`; streaming avoids retaining
+input rows but upstream sorting or joins may retain bounded buffers. Raw queries do not
+support entity projection, locking or cursors. Consume transaction-bound streams before the
+transaction closes.
+
+Joined `getCount()` routes through native COUNT DISTINCT on the root identifier, preserving
+root-entity counts while allowing covered root and target access. Its distinct state is
+resource-bounded. Explicit raw COUNT(*) continues to count multiplied relational rows.

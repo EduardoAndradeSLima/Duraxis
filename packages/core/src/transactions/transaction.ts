@@ -1,3 +1,6 @@
+import { explainPhysicalPlan } from "../query/planner/explain.js";
+import type { ExplainResult } from "../query/planner/physical-plan.js";
+import type { AggregateQuery, RelationalRow } from "../query/model/relational.js";
 import { types } from "node:util";
 import { ForeignKeyManager } from "../relations/foreign-key-manager.js";
 import { PreparedWrites } from "../resources/prepared-writes.js";
@@ -959,6 +962,125 @@ export class Transaction {
     context.bindCancellation(() => iterator.return(undefined));
 
     return iterator;
+  }
+
+  public async explain(query: LogicalQuery): Promise<ExplainResult> {
+    const context = this.createQueryContext(query.accessPolicy, false);
+
+    try {
+      return explainPhysicalPlan(this.planner.plan(query, context.catalog, context.limits));
+    } finally {
+      context.close();
+    }
+  }
+
+  public aggregate(
+    query: AggregateQuery,
+    options?: QueryExecutorOptions,
+  ): AsyncIterable<RelationalRow> {
+    if (!query?.relational) throw new Error("Aggregate queries require a relational selection");
+    if (query.lock || query.cursor)
+      throw new Error("Aggregate queries do not support locking or cursors");
+
+    query = structuredClone(query);
+
+    const context = this.createQueryContext(query.accessPolicy);
+
+    let source: QueryOperator;
+
+    try {
+      source = this.planCompiler.compile(
+        this.planner.plan(query, context.catalog, context.limits),
+        context.catalog,
+      );
+    } catch (error) {
+      context.close();
+      throw error;
+    }
+
+    const executor = new QueryExecutor(this.queryOptions(options));
+    const transaction = this;
+
+    let finalized = false;
+
+    const finalize = () => {
+      if (finalized) return;
+
+      finalized = true;
+      context.close();
+
+      options?.onMetrics?.(Object.freeze({ ...context.metrics }));
+    };
+
+    const iterator = (async function* () {
+      let unbindSignal = () => {};
+
+      try {
+        unbindSignal = transaction.bindSignal(context, options?.signal);
+        yield* executor.aggregate(context, query, source);
+      } finally {
+        unbindSignal();
+        finalize();
+      }
+    })();
+
+    context.bindCancellation(() => iterator.return(undefined));
+
+    let finished = false;
+    return {
+      [Symbol.asyncIterator]() {
+        return {
+          async next() {
+            if (finished) return { done: true as const, value: undefined };
+
+            transaction.assertActive();
+            context.assertActive();
+
+            const result = await iterator.next();
+            finished = result.done === true;
+
+            return result;
+          },
+          async return() {
+            finished = true;
+
+            try {
+              return await iterator.return(undefined);
+            } finally {
+              finalize();
+            }
+          },
+          async throw(error: unknown) {
+            finished = true;
+
+            try {
+              return await iterator.throw(error);
+            } finally {
+              finalize();
+            }
+          },
+        };
+      },
+    };
+  }
+
+  public async aggregateAll(
+    query: AggregateQuery,
+    options?: QueryExecutorOptions,
+  ): Promise<readonly RelationalRow[]> {
+    const rows: RelationalRow[] = [];
+    const budget = materialize<RelationalRow>(this.resources, this.limits);
+
+    try {
+      for await (const row of this.aggregate(query, options)) {
+        budget.add(row);
+        rows.push(row);
+      }
+
+      return rows;
+    } finally {
+      budget.close();
+    }
   }
 
   public queryPage(query: LogicalQuery, options?: QueryExecutorOptions): Promise<QueryPage>;

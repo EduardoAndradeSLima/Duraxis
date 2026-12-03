@@ -159,3 +159,144 @@ export function indexRangeBounds(options: {
 export function compareIndexScalars(a: IndexScalar, b: IndexScalar): number {
   return compareBytes(encodeScalar(a), encodeScalar(b));
 }
+
+export interface IndexKeyComponent {
+  readonly type: "string" | "number" | "boolean" | "date";
+  readonly order?: IndexOrder;
+  readonly nullable?: boolean;
+}
+
+function decodeComponent(
+  bytes: Uint8Array,
+  offset: number,
+  order: IndexOrder,
+): { value: IndexScalar; end: number } {
+  if (order !== "ASC" && order !== "DESC") throw new Error("Invalid index order");
+  const start = offset;
+
+  const read = (): number => {
+    if (offset >= bytes.length) throw new Error("Truncated index key");
+    const byte = bytes[offset++]!;
+    return order === "DESC" ? byte ^ 0xff : byte;
+  };
+
+  const tag = read();
+  let value: IndexScalar;
+
+  if (tag === 0x10) value = null;
+  else if (tag === 0x20 || tag === 0x21) value = tag === 0x21;
+  else if (tag === 0x30 || tag === 0x40) {
+    const payload = new Uint8Array(8);
+
+    for (let i = 0; i < 8; i++) payload[i] = read();
+
+    const view = new DataView(payload.buffer);
+    const ordered = view.getBigUint64(0, false);
+
+    view.setBigUint64(0, ordered & SIGN ? ordered ^ SIGN : ~ordered & MASK, false);
+
+    const number = view.getFloat64(0, false);
+
+    if (!Number.isFinite(number)) throw new Error("Non-finite indexed scalar");
+    if (tag === 0x40) {
+      const date = new Date(number);
+
+      if (!Number.isFinite(date.getTime()) || date.getTime() !== number)
+        throw new Error("Invalid indexed date");
+
+      value = date;
+    } else value = number;
+  } else if (tag === 0x50) {
+    const payload: number[] = [];
+
+    for (;;) {
+      const byte = read();
+
+      if (byte !== 0) payload.push(byte);
+      else {
+        const escaped = read();
+
+        if (escaped === 0) break;
+        if (escaped !== 0xff) throw new Error("Invalid index string escape");
+
+        payload.push(0);
+      }
+    }
+
+    value = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      Uint8Array.from(payload),
+    );
+  } else throw new Error("Invalid index scalar tag");
+
+  if (compareBytes(encodeScalar(value, order), bytes.subarray(start, offset)) !== 0)
+    throw new Error("Noncanonical index scalar encoding");
+
+  return { value, end: offset };
+}
+
+export function decodeScalar(bytes: Uint8Array, order: IndexOrder = "ASC"): IndexScalar {
+  if (!(bytes instanceof Uint8Array)) throw new Error("Invalid index key bytes");
+
+  const decoded = decodeComponent(bytes, 0, order);
+
+  if (decoded.end !== bytes.length) throw new Error("Trailing index key bytes");
+
+  return decoded.value;
+}
+
+export function decodeSecondaryKey(
+  bytes: Uint8Array,
+  components: readonly IndexKeyComponent[],
+  identifierType?: "string" | "number" | "date",
+): { readonly values: readonly IndexScalar[]; readonly id?: PrimaryKeyValue } {
+  if (!(bytes instanceof Uint8Array) || !Array.isArray(components) || !components.length)
+    throw new Error("Invalid secondary key definition");
+
+  let offset = 0;
+
+  const values: IndexScalar[] = [];
+
+  for (const component of components) {
+    if (!component || !["string", "number", "boolean", "date"].includes(component.type))
+      throw new Error("Invalid index component type");
+
+    const decoded = decodeComponent(bytes, offset, component.order ?? "ASC");
+
+    offset = decoded.end;
+
+    const value = decoded.value;
+
+    if (
+      value === null
+        ? !component.nullable
+        : component.type === "date"
+          ? !(value instanceof Date)
+          : typeof value !== component.type
+    )
+      throw new Error("Index key is incompatible with its schema");
+
+    values.push(value);
+  }
+
+  let id: PrimaryKeyValue | undefined;
+
+  if (identifierType !== undefined) {
+    if (!["string", "number", "date"].includes(identifierType))
+      throw new Error("Invalid index identifier type");
+
+    if (bytes[offset] !== 0x70) throw new Error("Missing index primary-key suffix");
+
+    const suffix = bytes.slice(offset);
+    suffix[0] = 0x50;
+    const encoded = decodeScalar(suffix);
+
+    if (typeof encoded !== "string") throw new Error("Invalid index identifier");
+
+    id = PrimaryKeyCodec.decode(identifierType, encoded);
+    offset = bytes.length;
+  }
+
+  if (offset !== bytes.length) throw new Error("Trailing secondary key bytes");
+
+  return Object.freeze({ values: Object.freeze(values), ...(id === undefined ? {} : { id }) });
+}

@@ -1,6 +1,14 @@
+import { IndexRequiredError } from "../planner/access-policy.js";
+import {
+  covering,
+  coveredPredicate,
+  rowCoverage,
+  requiredFieldsForAlias,
+} from "../planner/relational-planning.js";
 import {
   fieldDefinition,
   indexFields,
+  primaryColumn,
   isValidSchemaName,
   type CollectionDefinition,
   type FieldDefinition,
@@ -85,18 +93,48 @@ export function planJoins(
       targets.add(key.target);
     }
 
+    const pushed = join.type === "inner" ? targetPredicate(query.where, join.alias) : undefined;
+    const on =
+      pushed && join.on
+        ? { type: "and" as const, predicates: [join.on, pushed] }
+        : (pushed ?? join.on);
+
     const primary =
       join.keys.length === 1 && fieldDefinition(target, join.keys[0]!.target)?.primary;
 
-    const index = primary
-      ? undefined
-      : target.indexes.find((index) => {
+    const candidates = primary
+      ? []
+      : target.indexes.filter((index) => {
           const fields = indexFields(index).slice(0, join.keys.length);
 
           return (
             fields.length === join.keys.length && fields.every((part) => targets.has(part.field))
           );
         });
+
+    const required = query.relational ? requiredFieldsForAlias(query, join.alias) : undefined;
+    const present = join.keys.map((key) => key.target);
+    const accessQuery: LogicalQuery = { collection: join.collection, where: on };
+    const complete = (name: string) => rowCoverage(accessQuery, target, name, present);
+    const covered = (name?: string) =>
+      required !== undefined && covering(accessQuery, target, name, required, present);
+    const index = query.relational
+      ? (candidates.find((candidate) => complete(candidate.name) && covered(candidate.name)) ??
+        candidates.find((candidate) => complete(candidate.name)) ??
+        candidates[0])
+      : candidates[0];
+    const scanFallback = !!query.relational && !!index && !complete(index.name);
+    const indexOnly = !!query.relational && !scanFallback && covered(index?.name);
+    const available = new Set([
+      "$id",
+      primaryColumn(target)[0],
+      ...(index ? indexFields(index).map((part) => part.field) : []),
+    ]);
+    const indexPredicate =
+      query.relational && !indexOnly && !scanFallback ? coveredPredicate(on, available) : undefined;
+
+    if (scanFallback && query.accessPolicy === "require-index")
+      throw new IndexRequiredError(join.collection, "sparse join index requires document fallback");
 
     if (!primary && !index)
       throw new Error(`Join requires an indexed target prefix: ${join.collection}`);
@@ -109,14 +147,11 @@ export function planJoins(
 
     aliases.set(join.alias, join.collection);
 
-    const pushed = join.type === "inner" ? targetPredicate(query.where, join.alias) : undefined;
-    const on =
-      pushed && join.on
-        ? { type: "and" as const, predicates: [join.on, pushed] }
-        : (pushed ?? join.on);
-
     return {
       ...join,
+      ...(query.relational
+        ? { indexOnly, scanFallback, ...(indexPredicate ? { indexPredicate } : {}) }
+        : {}),
       ...(on ? { on } : {}),
       keys,
       strategy: "batched-index-join",

@@ -1,3 +1,5 @@
+import { validateRelational } from "./relational-validator.js";
+import type { AggregateQuery } from "../model/relational.js";
 import {
   isValidSchemaName,
   fieldDefinition,
@@ -173,6 +175,26 @@ export function validateQuery(
     throw new Error("Root ID selection cannot order, project or use cursors");
 
   validatePredicateComplexity(query, limits?.maxPredicateDepth, limits?.maxPredicateNodes);
+
+  if (
+    query.relational &&
+    (!Array.isArray(query.relational.select) ||
+      !query.relational.select.length ||
+      query.relational.select.length > (limits?.maxPredicateNodes ?? 4096) ||
+      (query.relational.groupBy !== undefined &&
+        (!Array.isArray(query.relational.groupBy) ||
+          query.relational.groupBy.length > query.relational.select.length + 64)))
+  )
+    throw new Error("Invalid relational selection");
+
+  for (const join of query.joins ?? [])
+    if (join?.on)
+      validatePredicateComplexity(
+        { collection: join.collection, where: join.on },
+        limits?.maxPredicateDepth,
+        limits?.maxPredicateNodes,
+      );
+
   planJoins(query, catalog);
 
   const schema = joinSchema(query, catalog);
@@ -189,6 +211,11 @@ export function validateQuery(
     }
 
   if (query.where) predicate(schema, query.where, 0);
+
+  if (query.relational) {
+    validateRelational(query as AggregateQuery, schema, limits);
+    return schema;
+  }
 
   const orders = new Set<string>();
 

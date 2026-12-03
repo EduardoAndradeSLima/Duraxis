@@ -1,3 +1,4 @@
+import type { AggregateQuery, RelationalRow } from "../query/model/relational.js";
 import { storageDataView } from "@duraxis/storage";
 import { captureCursorKeyring } from "../query/model/cursor.js";
 import type { HistoryPageOptions, HistoryPage } from "../recovery/recovery-manager.js";
@@ -1509,6 +1510,73 @@ export class DuraxisDatabase {
     return iterator;
   }
 
+  public aggregate(
+    query: AggregateQuery,
+    options?: QueryExecutorOptions,
+  ): AsyncIterable<RelationalRow> {
+    if (!query?.relational) throw new Error("Aggregate queries require a relational selection");
+
+    if (query.lock || query.cursor)
+      throw new Error("Aggregate queries do not support locking or cursors");
+
+    query = structuredClone(query);
+
+    const database = this;
+
+    const iterator = (async function* () {
+      const started = performance.now();
+
+      database.metrics.queries++;
+
+      const snapshot = await database.acquireSnapshot("query");
+      const context = database.queryContext(snapshot);
+
+      context.bindCancellation(() => iterator.return(undefined));
+
+      let unbindSignal = () => {};
+
+      try {
+        unbindSignal = database.bindSignal(context, options?.signal);
+
+        const source = database.planCompiler.compile(
+          database.planner.plan(query, context.catalog, context.limits),
+          context.catalog,
+        );
+
+        yield* new QueryExecutor(database.queryOptions(options)).aggregate(context, query, source);
+      } finally {
+        unbindSignal();
+
+        database.metrics.queryDurationMs += performance.now() - started;
+        context.close();
+        database.finishSnapshot(snapshot);
+
+        options?.onMetrics?.(Object.freeze({ ...context.metrics }));
+      }
+    })();
+
+    return iterator;
+  }
+
+  public async aggregateAll(
+    query: AggregateQuery,
+    options?: QueryExecutorOptions,
+  ): Promise<readonly RelationalRow[]> {
+    const rows: RelationalRow[] = [];
+    const budget = materialize<RelationalRow>(this.resources, this.resourceLimits);
+
+    try {
+      for await (const row of this.aggregate(query, options)) {
+        budget.add(row);
+        rows.push(row);
+      }
+
+      return rows;
+    } finally {
+      budget.close();
+    }
+  }
+
   public queryPage(query: LogicalQuery, options?: QueryExecutorOptions): Promise<QueryPage>;
   public queryPage(
     query: LogicalQuery,
@@ -1590,10 +1658,28 @@ export class DuraxisDatabase {
   }
 
   public executePlan(
+    query: AggregateQuery,
+    plan: PhysicalPlan,
+    options?: QueryExecutorOptions,
+  ): AsyncIterable<RelationalRow>;
+  public executePlan(
     query: LogicalQuery,
     plan: PhysicalPlan,
     options?: QueryExecutorOptions,
-  ): AsyncIterable<QueryRow> {
+  ): AsyncIterable<QueryRow>;
+  public executePlan(
+    query: LogicalQuery,
+    plan: PhysicalPlan,
+    options?: QueryExecutorOptions,
+  ): AsyncIterable<QueryRow | RelationalRow> {
+    if (!!plan.relational !== !!query.relational)
+      throw new Error("Physical relational plan is incompatible with the logical query");
+
+    if (query.relational) {
+      query = structuredClone(query);
+      plan = structuredClone(plan);
+    }
+
     if (plan.collection != query.collection) throw new Error("Plan and query collections differ");
 
     if (
@@ -1617,6 +1703,9 @@ export class DuraxisDatabase {
         const source = database.planCompiler.compile(plan, context.catalog);
         const expected = database.planner.plan(query, context.catalog, context.limits);
 
+        if (query.relational && JSON.stringify(plan) !== JSON.stringify(expected))
+          throw new Error("Physical aggregate plan is incompatible with the logical query");
+
         if (
           JSON.stringify(plan.joins ?? []) !== JSON.stringify(expected.joins ?? []) ||
           plan.alias !== expected.alias ||
@@ -1625,11 +1714,17 @@ export class DuraxisDatabase {
         )
           throw new Error("Physical join plan is incompatible with the logical query");
 
-        yield* new QueryExecutor(database.queryOptions(options)).execute(context, query, source);
+        const executor = new QueryExecutor(database.queryOptions(options));
+
+        if (query.relational) yield* executor.aggregate(context, query as AggregateQuery, source);
+        else yield* executor.execute(context, query, source);
       } finally {
         unbindSignal();
+
         context.close();
         database.finishSnapshot(snapshot);
+
+        options?.onMetrics?.(Object.freeze({ ...context.metrics }));
       }
     })();
 

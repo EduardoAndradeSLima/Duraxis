@@ -138,6 +138,9 @@ export class BatchedIndexJoin implements QueryOperator {
         operator.join.collection,
         operator.join.index,
         missing,
+        operator.join.indexOnly,
+        operator.join.scanFallback,
+        operator.join.indexPredicate,
       )) {
         context.assertActive();
 

@@ -1,5 +1,21 @@
+import {
+  PrimaryKeyOnlyScan,
+  SecondaryIndexOnlyScan,
+  SecondaryIndexOnlyRangeScan,
+  LateMaterialization,
+} from "../executor/operators/index-only.js";
+import {
+  aggregateOrdering,
+  covering,
+  rowCoverage,
+  coveredPredicate,
+} from "./relational-planning.js";
 import { assertIndexedAccess } from "./access-policy.js";
-import { indexFields, type CollectionDefinition } from "../../catalog/collection-schema.js";
+import {
+  primaryColumn,
+  indexFields,
+  type CollectionDefinition,
+} from "../../catalog/collection-schema.js";
 import {
   EmptyResult,
   PrimaryMultiLookup,
@@ -42,12 +58,86 @@ export class PlanCompiler {
         collection: plan.collection,
         alias: plan.alias,
         joins: plan.joins,
-        where: plan.drivingPredicate,
+        where: plan.residualPredicate,
+        relational: plan.relational,
       },
       catalog,
     );
 
+    if (plan.relational)
+      validateQuery(
+        {
+          collection: plan.collection,
+          alias: plan.alias,
+          joins: plan.joins,
+          where: plan.residualPredicate,
+          relational: plan.relational,
+          orderBy: plan.requiredOrdering,
+          limit: plan.limit,
+        },
+        catalog,
+      );
+
+    const stack = [plan.access];
+    const visited = new Set<object>();
+    while (stack.length) {
+      const node = stack.pop()!;
+      if (!node || typeof node !== "object" || visited.has(node) || visited.size > 4096)
+        throw new Error("Invalid physical access graph");
+      visited.add(node);
+      if (
+        node.indexOnly &&
+        (!plan.relational ||
+          !covering(
+            {
+              collection: plan.collection,
+              alias: plan.alias,
+              relational: plan.relational,
+              where: plan.drivingPredicate ?? plan.residualPredicate,
+              joins: plan.joins,
+            },
+            schema,
+            "index" in node ? node.index : undefined,
+          ))
+      )
+        throw new Error("Invalid index-only physical coverage");
+      if (node.type === "union" || node.type === "intersection") {
+        if (!Array.isArray(node.inputs) || !node.inputs.length || node.inputs.length > 4096)
+          throw new Error("Invalid physical inputs");
+        stack.push(...node.inputs);
+      }
+    }
     let operator = this.access(plan.access, schema, 0, new Set());
+    if (
+      plan.relational &&
+      !plan.access.indexOnly &&
+      (plan.access.type === "secondary-multi-lookup" ||
+        plan.access.type === "secondary-index-scan" ||
+        plan.access.type === "secondary-index-range-scan" ||
+        plan.access.type === "unique-index-lookup") &&
+      rowCoverage(
+        { collection: plan.collection, where: plan.residualPredicate },
+        schema,
+        plan.access.index,
+      )
+    ) {
+      const access = plan.access;
+      const available = new Set([
+        "$id",
+        primaryColumn(schema)[0],
+        ...indexFields(this.index(schema, access.index)).map((p) => p.field),
+      ]);
+      let candidates: QueryOperator = new SecondaryIndexOnlyScan(access, {
+        fields: aggregateOrdering(access, schema),
+        deterministic: true,
+      });
+      const predicate = coveredPredicate(
+        plan.drivingPredicate ?? plan.residualPredicate,
+        available,
+      );
+      if (predicate) candidates = new Filter(candidates, predicate, schema.name);
+      operator = new LateMaterialization(candidates, schema.name);
+    }
 
     if (plan.drivingPredicate)
       operator = new Filter(operator, plan.drivingPredicate, plan.collection);
@@ -57,6 +147,8 @@ export class PlanCompiler {
         collection: plan.collection,
         alias: plan.alias,
         joins: plan.joins,
+        relational: plan.relational,
+        where: plan.residualPredicate,
         joinBatchSize: plan.joins?.[0]?.batchSize,
         joinCacheEntries: plan.joins?.[0]?.cacheEntries,
       },
@@ -69,6 +161,8 @@ export class PlanCompiler {
 
       if (
         join.index !== physical.index ||
+        join.indexOnly !== physical.indexOnly ||
+        join.scanFallback !== physical.scanFallback ||
         physical.strategy !== "batched-index-join" ||
         physical.batchSize !== join.batchSize ||
         physical.cacheEntries !== join.cacheEntries ||
@@ -105,6 +199,27 @@ export class PlanCompiler {
         ? { fields: access.producedOrdering, deterministic: true }
         : undefined;
 
+      if (access.indexOnly) {
+        if (
+          access.type === "collection-scan" ||
+          access.type === "primary-multi-lookup" ||
+          access.type === "primary-range-scan" ||
+          access.type === "primary-lookup"
+        )
+          return new PrimaryKeyOnlyScan(access);
+        if (
+          access.type === "secondary-multi-lookup" ||
+          access.type === "secondary-index-scan" ||
+          access.type === "secondary-index-range-scan" ||
+          access.type === "unique-index-lookup"
+        ) {
+          const ordered = { fields: aggregateOrdering(access, schema), deterministic: true };
+          return access.type === "secondary-index-range-scan"
+            ? new SecondaryIndexOnlyRangeScan(access, ordered)
+            : new SecondaryIndexOnlyScan(access, ordered);
+        }
+        throw new Error("Unsupported index-only access");
+      }
       switch (access.type) {
         case "empty":
           return new EmptyResult();
@@ -155,6 +270,8 @@ export class PlanCompiler {
           return new Intersection(
             access.inputs.map((item) => this.access(item, schema, depth + 1, seen)),
           );
+        default:
+          throw new Error("Unknown physical access operator");
       }
     } finally {
       seen.delete(access);

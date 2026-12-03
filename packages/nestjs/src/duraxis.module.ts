@@ -1,4 +1,5 @@
-import type { DynamicModule, FactoryProvider, Provider, ValueProvider } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import type { DynamicModule, FactoryProvider, Provider } from "@nestjs/common";
 import { Module } from "@nestjs/common";
 import { DiscoveryModule, DiscoveryService } from "@nestjs/core";
 import { discoverEntities, type DuraxisORM, type EntityClass, type Repository } from "@duraxis/orm";
@@ -30,6 +31,8 @@ import { discoverFeatureEntities, DuraxisFeatureEntities } from "./duraxis.featu
 import { TransactionContextManager } from "./transactions/transaction-context.manager.js";
 import { TransactionManagerRegistry } from "./transactions/transaction-manager.registry.js";
 import { TransactionManager } from "./transactions/transaction.manager.js";
+
+const MODULE_REGISTRATION = Symbol("Duraxis module registration");
 
 function isSharedConfiguration(options: DuraxisModuleOptions | DuraxisConnectionOptions): boolean {
   return (
@@ -135,7 +138,7 @@ function rootModule(
     module: DuraxisModule,
     global: true,
     imports: [DiscoveryModule, DuraxisConnectionRegistryModule, ...(imports ?? [])],
-    providers: [...providers],
+    providers: [{ provide: MODULE_REGISTRATION, useValue: randomUUID() }, ...providers],
     exports: [
       getDuraxisOrmToken(name),
       getDuraxisDatabaseToken(name),
@@ -154,7 +157,11 @@ function featureModule(entities: readonly EntityClass[], connectionName?: string
 
   return {
     module: DuraxisModule,
-    providers: [DuraxisFeatureEntitiesMarker, ...repositoryProviders],
+    providers: [
+      { provide: MODULE_REGISTRATION, useValue: randomUUID() },
+      DuraxisFeatureEntitiesMarker,
+      ...repositoryProviders,
+    ],
     exports: [...repositoryProviders.map((provider) => provider.provide)],
   };
 }
@@ -222,9 +229,9 @@ export class DuraxisModule {
       ...(rootOptions.closeStorage == null ? {} : { closeStorage: rootOptions.closeStorage }),
     };
 
-    const optionsProvider: ValueProvider<DuraxisModuleOptions> = {
+    const optionsProvider: FactoryProvider<DuraxisModuleOptions> = {
       provide: getDuraxisOptionsToken(name),
-      useValue: connectionOptions,
+      useFactory: () => connectionOptions,
     };
 
     return rootModule(name, rootProviders(name, optionsProvider));
