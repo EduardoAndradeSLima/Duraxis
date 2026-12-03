@@ -1,5 +1,11 @@
 # @duraxis/nestjs changelog
 
+## 0.9.2
+
+### Patch Changes
+
+- f2a19d2: Bind transaction managers to provider instances with an immutable, non-enumerable symbol so transparent instrumentation proxies share transactional readiness. Reject conflicting or invalid bindings and prevent duplicate transaction boundaries in metadata-preserving external wrappers.
+
 ## 0.9.1
 
 ### Patch Changes
