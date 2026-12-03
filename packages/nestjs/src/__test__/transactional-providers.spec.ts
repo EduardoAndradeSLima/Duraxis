@@ -1,8 +1,18 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createObserveModule, type createInstanceDecorator } from "@nestjs/observe";
 import { TransactionConcurrency } from "@duraxis/core";
 import "reflect-metadata";
 
-import { Controller, Inject, Injectable, Module, Scope, SetMetadata } from "@nestjs/common";
-import { ContextIdFactory } from "@nestjs/core";
+import {
+  Controller,
+  Inject,
+  Injectable,
+  Module,
+  Scope,
+  SetMetadata,
+  forwardRef,
+} from "@nestjs/common";
+import { ContextIdFactory, NestFactory } from "@nestjs/core";
 import { Test, type TestingModule } from "@nestjs/testing";
 import {
   Column,
@@ -30,6 +40,8 @@ import {
   getDuraxisRepositoryToken,
   getDuraxisTransactionManagerToken,
 } from "../index.js";
+import { TransactionManagerRegistry } from "../transactions/transaction-manager.registry.js";
+import { DuraxisNestError } from "../duraxis.errors.js";
 import { instrumentTransactionalMethods } from "../transactions/transactional.instrumentation.js";
 
 @Entity("automatic_users")
@@ -656,6 +668,368 @@ it.each([
       ),
     ).rejects.toBeInstanceOf(TransactionRequiredError);
     expect(called).toBe(false);
+  } finally {
+    await module.close();
+  }
+});
+
+// Exercise Nest's existing property injection setter without exposing internal symbols.
+function injectRegistry(instance: object, managers: unknown): void {
+  for (
+    let prototype = Object.getPrototypeOf(instance);
+    prototype;
+    prototype = Object.getPrototypeOf(prototype)
+  ) {
+    const token = Object.getOwnPropertySymbols(prototype).find(
+      (symbol) => symbol.description === "Duraxis transaction managers",
+    );
+    if (token) {
+      Object.getOwnPropertyDescriptor(prototype, token)!.set!.call(instance, managers);
+      return;
+    }
+  }
+  throw new Error("Missing Nest injection setter");
+}
+
+function bindingSymbol(instance: object): symbol | undefined {
+  return Object.getOwnPropertySymbols(instance).find(
+    (symbol) => symbol.description === "Duraxis transaction managers binding",
+  );
+}
+
+describe("instance-owned transaction manager bindings", () => {
+  it.each([false, true])(
+    "binds through a proxy: %s, and accepts every transparent receiver",
+    async (bindProxy) => {
+      const module = await compile();
+      try {
+        const managed = module.get(UserService);
+        const instance = new UserService(managed.repository, managed.transactions);
+        const proxy = new Proxy(instance, {});
+        const nested = new Proxy(new Proxy(proxy, {}), {});
+        const registry = module.get(TransactionManagerRegistry);
+        injectRegistry(bindProxy ? nested : instance, registry);
+        const execute = vi.spyOn(managed.transactions, "execute");
+        for (const [index, receiver] of [instance, proxy, nested].entries()) {
+          await receiver.create(`proxy-${index}`);
+          expect(await receiver[SYMBOL_METHOD]()).toBe(true);
+        }
+        expect(execute).toHaveBeenCalledTimes(6);
+        expect(Reflect.getMetadata(MARKER, nested.create)).toBe("preserved");
+        const descriptor = Object.getOwnPropertyDescriptor(proxy, bindingSymbol(instance)!);
+        expect(descriptor).toEqual({
+          value: registry,
+          enumerable: false,
+          configurable: false,
+          writable: false,
+        });
+        expect(Reflect.set(proxy, bindingSymbol(instance)!, new TransactionManagerRegistry())).toBe(
+          false,
+        );
+        expect(Reflect.deleteProperty(nested, bindingSymbol(instance)!)).toBe(false);
+        expect(Object.keys(instance)).not.toContain(bindingSymbol(instance));
+        const method = instance.create;
+        injectRegistry(proxy, registry);
+        expect(instance.create).toBe(method);
+        expect(() => injectRegistry(nested, new TransactionManagerRegistry())).toThrow(
+          /different transaction managers registry/,
+        );
+        expect(instance.create).toBe(method);
+        for (const invalid of [undefined, null, {}, { get() {} }])
+          expect(() => injectRegistry(instance, invalid)).toThrow(DuraxisNestError);
+        const inherited = Object.create(instance) as UserService;
+        expect(() => inherited.create("inherited")).toThrow(TransactionalProviderNotReadyError);
+        expect(await managed.repository.findById("inherited")).toBeNull();
+        await module.close();
+        expect(() => nested.create("proxy-closed")).toThrow(TransactionManagerNotFoundError);
+      } finally {
+        await module.close();
+      }
+    },
+  );
+
+  it("rejects invalid initial and existing bindings before changing provider methods", async () => {
+    const module = await compile();
+    try {
+      const managed = module.get(UserService);
+      const registry = module.get(TransactionManagerRegistry);
+      for (const invalid of [undefined, null, {}, { get() {} }]) {
+        const instance = new UserService(managed.repository, managed.transactions);
+        const method = instance.create;
+        expect(() => injectRegistry(instance, invalid)).toThrow(DuraxisNestError);
+        expect(bindingSymbol(instance)).toBeUndefined();
+        expect(instance.create).toBe(method);
+        expect(() => instance.create("invalid-registry")).toThrow(
+          TransactionalProviderNotReadyError,
+        );
+      }
+      const instance = new UserService(managed.repository, managed.transactions);
+      const getter = vi.fn(() => registry);
+      Object.defineProperty(instance, bindingSymbol(managed)!, { get: getter });
+      expect(() => injectRegistry(instance, registry)).toThrow(
+        /Invalid Duraxis transaction managers binding/,
+      );
+      expect(() => instance.create("invalid-binding")).toThrow(DuraxisNestError);
+      expect(getter).not.toHaveBeenCalled();
+      expect(await managed.repository.findById("invalid-binding")).toBeNull();
+    } finally {
+      await module.close();
+    }
+  });
+
+  it("does not publish readiness when instrumentation fails, and permits retry", async () => {
+    @Transactional()
+    class InstanceService {
+      public invoke = async () => "ready";
+    }
+    const module = await compile();
+    try {
+      const instance = new InstanceService();
+      const method = instance.invoke;
+      Object.defineProperty(instance, "invoke", {
+        value: method,
+        configurable: true,
+        writable: false,
+      });
+      const proxy = new Proxy(instance, {
+        defineProperty(target, property, descriptor) {
+          if (property === "invoke") throw new Error("instrumentation failed");
+          return Reflect.defineProperty(target, property, descriptor);
+        },
+      });
+      const registry = module.get(TransactionManagerRegistry);
+      expect(() => injectRegistry(proxy, registry)).toThrow("instrumentation failed");
+      expect(bindingSymbol(instance)).toBeUndefined();
+      injectRegistry(instance, registry);
+      expect(await instance.invoke()).toBe("ready");
+    } finally {
+      await module.close();
+    }
+  });
+
+  it("preserves the invocation receiver and rejects conflicting injection before modifying methods", async () => {
+    const module = await compile();
+    try {
+      @Transactional()
+      class Receiver {
+        async self(): Promise<this> {
+          return this;
+        }
+      }
+      const instance = new Receiver();
+      const proxy = new Proxy(instance, {});
+      injectRegistry(instance, module.get(TransactionManagerRegistry));
+      expect(await proxy.self()).toBe(proxy);
+      const external = async () => "external";
+      Object.defineProperty(instance, "extra", { value: external, configurable: true });
+      expect(() => injectRegistry(proxy, new TransactionManagerRegistry())).toThrow(
+        DuraxisNestError,
+      );
+      expect(instance).toHaveProperty("extra", external);
+    } finally {
+      await module.close();
+    }
+  });
+
+  it("recognizes metadata-preserving external wrappers for REQUIRES_NEW", async () => {
+    @Injectable()
+    class Service extends UserService {
+      @Transactional({ propagation: TransactionPropagation.REQUIRES_NEW })
+      async independent(id: string): Promise<User> {
+        return this.create(id);
+      }
+    }
+    const module = await Test.createTestingModule({
+      imports: [root(), DuraxisModule.forFeature([User])],
+      providers: [Service],
+    }).compile();
+    try {
+      const service = module.get(Service);
+      const original = service.independent;
+      const external = function (this: Service, ...args: [string]) {
+        return Reflect.apply(original, this, args);
+      };
+      for (const key of Reflect.getOwnMetadataKeys(original))
+        Reflect.defineMetadata(key, Reflect.getOwnMetadata(key, original), external);
+      service.independent = external;
+      instrumentTransactionalMethods(service);
+      expect(service.independent).toBe(external);
+      const execute = vi.spyOn(service.transactions, "execute");
+      await expect(
+        service.transactions.execute({}, "outer", async () => {
+          await new Proxy(service, {}).independent("independent");
+          throw new Error("outer rollback");
+        }),
+      ).rejects.toThrow("outer rollback");
+      expect(execute).toHaveBeenCalledTimes(3); // outer, REQUIRES_NEW, inner REQUIRED
+      expect(await service.repository.findById("independent")).not.toBeNull();
+    } finally {
+      await module.close();
+    }
+  });
+
+  it("supports forwardRef circular providers", async () => {
+    @Injectable()
+    class First extends UserService {
+      @Inject(forwardRef(() => Second)) public second!: Pick<Second, "first" | "create">;
+    }
+    @Injectable()
+    class Second {
+      constructor(@Inject(forwardRef(() => First)) readonly first: First) {}
+      @Transactional()
+      async create(): Promise<User> {
+        return this.first.create("circular");
+      }
+    }
+    const module = await Test.createTestingModule({
+      imports: [root(), DuraxisModule.forFeature([User])],
+      providers: [First, Second],
+    }).compile();
+    try {
+      const first = module.get(First);
+      expect(first.second.first).toBe(first);
+      expect(await first.second.create()).toMatchObject({ id: "circular" });
+    } finally {
+      await module.close();
+    }
+  });
+
+  it.each(
+    [false, true].flatMap((active) =>
+      [Scope.DEFAULT, Scope.REQUEST, Scope.TRANSIENT].map((scope) => ({ active, scope })),
+    ),
+  )(
+    "integrates with actual Observe instrumentation (active trace: $active, scope: $scope)",
+    async ({ active, scope }) => {
+      @Transactional()
+      @Injectable({ scope })
+      class ObservedService extends UserService {
+        @Transactional({ propagation: TransactionPropagation.REQUIRES_NEW })
+        async independent(id: string): Promise<User> {
+          return this.create(id);
+        }
+        async classBoundary(): Promise<boolean> {
+          return this.transactions.currentStatus()?.active ?? false;
+        }
+      }
+      const { ObserveModule, ObserveInstrument } = createObserveModule({
+        sourceContext: false,
+        attachTraceIdToLogs: false,
+        skipInstrumentation: (instance) => !(instance instanceof UserService),
+      });
+      // Disable collection and network workers; open a real registry trace below to test the active path.
+      const observe = ObserveModule.forRoot({
+        serviceId: "duraxis-test",
+        enabled: false,
+        outgoing: false,
+      });
+      @Module({
+        imports: [observe, root(), DuraxisModule.forFeature([User])],
+        providers: [ObservedService],
+      })
+      class ObservedModule {}
+      const module = await NestFactory.createApplicationContext(ObservedModule, {
+        instrument: ObserveInstrument,
+        logger: false,
+      });
+      try {
+        await module.init();
+        const registryToken = (
+          Reflect.getMetadata("providers", ObserveModule) as import("@nestjs/common").Provider[]
+        ).find(
+          (provider) =>
+            typeof provider === "object" &&
+            "provide" in provider &&
+            typeof provider.provide === "function" &&
+            provider.provide.name === "OperationTraceRegistry",
+        );
+        if (!registryToken || typeof registryToken !== "object" || !("provide" in registryToken))
+          throw new Error("Observe registry provider missing");
+        const traces = module.get<Parameters<typeof createInstanceDecorator>[1]>(
+          registryToken.provide,
+        );
+        const als = module.get<AsyncLocalStorage<Map<string, unknown>>>(AsyncLocalStorage);
+        const start = vi.spyOn(traces, "internalStartTraceStep");
+        const service = await module.resolve(ObservedService, ContextIdFactory.create());
+        const invoke = async () => {
+          const execute = vi.spyOn(service.transactions, "execute");
+          await service.create("observed");
+          await expect(service.create("observed-rollback", true)).rejects.toThrow(
+            "after first write",
+          );
+          expect(await service.repository.findById("observed")).not.toBeNull();
+          expect(await service.repository.findById("observed-rollback")).toBeNull();
+          await expect(
+            service.transactions.execute({}, "observed outer", async () => {
+              await service.independent("observed-independent");
+              throw new Error("observed outer rollback");
+            }),
+          ).rejects.toThrow("observed outer rollback");
+          expect(await service.repository.findById("observed-independent")).not.toBeNull();
+          expect(await service.classBoundary()).toBe(true);
+          expect(execute).toHaveBeenCalledTimes(6);
+        };
+        if (active) {
+          traces.startTrace("duraxis-test", { protocol: "test", operationId: "transaction" });
+          await als.run(new Map([["traceId", "duraxis-test"]]), invoke);
+          traces.endTrace("duraxis-test");
+          expect((await traces.pluckSnapshot("duraxis-test"))?.traces.length).toBeGreaterThan(0);
+          expect(start).toHaveBeenCalled();
+        } else {
+          await invoke();
+          expect(start).not.toHaveBeenCalled();
+        }
+      } finally {
+        await module.close();
+      }
+    },
+  );
+});
+
+it("isolates concurrent transaction contexts across proxy receivers", async () => {
+  @Injectable()
+  class ConcurrentService extends UserService {
+    @Transactional()
+    async held(
+      id: string,
+      entered: () => void,
+      release: Promise<void>,
+      fail: boolean,
+    ): Promise<void> {
+      await this.repository.save({ id, name: id });
+      entered();
+      await release;
+      expect(this.transactions.currentStatus()?.active).toBe(true);
+      if (fail) throw new BusinessError("concurrent rollback");
+    }
+  }
+  const module = await Test.createTestingModule({
+    imports: [root(), DuraxisModule.forFeature([User])],
+    providers: [ConcurrentService],
+  }).compile();
+  try {
+    const service = module.get(ConcurrentService);
+    let release!: () => void;
+    let entered!: () => void;
+    let arrivals = 0;
+    const ready = new Promise<void>((resolve) => {
+      entered = () => {
+        if (++arrivals === 2) resolve();
+      };
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const results = Promise.allSettled([
+      new Proxy(service, {}).held("concurrent-commit", entered, gate, false),
+      new Proxy(new Proxy(service, {}), {}).held("concurrent-rollback", entered, gate, true),
+    ]);
+    await ready;
+    expect(service.transactions.currentStatus()).toBeNull();
+    release();
+    expect((await results).map((result) => result.status)).toEqual(["fulfilled", "rejected"]);
+    expect(await service.repository.findById("concurrent-commit")).not.toBeNull();
+    expect(await service.repository.findById("concurrent-rollback")).toBeNull();
   } finally {
     await module.close();
   }

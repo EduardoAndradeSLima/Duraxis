@@ -1,11 +1,13 @@
 import { Inject } from "@nestjs/common";
+import { DuraxisNestError } from "../duraxis.errors.js";
 import { normalizeDuraxisConnectionName } from "../duraxis.tokens.js";
 import { TransactionManagerRegistry } from "./transaction-manager.registry.js";
 import { TransactionalProviderNotReadyError } from "./transaction.errors.js";
 import { transactionalOptions } from "./transactional.metadata.js";
 
 const MANAGERS = Symbol("Duraxis transaction managers");
-const bindings = new WeakMap<object, TransactionManagerRegistry>();
+const MANAGERS_BINDING = Symbol("Duraxis transaction managers binding");
+const TRANSACTIONAL_WRAPPER = Symbol("Duraxis transactional wrapper");
 const injectablePrototypes = new WeakSet<object>();
 const wrappers = new WeakSet<Function>();
 const LIFECYCLE_METHODS = new Set<PropertyKey>([
@@ -16,6 +18,44 @@ const LIFECYCLE_METHODS = new Set<PropertyKey>([
   "onApplicationShutdown",
 ]);
 
+function resolveTransactionManagers(instance: object): TransactionManagerRegistry | undefined {
+  const descriptor = Object.getOwnPropertyDescriptor(instance, MANAGERS_BINDING);
+
+  if (!descriptor) return undefined;
+
+  if (!(descriptor.value instanceof TransactionManagerRegistry))
+    throw new DuraxisNestError("Invalid Duraxis transaction managers binding");
+
+  return descriptor.value;
+}
+
+function bindTransactionManagers(instance: object, managers: TransactionManagerRegistry): void {
+  if (!(managers instanceof TransactionManagerRegistry))
+    throw new DuraxisNestError("Invalid Duraxis transaction managers registry");
+
+  const existing = resolveTransactionManagers(instance);
+
+  if (existing && existing !== managers)
+    throw new DuraxisNestError(
+      "Cannot rebind Duraxis provider to a different transaction managers registry",
+    );
+
+  if (existing) return;
+
+  instrumentTransactionalMethods(instance);
+
+  Object.defineProperty(instance, MANAGERS_BINDING, {
+    value: managers,
+    enumerable: false,
+    configurable: false,
+    writable: false,
+  });
+}
+
+function isTransactionalWrapper(method: Function): boolean {
+  return wrappers.has(method) || Reflect.getOwnMetadata(TRANSACTIONAL_WRAPPER, method) === true;
+}
+
 export function injectTransactionManagers(prototype: object): void {
   if (injectablePrototypes.has(prototype)) return;
 
@@ -23,8 +63,7 @@ export function injectTransactionManagers(prototype: object): void {
 
   Object.defineProperty(prototype, MANAGERS, {
     set(this: object, managers: TransactionManagerRegistry) {
-      bindings.set(this, managers);
-      instrumentTransactionalMethods(this);
+      bindTransactionManagers(this, managers);
     },
   });
 
@@ -32,11 +71,11 @@ export function injectTransactionManagers(prototype: object): void {
 }
 
 export function wrapTransactionalMethod(method: Function, property: PropertyKey): Function {
-  if (wrappers.has(method)) return method;
+  if (isTransactionalWrapper(method)) return method;
 
   const wrapped = function (this: object, ...arguments_: readonly unknown[]): unknown {
     const methodName = `${this.constructor.name}.${String(property)}`;
-    const managers = bindings.get(this);
+    const managers = resolveTransactionManagers(this);
 
     if (!managers) throw new TransactionalProviderNotReadyError(methodName);
 
@@ -51,6 +90,8 @@ export function wrapTransactionalMethod(method: Function, property: PropertyKey)
 
   for (const key of Reflect.getOwnMetadataKeys(method))
     Reflect.defineMetadata(key, Reflect.getOwnMetadata(key, method), wrapped);
+
+  Reflect.defineMetadata(TRANSACTIONAL_WRAPPER, true, wrapped);
 
   wrappers.add(wrapped);
 
@@ -77,7 +118,7 @@ export function instrumentTransactionalMethods(target: object): void {
 
       if (typeof method != "function" || !transactionalOptions(target, method)) continue;
 
-      if (wrappers.has(method)) continue;
+      if (isTransactionalWrapper(method)) continue;
 
       Object.defineProperty(target, property, {
         ...descriptor,
