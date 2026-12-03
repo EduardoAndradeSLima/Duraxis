@@ -1,6 +1,6 @@
 {
   "name": "@duraxis/core",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Transactional embedded database engine and query primitives for Duraxis.",
   "license": "ISC",
   "author": "João Paulo Dias <joaopdias.dev@gmail.com>",
