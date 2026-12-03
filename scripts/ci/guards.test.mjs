@@ -1,0 +1,128 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { classify, changedFiles } from "./detect-changes.mjs";
+import { trustedRun, validGate } from "./release-eligibility.mjs";
+test("conservative change detection, deleted and renamed sources, missing history", () => {
+  assert.equal(classify(["docs/guide.md", "packages/core/CHANGELOG.md"]), "documentation-only");
+  for (const files of [
+    [],
+    ["docs/script.js"],
+    ["unknown.md"],
+    ["pnpm-lock.yaml"],
+    [".changeset/change.md"],
+    ["README.md", "src/old.ts"],
+  ])
+    assert.equal(classify(files), "comprehensive");
+  assert.deepEqual(
+    changedFiles({ before: "a".repeat(40) }, "push", () => {
+      throw Error("shallow");
+    }),
+    [],
+  );
+  assert.deepEqual(
+    changedFiles({ before: "a".repeat(40) }, "push", () => "old.ts\0docs/new.md\0"),
+    ["old.ts", "docs/new.md"],
+  );
+});
+test("release trust and gate fail closed", () => {
+  const run = {
+    event: "push",
+    head_branch: "main",
+    head_repository: { full_name: "owner/repo" },
+    conclusion: "success",
+    head_sha: "abc",
+  };
+  assert.equal(trustedRun(run, "owner/repo", "abc"), true);
+  for (const change of [
+    { event: "pull_request" },
+    { event: "workflow_dispatch" },
+    { conclusion: "failure" },
+    { conclusion: "cancelled" },
+    { head_branch: "release" },
+    { head_sha: "stale" },
+    { head_repository: { full_name: "fork/repo" } },
+  ])
+    assert.equal(trustedRun({ ...run, ...change }, "owner/repo", "abc"), false);
+  const jobs = ["changes", "validate", "compatibility", "quality-security", "ci-gate"].map(
+    (name) => ({ name, conclusion: "success" }),
+  );
+  assert.equal(validGate(jobs), true);
+  for (const conclusion of ["skipped", "failure", "cancelled", null])
+    assert.equal(
+      validGate(jobs.map((j) => (j.name === "validate" ? { ...j, conclusion } : j))),
+      false,
+    );
+  assert.equal(validGate([]), false);
+});
+test("permanent docs reject existing and consumed Changesets, retain README/config", () => {
+  const dir = mkdtempSync(join(tmpdir(), "duraxis-docs-"));
+  try {
+    for (const name of [".changeset", "docs", "benchmarks", "packages"]) mkdirSync(join(dir, name));
+    writeFileSync(join(dir, ".changeset/README.md"), "# Changesets\n");
+    writeFileSync(join(dir, ".changeset/config.json"), "{}");
+    writeFileSync(join(dir, ".changeset/existing.md"), "release");
+    for (const target of ["existing.md", "consumed.md"]) {
+      writeFileSync(join(dir, "README.md"), `[release](.changeset/${target})`);
+      const result = spawnSync(process.execPath, [resolve("scripts/check-doc-links.mjs"), dir], {
+        encoding: "utf8",
+      });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /consumable Changesets/);
+    }
+    writeFileSync(
+      join(dir, "README.md"),
+      "[guide](.changeset/README.md) [config](.changeset/config.json)",
+    );
+    assert.equal(
+      spawnSync(process.execPath, [resolve("scripts/check-doc-links.mjs"), dir]).status,
+      0,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("structural publication policy rejects unsafe workflow changes", async () => {
+  const { loadPolicy, validatePolicy } = await import("../check-release-security.mjs");
+  const [workflows, setup] = loadPolicy();
+  validatePolicy(workflows, setup);
+  for (const mutate of [
+    (w) => (w["publish.yml"].on.push = { branches: ["main"] }),
+    (w) => (w["publish.yml"].jobs.publish.environment = "other"),
+    (w) => (w["publish.yml"].jobs.publish.needs = ["mode"]),
+    (w) => (w["publish.yml"].jobs.publish.steps[0].with.ref = "main"),
+    (w) => w["publish.yml"].jobs.publish.steps.push({ env: { NPM_TOKEN: "unsafe" } }),
+    (w) => (w["ci.yml"].jobs.validate.steps[0].uses = "actions/checkout@main"),
+    (w) => w["publish.yml"].jobs.mode.steps.splice(1, 1),
+  ]) {
+    const copy = structuredClone(workflows);
+    mutate(copy);
+    assert.throws(() => validatePolicy(copy, setup));
+  }
+});
+
+test("CI gate permits only intentional documentation skips", async () => {
+  const { evaluate } = await import("./gate.mjs");
+  const jobs = Object.fromEntries(
+    ["changes", "validate", "compatibility", "quality-security"].map((name) => [
+      name,
+      { result: "success" },
+    ]),
+  );
+  assert.equal(evaluate(jobs), true);
+  const docs = {
+    ...jobs,
+    changes: { result: "success", outputs: { functional: "false" } },
+    validate: { result: "skipped" },
+    compatibility: { result: "skipped" },
+  };
+  assert.equal(evaluate(docs), true);
+  assert.equal(evaluate({ ...docs, "quality-security": { result: "failure" } }), false);
+  for (const result of ["skipped", "failure", "cancelled"])
+    assert.equal(evaluate({ ...jobs, validate: { result } }), false);
+  assert.equal(evaluate({}), false);
+});

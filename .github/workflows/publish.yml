@@ -1,172 +1,118 @@
 name: Release
-
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: duraxis-release-main
   cancel-in-progress: false
-
 jobs:
   mode:
-    name: Determine Changesets mode
-    if: github.ref == 'refs/heads/main' && github.repository == 'Joaopdiasventura/Duraxis'
+    if: >-
+      github.repository == 'Joaopdiasventura/Duraxis' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      sha: ${{ steps.eligible.outputs.sha }}
       release-mode: ${{ steps.changesets.outputs.mode }}
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - id: eligible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/release-eligibility.mjs
+      - uses: ./.github/actions/setup-workspace
         with:
-          version: 12.16.1
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Determine release mode
-        id: changesets
-        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-
-  validate:
-    name: Validate release candidate
+          cache: "false"
+      - id: changesets
+        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51
+  extended:
     needs: mode
-    if: needs.mode.outputs.release-mode != 'none'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: 12.16.1
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Validate release
-        run: pnpm validate:release
-
+    if: needs.mode.outputs.release-mode == 'publish'
+    uses: ./.github/workflows/extended.yml
+    with:
+      sha: ${{ needs.mode.outputs.sha }}
   version:
-    name: Create or update Release PR
-    needs: [mode, validate]
+    needs: mode
     if: needs.mode.outputs.release-mode == 'version'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     permissions:
       contents: write
       pull-requests: write
-
+      actions: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ needs.mode.outputs.sha }}
           fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: ./.github/actions/setup-workspace
         with:
-          version: 12.16.1
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+          cache: "false"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.mode.outputs.sha }}
+        run: node scripts/ci/release-eligibility.mjs
+      - run: git switch -C main
+      - uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51
         with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Create or update Release PR
-        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
+          pr-base-branch: main
           script: pnpm version-packages
           commit-message: "chore: version packages"
           pr-title: "chore: version packages"
-
+      # GITHUB_TOKEN PR events are suppressed; explicit dispatch is supported.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref changeset-release/main
   publish:
-    name: Publish approved packages
-    needs: [mode, validate]
-    if: needs.mode.outputs.release-mode == 'publish'
+    needs: [mode, extended]
+    if: needs.mode.outputs.release-mode == 'publish' && needs.extended.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: npm
-
     permissions:
       contents: write
+      actions: read
       id-token: write
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ needs.mode.outputs.sha }}
           fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: ./.github/actions/setup-workspace
         with:
-          version: 12.16.1
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .node-version
-          registry-url: https://registry.npmjs.org/
-          package-manager-cache: false
-
-      - name: Install OIDC-compatible npm CLI
-        working-directory: ${{ runner.temp }}
+          cache: "false"
+      - working-directory: ${{ runner.temp }}
         run: npm install --global npm@12.2.2
-
-      - name: Verify release tools
-        run: |
-          node --version
-          npm --version
-          pnpm --version
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Important: each GitHub Actions job has an isolated filesystem.
-      # Build the complete workspace before running package prepack scripts.
-      - name: Build all workspace packages
-        run: pnpm build
-
-      - name: Publish packages
-        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - run: |
+          node scripts/ci/install-gitleaks.mjs
+          node scripts/ci/scan-history.mjs --full
+          node scripts/scan-secrets.mjs "$RUNNER_TEMP/gitleaks"
+          pnpm audit --audit-level high
+          node scripts/check-release-security.mjs
+      - run: pnpm build
+      - run: pnpm pack:check:built
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.mode.outputs.sha }}
+        run: node scripts/ci/release-eligibility.mjs
+      - env:
+          npm_config_ignore_scripts: "true"
+        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51
         with:
           script: pnpm release
           create-github-releases: true

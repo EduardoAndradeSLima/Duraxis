@@ -126,6 +126,14 @@ for (const file of markdown) {
       continue;
     }
     const destination = pathname ? resolve(fromRepo ? root : dirname(file), pathname) : file;
+    const repositoryTarget = relative(root, destination).replaceAll(sep, "/");
+    if (
+      !relativePath.startsWith(".changeset/") &&
+      /^\.changeset\/(?!README\.md$|config\.json$)[^/]+\.md$/i.test(repositoryTarget)
+    ) {
+      fail(file, `permanent documentation must not reference consumable Changesets: ${target}`);
+      continue;
+    }
     if (!checkCase(destination)) {
       fail(file, `missing or incorrectly cased path: ${target}`);
       continue;

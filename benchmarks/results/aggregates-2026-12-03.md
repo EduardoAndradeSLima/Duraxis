@@ -109,7 +109,7 @@ New relational APIs intentionally support declared scalar columns, not JSON proj
 
 The index-key decoder and its decoding tests were existing prerequisites, preserved and consumed by index-only scans. The S3 transport was extracted for reuse by tests and benchmarks; no production storage-driver implementation changed. Minor Changesets cover Core, ORM and NestJS.
 
-- [.changeset/native-relational-aggregation.md](../../.changeset/native-relational-aggregation.md)
+- [Core changelog](../../packages/core/CHANGELOG.md)
 - [benchmarks/README.md](../../benchmarks/README.md)
 - [benchmarks/aggregates.mjs](../../benchmarks/aggregates.mjs)
 - [benchmarks/results/aggregates-2026-12-03.json](../../benchmarks/results/aggregates-2026-12-03.json)

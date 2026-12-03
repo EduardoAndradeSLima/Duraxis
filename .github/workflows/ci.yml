@@ -1,132 +1,83 @@
 name: CI
-
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
-
+  workflow_dispatch:
 permissions:
   contents: read
-
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      functional: ${{ steps.detect.outputs.functional }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - id: detect
+        run: node scripts/ci/detect-changes.mjs
   validate:
-    name: Validate workspace and packages (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: 12.16.1
-          run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install reproducibly
-        run: pnpm install --frozen-lockfile
-
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Validate documentation links
-        run: pnpm validate:docs
-
-      - name: Build ESM, CommonJS, and declarations
-        run: pnpm build
-
-      - name: Typecheck
-        run: pnpm typecheck:only
-
-      - name: Test storage drivers and contracts
-        run: pnpm exec vitest run --maxWorkers 2 --project @duraxis/storage --project @duraxis/storage-memory --project @duraxis/storage-disk --project @duraxis/storage-s3
-
-      - name: Test core engine
-        run: pnpm exec vitest run --maxWorkers 2 --project @duraxis/core
-
-      - name: Test integrations and CLI
-        run: pnpm exec vitest run --maxWorkers 2 --project @duraxis/orm --project @duraxis/nestjs --project @duraxis/migrations --project @duraxis/cli
-
-      - name: Validate generated exports and npm metadata
-        run: pnpm validate:artifacts
-
-      - name: Inspect tarballs and test external consumption
-        run: pnpm pack:check:built
-
-  cli-loader:
-    name: CLI module loading (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Set up pnpm
-        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: 12.16.1
-          run_install: false
-      - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - name: Install reproducibly
-        run: pnpm install --frozen-lockfile
-      - name: Build CLI and dependencies
-        run: pnpm --filter @duraxis/cli... build
-      - name: Check runtime and module loading
-        run: pnpm exec vitest run --maxWorkers 2 --project @duraxis/cli src/__test__/typescript-loader.spec.ts
-
-  security:
-    name: Dependencies, secrets and release policy
+    needs: changes
+    if: needs.changes.outputs.functional == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out complete history
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: ./.github/actions/setup-workspace
+      - run: node --test scripts/ci/*.test.mjs
+      - run: node scripts/ci/run.mjs pnpm build
+      - run: node scripts/ci/run.mjs pnpm typecheck:only
+      - run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=3 --reporter=default --reporter=json --outputFile=.cache/vitest.json
+      - run: node scripts/ci/run.mjs pnpm validate:manifests
+      - run: node scripts/ci/run.mjs pnpm validate:artifacts
+  compatibility:
+    needs: changes
+    if: needs.changes.outputs.functional == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: ./.github/actions/setup-workspace
+      - run: node scripts/ci/run.mjs pnpm build
+      # Keep all Core and CLI cases: process/path behavior crosses subsystem boundaries.
+      - run: node scripts/ci/run.mjs node scripts/ci/windows-tests.mjs
+      - run: node scripts/ci/run.mjs pnpm validate:artifacts
+  quality-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
-      - name: Set up pnpm
-        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: 12.16.1
-          run_install: false
-      - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - name: Install reproducibly
-        run: pnpm install --frozen-lockfile
-      - name: Scan dependencies
-        run: pnpm audit --audit-level high
-      - name: Check workflow publication policy
-        run: node scripts/check-release-security.mjs
-      - name: Install checksum-verified pinned secret scanner
-        # Go modules verify the pinned release and its dependencies through sum.golang.org.
-        run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
-      - name: Scan complete Git history without exposing secrets
-        run: $(go env GOPATH)/bin/gitleaks git --redact --no-banner --log-opts="--all"
-      - name: Scan current repository files
-        run: node scripts/scan-secrets.mjs "$(go env GOPATH)/bin/gitleaks"
+      - uses: ./.github/actions/setup-workspace
+      - run: node --test scripts/ci/*.test.mjs
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs pnpm format:check
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs pnpm validate:docs
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs pnpm audit --audit-level high
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs node scripts/check-release-security.mjs
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs node scripts/ci/install-gitleaks.mjs
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs node scripts/ci/scan-history.mjs
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs node scripts/scan-secrets.mjs "$RUNNER_TEMP/gitleaks"
+  ci-gate:
+    if: always()
+    needs: [changes, validate, compatibility, quality-security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/ci/gate.mjs

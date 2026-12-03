@@ -1,0 +1,61 @@
+name: Extended validation
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      live-s3:
+        description: Run opt-in AWS tests using the protected s3-integration environment
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      sha:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  full:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ inputs.sha && fromJSON('["windows-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-workspace
+      - run: node scripts/ci/run.mjs pnpm build
+      - run: node scripts/ci/run.mjs pnpm typecheck:only
+      - if: runner.os == 'Linux'
+        run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=2 --reporter=default --reporter=json --outputFile=.cache/vitest.json --coverage
+      - if: runner.os == 'Windows'
+        run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=2 --reporter=default --reporter=json --outputFile=.cache/vitest.json
+      - run: node scripts/ci/run.mjs pnpm pack:check:built
+      - if: runner.os == 'Linux' && !cancelled()
+        run: |
+          node scripts/ci/install-gitleaks.mjs
+          node scripts/ci/scan-history.mjs --full
+          node scripts/scan-secrets.mjs "$RUNNER_TEMP/gitleaks"
+          pnpm audit --audit-level high
+  external-s3:
+    if: github.event_name == 'workflow_dispatch' && inputs.live-s3 && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: s3-integration
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm build
+      - env:
+          DURAXIS_S3_INTEGRATION: "1"
+          DURAXIS_S3_TEST_BUCKET: ${{ vars.DURAXIS_S3_TEST_BUCKET }}
+          DURAXIS_S3_TEST_REGION: ${{ vars.DURAXIS_S3_TEST_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+        run: pnpm exec vitest run --project @duraxis/storage-s3 --maxWorkers=2
