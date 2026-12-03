@@ -1,5 +1,14 @@
 # @duraxis/cli
 
+## 0.6.7
+
+### Patch Changes
+
+- Updated dependencies [c1cdd2b]
+  - @duraxis/core@0.11.0
+  - @duraxis/orm@0.11.0
+  - @duraxis/migrations@0.5.4
+
 ## 0.6.6
 
 ### Patch Changes

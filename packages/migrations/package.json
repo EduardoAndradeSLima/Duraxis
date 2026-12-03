@@ -1,6 +1,6 @@
 {
   "name": "@duraxis/migrations",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Transactional schema migrations for Duraxis.",
   "license": "ISC",
   "author": "Jo\u00e3o Paulo Dias <joaopdias.dev@gmail.com>",
