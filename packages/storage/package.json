@@ -1,6 +1,6 @@
 {
   "name": "@duraxis/storage",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Storage contracts, result types, errors, and key validation for Duraxis.",
   "license": "ISC",
   "author": "João Paulo Dias <joaopdias.dev@gmail.com>",
