@@ -1,3 +1,6 @@
+import { TraversalBudget, type TraversalOptions } from "../resources/traversal-budget.js";
+import type { ResourceScope } from "../resources/resource-manager.js";
+import { BPlusTreeNodeCache } from "./bptree/bptree-node-cache.js";
 import { primaryIdentity } from "../generation/primary-key.js";
 import type { StorageDriver } from "@duraxis/storage";
 
@@ -23,12 +26,30 @@ export class IndexConsistencyChecker {
   private readonly primary: PrimaryIndex;
   private readonly nodes: BPlusTreeNodeStore;
 
-  public constructor(storage: StorageDriver, keys: StorageKeyManager) {
+  public constructor(
+    private readonly storage: StorageDriver,
+    private readonly keys: StorageKeyManager,
+  ) {
     this.primary = new PrimaryIndex(storage, keys);
     this.nodes = new BPlusTreeNodeStore(storage, keys);
   }
 
-  public async verify(manifest: Manifest): Promise<number> {
+  public async verify(
+    manifest: Manifest,
+    options: TraversalOptions = {},
+    resources?: ResourceScope,
+  ): Promise<number> {
+    const budget = new TraversalBudget(this.storage, options, resources);
+    const checker = new IndexConsistencyChecker(budget.storage, this.keys);
+
+    try {
+      return await checker.verifyBounded(manifest, budget);
+    } finally {
+      budget.close();
+    }
+  }
+
+  private async verifyBounded(manifest: Manifest, budget: TraversalBudget): Promise<number> {
     const roots = [manifest.primaryRoot, ...manifest.indexRoots.values()].filter(
       (root): root is string => typeof root == "string",
     );
@@ -36,11 +57,13 @@ export class IndexConsistencyChecker {
     const validator = new BPlusTreeValidator(this.nodes);
 
     for (const root of roots) {
-      const result = await validator.validate(root);
+      const result = await validator.validate(root, { signal: budget.signal }, budget.resources);
       if (!result.valid) throw new Error(`Invalid index tree ${root}: ${result.errors.join("; ")}`);
     }
 
-    const tree = new BPlusTree(this.nodes);
+    const cache = new BPlusTreeNodeCache(this.nodes, 128, 2 * 1024 * 1024, budget.resources);
+    const tree = new BPlusTree(cache);
+
     let checked = 0;
 
     for (const [collection, schema] of manifest.catalog)
@@ -49,9 +72,11 @@ export class IndexConsistencyChecker {
 
         if (!manifest.indexRoots.has(name)) throw new Error(`Missing index metadata: ${name}`);
 
-        const expected = new Map<string, string>();
+        let expected = 0;
 
         for await (const record of this.primary.scanReferences(manifest.primaryRoot ?? null)) {
+          budget.check();
+
           const parsed = parseRecordKey(record.key);
 
           if (!parsed || parsed.collection != collection) continue;
@@ -85,24 +110,21 @@ export class IndexConsistencyChecker {
             indexFields(index).map((part) => part.order),
           );
 
-          const hex = Buffer.from(key).toString("hex");
-
-          if (index.unique && expected.has(hex) && expected.get(hex) != primaryIdentity(parsed.id))
-            throw new Error(`Duplicate indexed value: ${name}`);
-
-          expected.set(hex, primaryIdentity(parsed.id));
+          const actual = await tree.get(manifest.indexRoots.get(name)!, key);
+          if (!actual || decoder.decode(actual) != primaryIdentity(parsed.id))
+            throw new Error(`Index entry mismatch: ${name}`);
+          expected++;
         }
 
-        const root = manifest.indexRoots.get(name);
-        const actual = new Map<string, string>();
+        let actual = 0;
+        for await (const _entry of tree.scan(manifest.indexRoots.get(name)!, {
+          signal: budget.signal,
+        })) {
+          budget.check();
+          actual++;
+        }
 
-        for await (const entry of tree.scan(root!))
-          actual.set(Buffer.from(entry.key).toString("hex"), decoder.decode(entry.value));
-
-        if (actual.size != expected.size) throw new Error(`Index cardinality mismatch: ${name}`);
-
-        for (const [key, id] of expected)
-          if (actual.get(key) != id) throw new Error(`Index entry mismatch: ${name}`);
+        if (actual != expected) throw new Error(`Index cardinality mismatch: ${name}`);
 
         checked++;
       }

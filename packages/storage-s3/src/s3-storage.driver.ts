@@ -9,11 +9,14 @@ import {
 } from "@aws-sdk/client-s3";
 import {
   assertStorageKey,
+  storageDataView,
+  captureWriteCondition,
   StorageError,
   type StorageDriver,
   type StorageDriverMetrics,
   type StorageObject,
   type StorageObjectInfo,
+  type StorageInventoryObjectInfo,
   type WriteOptions,
   type WriteResult,
   type DeleteOptions,
@@ -23,6 +26,7 @@ import {
 import { validateOptions, type S3StorageDriverOptions } from "./s3-storage.options.js";
 
 import {
+  HEADER_BYTES,
   decodeObject,
   encodeObject,
   isVersion,
@@ -97,10 +101,18 @@ export class S3StorageDriver implements StorageDriver {
     key: string,
     options: { readonly signal?: AbortSignal; readonly maxBytes?: number } = {},
   ): Promise<StorageObject | null> {
+    options = { ...options };
+
     return this.operate(async () => {
       const physicalKey = this.key(key);
 
       options.signal?.throwIfAborted();
+
+      if (
+        options.maxBytes !== undefined &&
+        (!Number.isSafeInteger(options.maxBytes) || options.maxBytes < 0)
+      )
+        throw new RangeError("Invalid read byte limit");
 
       this.#metrics.reads++;
 
@@ -123,14 +135,15 @@ export class S3StorageDriver implements StorageDriver {
             let releaseAbort = () => {};
 
             try {
-              const state = objectState(response.Metadata);
+              const state = objectState(response.Metadata, `${this.#bucket}/${physicalKey}`);
 
               const version = requireVersion(response.ETag);
 
               if (!response.Body) throw new StorageError("Missing S3 response body", "CORRUPTION");
 
               const maximum =
-                Math.min(options.maxBytes ?? this.#maxObjectBytes, this.#maxObjectBytes) + 72;
+                Math.min(options.maxBytes ?? this.#maxObjectBytes, this.#maxObjectBytes) +
+                HEADER_BYTES;
 
               if (response.ContentLength != null && response.ContentLength > maximum)
                 throw new StorageError("S3 object exceeds single-object limit", "RESOURCE_LIMIT");
@@ -138,9 +151,17 @@ export class S3StorageDriver implements StorageDriver {
               if (!(Symbol.asyncIterator in response.Body))
                 throw new StorageError("S3 body does not support incremental reads", "CORRUPTION");
 
-              releaseBuffer = this.reserveBuffer(
-                Math.min(response.ContentLength ?? maximum, maximum) * 3,
-              );
+              const declaredLength = response.ContentLength;
+
+              if (
+                declaredLength !== undefined &&
+                (!Number.isSafeInteger(declaredLength) || declaredLength < HEADER_BYTES)
+              )
+                throw new StorageError("Invalid S3 content length", "CORRUPTION");
+
+              const admittedLength = declaredLength ?? maximum;
+
+              releaseBuffer = this.reserveBuffer(admittedLength * 3);
 
               const abortBody = () => {
                 if (
@@ -169,7 +190,7 @@ export class S3StorageDriver implements StorageDriver {
                 if (!(chunk instanceof Uint8Array))
                   throw new StorageError("Invalid S3 body chunk", "CORRUPTION");
 
-                if (chunks.length >= 4096 || total + chunk.byteLength > maximum)
+                if (chunks.length >= 4096 || total + chunk.byteLength > admittedLength)
                   throw new StorageError("S3 body exceeds byte limit", "RESOURCE_LIMIT");
 
                 total += chunk.byteLength;
@@ -179,8 +200,19 @@ export class S3StorageDriver implements StorageDriver {
 
               signal.throwIfAborted();
 
+              if (declaredLength !== undefined && total != declaredLength)
+                throw new StorageError("Truncated S3 body", "CORRUPTION");
+
               const bytes = Buffer.concat(chunks, total);
-              const data = decodeObject(bytes);
+
+              if (
+                !bytes
+                  .subarray(0, HEADER_BYTES)
+                  .equals(Buffer.from(response.Metadata!["duraxis-header"], "base64"))
+              )
+                throw new StorageError("S3 header and metadata disagree", "CORRUPTION");
+
+              const data = decodeObject(bytes, `${this.#bucket}/${physicalKey}`, state);
 
               return state == "deleted" ? null : { data, version };
             } finally {
@@ -208,15 +240,15 @@ export class S3StorageDriver implements StorageDriver {
     return this.operate(async () => {
       const physicalKey = this.key(key);
 
+      data = storageDataView(data);
+
       if (data.byteLength > this.#maxObjectBytes)
         throw new StorageError("S3 object exceeds byte limit", "RESOURCE_LIMIT");
 
-      if (!(data instanceof Uint8Array)) throw new TypeError("Storage data must be a Uint8Array");
-
-      if (data.byteLength > 5 * 1024 ** 3 - 72)
+      if (data.byteLength > 5 * 1024 ** 3 - HEADER_BYTES)
         throw new StorageError("S3 object is too large", "RESOURCE_LIMIT");
 
-      this.validateCondition(options?.condition);
+      options = { condition: captureWriteCondition(options?.condition) };
 
       this.#metrics.writes++;
 
@@ -225,9 +257,10 @@ export class S3StorageDriver implements StorageDriver {
 
       const logicalBytes = data.byteLength;
 
-      const release = this.reserveBuffer((data.byteLength + 72) * 2);
+      const release = this.reserveBuffer((data.byteLength + HEADER_BYTES) * 2);
+
       try {
-        const body = encodeObject(data);
+        const body = encodeObject(data, `${this.#bucket}/${physicalKey}`, "live");
 
         if (
           options.condition.type == "if-version" &&
@@ -247,7 +280,10 @@ export class S3StorageDriver implements StorageDriver {
         if (!initial.success && options.condition.type == "if-absent") {
           const current = await this.head(physicalKey);
 
-          if (current && objectState(current.Metadata) == "deleted")
+          if (
+            current &&
+            objectState(current.Metadata, `${this.#bucket}/${physicalKey}`) == "deleted"
+          )
             result = await this.write(physicalKey, body, "live", requireVersion(current.ETag));
         }
 
@@ -264,13 +300,14 @@ export class S3StorageDriver implements StorageDriver {
     return this.operate(async () => {
       const physicalKey = this.key(key);
 
-      this.validateCondition(options?.condition);
+      options = { condition: captureWriteCondition(options?.condition) };
       this.#metrics.deletes++;
 
       if (options.condition.type == "if-absent") {
         const current = await this.head(physicalKey);
 
-        return !current || objectState(current.Metadata) == "deleted"
+        return !current ||
+          objectState(current.Metadata, `${this.#bucket}/${physicalKey}`) == "deleted"
           ? { success: true }
           : CONFLICT;
       }
@@ -281,7 +318,7 @@ export class S3StorageDriver implements StorageDriver {
 
       const result = await this.write(
         physicalKey,
-        encodeObject(new Uint8Array()),
+        encodeObject(new Uint8Array(), `${this.#bucket}/${physicalKey}`, "deleted"),
         "deleted",
         options.condition.version,
       );
@@ -290,10 +327,11 @@ export class S3StorageDriver implements StorageDriver {
     });
   }
 
-  public async *iterate(
+  public async *iterateInventory(
     prefix: string,
     options: { readonly pageSize?: number; readonly signal?: AbortSignal } = {},
-  ): AsyncIterable<StorageObjectInfo> {
+  ): AsyncIterable<StorageInventoryObjectInfo> {
+    options = { ...options };
     if (
       typeof prefix != "string" ||
       prefix.includes("\0") ||
@@ -340,45 +378,27 @@ export class S3StorageDriver implements StorageDriver {
         ),
       );
 
-      const contents = page.Contents ?? [];
-
-      for (let offset = 0; offset < contents.length; offset += 16) {
+      for (const item of page.Contents ?? []) {
         options.signal?.throwIfAborted();
 
-        const batch = await this.operate(async () => {
-          const results = await Promise.allSettled(
-            contents.slice(offset, offset + 16).map(async (item) => {
-              if (!item.Key?.startsWith(physicalPrefix))
-                throw new StorageError("Invalid S3 listing key", "CORRUPTION");
+        if (!item.Key?.startsWith(physicalPrefix))
+          throw new StorageError("Invalid S3 listing key", "CORRUPTION");
 
-              const key = item.Key.slice(this.#prefix.length);
+        const key = item.Key.slice(this.#prefix.length);
 
-              this.key(key);
+        this.key(key);
 
-              const head = await this.head(item.Key);
+        const createdAt = item.LastModified?.getTime();
 
-              if (!head || objectState(head.Metadata) == "deleted") return null;
+        if (createdAt == null || !Number.isSafeInteger(createdAt) || createdAt < 0)
+          throw new StorageError("Missing or invalid S3 object timestamp", "CORRUPTION");
 
-              const createdAt = head.LastModified?.getTime();
-
-              if (createdAt == null || !Number.isSafeInteger(createdAt) || createdAt < 0)
-                throw new StorageError("Missing or invalid S3 object timestamp", "CORRUPTION");
-
-              return { key, version: requireVersion(head.ETag), createdAt };
-            }),
-          );
-
-          for (const result of results) if (result.status == "rejected") throw result.reason;
-
-          return results.flatMap((result) =>
-            result.status == "fulfilled" && result.value ? [result.value] : [],
-          );
-        });
-
-        for (const entry of batch) {
-          options.signal?.throwIfAborted();
-          yield entry;
-        }
+        yield {
+          key,
+          version: requireVersion(item.ETag),
+          createdAt,
+          logicalState: "unverified" as const,
+        };
       }
 
       const next = page.IsTruncated ? page.NextContinuationToken : undefined;
@@ -388,6 +408,58 @@ export class S3StorageDriver implements StorageDriver {
 
       token = next;
     } while (token);
+  }
+
+  public async *iterate(
+    prefix: string,
+    options: { readonly pageSize?: number; readonly signal?: AbortSignal } = {},
+  ): AsyncIterable<StorageObjectInfo> {
+    options = { ...options };
+
+    const batch: StorageObjectInfo[] = [];
+
+    const inspect = () =>
+      this.operate(async () => {
+        const results = await Promise.allSettled(
+          batch.splice(0).map(async (item) => {
+            const physicalKey = this.key(item.key);
+            const head = await this.head(physicalKey);
+
+            if (!head || objectState(head.Metadata, `${this.#bucket}/${physicalKey}`) == "deleted")
+              return null;
+
+            const createdAt = head.LastModified?.getTime();
+
+            if (createdAt == null || !Number.isSafeInteger(createdAt) || createdAt < 0)
+              throw new StorageError("Missing or invalid S3 object timestamp", "CORRUPTION");
+
+            return { key: item.key, version: requireVersion(head.ETag), createdAt };
+          }),
+        );
+
+        for (const result of results) if (result.status == "rejected") throw result.reason;
+
+        return results.flatMap((result) =>
+          result.status == "fulfilled" && result.value ? [result.value] : [],
+        );
+      });
+
+    for await (const item of this.iterateInventory(prefix, options)) {
+      batch.push(item);
+
+      if (batch.length < 16) continue;
+
+      for (const entry of await inspect()) {
+        options.signal?.throwIfAborted();
+        yield entry;
+      }
+    }
+
+    if (batch.length)
+      for (const entry of await inspect()) {
+        options.signal?.throwIfAborted();
+        yield entry;
+      }
   }
 
   public async list(prefix: string): Promise<readonly StorageObjectInfo[]> {
@@ -421,7 +493,7 @@ export class S3StorageDriver implements StorageDriver {
   }
 
   private reserveBuffer(bytes: number): () => void {
-    if (this.#bufferBytes + bytes > 64 * 1024 * 1024)
+    if (!Number.isSafeInteger(bytes) || bytes < 0 || this.#bufferBytes + bytes > 64 * 1024 * 1024)
       throw new StorageError("S3 buffered-byte limit exceeded", "RESOURCE_LIMIT");
 
     this.#bufferBytes += bytes;
@@ -460,11 +532,6 @@ export class S3StorageDriver implements StorageDriver {
       throw new StorageError("S3 storage key is invalid or too long", "INVALID_KEY");
 
     return physical;
-  }
-
-  private validateCondition(condition: WriteOptions["condition"] | undefined): void {
-    if (!condition || !["if-absent", "if-version"].includes(condition.type))
-      throw new TypeError("A supported storage condition is required");
   }
 
   private async request<TResult>(
@@ -534,7 +601,7 @@ export class S3StorageDriver implements StorageDriver {
 
     return (
       current != null &&
-      objectState(current.Metadata) == "live" &&
+      objectState(current.Metadata, `${this.#bucket}/${key}`) == "live" &&
       requireVersion(current.ETag) == version
     );
   }
@@ -553,7 +620,11 @@ export class S3StorageDriver implements StorageDriver {
             Key: key,
             Body: body,
             ContentType: "application/octet-stream",
-            Metadata: { "duraxis-format": "1", "duraxis-state": state },
+            Metadata: {
+              "duraxis-format": "2",
+              "duraxis-state": state,
+              "duraxis-header": Buffer.from(body.subarray(0, HEADER_BYTES)).toString("base64"),
+            },
             ...(version == null ? { IfNoneMatch: "*" } : { IfMatch: version }),
           }),
           { abortSignal: signal },

@@ -1,3 +1,8 @@
+import {
+  TraversalBudget,
+  isTraversalInterruption,
+  type TraversalOptions,
+} from "../resources/traversal-budget.js";
 import { storageCoordination } from "./storage-coordination.js";
 import { ResourceScope, ResourceExhaustedError } from "../resources/resource-manager.js";
 import type { StorageDriver } from "@duraxis/storage";
@@ -11,7 +16,7 @@ import { readCommitRecord } from "../commit/commit-record.js";
 
 const DEFAULT_GRACE_PERIOD_MS = 24 * 60 * 60 * 1000;
 
-export interface GarbageCollectionOptions {
+export interface GarbageCollectionOptions extends TraversalOptions {
   readonly dryRun?: boolean;
   readonly exclusiveMaintenance?: boolean;
   readonly olderThanMs?: number;
@@ -32,6 +37,7 @@ export interface GarbageCollectionReport {
   readonly commitsScanned: number;
   readonly durationMs: number;
   readonly dryRun: boolean;
+  readonly physicalInventory: boolean;
 }
 
 export class GarbageCollector {
@@ -39,11 +45,13 @@ export class GarbageCollector {
     private readonly storage: StorageDriver,
     private readonly keys: StorageKeyManager,
     private readonly activeSnapshots: () => readonly Snapshot[],
-    private readonly scanner: ReachabilityScanner = new ManifestReachabilityScanner(keys, storage),
+    private readonly scanner: ReachabilityScanner | undefined = undefined,
     private readonly resourceParent = new ResourceScope({ workingBytes: 64 * 1024 * 1024 }),
   ) {}
 
   public async collect(options: GarbageCollectionOptions = {}): Promise<GarbageCollectionReport> {
+    options = { ...options };
+
     const started = performance.now();
     const dryRun = options.dryRun != false;
 
@@ -64,9 +72,13 @@ export class GarbageCollector {
         "Destructive GC is unsupported without verified single-owner storage; shared/distributed storage must use dry-run",
       );
 
-    if (!this.storage.iterate) throw new Error("GC requires incremental storage listing support");
+    const physicalInventory = dryRun && !!this.storage.iterateInventory;
 
-    coordination.maintenance = true;
+    const iterate = physicalInventory
+      ? this.storage.iterateInventory!.bind(this.storage)
+      : this.storage.iterate?.bind(this.storage);
+
+    if (!iterate) throw new Error("GC requires incremental storage listing support");
 
     const maxMarkBytes = options.maxMarkBytes ?? 32 * 1024 * 1024;
     const maxReferences = options.maxReferences ?? 100_000;
@@ -77,14 +89,21 @@ export class GarbageCollector {
       !Number.isSafeInteger(maxReferences) ||
       maxReferences < 1
     ) {
-      coordination.maintenance = false;
       throw new RangeError("Invalid GC mark budget");
     }
 
-    const resources = this.resourceParent.child({ workingBytes: maxMarkBytes * 2 });
+    const budget = new TraversalBudget(
+      this.storage,
+      { ...options, maxWorkingBytes: options.maxWorkingBytes ?? maxMarkBytes * 2 },
+      this.resourceParent,
+    );
+
+    const resources = budget.resources;
     const reservation = resources.reserve({});
 
     let markBytes = 0;
+
+    coordination.maintenance = true;
 
     try {
       if (!dryRun) await this.storage.verifyExclusiveOwnership!();
@@ -100,7 +119,7 @@ export class GarbageCollector {
 
       if (options.signal?.aborted) throw options.signal.reason ?? new Error("GC cancelled");
 
-      const current = await this.storage.get(this.keys.manifestKey);
+      const current = await budget.storage.get(this.keys.manifestKey);
 
       const snapshot: Snapshot = {
         manifest: current ? decodeManifest(current.data, this.keys) : emptyManifest(),
@@ -137,10 +156,12 @@ export class GarbageCollector {
         const scanLease = resources.reserve({ workingBytes: maxMarkBytes });
 
         try {
-          const refs = await this.scanner.scan(item, {
+          const refs = await (
+            this.scanner ?? new ManifestReachabilityScanner(this.keys, budget.storage)
+          ).scan(item, {
             maxReferences,
             maxBytes: maxMarkBytes,
-            signal: options.signal,
+            signal: budget.signal,
           });
 
           for (const ref of refs) mark(ref);
@@ -151,15 +172,14 @@ export class GarbageCollector {
 
       for (const retained of retainedSnapshots) {
         let cursor = retained.manifest.commitHead;
-        let count = 0;
 
         while (cursor) {
           if (reachable.has(cursor)) break;
-          if (++count > 1_000_000) throw new Error("Commit history scan limit exceeded during GC");
+          budget.check();
 
           mark(cursor);
 
-          cursor = (await readCommitRecord(this.storage, this.keys, cursor)).previous;
+          cursor = (await readCommitRecord(budget.storage, this.keys, cursor)).previous;
         }
       }
 
@@ -179,14 +199,15 @@ export class GarbageCollector {
         this.keys.indexNodePrefix,
         this.keys.commitPrefix,
       ])
-        for await (const object of this.storage.iterate(prefix, {
+        for await (const object of iterate(prefix, {
           pageSize: Math.min(batchSize, 1000),
-          signal: options.signal,
+          signal: budget.signal,
         })) {
           if (prefix == this.keys.objectPrefix) scanned++;
           else if (prefix == this.keys.indexNodePrefix) nodesScanned++;
           else commitsScanned++;
 
+          budget.reference(object.key, 0, false);
           position++;
 
           if (options.signal?.aborted) throw options.signal.reason ?? new Error("GC cancelled");
@@ -213,15 +234,24 @@ export class GarbageCollector {
           try {
             await this.storage.verifyExclusiveOwnership!();
 
-            const result = await this.storage.delete(object.key, {
-              condition: { type: "if-version", version: object.version },
-            });
+            const result = await budget.readOperation(
+              () =>
+                this.storage.delete(object.key, {
+                  condition: { type: "if-version", version: object.version },
+                }),
+              0,
+            );
 
             if (result.success) deleted++;
             else failed++;
           } catch (error) {
+            if (budget.signal.aborted || isTraversalInterruption(error)) throw error;
             failed++;
+
             if (!options.continueOnError) throw error;
+
+            if (failed > budget.maxErrors)
+              throw new ResourceExhaustedError("gcErrors", budget.maxErrors);
           }
 
           if ((position + 1) % batchSize == 0)
@@ -238,9 +268,10 @@ export class GarbageCollector {
         commitsScanned,
         durationMs: performance.now() - started,
         dryRun,
+        physicalInventory,
       };
     } finally {
-      resources.close();
+      budget.close();
       coordination.maintenance = false;
     }
   }

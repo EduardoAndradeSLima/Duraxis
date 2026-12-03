@@ -1,9 +1,10 @@
+import { constants } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+
 import {
   mkdir,
   open,
-  readFile,
   opendir,
   realpath,
   rename,
@@ -12,9 +13,12 @@ import {
   truncate,
   type FileHandle,
 } from "node:fs/promises";
+
 import {
   assertStorageKey,
-  assertWriteCondition,
+  captureWriteCondition,
+  assertStorageData,
+  storageDataView,
   StorageError,
   type DeleteOptions,
   type DeleteResult,
@@ -25,15 +29,17 @@ import {
   type WriteOptions,
   type WriteResult,
 } from "@duraxis/storage";
+
 import {
   replayJournal,
-  decodePhysicalObject,
+  readPhysicalObject,
   encodeJournalFrame,
   encodePhysicalObject,
   sha256,
   type JournalPayload,
   type StoredMetadata,
 } from "./disk-format.js";
+
 import {
   DirectoryOwnership,
   manuallyRecoverOwnership,
@@ -56,6 +62,12 @@ const MAX_JOURNAL_BYTES = 1024 * 1024 * 1024;
 export type { OwnershipRecoveryOptions, RecoverOwnershipOptions } from "./ownership.js";
 
 export type DiskFaultPoint =
+  | "after-directory-create"
+  | "after-directory-sync"
+  | "after-compaction-sync"
+  | "after-previous-journal-rename"
+  | "after-previous-journal-sync"
+  | "after-current-journal-rename"
   | "after-object-sync"
   | "after-object-publish"
   | "after-object-directory-sync"
@@ -64,18 +76,20 @@ export type DiskFaultPoint =
   | "after-journal-rotation";
 
 export interface DiskFaultContext {
-  readonly operation: "put" | "delete" | "compact";
+  readonly operation: "put" | "delete" | "compact" | "initialize";
   readonly key?: string;
 }
 
 export interface AsyncDiskStorageOptions {
   readonly directory: string;
+  readonly requireDirectorySync?: boolean;
   readonly ownershipRecovery?: OwnershipRecoveryOptions;
   readonly maxKeyBytes?: number;
   readonly maxObjectBytes?: number;
   readonly maxJournalBytes?: number;
   readonly maxMetadataBytes?: number;
   readonly maxQueuedOperations?: number;
+  readonly maxQueuedBytes?: number;
   readonly nodeCacheHint?: number;
   readonly faultInjector?: (
     point: DiskFaultPoint,
@@ -88,7 +102,8 @@ export interface DiskDurabilityCapabilities {
   readonly directoryEntrySync: boolean;
   readonly ownership: "exclusive-directory";
   readonly processCrashRecovery: true;
-  readonly powerLossGuarantee: "file-and-directory-sync" | "file-sync-only";
+  readonly powerLossGuarantee: "filesystem-dependent" | "unsupported";
+  readonly synchronizationProtocol: "file-and-directory-sync" | "file-sync-only";
 }
 
 interface MutableMetrics {
@@ -99,6 +114,9 @@ interface MutableMetrics {
   bytesRead: number;
   bytesWritten: number;
   synchronizationWaitMs: number;
+  cleanupFailures: number;
+  fileSyncs: number;
+  directorySyncs: number;
 }
 
 function nodeErrorCode(error: unknown): string | undefined {
@@ -130,10 +148,15 @@ async function writeAll(handle: FileHandle, bytes: Uint8Array, position = 0): Pr
   }
 }
 
-async function syncAndClose(handle: FileHandle, context: string): Promise<void> {
+async function syncAndClose(
+  handle: FileHandle,
+  context: string,
+  onSync: () => void,
+): Promise<void> {
   let syncFailure: unknown;
 
   try {
+    onSync();
     await handle.sync();
   } catch (error) {
     syncFailure = error;
@@ -168,10 +191,15 @@ export class AsyncDiskStorageDriver implements StorageDriver {
     bytesRead: 0,
     bytesWritten: 0,
     synchronizationWaitMs: 0,
+    cleanupFailures: 0,
+    fileSyncs: 0,
+    directorySyncs: 0,
   };
 
+  private readonly durableDirectories = new Set<string>();
   private metadataBytes = 0;
   private queuedOperations = 0;
+  private queuedBytes = 0;
 
   private operationTail: Promise<void> = Promise.resolve();
   private journal!: FileHandle;
@@ -218,13 +246,33 @@ export class AsyncDiskStorageDriver implements StorageDriver {
     if (!Number.isSafeInteger(maxJournalBytes) || maxJournalBytes < 1024 * 1024)
       throw new RangeError("Invalid maximum journal size");
 
-    for (const value of [options.maxMetadataBytes, options.maxQueuedOperations])
+    for (const value of [
+      options.maxMetadataBytes,
+      options.maxQueuedOperations,
+      options.maxQueuedBytes,
+    ])
       if (value !== undefined && (!Number.isSafeInteger(value) || value < 1))
         throw new RangeError("Invalid storage resource limit");
 
+    options = {
+      ...options,
+      ownershipRecovery: options.ownershipRecovery && { ...options.ownershipRecovery },
+    };
+
     const requested = resolve(options.directory);
 
-    await mkdir(requested, { recursive: true });
+    let directorySync = true;
+    let directorySyncs = 0;
+
+    await this.ensureDirectory(requested, async (directory) => {
+      try {
+        directorySyncs++;
+        await this.syncDirectoryStatic(directory);
+      } catch (error) {
+        if (this.unsupportedDirectorySync(error)) directorySync = false;
+        else throw error;
+      }
+    });
 
     const root = await realpath(requested);
     const registryKey = process.platform == "win32" ? root.toLocaleLowerCase("en-US") : root;
@@ -245,6 +293,9 @@ export class AsyncDiskStorageDriver implements StorageDriver {
       maxJournalBytes,
       ownershipRecovery,
     });
+
+    driver.directorySync = directorySync;
+    driver.metrics.directorySyncs = directorySyncs;
 
     try {
       await driver.initialize();
@@ -282,7 +333,8 @@ export class AsyncDiskStorageDriver implements StorageDriver {
       directoryEntrySync: this.directorySync,
       ownership: "exclusive-directory",
       processCrashRecovery: true,
-      powerLossGuarantee: this.directorySync ? "file-and-directory-sync" : "file-sync-only",
+      powerLossGuarantee: this.directorySync ? "filesystem-dependent" : "unsupported",
+      synchronizationProtocol: this.directorySync ? "file-and-directory-sync" : "file-sync-only",
     };
   }
 
@@ -292,14 +344,23 @@ export class AsyncDiskStorageDriver implements StorageDriver {
 
   private async initialize(): Promise<void> {
     await this.ownership.acquire();
-    await mkdir(join(this.root, OBJECTS_DIRECTORY), { recursive: true });
+    await this.createDirectory(join(this.root, OBJECTS_DIRECTORY), { operation: "initialize" });
+    await this.syncDirectory(this.root);
+
+    if (this.options.requireDirectorySync && !this.directorySync)
+      throw new StorageError(
+        "Directory synchronization is unsupported on this filesystem",
+        "UNAVAILABLE",
+      );
+
     await this.recoverJournalRotation();
 
     const journalPath = join(this.root, JOURNAL_FILE);
 
     if (!(await exists(journalPath))) {
       const created = await open(journalPath, "wx", 0o600);
-      await syncAndClose(created, "New storage journal");
+
+      await syncAndClose(created, "New storage journal", () => this.metrics.fileSyncs++);
       await this.syncDirectory(this.root);
     }
 
@@ -327,7 +388,7 @@ export class AsyncDiskStorageDriver implements StorageDriver {
     if (decoded.incompleteTail) {
       await truncate(journalPath, decoded.validBytes);
       const repaired = await open(journalPath, "r+");
-      await syncAndClose(repaired, "Repaired storage journal");
+      await syncAndClose(repaired, "Repaired storage journal", () => this.metrics.fileSyncs++);
     }
 
     this.journalBytes = decoded.validBytes;
@@ -368,12 +429,16 @@ export class AsyncDiskStorageDriver implements StorageDriver {
       );
   }
 
-  private async exclusive<T>(operation: () => Promise<T>): Promise<T> {
+  private async exclusive<T>(
+    operation: () => Promise<T>,
+    capture?: () => (() => void) | void,
+  ): Promise<T> {
     this.assertUsable();
 
     if (this.queuedOperations >= (this.options.maxQueuedOperations ?? 256))
       throw new StorageError("Storage operation admission limit exceeded", "RESOURCE_LIMIT");
 
+    const releaseCapture = capture?.();
     this.queuedOperations++;
 
     const before = performance.now();
@@ -393,14 +458,20 @@ export class AsyncDiskStorageDriver implements StorageDriver {
       return await operation();
     } finally {
       this.queuedOperations--;
+      releaseCapture?.();
       release();
     }
   }
+
+  private readonly countReadBytes = (bytes: number): void => {
+    this.metrics.bytesRead += bytes;
+  };
 
   public get(
     key: string,
     options: { readonly signal?: AbortSignal; readonly maxBytes?: number } = {},
   ): Promise<StorageObject | null> {
+    options = { ...options };
     return this.exclusive(async () => {
       this.validateKey(key);
 
@@ -411,167 +482,214 @@ export class AsyncDiskStorageDriver implements StorageDriver {
 
       if (!metadata) return null;
 
-      if (metadata.size > (options.maxBytes ?? this.options.maxObjectBytes))
+      if (
+        options.maxBytes !== undefined &&
+        (!Number.isSafeInteger(options.maxBytes) || options.maxBytes < 0)
+      )
+        throw new RangeError("Invalid read byte limit");
+
+      if (
+        metadata.size >
+        Math.min(options.maxBytes ?? this.options.maxObjectBytes, this.options.maxObjectBytes)
+      )
         throw new StorageError("Storage read exceeds byte limit", "RESOURCE_LIMIT");
 
       const path = this.objectPath(key, metadata.version);
 
-      let info;
+      let handle;
 
       try {
-        info = await stat(path);
-      } catch (error) {
-        if (nodeErrorCode(error) == "ENOENT")
-          throw new StorageError(`Missing physical object for key ${key}`, "CORRUPTION", {
-            cause: error,
+        handle = await open(
+          path,
+          constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+        );
+      } catch (cause) {
+        if (["ENOENT", "ELOOP", "EISDIR", "ENXIO"].includes(nodeErrorCode(cause) ?? ""))
+          throw new StorageError(`Missing or unsafe physical object for key ${key}`, "CORRUPTION", {
+            cause,
           });
-        throw error;
+        throw cause;
       }
 
-      if (info.size > this.options.maxObjectBytes + 32 * 1024)
-        throw new StorageError("Physical object exceeds configured size", "CORRUPTION");
+      try {
+        const data = await readPhysicalObject(
+          handle,
+          key,
+          metadata,
+          Math.min(options.maxBytes ?? this.options.maxObjectBytes, this.options.maxObjectBytes),
+          options.signal,
+          path,
+          process.platform !== "win32" && !!constants.O_NOFOLLOW,
+          this.countReadBytes,
+        );
 
-      const physical = await readFile(path, { signal: options.signal });
-
-      this.metrics.bytesRead += physical.byteLength;
-
-      return { data: decodePhysicalObject(physical, key, metadata), version: metadata.version };
+        return { data, version: metadata.version };
+      } finally {
+        await handle.close();
+      }
     });
   }
 
   public put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult> {
-    return this.exclusive(async () => {
-      this.validateKey(key);
+    return this.exclusive(
+      async () => {
+        this.validateKey(key);
 
-      if (!(data instanceof Uint8Array)) throw new TypeError("Storage data must be a Uint8Array");
+        assertStorageData(data);
 
-      if (data.byteLength > this.options.maxObjectBytes)
-        throw new StorageError("Storage object exceeds configured byte limit", "RESOURCE_LIMIT");
+        if (data.byteLength > this.options.maxObjectBytes)
+          throw new StorageError("Storage object exceeds configured byte limit", "RESOURCE_LIMIT");
 
-      assertWriteCondition(options?.condition);
+        const current = this.entries.get(key);
 
-      const current = this.entries.get(key);
+        if (
+          options.condition.type == "if-absent"
+            ? current != null
+            : current == null || current.version != options.condition.version
+        )
+          return { success: false, reason: "conflict" };
 
-      if (
-        options.condition.type == "if-absent"
-          ? current != null
-          : current == null || current.version != options.condition.version
-      )
-        return { success: false, reason: "conflict" };
+        if (
+          !this.entries.has(key) &&
+          this.metadataBytes + key.length * 2 + 256 >
+            (this.options.maxMetadataBytes ?? 64 * 1024 * 1024)
+        )
+          throw new StorageError("Resident storage metadata limit exceeded", "RESOURCE_LIMIT");
 
-      if (
-        !this.entries.has(key) &&
-        this.metadataBytes + key.length * 2 + 256 >
-          (this.options.maxMetadataBytes ?? 64 * 1024 * 1024)
-      )
-        throw new StorageError("Resident storage metadata limit exceeded", "RESOURCE_LIMIT");
+        this.metrics.writes++;
 
-      this.metrics.writes++;
+        const metadata: StoredMetadata = {
+          version: randomUUID(),
+          createdAt: Date.now(),
+          size: data.byteLength,
+          digest: sha256(data),
+        };
 
-      const metadata: StoredMetadata = {
-        version: randomUUID(),
-        createdAt: Date.now(),
-        size: data.byteLength,
-        digest: sha256(data),
-      };
+        const physical = encodePhysicalObject(key, metadata, data);
+        const finalPath = this.objectPath(key, metadata.version);
+        const parent = dirname(finalPath);
 
-      const physical = encodePhysicalObject(key, metadata, data);
-      const finalPath = this.objectPath(key, metadata.version);
-      const parent = dirname(finalPath);
+        await this.createDirectory(parent, { operation: "put", key });
 
-      await mkdir(parent, { recursive: true });
+        const temporary = join(parent, `.${metadata.version}.${randomUUID()}.tmp`);
 
-      const temporary = join(parent, `.${metadata.version}.${randomUUID()}.tmp`);
-
-      let published = false;
-
-      try {
-        const handle = await open(temporary, "wx", 0o600);
+        let published = false;
 
         try {
-          await writeAll(handle, physical);
-          await handle.sync();
-        } finally {
-          await handle.close();
+          const handle = await open(temporary, "wx", 0o600);
+
+          try {
+            await writeAll(handle, physical);
+            await this.syncFile(handle);
+          } finally {
+            await handle.close();
+          }
+
+          await this.fault("after-object-sync", { operation: "put", key });
+          await rename(temporary, finalPath);
+
+          published = true;
+
+          await this.fault("after-object-publish", { operation: "put", key });
+          await this.syncDirectory(parent);
+          await this.fault("after-object-directory-sync", { operation: "put", key });
+
+          const frame: JournalPayload = {
+            format: 1,
+            sequence: this.sequence + 1,
+            op: "put",
+            key,
+            version: metadata.version,
+            createdAt: metadata.createdAt,
+            size: metadata.size,
+            digest: metadata.digest,
+          };
+
+          await this.append(frame);
+
+          this.setEntry(key, metadata);
+          this.sequence = frame.sequence;
+          this.metrics.bytesWritten += physical.byteLength;
+
+          if (current) await this.removeObsolete(this.objectPath(key, current.version));
+
+          return { success: true, version: metadata.version };
+        } catch (error) {
+          if (!published) await this.removeObsolete(temporary);
+          throw error;
         }
+      },
+      () => {
+        this.validateKey(key);
+        data = storageDataView(data);
 
-        await this.fault("after-object-sync", { operation: "put", key });
-        await rename(temporary, finalPath);
+        if (data.byteLength > this.options.maxObjectBytes)
+          throw new StorageError("Storage object exceeds configured byte limit", "RESOURCE_LIMIT");
 
-        published = true;
+        options = { condition: captureWriteCondition(options?.condition) };
 
-        await this.fault("after-object-publish", { operation: "put", key });
-        await this.syncDirectory(parent);
-        await this.fault("after-object-directory-sync", { operation: "put", key });
+        const size = data.byteLength;
+
+        if (this.queuedBytes + size > (this.options.maxQueuedBytes ?? 256 * 1024 * 1024))
+          throw new StorageError("Queued storage byte limit exceeded", "RESOURCE_LIMIT");
+
+        data = new Uint8Array(data);
+        this.queuedBytes += size;
+
+        return () => {
+          this.queuedBytes -= size;
+        };
+      },
+    );
+  }
+
+  public delete(key: string, options: DeleteOptions): Promise<DeleteResult> {
+    return this.exclusive(
+      async () => {
+        this.validateKey(key);
+
+        const current = this.entries.get(key);
+
+        if (options.condition.type == "if-absent")
+          return current ? { success: false, reason: "conflict" } : { success: true };
+
+        if (!current || current.version != options.condition.version)
+          return { success: false, reason: "conflict" };
+
+        this.metrics.deletes++;
 
         const frame: JournalPayload = {
           format: 1,
           sequence: this.sequence + 1,
-          op: "put",
+          op: "delete",
           key,
-          version: metadata.version,
-          createdAt: metadata.createdAt,
-          size: metadata.size,
-          digest: metadata.digest,
         };
 
         await this.append(frame);
 
-        this.setEntry(key, metadata);
+        this.deleteEntry(key);
         this.sequence = frame.sequence;
-        this.metrics.bytesWritten += physical.byteLength;
 
-        if (current) await this.removeObsolete(this.objectPath(key, current.version));
+        await this.removeObsolete(this.objectPath(key, current.version));
 
-        return { success: true, version: metadata.version };
-      } catch (error) {
-        if (!published) await this.removeObsolete(temporary);
-        throw error;
-      }
-    });
-  }
-
-  public delete(key: string, options: DeleteOptions): Promise<DeleteResult> {
-    return this.exclusive(async () => {
-      this.validateKey(key);
-
-      assertWriteCondition(options?.condition);
-
-      const current = this.entries.get(key);
-
-      if (options.condition.type == "if-absent")
-        return current ? { success: false, reason: "conflict" } : { success: true };
-
-      if (!current || current.version != options.condition.version)
-        return { success: false, reason: "conflict" };
-
-      this.metrics.deletes++;
-
-      const frame: JournalPayload = {
-        format: 1,
-        sequence: this.sequence + 1,
-        op: "delete",
-        key,
-      };
-
-      await this.append(frame);
-
-      this.deleteEntry(key);
-      this.sequence = frame.sequence;
-
-      await this.removeObsolete(this.objectPath(key, current.version));
-
-      return { success: true };
-    });
+        return { success: true };
+      },
+      () => {
+        options = { condition: captureWriteCondition(options?.condition) };
+      },
+    );
   }
 
   public verifyExclusiveOwnership(): Promise<void> {
     return this.exclusive(() => this.ownership.verify());
   }
+
   public async *iterate(
     prefix: string,
     options: { readonly pageSize?: number; readonly signal?: AbortSignal } = {},
   ): AsyncIterable<StorageObjectInfo> {
+    options = { ...options };
+
     if (typeof prefix != "string" || prefix.includes("\0"))
       throw new StorageError("Invalid storage prefix", "INVALID_KEY");
 
@@ -652,7 +770,7 @@ export class AsyncDiskStorageDriver implements StorageDriver {
     try {
       await writeAll(this.journal, encoded, this.journalBytes);
       await this.fault("after-journal-write", { operation: frame.op, key: frame.key });
-      await this.journal.sync();
+      await this.syncFile(this.journal);
       await this.fault("after-journal-sync", { operation: frame.op, key: frame.key });
 
       this.journalBytes += encoded.byteLength;
@@ -703,7 +821,8 @@ export class AsyncDiskStorageDriver implements StorageDriver {
             offset += bytes.byteLength;
           }
 
-          await next.sync();
+          await this.syncFile(next);
+          await this.fault("after-compaction-sync", { operation: "compact" });
         } finally {
           await next.close();
         }
@@ -711,7 +830,11 @@ export class AsyncDiskStorageDriver implements StorageDriver {
         await this.journal.close();
 
         await rename(currentPath, previousPath);
+        await this.fault("after-previous-journal-rename", { operation: "compact" });
+        await this.syncDirectory(this.root);
+        await this.fault("after-previous-journal-sync", { operation: "compact" });
         await rename(nextPath, currentPath);
+        await this.fault("after-current-journal-rename", { operation: "compact" });
 
         await this.syncDirectory(this.root);
         await this.fault("after-journal-rotation", { operation: "compact" });
@@ -784,7 +907,7 @@ export class AsyncDiskStorageDriver implements StorageDriver {
 
   private objectPath(key: string, version: string): string {
     const hash = sha256(new TextEncoder().encode(key));
-    return join(this.root, OBJECTS_DIRECTORY, hash.slice(0, 2), hash, `${version}.obj`);
+    return join(this.root, OBJECTS_DIRECTORY, hash.slice(0, 2), `${hash}.${version}.obj`);
   }
 
   private async assertCurrentObjectsExist(): Promise<void> {
@@ -802,10 +925,10 @@ export class AsyncDiskStorageDriver implements StorageDriver {
   }
 
   private async cleanupPhysicalObjects(): Promise<void> {
-    const referenced = new Map<string, string>();
+    const referenced = new Set<string>();
 
     for (const [key, metadata] of this.entries)
-      referenced.set(sha256(new TextEncoder().encode(key)), metadata.version);
+      referenced.add(this.objectPath(key, metadata.version));
 
     const walk = async (directory: string): Promise<void> => {
       let items;
@@ -823,9 +946,7 @@ export class AsyncDiskStorageDriver implements StorageDriver {
         if (item.isDirectory()) await walk(path);
         else if (
           item.isFile() &&
-          (item.name.endsWith(".tmp") ||
-            (item.name.endsWith(".obj") &&
-              referenced.get(basename(dirname(path))) + ".obj" != item.name))
+          (item.name.endsWith(".tmp") || (item.name.endsWith(".obj") && !referenced.has(path)))
         )
           await this.removeObsolete(path);
       }
@@ -846,12 +967,15 @@ export class AsyncDiskStorageDriver implements StorageDriver {
     if (!hasCurrent) {
       if (hasNext) await rename(next, current);
       else if (hasPrevious) await rename(previous, current);
+
+      await this.syncDirectory(this.root);
     } else if (hasPrevious) {
       try {
         const input = await open(current, "r");
 
         try {
-          await replayJournal(input, this.options.maxJournalBytes, () => {});
+          const replay = await replayJournal(input, this.options.maxJournalBytes, () => {});
+          if (replay.incompleteTail) throw new Error("Incomplete compacted journal");
         } finally {
           await input.close();
         }
@@ -880,20 +1004,78 @@ export class AsyncDiskStorageDriver implements StorageDriver {
     try {
       await rm(path, { force: true });
     } catch {
-      /* Cleanup is retried during the next open. */
+      this.metrics.cleanupFailures++;
     }
+  }
+
+  private async syncFile(handle: FileHandle): Promise<void> {
+    this.metrics.fileSyncs++;
+    await handle.sync();
   }
 
   private async syncDirectory(directory: string): Promise<void> {
     if (!this.directorySync) return;
 
     try {
+      this.metrics.directorySyncs++;
       await AsyncDiskStorageDriver.syncDirectoryStatic(directory);
     } catch (error) {
-      if (["EINVAL", "ENOTSUP", "EBADF", "EISDIR", "EPERM"].includes(nodeErrorCode(error) ?? ""))
+      if (
+        AsyncDiskStorageDriver.unsupportedDirectorySync(error) &&
+        !this.options.requireDirectorySync
+      )
         this.directorySync = false;
       else throw error;
     }
+  }
+
+  private static unsupportedDirectorySync(error: unknown): boolean {
+    const code = nodeErrorCode(error);
+    return (
+      code == "EINVAL" ||
+      code == "ENOTSUP" ||
+      (process.platform == "win32" && (code == "EISDIR" || code == "EPERM" || code == "EBADF"))
+    );
+  }
+
+  private static async ensureDirectory(
+    directory: string,
+    sync: (parent: string) => Promise<void>,
+    created?: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await mkdir(directory, { mode: 0o700 });
+    } catch (error) {
+      if (nodeErrorCode(error) == "ENOENT") {
+        await this.ensureDirectory(dirname(directory), sync, created);
+
+        await mkdir(directory, { mode: 0o700 });
+      } else if (nodeErrorCode(error) == "EEXIST") {
+        if (!(await stat(directory)).isDirectory()) throw error;
+
+        await sync(dirname(directory));
+
+        return;
+      } else throw error;
+    }
+
+    await created?.();
+    await sync(dirname(directory));
+  }
+
+  private async createDirectory(directory: string, context: DiskFaultContext): Promise<void> {
+    if (this.durableDirectories.has(directory)) return;
+
+    await AsyncDiskStorageDriver.ensureDirectory(
+      directory,
+      async (parent) => {
+        await this.syncDirectory(parent);
+        await this.fault("after-directory-sync", context);
+      },
+      () => this.fault("after-directory-create", context),
+    );
+
+    this.durableDirectories.add(directory);
   }
 
   private static async syncDirectoryStatic(directory: string): Promise<void> {

@@ -71,6 +71,10 @@ export class OperationOwner {
 
   public assertActive(): void {
     this.signal.throwIfAborted();
+
+    if (!this.publishing && performance.now() >= this.deadline)
+      throw new OperationCancelledError("Operation lifetime expired");
+
     if (this.ended) throw new OperationCancelledError("Operation is closed");
   }
 
@@ -82,7 +86,7 @@ export class OperationOwner {
 
     try {
       const value = await action();
-      if (!this.publishing) this.signal.throwIfAborted();
+      if (!this.publishing) this.assertActive();
       return value;
     } finally {
       lease.release();

@@ -1,3 +1,4 @@
+import type { StorageReadOptions } from "@duraxis/storage";
 import { randomUUID } from "node:crypto";
 
 import type { BPlusTreeNode, BPlusTreeNodeIO, NodeId } from "./bptree-node.js";
@@ -22,14 +23,16 @@ export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
     this.reservation?.release();
   }
 
-  public async read(ref: NodeId): Promise<BPlusTreeNode> {
+  public async read(ref: NodeId, options: StorageReadOptions = {}): Promise<BPlusTreeNode> {
+    options.signal?.throwIfAborted();
+
     if (ref.startsWith("@duraxis-staged:")) {
       const node = this.staged.get(ref);
       if (!node) throw new Error("Unknown or foreign staged B+tree node");
       return node;
     }
 
-    return this.backing.read(ref);
+    return this.backing.read(ref, options);
   }
 
   public async write(node: BPlusTreeNode): Promise<NodeId> {

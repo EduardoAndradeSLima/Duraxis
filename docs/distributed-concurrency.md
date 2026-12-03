@@ -90,3 +90,19 @@ Validation includes independent S3StorageDriver instances, lost-response injecti
 ## Schema changes
 
 Schema-only transactions may rebase onto newer committed records when their catalog and observed dependencies are unchanged. Commit preparation streams validation against that newer view before publishing. Transactions with record-dependent schema transformations conflict instead of replaying their work. Stale document writers conflict after a catalog change, including after a failed publication CAS. Schema, transformed data and migration metadata share one atomic control-head publication. See [document validation](document-validation.md) for admission and resource behavior.
+
+## Outcome evidence and reclamation boundaries
+
+The authoritative control head now contains a durable COW outcome index root. Successful data
+publication, terminal ownership revocation and committed evidence share the same CAS version.
+History checkpoints preserve that root, and ownership cleanup transfers terminal evidence before
+removing receipts in the same atomic publication. Durable indexed evidence has no automatic
+expiry. An unavailable or expired transient receipt never proves rollback.
+
+Local operation access checks monotonic lifetime in addition to timer cancellation, including
+cached reads. This does not implement distributed snapshot pinning or preparation protection.
+Prepared data/index references can be reused across control-only retries; a future reclamation
+protocol must protect or fence all such references and every metadata publisher. Destructive
+shared-storage GC remains unsupported. The physical S3 inventory optimization is dry-run-only.
+The unresolved protocol and qualification requirements are recorded in the
+[1.0.0 hardening report](security-hardening-1.0.0.md).

@@ -57,8 +57,9 @@ async function setup() {
         ETag: current.etag,
         "Content-Length": current.body.length,
         "Last-Modified": new Date().toUTCString(),
-        "x-amz-meta-duraxis-format": "1",
+        "x-amz-meta-duraxis-format": "2",
         "x-amz-meta-duraxis-state": current.state,
+        "x-amz-meta-duraxis-header": current.body.subarray(0, 152).toString("base64"),
       });
       response.end(request.method === "HEAD" ? undefined : current.body);
     })().catch(() => response.destroy());

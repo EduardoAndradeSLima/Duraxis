@@ -32,3 +32,14 @@ node benchmarks/run.mjs validation paths mutations concurrency
 ```
 
 The paths suite enforces at least 10 iterations. Smoke settings establish that scripts execute, not meaningful performance baselines. The concurrency suite uses its own fixed arguments in the runner. Raw results can contain operational details; review artifacts before sharing.
+
+`node --expose-gc benchmarks/security-hardening.mjs` measures storage point operations, Disk
+compaction/reopen, B+Tree put/get/validation, transaction reads/writes, batches, oldest-outcome
+lookup, history verification and supported local GC. `BENCH_ROOT` selects a separately built
+checkout; `BENCH_SECURITY_SIZE` selects the dataset size (default 300). Run baseline and current
+sequentially with identical settings on a quiet machine. It records per-operation samples,
+throughput, p50/p95/p99, sampled heap/RSS/allocation volume, CPU, event-loop delay, adapter counts,
+actual FileHandle.sync invocations and maintenance reports. p99.9 is omitted below 10,000 samples.
+Instrumentation changes absolute timings and sampled peaks are not hard memory ceilings. This
+suite does not measure AWS, power loss or independent-writer network latency. Existing mutation,
+join and concurrency suites cover additional paths; keep those artifacts and limitations separate.

@@ -3,6 +3,7 @@ export type {
   StorageDriverMetrics,
   StorageIterationOptions,
   StorageReadOptions,
+  StorageInventoryObjectInfo,
 } from "./contracts/storage-driver.interface.js";
 
 export type { StorageObject, StorageObjectInfo } from "./types/storage-object.js";
@@ -17,4 +18,9 @@ export type { StorageErrorCode } from "./errors/storage.error.js";
 
 export { assertStorageKey } from "./utils/assert-storage-key.js";
 
-export { assertWriteCondition } from "./types/storage-options.js";
+export {
+  assertWriteCondition,
+  captureWriteCondition,
+  assertStorageData,
+  storageDataView,
+} from "./types/storage-options.js";

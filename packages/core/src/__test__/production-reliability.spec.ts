@@ -189,3 +189,27 @@ describe("production reliability boundaries", () => {
     expect(storage.getMetrics().writes).toBe(writes);
   });
 });
+
+it("rejects invalid and shared cursor configuration before capturing keys", () => {
+  expect(
+    () =>
+      new DuraxisDatabase({ storage: new MemoryStorageDriver(), cursorSigningKey: "32" as never }),
+  ).toThrow();
+  expect(
+    () =>
+      new DuraxisDatabase({
+        storage: new MemoryStorageDriver(),
+        cursorEncryption: { activeKeyId: "key", keys: { key: "32" as never } },
+      }),
+  ).toThrow();
+  expect(
+    () =>
+      new DuraxisDatabase({
+        storage: new MemoryStorageDriver(),
+        cursorEncryption: {
+          activeKeyId: "key",
+          keys: { key: new Uint8Array(new SharedArrayBuffer(32)) },
+        },
+      }),
+  ).toThrow();
+});

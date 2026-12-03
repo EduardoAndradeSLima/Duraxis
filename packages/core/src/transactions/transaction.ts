@@ -2082,11 +2082,12 @@ export class Transaction {
   }
 
   private assertActive(): void {
-    this.assertAccessScope?.();
     this.operationSignal?.throwIfAborted();
 
     if (this.stateValue != "ACTIVE")
       throw new TransactionStateError("Transaction is no longer active");
+
+    this.assertAccessScope?.();
   }
 
   private validateKey(key: string): void {

@@ -534,6 +534,8 @@ describe("AsyncDiskStorageDriver persistence", () => {
   });
 
   it.each([
+    ["after-directory-create", false],
+    ["after-directory-sync", false],
     ["after-object-sync", false],
     ["after-object-publish", false],
     ["after-object-directory-sync", false],
@@ -548,7 +550,7 @@ describe("AsyncDiskStorageDriver persistence", () => {
       const target = process.argv[2];
       const storage = await AsyncDiskStorageDriver.open({
         directory: process.argv[1],
-        faultInjector(point) { if (point === target) process.kill(process.pid, "SIGKILL"); }
+        faultInjector(point, context) { if (context.operation === "put" && point === target) process.kill(process.pid, "SIGKILL"); }
       });
       await storage.put("crash/value", new TextEncoder().encode("durable"), { condition: { type: "if-absent" } });
     `;
@@ -585,7 +587,13 @@ describe("AsyncDiskStorageDriver persistence", () => {
     await reopened.close();
   });
 
-  it("recovers a real child-process crash during journal rotation", async () => {
+  it.each([
+    "after-compaction-sync",
+    "after-previous-journal-rename",
+    "after-previous-journal-sync",
+    "after-current-journal-rename",
+    "after-journal-rotation",
+  ])("recovers a real child-process crash during journal rotation at %s", async (point) => {
     const path = await directory();
     const setup = await AsyncDiskStorageDriver.open({ directory: path });
     await setup.put("a", encode("durable"), { condition: { type: "if-absent" } });
@@ -595,7 +603,7 @@ describe("AsyncDiskStorageDriver persistence", () => {
       const storage = await AsyncDiskStorageDriver.open({
         directory: process.argv[1],
         faultInjector(point) {
-          if (point === "after-journal-rotation") process.kill(process.pid, "SIGKILL");
+          if (point === ${JSON.stringify(point)}) process.kill(process.pid, "SIGKILL");
         }
       });
       await storage.compact();

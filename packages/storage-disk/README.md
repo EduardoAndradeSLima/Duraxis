@@ -169,3 +169,30 @@ lock, and the same directory can then be reopened with its persisted data intact
 The driver does not coordinate multiple hosts. It preserves atomic storage operations, journal
 recovery, object versions, and checksummed physical formats, but should be evaluated against the
 failure model and storage stack of each deployment.
+
+## Persistence and bounded reads
+
+The current layout is `objects/<hash-shard>/<key-hash>.<version>.obj`, with at most 256 shard
+directories. It replaces the 0.x per-key directory layout; reopen old data with the matching
+0.x engine and export standard JSON before upgrading. There is no in-place format migration.
+New ancestor entries are synchronized before objects can be journaled. A shard is synchronized
+once for creation per open driver; each object rename still synchronizes its containing shard.
+Compaction synchronizes the old-journal rename before installing the new journal and
+synchronizes the new name before removing the previous journal.
+
+`durability.synchronizationProtocol` reports the calls the OS accepts.
+`durability.powerLossGuarantee` is `filesystem-dependent` when directory sync succeeds, and
+`unsupported` otherwise. Neither value certifies hardware behavior. Set `requireDirectorySync:
+true` to reject unsupported directory sync at open and fail on later sync failures. Process
+termination tests exercise process-crash recovery; actual power-loss testing needs a faultable
+filesystem/block device and hardware validation outside the Node test suite. macOS behavior depends on the bundled libuv and filesystem: libuv attempts stronger flush
+operations with fallbacks. A successful Node sync call does not reveal which fallback was used
+or certify the hardware.
+
+Reads open one descriptor, reject nonregular and multiply linked files, validate the bounded
+header and exact journal-declared size, and read in at most 64 KiB chunks with cancellation.
+The final component is opened without symlink following where supported. The root directory
+and its ancestors must be trusted and inaccessible to concurrent external filesystem writers.
+This is not confinement against a privileged attacker replacing intermediate directories,
+Windows reparse points, or mount points. Checksums detect corruption, not malicious rewrites.
+Queued copies are limited by `maxQueuedBytes` (default 256 MiB) as well as operation admission.

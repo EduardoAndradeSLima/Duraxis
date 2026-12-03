@@ -1,12 +1,13 @@
+import { TraversalBudget, type TraversalOptions } from "../resources/traversal-budget.js";
 import type { StorageDriver } from "@duraxis/storage";
 import { decodeControlHead } from "../commit/manifest.js";
 import type { Snapshot } from "../commit/manifest.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 import { BPlusTreeNodeStore } from "../indexes/bptree/bptree-node-store.js";
 import { PrimaryIndex } from "../indexes/primary/primary-index.js";
-import { ResourceExhaustedError } from "../resources/resource-manager.js";
+import { ResourceExhaustedError, estimateBytes } from "../resources/resource-manager.js";
 
-export interface ReachabilityOptions {
+export interface ReachabilityOptions extends TraversalOptions {
   readonly maxReferences?: number;
   readonly maxBytes?: number;
   readonly signal?: AbortSignal;
@@ -20,81 +21,96 @@ export interface ReachabilityScanner {
 }
 
 export class ManifestReachabilityScanner implements ReachabilityScanner {
-  private readonly nodes: BPlusTreeNodeStore;
-  private readonly primary: PrimaryIndex;
-
   public constructor(
     private readonly keys: StorageKeyManager,
     private readonly storage: StorageDriver,
-  ) {
-    this.nodes = new BPlusTreeNodeStore(storage, keys);
-    this.primary = new PrimaryIndex(storage, keys);
-  }
+  ) {}
 
   public async scan(
     snapshot: Snapshot,
     options: ReachabilityOptions = {},
   ): Promise<ReadonlySet<string>> {
     const maximum = options.maxReferences ?? MAX_REFERENCES;
-    const maxBytes = options.maxBytes ?? MAX_BYTES;
 
-    const reachable = new Set<string>();
+    const budget = new TraversalBudget(this.storage, {
+      ...options,
+      maxWorkingBytes: options.maxBytes ?? options.maxWorkingBytes,
+    });
 
-    let bytes = 0;
+    try {
+      const nodes = new BPlusTreeNodeStore(budget.storage, this.keys);
+      const primary = new PrimaryIndex(budget.storage, this.keys);
+      const maxBytes = options.maxBytes ?? MAX_BYTES;
 
-    const add = (ref: string) => {
-      if (reachable.has(ref)) return;
+      const reachable = new Set<string>();
 
-      const size = ref.length * 2 + 64;
+      let bytes = 0;
 
-      if (reachable.size >= maximum || bytes + size > maxBytes)
-        throw new ResourceExhaustedError("gcReachability", maxBytes);
+      const add = (ref: string, depth = 0) => {
+        if (reachable.has(ref)) return;
 
-      bytes += size;
-      reachable.add(ref);
-    };
+        const size = ref.length * 2 + 64;
 
-    const path = new Set<string>();
+        if (reachable.size >= maximum || bytes + size > maxBytes)
+          throw new ResourceExhaustedError("gcReachability", maxBytes);
 
-    const visit = async (ref: string, depth: number): Promise<void> => {
-      options.signal?.throwIfAborted();
+        budget.reference(ref, depth);
+        bytes += size;
+        reachable.add(ref);
+      };
 
-      if (path.has(ref) || depth >= 128)
-        throw new Error("Invalid B+tree cycle or depth during reachability scan");
+      const path = new Set<string>();
 
-      if (reachable.has(ref)) return;
+      const visit = async (ref: string, depth: number): Promise<void> => {
+        budget.check();
 
-      this.keys.validateIndexNodeKey(ref);
-      add(ref);
-      path.add(ref);
+        if (path.has(ref)) throw new Error("Invalid B+tree cycle during reachability scan");
 
-      try {
-        const node = await this.nodes.read(ref);
+        if (reachable.has(ref)) return;
 
-        if (node.type == "internal")
-          for (const child of node.children) await visit(child, depth + 1);
-      } finally {
-        path.delete(ref);
+        this.keys.validateIndexNodeKey(ref);
+        add(ref, depth);
+        path.add(ref);
+
+        try {
+          const node = await nodes.read(ref);
+
+          const held = budget.resources.reserve({ workingBytes: estimateBytes(node) });
+          try {
+            if (node.type == "internal")
+              for (const child of node.children) await visit(child, depth + 1);
+          } finally {
+            held.release();
+          }
+        } finally {
+          path.delete(ref);
+        }
+      };
+
+      const control = await budget.storage.get(this.keys.manifestKey);
+
+      if (control) {
+        const head = decodeControlHead(control.data, this.keys);
+
+        if (head.lockRoot) await visit(head.lockRoot, 0);
+        if (head.leaseRoot) await visit(head.leaseRoot, 0);
+        if (head.outcomeRoot) await visit(head.outcomeRoot, 0);
       }
-    };
 
-    const control = await this.storage.get(this.keys.manifestKey);
+      if (snapshot.manifest.primaryRoot) await visit(snapshot.manifest.primaryRoot, 0);
 
-    if (control) {
-      const head = decodeControlHead(control.data, this.keys);
-      if (head.lockRoot) await visit(head.lockRoot, 0);
-      if (head.leaseRoot) await visit(head.leaseRoot, 0);
+      for (const root of snapshot.manifest.indexRoots.values()) if (root) await visit(root, 0);
+
+      for await (const entry of primary.scanReferences(snapshot.manifest.primaryRoot, {
+        signal: budget.signal,
+      })) {
+        budget.check();
+        add(entry.ref);
+      }
+
+      return reachable;
+    } finally {
+      budget.close();
     }
-
-    if (snapshot.manifest.primaryRoot) await visit(snapshot.manifest.primaryRoot, 0);
-
-    for (const root of snapshot.manifest.indexRoots.values()) if (root) await visit(root, 0);
-
-    for await (const entry of this.primary.scanReferences(snapshot.manifest.primaryRoot)) {
-      options.signal?.throwIfAborted();
-      add(entry.ref);
-    }
-
-    return reachable;
   }
 }

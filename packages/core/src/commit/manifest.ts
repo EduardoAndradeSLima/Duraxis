@@ -198,6 +198,7 @@ export interface AtomicControlHead {
   readonly lockRoot: string | null;
   readonly leaseRoot: string | null;
   readonly fencingSequence: string;
+  readonly outcomeRoot?: string | null;
 }
 
 export function encodeManifest(manifest: Manifest, keys = new StorageKeyManager()): Uint8Array {
@@ -239,7 +240,9 @@ export function decodeControlHead(
 
   if (
     Object.keys(parsed).sort().join(",") !==
-      "checksum,controlRevision,dataGeneration,fencingSequence,format,leaseRoot,lockRoot,manifest" ||
+      (Object.hasOwn(parsed, "outcomeRoot")
+        ? "checksum,controlRevision,dataGeneration,fencingSequence,format,leaseRoot,lockRoot,manifest,outcomeRoot"
+        : "checksum,controlRevision,dataGeneration,fencingSequence,format,leaseRoot,lockRoot,manifest") ||
     parsed.format !== 2
   )
     throw new Error("Invalid Duraxis manifest layout");
@@ -261,6 +264,7 @@ export function decodeControlHead(
     lockRoot: parsed.lockRoot,
     leaseRoot: parsed.leaseRoot,
     fencingSequence: parsed.fencingSequence,
+    ...(Object.hasOwn(parsed, "outcomeRoot") ? { outcomeRoot: parsed.outcomeRoot } : {}),
   };
 
   assertDigest(encoder.encode(json(data)), parsed.checksum);
@@ -276,10 +280,10 @@ export function decodeControlHead(
 }
 
 function validateControlOwnership(
-  head: { lockRoot: unknown; leaseRoot: unknown; fencingSequence: unknown },
+  head: { lockRoot: unknown; leaseRoot: unknown; fencingSequence: unknown; outcomeRoot?: unknown },
   keys: StorageKeyManager,
 ): void {
-  for (const root of [head.lockRoot, head.leaseRoot])
+  for (const root of [head.lockRoot, head.leaseRoot, head.outcomeRoot ?? null])
     if (root !== null) {
       if (typeof root !== "string") throw new Error("Invalid control root");
 
@@ -314,6 +318,7 @@ export function encodeControlHead(
     lockRoot: head.lockRoot,
     leaseRoot: head.leaseRoot,
     fencingSequence: head.fencingSequence,
+    outcomeRoot: head.outcomeRoot ?? null,
   };
 
   const checksum = sha256(encoder.encode(json(data)));

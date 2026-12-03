@@ -1,3 +1,4 @@
+import { encodeObject } from "../s3-object.codec.js";
 import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { afterEach, expect, it } from "vitest";
@@ -57,8 +58,9 @@ it("sends real conditional headers, never retries lost mutations, and retries on
       ETag: current.etag,
       "Content-Length": current.body.byteLength,
       "Last-Modified": new Date().toUTCString(),
-      "x-amz-meta-duraxis-format": "1",
+      "x-amz-meta-duraxis-format": "2",
       "x-amz-meta-duraxis-state": current.state,
+      "x-amz-meta-duraxis-header": current.body.subarray(0, 152).toString("base64"),
     });
     response.end(request.method == "HEAD" ? undefined : current.body);
   };
@@ -123,10 +125,13 @@ it.each(["mutation", "body"] as const)(
       }
       response.writeHead(200, {
         ETag: `"${"a".repeat(32)}"`,
-        "Content-Length": 100,
+        "Content-Length": 1000,
         "Last-Modified": new Date().toUTCString(),
-        "x-amz-meta-duraxis-format": "1",
+        "x-amz-meta-duraxis-format": "2",
         "x-amz-meta-duraxis-state": "live",
+        "x-amz-meta-duraxis-header": Buffer.from(
+          encodeObject(new Uint8Array(), "deadline-test/stalled", "live").subarray(0, 152),
+        ).toString("base64"),
       });
       response.write(Buffer.alloc(8));
     });

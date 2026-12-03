@@ -21,7 +21,7 @@ export async function readCommitRecord(
 ): Promise<CommitRecord> {
   keys.validateCommitKey(key);
 
-  const object = await storage.get(key);
+  const object = await storage.get(key, { maxBytes: 2048 });
 
   if (!object) throw new Error(`Missing commit record: ${key}`);
 

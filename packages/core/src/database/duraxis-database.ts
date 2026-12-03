@@ -1,3 +1,9 @@
+import { storageDataView } from "@duraxis/storage";
+import { captureCursorKeyring } from "../query/model/cursor.js";
+import type { HistoryPageOptions, HistoryPage } from "../recovery/recovery-manager.js";
+import { publishControlHead } from "../commit/publish-control-head.js";
+import { TraversalBudget, type TraversalOptions } from "../resources/traversal-budget.js";
+import { OutcomeTable } from "../recovery/outcome-table.js";
 import { cloneDefaultValue, captureDocumentInput } from "../generation/generated-value.js";
 import { BPlusTreeNodeCache } from "../indexes/bptree/bptree-node-cache.js";
 import { explainMutationPlan } from "../mutations/mutation-explain.js";
@@ -94,6 +100,7 @@ export interface DuraxisDatabaseOptions {
   readonly storage: StorageDriver;
   readonly clock?: () => Date;
   readonly namespace?: string;
+  /** Legacy name for authenticated cursor encryption key material. Prefer cursorEncryption. */
   readonly cursorSigningKey?: Uint8Array;
   readonly resources?: Partial<ResourceLimits>;
   readonly cursorEncryption?: CursorKeyring;
@@ -229,22 +236,16 @@ export class DuraxisDatabase {
       throw new Error("Tenant scope requires an explicit namespace and trusted tenant resolver");
 
     this.cursorEncryption = options.cursorEncryption
-      ? {
-          ...options.cursorEncryption,
-          keys: Object.fromEntries(
-            Object.entries(options.cursorEncryption.keys).map(([id, key]) => [
-              id,
-              new Uint8Array(key),
-            ]),
-          ),
-        }
+      ? captureCursorKeyring(options.cursorEncryption)
       : undefined;
 
     this.storage = options.storage;
     this.keys = new StorageKeyManager(options.namespace);
 
     this.cursorSigningKey =
-      options.cursorSigningKey == null ? randomBytes(32) : new Uint8Array(options.cursorSigningKey);
+      options.cursorSigningKey == null
+        ? randomBytes(32)
+        : new Uint8Array(storageDataView(options.cursorSigningKey));
 
     if (this.cursorSigningKey.byteLength < 32)
       throw new Error("Cursor signing key must contain at least 32 bytes");
@@ -344,7 +345,10 @@ export class DuraxisDatabase {
         this.resourceLimits,
         owner.signal,
         () => owner.protectPublication(),
-        () => this.assertAccess(),
+        () => {
+          this.assertAccess();
+          owner.assertActive();
+        },
         {
           observeConcurrency: concurrency.record,
           observeMutation: (metric, amount) => {
@@ -1252,6 +1256,11 @@ export class DuraxisDatabase {
 
     if (retained && retained.expires > Date.now()) return retained.status;
 
+    const status = await this.getCommitStatus(id);
+
+    if (status === "committed") return "COMMITTED";
+    if (status === "not_committed") return "NOT_COMMITTED";
+
     const receipt = await this.transaction(async (tx) => {
       const bytes = await tx.getMetadata("idempotency");
 
@@ -1262,12 +1271,19 @@ export class DuraxisDatabase {
         { id: string; expires: number }
       >;
 
-      return Object.values(entries).some((entry) => entry.id == id && entry.expires > Date.now());
+      for (const key in entries) {
+        const entry = entries[key]!;
+
+        if (Object.hasOwn(entries, key) && entry.id == id && entry.expires > Date.now())
+          return true;
+      }
+
+      return false;
     });
 
     if (receipt) return "COMMITTED";
 
-    return (await this.getCommitStatus(id)) == "committed" ? "COMMITTED" : "UNKNOWN";
+    return "UNKNOWN";
   }
 
   public async transactionOnce<T>(
@@ -1357,7 +1373,10 @@ export class DuraxisDatabase {
         this.resourceLimits,
         owner.signal,
         () => owner.protectPublication(),
-        () => this.assertAccess(),
+        () => {
+          this.assertAccess();
+          owner.assertActive();
+        },
         {
           cursorEncryption: this.cursorEncryption,
           clock: this.options.clock,
@@ -1692,38 +1711,91 @@ export class DuraxisDatabase {
     }
   }
 
-  public async getCommitStatus(transactionId: string) {
+  public async getCommitStatus(transactionId: string, options: TraversalOptions = {}) {
+    options = { ...options };
+
     this.assertAccess();
 
     const snapshot = await this.acquireSnapshot();
     const owner = this.owners.get(snapshot)!;
 
-    const manager = new RecordLockManager(
-      owner.storage,
-      this.keys,
-      this.resourceLimits.maxStorageReadBytes,
-      owner.scope,
-    );
+    let budget: TraversalBudget | undefined;
+    let manager: RecordLockManager | undefined;
 
     try {
-      const { head } = await manager.load();
-      if ((await manager.tables.lease(head.leaseRoot, transactionId))?.outcome === "committed")
-        return "committed" as const;
-      return await new RecoveryManager(owner.storage, this.keys).getCommitStatus(transactionId);
+      budget = new TraversalBudget(owner.storage, options, owner.scope);
+
+      const stored = await budget.storage.get(this.keys.manifestKey);
+      const head = decodeControlHead(
+        stored?.data ?? encodeManifest(emptyManifest(), this.keys),
+        this.keys,
+      );
+
+      if (head.outcomeRoot) {
+        const table = new OutcomeTable(budget.storage, this.keys, budget.resources);
+
+        try {
+          const status = await table.status(head.outcomeRoot, transactionId);
+
+          if (status !== "unknown") return status;
+        } finally {
+          table.dispose();
+        }
+      }
+
+      manager = new RecordLockManager(
+        budget.storage,
+        this.keys,
+        this.resourceLimits.maxStorageReadBytes,
+        budget.resources,
+      );
+
+      const lease = await manager.tables.lease(head.leaseRoot, transactionId);
+
+      if (lease?.outcome === "committed") return "committed" as const;
+      if (lease?.outcome === "aborted") return "not_committed" as const;
+
+      if (head.outcomeRoot || head.dataGeneration === "initial") return "unknown" as const;
+
+      return await new RecoveryManager(
+        budget.storage,
+        this.keys,
+        budget.resources,
+        budget,
+      ).getCommitStatus(transactionId, options);
     } finally {
-      manager.dispose();
+      manager?.dispose();
+      budget?.close();
       this.finishSnapshot(snapshot);
     }
   }
 
-  public async verifyHistory(): Promise<number> {
+  public async verifyHistory(options: TraversalOptions = {}): Promise<number> {
+    options = { ...options };
+
     const snapshot = await this.acquireSnapshot();
 
     try {
       return await new RecoveryManager(
         this.owners.get(snapshot)!.storage,
         this.keys,
-      ).verifyHistory();
+        this.owners.get(snapshot)!.scope,
+      ).verifyHistory(options);
+    } finally {
+      this.finishSnapshot(snapshot);
+    }
+  }
+
+  public async verifyHistoryPage(options: HistoryPageOptions = {}): Promise<HistoryPage> {
+    options = { ...options };
+
+    const snapshot = await this.acquireSnapshot();
+    const owner = this.owners.get(snapshot)!;
+
+    try {
+      return await new RecoveryManager(owner.storage, this.keys, owner.scope).verifyHistoryPage(
+        options,
+      );
     } finally {
       this.finishSnapshot(snapshot);
     }
@@ -1747,24 +1819,21 @@ export class DuraxisDatabase {
 
     const transactionId = randomUUID();
 
+    const locks = new RecordLockManager(
+      this.storage,
+      this.keys,
+      this.resourceLimits.maxStorageReadBytes,
+      this.resources,
+    );
+
     try {
       const snapshot = await this.createSnapshot();
 
-      const control = await new RecordLockManager(
-        this.storage,
-        this.keys,
-        this.resourceLimits.maxStorageReadBytes,
-      ).load();
+      const control = await locks.load();
 
       if (control.version !== snapshot.storageVersion) throw new TransactionConflictError();
 
-      if (
-        await new RecordLockManager(
-          this.storage,
-          this.keys,
-          this.resourceLimits.maxStorageReadBytes,
-        ).tables.hasActiveLease(control.head.leaseRoot)
-      )
+      if (await locks.tables.hasActiveLease(control.head.leaseRoot))
         throw new Error("Checkpoint requires distributed ownership maintenance");
 
       const recordBytes = encodeCommitRecord({ format: 1, transactionId, previous: null });
@@ -1783,26 +1852,30 @@ export class DuraxisDatabase {
         commitHead,
       };
 
+      const outcomes = new OutcomeTable(this.storage, this.keys, this.resources);
+
+      let outcomeRoot: string | null;
+
+      try {
+        outcomeRoot = await outcomes.record(control.head.outcomeRoot ?? null, transactionId);
+      } finally {
+        outcomes.dispose();
+      }
+
       let published;
 
       try {
-        published = await this.storage.put(
-          this.keys.manifestKey,
-          encodeControlHead(
-            {
-              ...control.head,
-              controlRevision: randomUUID(),
-              manifest: decodeControlHead(encodeManifest(manifest, this.keys), this.keys).manifest,
-              dataGeneration: manifest.transactionId,
-            },
-            this.keys,
-          ),
+        published = await publishControlHead(
+          this.storage,
+          this.keys,
           {
-            condition:
-              snapshot.storageVersion == null
-                ? { type: "if-absent" }
-                : { type: "if-version", version: snapshot.storageVersion },
+            ...control.head,
+            controlRevision: randomUUID(),
+            manifest: decodeControlHead(encodeManifest(manifest, this.keys), this.keys).manifest,
+            dataGeneration: manifest.transactionId,
+            outcomeRoot,
           },
+          snapshot.storageVersion,
         );
       } catch (cause) {
         throw new CommitOutcomeUnknownError(transactionId, cause);
@@ -1812,27 +1885,39 @@ export class DuraxisDatabase {
 
       return transactionId;
     } finally {
+      locks.dispose();
       this.maintenance = false;
       shared.maintenance = false;
     }
   }
 
-  public async verifyIntegrity(): Promise<{
+  public async verifyIntegrity(options: TraversalOptions = {}): Promise<{
     objects: number;
     nodes: number;
     indexes: number;
     commits: number;
   }> {
+    options = { ...options };
     const snapshot = await this.acquireSnapshot();
 
     const owner = this.owners.get(snapshot)!;
-    const storage = owner.storage;
-    const primary = new PrimaryIndex(storage, this.keys);
+
+    let verification: TraversalBudget | undefined;
 
     try {
+      verification = new TraversalBudget(owner.storage, options, owner.scope);
+
+      const storage = verification.storage;
+
+      const primary = new PrimaryIndex(storage, this.keys);
       const scanner = new ManifestReachabilityScanner(this.keys, storage);
       const nodes = new BPlusTreeNodeStore(storage, this.keys);
-      const reachable = await scanner.scan(snapshot);
+
+      const retained = owner.scope.reserve({
+        workingBytes: options.maxWorkingBytes ?? 32 * 1024 * 1024,
+      });
+
+      const reachable = await scanner.scan(snapshot, { ...options, signal: verification.signal });
 
       let objectsCount = 0;
       let nodesCount = 0;
@@ -1848,8 +1933,19 @@ export class DuraxisDatabase {
         }
 
       const checker = new IndexConsistencyChecker(storage, this.keys);
-      const indexes = await checker.verify(snapshot.manifest);
-      const commits = await new RecoveryManager(storage, this.keys).verifyHistory();
+
+      const indexes = await checker.verify(
+        snapshot.manifest,
+        { ...options, signal: verification.signal },
+        owner.scope,
+      );
+
+      retained.release();
+
+      const commits = await new RecoveryManager(storage, this.keys, owner.scope).verifyHistory({
+        ...options,
+        signal: verification.signal,
+      });
 
       return {
         objects: objectsCount,
@@ -1858,6 +1954,7 @@ export class DuraxisDatabase {
         commits,
       };
     } finally {
+      verification?.close();
       this.finishSnapshot(snapshot);
     }
   }
@@ -1920,7 +2017,10 @@ export class DuraxisDatabase {
       context = new QueryContext(owner.storage, snapshot, this.keys, {
         resources: owner.scope,
         limits: this.resourceLimits,
-        assertAccess: () => this.assertAccess(),
+        assertAccess: () => {
+          this.assertAccess();
+          owner.assertActive();
+        },
         onPendingCleanup: (promise) => owner.holdCleanup(promise),
         onCleanupFailure: (error) => {
           if (this.cleanupFailures.length < 16)

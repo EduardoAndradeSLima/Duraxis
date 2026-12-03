@@ -60,6 +60,58 @@ export function defineStorageConformanceSuite(options: ConformanceOptions): void
       });
     });
 
+    describe("input ownership", () => {
+      it("captures write bytes and conditions at acceptance", async () => {
+        const input = Buffer.from("original");
+        const condition = { type: "if-absent" as "if-absent" | "if-version", version: "invalid" };
+        const pending = driver.put("owned", input, { condition } as never);
+        input.fill(0);
+        condition.type = "if-version";
+        expect((await pending).success).toBe(true);
+        expect(decode((await driver.get("owned"))!.data)).toBe("original");
+        const stored = (await driver.get("owned"))!;
+        const replacement = { type: "if-version" as const, version: stored.version };
+        const update = driver.put("owned", encode("updated"), { condition: replacement });
+        replacement.version = "mutated";
+        expect((await update).success).toBe(true);
+        expect(decode((await driver.get("owned"))!.data)).toBe("updated");
+      });
+
+      it("uses intrinsic byte bounds despite shadowed typed-array properties", async () => {
+        const input = new Uint8Array([1, 2, 3]);
+        Object.defineProperties(input, {
+          byteLength: { value: 0 },
+          length: { value: 0 },
+          buffer: { value: new ArrayBuffer(0) },
+        });
+        expect((await driver.put("intrinsic", input, createOnly())).success).toBe(true);
+        expect((await driver.get("intrinsic"))!.data).toEqual(new Uint8Array([1, 2, 3]));
+        const shared = new Uint8Array(new SharedArrayBuffer(8));
+        Object.defineProperty(shared, "buffer", { value: new ArrayBuffer(8) });
+        await expect(driver.put("masked-shared", shared, createOnly())).rejects.toThrow(
+          "SharedArrayBuffer",
+        );
+      });
+
+      it("captures delete conditions at acceptance", async () => {
+        const version = requireSuccess(
+          await driver.put("delete-owned", encode("value"), createOnly()),
+        );
+        const condition = { type: "if-version" as const, version };
+        const pending = driver.delete("delete-owned", { condition });
+        condition.version = "mutated";
+        expect(await pending).toEqual({ success: true });
+        expect(await driver.get("delete-owned")).toBeNull();
+      });
+
+      it("rejects shared memory instead of claiming an atomic capture", async () => {
+        await expect(
+          driver.put("shared", new Uint8Array(new SharedArrayBuffer(8)), createOnly()),
+        ).rejects.toThrow("SharedArrayBuffer");
+        expect(await driver.get("shared")).toBeNull();
+      });
+    });
+
     describe("read operations", () => {
       it("returns null for missing objects", async () => {
         expect(await driver.get("missing")).toBeNull();

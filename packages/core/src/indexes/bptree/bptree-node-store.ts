@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { StorageDriver } from "@duraxis/storage";
+import type { StorageDriver, StorageReadOptions } from "@duraxis/storage";
 
 import { assertDigest, sha256 } from "../../integrity/integrity.js";
 
@@ -8,7 +8,7 @@ import { StorageKeyManager } from "../../security/storage-key-manager.js";
 
 import type { BPlusTreeNode, BPlusTreeNodeIO, NodeId } from "./bptree-node.js";
 
-import { decodeNode, encodeNode } from "./bptree-codec.js";
+import { MAX_NODE_BYTES, decodeNode, encodeNode } from "./bptree-codec.js";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 
@@ -36,10 +36,13 @@ export class BPlusTreeNodeStore implements BPlusTreeNodeIO {
     if (!this.pattern.test(ref)) throw new Error("Invalid or foreign B+tree node reference");
   }
 
-  public async read(ref: NodeId): Promise<BPlusTreeNode> {
+  public async read(ref: NodeId, options: StorageReadOptions = {}): Promise<BPlusTreeNode> {
     this.validateReference(ref);
 
-    const stored = await this.storage.get(ref);
+    const stored = await this.storage.get(ref, {
+      ...options,
+      maxBytes: Math.min(MAX_NODE_BYTES, options.maxBytes ?? MAX_NODE_BYTES),
+    });
 
     if (!stored) throw new Error(`Missing B+tree node: ${ref}`);
 

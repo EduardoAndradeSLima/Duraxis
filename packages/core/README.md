@@ -117,3 +117,30 @@ String length limits are inclusive and count Unicode code points without truncat
 Limits must be non-negative safe integers. Numeric limits are inclusive and finite;
 `integer: true` uses `Number.isInteger()`, without rounding or clamping. All constraints
 apply to explicit, default, and generated values through Core validation.
+
+## Outcome retention and bounded verification
+
+Data/control transaction publication now includes a copy-on-write outcome index root in the
+same authoritative CAS. `getCommitStatus()` returns `committed`, `not_committed`, or `unknown`;
+`resolveCommitOutcome()` exposes their uppercase equivalents. Missing evidence means UNKNOWN,
+including after expiration of transient receipts. A conclusive aborted ownership receipt is
+copied into the durable index in the same CAS that removes the receipt. Checkpoints and GC
+retain the outcome index. There is no time-based pruning: durable publication/terminal evidence
+is retained indefinitely, independently of compacted history. This consumes storage proportional
+to transaction count. Read-only optimistic transactions do not publish a durable identity.
+
+`verifyHistory()`, `getCommitStatus()` and `verifyIntegrity()` accept `TraversalOptions` for
+references, reads, cumulative read bytes, working bytes, per-object bytes, errors, depth,
+duration and cancellation. Resource exhaustion and cancellation throw their own errors rather
+than reporting data corruption. A smaller budget can reject a valid large database.
+`verifyHistoryPage({ pageSize, start, ...budgets })` verifies at most 10,000 records per call
+(default 256) and returns `{ checked, next, head }`. Begin without `start` and pass each returned
+`next` to continue. The returned reference is an administrative continuation, not an authenticated
+proof of complete verification. Concurrent checkpoints/GC can invalidate an old continuation;
+missing records fail explicitly. Keep an exclusive maintenance window when a stable complete
+history verification is required across calls.
+
+These budgets estimate engine-owned working memory; they are not a hard V8 heap or RSS cap.
+Cancellation returns promptly and retains admission for unresponsive I/O until it settles.
+Built-in adapters receive the cancellation signal. Index consistency checks stream expected
+entries and actual cardinality instead of building complete maps.

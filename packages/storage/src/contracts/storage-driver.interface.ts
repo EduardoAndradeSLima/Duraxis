@@ -10,6 +10,9 @@ export interface StorageDriverMetrics {
   readonly bytesRead: number;
   readonly bytesWritten: number;
   readonly synchronizationWaitMs: number;
+  readonly cleanupFailures?: number;
+  readonly fileSyncs?: number;
+  readonly directorySyncs?: number;
 }
 
 export interface StorageReadOptions {
@@ -22,10 +25,19 @@ export interface StorageIterationOptions {
   readonly signal?: AbortSignal;
 }
 
+export interface StorageInventoryObjectInfo extends StorageObjectInfo {
+  readonly logicalState: "unverified";
+}
+
 export interface StorageDriver {
   readonly capabilities?: { readonly boundedReads: boolean };
 
   iterate?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageObjectInfo>;
+
+  iterateInventory?(
+    prefix: string,
+    options?: StorageIterationOptions,
+  ): AsyncIterable<StorageInventoryObjectInfo>;
 
   verifyExclusiveOwnership?(): Promise<void>;
 

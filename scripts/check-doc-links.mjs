@@ -1,4 +1,4 @@
-﻿import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 const root = resolve(process.argv[2] ?? resolve(import.meta.dirname, ".."));
@@ -81,9 +81,12 @@ for (const file of markdown) {
   if (
     !relativePath.startsWith(".changeset/") &&
     !/^(?:README|CHANGELOG|CONTRIBUTING|SECURITY)\.md$/.test(name) &&
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(name)
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*(?:-[0-9]+\.[0-9]+\.[0-9]+)?\.md$/.test(name)
   )
-    fail(file, "documentation filename must use lowercase kebab-case");
+    fail(
+      file,
+      "documentation filename must use lowercase kebab-case with an optional semantic version suffix",
+    );
   const text = readFileSync(file, "utf8");
   for (const diagram of text.matchAll(/^```mermaid\s*\r?\n([\s\S]*?)^```\s*$/gm)) {
     diagrams++;

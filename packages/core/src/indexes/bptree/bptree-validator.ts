@@ -1,6 +1,15 @@
 import type { BPlusTreeNodeIO, EncodedKey, NodeId } from "./bptree-node.js";
-
 import { MAX_NODE_BYTES, nodeSize } from "./bptree-codec.js";
+import {
+  ResourceExhaustedError,
+  estimateBytes,
+  type ResourceScope,
+} from "../../resources/resource-manager.js";
+import {
+  TraversalBudget,
+  isTraversalInterruption,
+  type TraversalOptions,
+} from "../../resources/traversal-budget.js";
 
 export interface BPlusTreeValidationResult {
   readonly valid: boolean;
@@ -30,23 +39,29 @@ export class BPlusTreeValidator {
       throw new Error("Invalid B+tree page byte limit");
   }
 
-  public async validate(root: NodeId | null): Promise<BPlusTreeValidationResult> {
-    if (root == null)
-      return {
-        valid: true,
-        height: 0,
-        nodeCount: 0,
-        leafCount: 0,
-        entryCount: 0,
-        errors: [],
-      };
+  public async validate(
+    root: NodeId | null,
+    options: TraversalOptions = {},
+    resources: ResourceScope | undefined = this.nodes.resources,
+  ): Promise<BPlusTreeValidationResult> {
+    const budget = new TraversalBudget(undefined, options, resources);
 
     const errors: string[] = [];
     const seen = new Set<NodeId>();
 
-    let nodeCount = 0;
-    let leafCount = 0;
-    let entryCount = 0;
+    let nodeCount = 0,
+      leafCount = 0,
+      entryCount = 0;
+
+    const error = (message: string) => {
+      budget.check();
+
+      if (errors.length >= budget.maxErrors)
+        throw new ResourceExhaustedError("validationErrors", budget.maxErrors);
+
+      budget.retain(message.length * 2 + 32);
+      errors.push(message);
+    };
 
     const visit = async (
       ref: NodeId,
@@ -54,121 +69,161 @@ export class BPlusTreeValidator {
       lower: EncodedKey | null,
       upper: EncodedKey | null,
     ): Promise<Bounds | null> => {
-      if (depth >= 128) {
-        errors.push(`Maximum depth exceeded at ${ref}`);
-        return null;
-      }
+      budget.check();
 
       if (seen.has(ref)) {
-        errors.push(`Cycle or duplicate node reference: ${ref}`);
+        error(`Cycle or duplicate node reference: ${ref}`);
         return null;
       }
 
+      budget.reference(ref, depth);
       seen.add(ref);
 
       let node;
 
       try {
-        node = await this.nodes.read(ref);
-      } catch (error) {
-        errors.push(`Unreadable node ${ref}: ${String(error)}`);
+        node = await budget.readOperation(
+          () => this.nodes.read(ref, { signal: budget.signal, maxBytes: MAX_NODE_BYTES }),
+          MAX_NODE_BYTES * 3,
+          false,
+        );
+      } catch (cause) {
+        if (budget.signal.aborted || isTraversalInterruption(cause)) throw cause;
+        error(`Unreadable node ${ref}: ${String(cause).slice(0, 1024)}`);
         return null;
       }
 
       nodeCount++;
 
-      if (node.keys.length > this.maxKeys) errors.push(`Too many keys at ${ref}`);
+      let size;
 
       try {
-        if (nodeSize(node) > this.maxNodeBytes) errors.push(`Page size exceeded at ${ref}`);
-      } catch (error) {
-        errors.push(`Invalid page ${ref}: ${String(error)}`);
+        size = nodeSize(node);
+      } catch (cause) {
+        error(`Invalid page ${ref}: ${String(cause).slice(0, 1024)}`);
+        return null;
       }
 
-      if (!node.keys.length) errors.push(`Empty reachable node: ${ref}`);
+      budget.consumeBytes(size);
 
-      if (node.type == "leaf") {
-        leafCount++;
-        entryCount += node.keys.length;
+      const retained = budget.resources.reserve({ workingBytes: estimateBytes(node) });
 
-        if (!node.keys.length) return null;
+      try {
+        if (size > this.maxNodeBytes) error(`Page size exceeded at ${ref}`);
+        if (node.keys.length > this.maxKeys) error(`Too many keys at ${ref}`);
 
-        for (const key of node.keys)
-          if ((lower != null && key < lower) || (upper != null && key >= upper))
-            errors.push(`Leaf key outside subtree bounds: ${ref}`);
+        if (!node.keys.length) {
+          error(`Empty reachable node: ${ref}`);
+          return null;
+        }
 
-        return {
-          min: node.keys[0]!,
-          max: node.keys[node.keys.length - 1]!,
-          height: 1,
-        };
-      }
+        if (node.type == "leaf") {
+          leafCount++;
+          entryCount += node.keys.length;
 
-      const children: Array<Bounds | null> = [];
+          for (const key of node.keys)
+            if ((lower != null && key < lower) || (upper != null && key >= upper))
+              error(`Leaf key outside subtree bounds: ${ref}`);
 
-      for (let i = 0; i < node.children.length; i++)
-        children.push(
-          await visit(
+          return { min: node.keys[0]!, max: node.keys[node.keys.length - 1]!, height: 1 };
+        }
+
+        let first: Bounds | null = null,
+          previous: Bounds | null = null;
+
+        let complete = true;
+
+        for (let i = 0; i < node.children.length; i++) {
+          const child = await visit(
             node.children[i]!,
             depth + 1,
             i == 0 ? lower : node.keys[i - 1]!,
             i == node.keys.length ? upper : node.keys[i]!,
-          ),
-        );
+          );
 
-      const validChildren = children.filter((child): child is Bounds => child != null);
+          if (!child) {
+            complete = false;
+            previous = null;
+            continue;
+          }
 
-      if (validChildren.length != node.children.length) return null;
+          if (!first) first = child;
+          if (child.height != first.height) error(`Unequal leaf depth at ${ref}`);
 
-      const expectedHeight = validChildren[0]!.height;
+          if (i > 0 && child.min != node.keys[i - 1])
+            error(`Incorrect separator at ${ref} index ${i - 1}`);
 
-      for (const child of validChildren)
-        if (child.height != expectedHeight) errors.push(`Unequal leaf depth at ${ref}`);
+          if (previous && previous.max >= child.min)
+            error(`Overlapping child key ranges at ${ref}`);
 
-      for (let i = 1; i < validChildren.length; i++) {
-        if (validChildren[i]!.min != node.keys[i - 1])
-          errors.push(`Incorrect separator at ${ref} index ${i - 1}`);
+          previous = child;
+        }
 
-        if (validChildren[i - 1]!.max >= validChildren[i]!.min)
-          errors.push(`Overlapping child key ranges at ${ref}`);
+        return complete && first && previous
+          ? { min: first.min, max: previous.max, height: first.height + 1 }
+          : null;
+      } finally {
+        retained.release();
       }
+    };
+
+    try {
+      budget.check();
+
+      const bounds = root == null ? null : await visit(root, 0, null, null);
 
       return {
-        min: validChildren[0]!.min,
-        max: validChildren[validChildren.length - 1]!.max,
-        height: expectedHeight + 1,
+        valid: errors.length == 0 && (root == null || bounds != null),
+        height: bounds?.height ?? 0,
+        nodeCount,
+        leafCount,
+        entryCount,
+        errors,
       };
-    };
-
-    const bounds = await visit(root, 0, null, null);
-
-    return {
-      valid: errors.length == 0 && bounds != null,
-      height: bounds?.height ?? 0,
-      nodeCount,
-      leafCount,
-      entryCount,
-      errors,
-    };
+    } finally {
+      budget.close();
+    }
   }
 
-  public async reachableNodes(root: NodeId | null): Promise<ReadonlySet<NodeId>> {
+  public async reachableNodes(
+    root: NodeId | null,
+    options: TraversalOptions = {},
+  ): Promise<ReadonlySet<NodeId>> {
+    const budget = new TraversalBudget(undefined, options, this.nodes.resources);
     const found = new Set<NodeId>();
 
     const walk = async (ref: NodeId, depth: number): Promise<void> => {
-      if (depth >= 128) throw new Error("B+tree maximum depth exceeded");
+      budget.check();
 
       if (found.has(ref)) throw new Error("B+tree cycle or duplicate node reference");
 
+      budget.reference(ref, depth);
       found.add(ref);
 
-      const node = await this.nodes.read(ref);
+      const node = await budget.readOperation(
+        () => this.nodes.read(ref, { signal: budget.signal, maxBytes: MAX_NODE_BYTES }),
+        MAX_NODE_BYTES * 3,
+        false,
+      );
 
-      if (node.type == "internal") for (const child of node.children) await walk(child, depth + 1);
+      budget.consumeBytes(nodeSize(node));
+
+      const retained = budget.resources.reserve({ workingBytes: estimateBytes(node) });
+
+      try {
+        if (node.type == "internal")
+          for (const child of node.children) await walk(child, depth + 1);
+      } finally {
+        retained.release();
+      }
     };
 
-    if (root != null) await walk(root, 0);
-
-    return found;
+    try {
+      budget.check();
+      if (root != null) await walk(root, 0);
+      return found;
+    } finally {
+      budget.close();
+    }
   }
 }

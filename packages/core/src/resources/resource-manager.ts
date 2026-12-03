@@ -114,12 +114,14 @@ export class ResourceScope {
   private readonly usage: ResourceAmounts = {};
   private readonly high: ResourceAmounts = {};
   private readonly children = new Set<ResourceScope>();
+  private readonly chain: readonly ResourceScope[];
   private closed = false;
 
   public constructor(
     private readonly limits: ResourceAmounts,
     private readonly parent?: ResourceScope,
   ) {
+    this.chain = parent ? [this, ...parent.chain] : [this];
     parent?.children.add(this);
   }
 
@@ -133,13 +135,11 @@ export class ResourceScope {
   }
 
   private change(delta: ResourceAmounts): void {
-    const chain: ResourceScope[] = [];
+    const entries = Object.entries(delta) as [Resource, number][];
 
-    for (let scope: ResourceScope | undefined = this; scope; scope = scope.parent) {
+    for (const scope of this.chain) {
       scope.assertOpen();
-      chain.push(scope);
-
-      for (const [key, value] of Object.entries(delta) as [Resource, number][]) {
+      for (const [key, value] of entries) {
         const next = (scope.usage[key] ?? 0) + value;
 
         if (next < 0) throw new Error("Resource accounting underflow");
@@ -149,8 +149,8 @@ export class ResourceScope {
       }
     }
 
-    for (const scope of chain)
-      for (const [key, value] of Object.entries(delta) as [Resource, number][]) {
+    for (const scope of this.chain)
+      for (const [key, value] of entries) {
         scope.usage[key] = (scope.usage[key] ?? 0) + value;
         scope.high[key] = Math.max(scope.high[key] ?? 0, scope.usage[key]!);
       }

@@ -1,3 +1,4 @@
+import type { StorageReadOptions } from "@duraxis/storage";
 import type { ResourceScope } from "../../resources/resource-manager.js";
 
 export type NodeId = string;
@@ -52,6 +53,6 @@ export type BatchOperation =
 
 export interface BPlusTreeNodeIO {
   readonly resources?: ResourceScope;
-  read(ref: NodeId): Promise<BPlusTreeNode>;
+  read(ref: NodeId, options?: StorageReadOptions): Promise<BPlusTreeNode>;
   write(node: BPlusTreeNode): Promise<NodeId>;
 }

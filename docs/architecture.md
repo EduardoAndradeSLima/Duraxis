@@ -80,6 +80,19 @@ Transactions cover Duraxis operations, not external side effects. Propagation an
 
 ## Recovery and maintenance
 
+Authoritative publication goes through one control-head CAS helper shared by the commit
+coordinator, ownership manager and history checkpoint path. A copy-on-write `outcomeRoot` joins
+the existing data/ownership roots in that CAS, retaining transaction evidence independently of
+the compactable commit chain. Terminal ownership receipts are transferred into the outcome
+index atomically with their removal. Evidence is retained indefinitely; missing evidence remains
+unknown. Optimistic read-only transactions do not publish an identity.
+
+Recovery and verification use hierarchical traversal budgets for references, working memory,
+reads/bytes, duration, errors and cancellation. History can be verified in bounded pages.
+Index consistency streams membership checks and cardinality instead of materializing complete
+expected/actual maps. See [the hardening report](security-hardening-1.0.0.md) for exact guarantees,
+measured overhead and incomplete distributed lifecycle work.
+
 Core commit records link published generations and support history verification and commit-status lookup. This is distinct from the disk driver's physical checksummed journal (write-ahead log), which recovers local storage operations on open. Recovery cannot prove a timed-out remote write failed. Checkpoints and reachability-based garbage collection require appropriate exclusive ownership; destructive shared-storage GC is unsupported because remote snapshot reachability is not established. See [production hardening](production-hardening.md).
 
 ### Snapshot reachability and garbage collection

@@ -1,3 +1,5 @@
+import type { StorageReadOptions } from "@duraxis/storage";
+import { nodeSize } from "./bptree-codec.js";
 import {
   estimateBytes,
   ResourceScope,
@@ -28,10 +30,15 @@ export class BPlusTreeNodeCache implements BPlusTreeNodeIO {
       throw new Error("Invalid B+tree node cache capacity");
   }
 
-  public async read(ref: NodeId): Promise<BPlusTreeNode> {
+  public async read(ref: NodeId, options: StorageReadOptions = {}): Promise<BPlusTreeNode> {
+    options.signal?.throwIfAborted();
+
     const cached = this.entries.get(ref);
 
     if (cached) {
+      if (options.maxBytes !== undefined && nodeSize(cached) > options.maxBytes)
+        throw new Error("Cached node exceeds read byte limit");
+
       this.hits++;
       this.entries.delete(ref);
       this.entries.set(ref, cached);
@@ -40,7 +47,7 @@ export class BPlusTreeNodeCache implements BPlusTreeNodeIO {
 
     this.misses++;
 
-    const node = await this.source.read(ref);
+    const node = await this.source.read(ref, options);
 
     if (this.entries.has(ref)) return this.entries.get(ref)!;
 

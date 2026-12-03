@@ -261,3 +261,7 @@ export type { MutationExplainResult } from "./mutations/mutation-explain.js";
 export type { JsonValue } from "./generation/generated-value.js";
 
 export { iterateBatch } from "./mutations/mutation-batch.js";
+
+export type { TraversalOptions } from "./resources/traversal-budget.js";
+
+export type { HistoryPageOptions, HistoryPage } from "./recovery/recovery-manager.js";

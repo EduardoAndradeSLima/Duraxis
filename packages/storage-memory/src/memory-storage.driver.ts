@@ -1,7 +1,8 @@
 import {
   StorageError,
   assertStorageKey,
-  assertWriteCondition,
+  captureWriteCondition,
+  storageDataView,
   type StorageDriver,
   type StorageObject,
   type StorageObjectInfo,
@@ -31,7 +32,10 @@ export class MemoryStorageDriver implements StorageDriver {
   private versionCounter = 0n;
   private storedBytes = 0;
 
-  public constructor(private readonly options: MemoryStorageOptions = {}) {
+  private readonly options: MemoryStorageOptions;
+
+  public constructor(options: MemoryStorageOptions = {}) {
+    this.options = { ...options };
     for (const value of Object.values(options))
       if (!Number.isSafeInteger(value) || value < 1)
         throw new RangeError("Invalid memory storage limit");
@@ -61,9 +65,22 @@ export class MemoryStorageDriver implements StorageDriver {
 
     options.signal?.throwIfAborted();
 
+    if (
+      options.maxBytes !== undefined &&
+      (!Number.isSafeInteger(options.maxBytes) || options.maxBytes < 0)
+    )
+      throw new RangeError("Invalid read byte limit");
+
     const entry = this.entries.get(key);
 
-    if (entry && entry.data.byteLength > (options.maxBytes ?? 16 * 1024 * 1024))
+    if (
+      entry &&
+      entry.data.byteLength >
+        Math.min(
+          options.maxBytes ?? this.options.maxObjectBytes ?? 16 * 1024 * 1024,
+          this.options.maxObjectBytes ?? 16 * 1024 * 1024,
+        )
+    )
       throw new StorageError("Storage read exceeds byte limit", "RESOURCE_LIMIT");
 
     if (entry) (this.metrics as { bytesRead: number }).bytesRead += entry.data.byteLength;
@@ -79,12 +96,13 @@ export class MemoryStorageDriver implements StorageDriver {
   public async put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult> {
     assertStorageKey(key);
 
-    if (!(data instanceof Uint8Array)) throw new TypeError("Storage data must be a Uint8Array");
+    data = storageDataView(data);
 
     (this.metrics as { writes: number; bytesWritten: number }).writes++;
     (this.metrics as { bytesWritten: number }).bytesWritten += data.byteLength;
 
-    assertWriteCondition(options?.condition);
+    options = { condition: captureWriteCondition(options?.condition) };
+
     const current = this.entries.get(key);
 
     switch (options.condition.type) {
@@ -140,7 +158,8 @@ export class MemoryStorageDriver implements StorageDriver {
 
     (this.metrics as { deletes: number }).deletes++;
 
-    assertWriteCondition(options?.condition);
+    options = { condition: captureWriteCondition(options?.condition) };
+
     const current = this.entries.get(key);
 
     switch (options.condition.type) {
@@ -175,6 +194,8 @@ export class MemoryStorageDriver implements StorageDriver {
     prefix: string,
     options: { readonly pageSize?: number; readonly signal?: AbortSignal } = {},
   ): AsyncIterable<StorageObjectInfo> {
+    options = { ...options };
+
     if (typeof prefix != "string" || prefix.includes("\0"))
       throw new TypeError("Invalid storage prefix");
 

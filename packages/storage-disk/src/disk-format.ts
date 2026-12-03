@@ -1,5 +1,7 @@
+import { lstat } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { StorageError } from "@duraxis/storage";
+import type { FileHandle } from "node:fs/promises";
 
 const OBJECT_MAGIC = Buffer.from("DXOBJ001", "ascii");
 const MAX_HEADER_BYTES = 16 * 1024;
@@ -149,7 +151,98 @@ export function decodePhysicalObject(
   const data = bytes.subarray(OBJECT_MAGIC.length + 4 + headerLength);
   if (data.byteLength != expected.size || sha256(data) != expected.digest)
     throw corruption("Physical object payload integrity check failed");
-  return new Uint8Array(data);
+  return data;
+}
+
+export async function readPhysicalObject(
+  handle: FileHandle,
+  key: string,
+  expected: StoredMetadata,
+  maximum: number,
+  signal?: AbortSignal,
+  path?: string,
+  openedWithoutFollowing = false,
+  onRead?: (bytes: number) => void,
+): Promise<Uint8Array> {
+  signal?.throwIfAborted();
+
+  const info = await handle.stat({ bigint: true });
+
+  if (!info.isFile() || info.nlink !== 1n)
+    throw corruption("Physical object must be a regular file with one link");
+
+  const checkPath = async () => {
+    if (path === undefined) return;
+
+    const entry = await lstat(path, { bigint: true }).catch((cause: unknown) => {
+      throw corruption("Physical object path disappeared", cause);
+    });
+
+    if (!entry.isFile() || entry.isSymbolicLink() || entry.dev != info.dev || entry.ino != info.ino)
+      throw corruption("Physical object path was replaced or is an alias");
+
+    return entry;
+  };
+
+  if (!openedWithoutFollowing) await checkPath();
+
+  if (expected.size > maximum)
+    throw new StorageError("Storage read exceeds byte limit", "RESOURCE_LIMIT");
+
+  if (info.size < 12n || info.size > BigInt(12 + MAX_HEADER_BYTES + expected.size))
+    throw corruption("Invalid physical object size");
+
+  const read = async (buffer: Uint8Array, position: number) => {
+    let offset = 0;
+
+    while (offset < buffer.byteLength) {
+      signal?.throwIfAborted();
+
+      const result = await handle.read(
+        buffer,
+        offset,
+        Math.min(64 * 1024, buffer.byteLength - offset),
+        position + offset,
+      );
+      if (!result.bytesRead) throw corruption("Truncated physical object");
+      onRead?.(result.bytesRead);
+      offset += result.bytesRead;
+    }
+  };
+
+  let physical: Uint8Array;
+
+  if (info.size <= 64n * 1024n) {
+    physical = new Uint8Array(Number(info.size));
+    await read(physical, 0);
+  } else {
+    const prefix = new Uint8Array(12);
+
+    await read(prefix, 0);
+    const headerLength = new DataView(prefix.buffer).getUint32(8, false);
+
+    if (
+      !OBJECT_MAGIC.equals(prefix.subarray(0, 8)) ||
+      headerLength < 1 ||
+      headerLength > MAX_HEADER_BYTES ||
+      info.size !== BigInt(12 + headerLength + expected.size)
+    )
+      throw corruption("Invalid physical object envelope length");
+
+    physical = new Uint8Array(Number(info.size));
+    physical.set(prefix);
+
+    await read(physical.subarray(12), 12);
+  }
+
+  const after = (await checkPath()) ?? (await handle.stat({ bigint: true }));
+
+  if (after.size != info.size || after.mtimeNs != info.mtimeNs || after.ctimeNs != info.ctimeNs)
+    throw corruption("Physical object changed during read");
+
+  signal?.throwIfAborted();
+
+  return decodePhysicalObject(physical, key, expected);
 }
 
 export function encodeJournalFrame(payload: JournalPayload): Uint8Array {

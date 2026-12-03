@@ -264,3 +264,17 @@ describe("MemoryStorageDriver", () => {
     });
   });
 });
+
+it("captures configuration before the caller can raise accepted limits", async () => {
+  const options = { maxObjectBytes: 1, maxEntries: 1 };
+  const storage = new MemoryStorageDriver(options);
+  options.maxObjectBytes = 1024;
+  options.maxEntries = 1024;
+  await expect(
+    storage.put("large", new Uint8Array(2), { condition: { type: "if-absent" } }),
+  ).rejects.toMatchObject({ code: "RESOURCE_LIMIT" });
+  await storage.put("first", new Uint8Array([1]), { condition: { type: "if-absent" } });
+  await expect(
+    storage.put("second", new Uint8Array([1]), { condition: { type: "if-absent" } }),
+  ).rejects.toMatchObject({ code: "RESOURCE_LIMIT" });
+});

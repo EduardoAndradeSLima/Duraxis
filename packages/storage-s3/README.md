@@ -116,12 +116,14 @@ bucket to this driver's format. Do not share the same prefix with other object f
 
 The local `StorageDriver` contract has conditional create, replacement and deletion, opaque
 generation versions, isolated byte arrays, deterministic listing and shared `StorageError` codes.
-The S3 implementation preserves these contracts without changing core, ORM, Nest or other drivers.
+The S3 implementation follows the same storage abstraction used by Core, ORM and NestJS.
 
-Each physical object contains a versioned 72-byte envelope: an 8-byte format marker, a fresh
-32-byte random nonce, a SHA-256 payload digest, and then the unchanged logical payload. S3 user
-metadata identifies format `1` and state `live` or `deleted`. A tombstone has an empty logical
-payload. The driver verifies and removes the envelope on GET. Empty logical objects are supported.
+Each physical object contains a versioned 152-byte envelope protecting the format, logical
+state, payload length, random version identity, bucket/key binding and payload/header digests.
+Metadata identifies format `2`, repeats the protected header and records `live` or `deleted`
+state. GET verifies exact header agreement and payload integrity before exposing the unchanged
+logical bytes. Tombstones have empty payloads; empty live objects remain distinct and supported.
+The old format 1 is rejected. See the format 2 upgrade requirements below.
 
 The **opaque quoted ETag** returned by S3 is the storage version. It is reused as an `If-Match`
 value; it is not interpreted as a cryptographic checksum. S3 `VersionId` is never used as a
@@ -274,3 +276,25 @@ requests. Each run creates a random `duraxis-integration/<UUID>/` namespace. Cle
 deletes only that run's current objects. Versioned buckets retain historical versions/delete markers;
 use a dedicated bucket and arrange their cleanup separately. Interrupted tests can leave isolated
 test objects. Never point live tests at an active application's namespace.
+
+## Physical format 2
+
+Format 2 uses a 152-byte envelope protecting the version marker, live/deleted state, payload
+length, random 256-bit version identity, bucket/physical-key binding, payload SHA-256 and header
+SHA-256. Metadata repeats the protected header so HEAD paths check state and namespace without
+downloading the payload; full GET verifies exact header agreement and payload integrity. These
+are corruption checks, not authentication against arbitrary bucket writers. Tombstones require
+an empty payload. Every rewrite has fresh random bytes, including identical payloads and deletes,
+so content-derived ETags do not repeat in an ABA sequence. ETags remain opaque conditional-write
+tokens: Duraxis never assumes an MD5 algorithm or interprets encryption-specific ETags.
+
+Format 1 physical objects are rejected. Export JSON using the matching 0.x adapter before
+upgrading. All cooperating writers must use the same format; mixed-version access is unsupported.
+
+`iterateInventory()` provides a separate physical candidate inventory using ListObjectsV2
+without per-key HEAD requests. Every entry is explicitly `logicalState: "unverified"`; it may
+be a tombstone and does not establish liveness, payload integrity or reachability. Logical
+`iterate()`/`list()` retain their protected metadata checks. Core uses the physical inventory
+only for dry-run maintenance and sets `physicalInventory: true` in its report. Candidate counts
+in that report can include existing tombstones. No new mutable maintenance index is introduced.
+Destructive shared-storage GC remains disabled.

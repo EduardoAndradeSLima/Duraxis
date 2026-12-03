@@ -339,8 +339,8 @@ export class QueryContext {
   }
 
   public assertActive(): void {
-    this.options.assertAccess?.();
     if (!this.active) throw this.controller.signal.reason ?? new Error("Query context is closed");
+    this.options.assertAccess?.();
   }
 
   private begin(): void {
@@ -543,6 +543,7 @@ export class QueryContext {
         if (write.type !== "put") continue;
 
         const document = decodeDocument(write.data);
+
         const values = fields
           .slice(0, prefixes[0]!.length)
           .map((part) =>
@@ -588,16 +589,24 @@ export class QueryContext {
     collection: string,
   ): Map<string, { id: PrimaryKeyValue; write: PendingWrite }> {
     const cached = this.pendingCollections.get(collection);
+
     if (cached) return cached;
+
     const result = new Map<string, { id: PrimaryKeyValue; write: PendingWrite }>();
     const memory = this.resources.reserve({});
+
     let bytes = 0;
+
     for (const [key, write] of this.writes) {
       const parsed = parseRecordKey(key);
+
       if (parsed?.collection == collection) {
         this.metrics.pendingWritesExamined++;
+
         const identity = primaryIdentity(parsed.id);
+
         bytes += identity.length * 2 + 128;
+
         memory.resize({ workingBytes: bytes });
         result.set(identity, { id: parsed.id, write });
       }
@@ -631,6 +640,7 @@ export class QueryContext {
       if (direction != "ASC" && direction != "DESC") throw new Error("Invalid scan direction");
 
       const type = primaryType(this.schema(collection));
+
       const matches = (id: PrimaryKeyValue) =>
         !range ||
         Object.entries(range).every(([op, value]) => {
@@ -638,7 +648,9 @@ export class QueryContext {
           const c = PrimaryKeyCodec.compare(type, id, value);
           return op === "gt" ? c > 0 : op === "gte" ? c >= 0 : op === "lt" ? c < 0 : c <= 0;
         });
+
       const bounds: { gt?: Uint8Array; gte?: Uint8Array; lt?: Uint8Array; lte?: Uint8Array } = {};
+
       for (const op of ["gt", "gte", "lt", "lte"] as const) {
         const value = range?.[op];
         if (value !== undefined)
@@ -646,6 +658,7 @@ export class QueryContext {
             recordKey(collection, PrimaryKeyCodec.normalize(type, value)),
           );
       }
+
       const pending = this.pendingFor(collection);
 
       const pendingRows = [...pending]
@@ -660,6 +673,7 @@ export class QueryContext {
       const prefix = new TextEncoder().encode(`${RECORD_PREFIX}${collection}/`);
 
       const end = prefixSuccessor(prefix);
+
       const committed = this.primary
         .scanReferences(this.snapshot.manifest.primaryRoot, {
           ...(bounds.gt || bounds.gte ? {} : { gte: prefix }),
@@ -756,8 +770,11 @@ export class QueryContext {
 
     for (const { id, write } of this.pendingFor(collection).values()) {
       this.metrics.pendingWritesExamined++;
+
       if (write.type != "put") continue;
+
       this.metrics.recordsExamined++;
+
       const document = decodeDocument(write.data);
       const values: IndexScalar[] = [];
 

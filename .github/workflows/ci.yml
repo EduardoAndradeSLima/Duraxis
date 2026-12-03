@@ -15,8 +15,12 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate workspace and packages
-    runs-on: ubuntu-latest
+    name: Validate workspace and packages (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - name: Check out repository
@@ -51,13 +55,13 @@ jobs:
         run: pnpm typecheck:only
 
       - name: Test storage drivers and contracts
-        run: pnpm exec vitest run --project @duraxis/storage --project @duraxis/storage-memory --project @duraxis/storage-disk --project @duraxis/storage-s3
+        run: pnpm exec vitest run --maxWorkers 2 --project @duraxis/storage --project @duraxis/storage-memory --project @duraxis/storage-disk --project @duraxis/storage-s3
 
       - name: Test core engine
-        run: pnpm exec vitest run --project @duraxis/core
+        run: pnpm exec vitest run --maxWorkers 2 --project @duraxis/core
 
       - name: Test integrations and CLI
-        run: pnpm exec vitest run --project @duraxis/orm --project @duraxis/nestjs --project @duraxis/migrations --project @duraxis/cli
+        run: pnpm exec vitest run --maxWorkers 2 --project @duraxis/orm --project @duraxis/nestjs --project @duraxis/migrations --project @duraxis/cli
 
       - name: Validate generated exports and npm metadata
         run: pnpm validate:artifacts
@@ -92,4 +96,37 @@ jobs:
       - name: Build CLI and dependencies
         run: pnpm --filter @duraxis/cli... build
       - name: Check runtime and module loading
-        run: pnpm exec vitest run --project @duraxis/cli src/__test__/typescript-loader.spec.ts
+        run: pnpm exec vitest run --maxWorkers 2 --project @duraxis/cli src/__test__/typescript-loader.spec.ts
+
+  security:
+    name: Dependencies, secrets and release policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out complete history
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - name: Set up pnpm
+        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 12.16.1
+          run_install: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install reproducibly
+        run: pnpm install --frozen-lockfile
+      - name: Scan dependencies
+        run: pnpm audit --audit-level high
+      - name: Check workflow publication policy
+        run: node scripts/check-release-security.mjs
+      - name: Install checksum-verified pinned secret scanner
+        # Go modules verify the pinned release and its dependencies through sum.golang.org.
+        run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - name: Scan complete Git history without exposing secrets
+        run: $(go env GOPATH)/bin/gitleaks git --redact --no-banner --log-opts="--all"
+      - name: Scan current repository files
+        run: node scripts/scan-secrets.mjs "$(go env GOPATH)/bin/gitleaks"

@@ -1,3 +1,5 @@
+import { publishControlHead } from "./publish-control-head.js";
+import { OutcomeTable } from "../recovery/outcome-table.js";
 import { normalizeColumnValue, jsonValuesEqual } from "../generation/generated-value.js";
 import type { BPlusTreeNodeIO } from "../indexes/bptree/bptree-node.js";
 import { sha256 } from "../integrity/integrity.js";
@@ -10,7 +12,7 @@ import type { PendingWrite } from "../transactions/transaction.js";
 import { randomUUID } from "node:crypto";
 import { RecordLockManager } from "../concurrency/record-lock-manager.js";
 import { parseRecordKey } from "../catalog/collection-schema.js";
-import { decodeControlHead, encodeControlHead, type AtomicControlHead } from "./manifest.js";
+import { decodeControlHead, type AtomicControlHead } from "./manifest.js";
 import { primaryColumn, primaryType } from "../catalog/collection-schema.js";
 import { PreparedWrites } from "../resources/prepared-writes.js";
 import { coordinateCommit } from "../gc/storage-coordination.js";
@@ -132,11 +134,7 @@ export class CommitCoordinator {
       ) {
         const next = await locks.revoke(control, transaction.ownership);
 
-        await this.publishControl(
-          transaction,
-          prepared.snapshot.storageVersion,
-          encodeControlHead(next, this.keys),
-        );
+        await this.publishControl(transaction, prepared.snapshot.storageVersion, next);
 
         return;
       }
@@ -416,34 +414,33 @@ export class CommitCoordinator {
 
     if (transaction.ownership) nextControl = await locks.revoke(nextControl, transaction.ownership);
 
-    await this.publishControl(
-      transaction,
-      expectedVersion,
-      encodeControlHead(nextControl, this.keys),
-    );
+    await this.publishControl(transaction, expectedVersion, nextControl);
   }
 
   private async publishControl(
     transaction: Transaction,
     expectedVersion: string | null,
-    manifestBytes: Uint8Array,
+    head: AtomicControlHead,
   ): Promise<void> {
     const transactionId = transaction.id;
+
+    const outcomes = new OutcomeTable(this.storage, this.keys, transaction.resources);
+
+    try {
+      head = {
+        ...head,
+        outcomeRoot: await outcomes.record(head.outcomeRoot ?? null, transactionId),
+      };
+    } finally {
+      outcomes.dispose();
+    }
 
     transaction.beginPublication();
 
     let result: Awaited<ReturnType<StorageDriver["put"]>>;
 
     try {
-      result = await this.storage.put(this.keys.manifestKey, manifestBytes, {
-        condition:
-          expectedVersion == null
-            ? { type: "if-absent" }
-            : {
-                type: "if-version",
-                version: expectedVersion,
-              },
-      });
+      result = await publishControlHead(this.storage, this.keys, head, expectedVersion);
     } catch (cause) {
       transaction.recordConcurrencyEvent("unknownCommitOutcomes");
       transaction.markUnknown();

@@ -1,3 +1,5 @@
+import { publishControlHead } from "../commit/publish-control-head.js";
+import { OutcomeTable } from "../recovery/outcome-table.js";
 import { PrimaryKeyCodec, decodePrimaryIdentity } from "../generation/primary-key.js";
 import { primaryType, type CollectionDefinition } from "../catalog/collection-schema.js";
 import type { ResourceScope } from "../resources/resource-manager.js";
@@ -191,12 +193,8 @@ export class RecordLockManager {
     version: string | null,
     reconcile?: (head: AtomicControlHead) => Promise<boolean>,
   ): Promise<{ head: AtomicControlHead; version: string } | null> {
-    const bytes = encodeControlHead(head, this.keys);
-
     try {
-      const result = await this.storage.put(this.keys.manifestKey, bytes, {
-        condition: version === null ? { type: "if-absent" } : { type: "if-version", version },
-      });
+      const result = await publishControlHead(this.storage, this.keys, head, version);
 
       if (!result.success) this.observe("controlCasConflicts");
 
@@ -727,6 +725,38 @@ export class RecordLockManager {
           removedLeases.push(entry.key);
       }
 
+      const outcomes = new OutcomeTable(this.storage, this.keys, this.resources);
+
+      let outcomeRoot = head.outcomeRoot ?? null;
+
+      try {
+        if (removedLeases.length) {
+          const removed = new Set(removedLeases);
+
+          outcomeRoot = await outcomes.recordMany(
+            outcomeRoot,
+            leaseEntries
+              .filter((entry) => removed.has(entry.key))
+              .map((entry) => {
+                const lease = entry.value as OwnershipLease;
+
+                if (!lease.outcome)
+                  throw new Error("Cannot discard lease without terminal outcome evidence");
+
+                return {
+                  id: entry.key,
+                  status:
+                    lease.outcome == "committed"
+                      ? ("committed" as const)
+                      : ("not_committed" as const),
+                };
+              }),
+          );
+        }
+      } finally {
+        outcomes.dispose();
+      }
+
       leaseRoot = await this.tables.removeLeases(leaseRoot, removedLeases);
 
       const result = {
@@ -739,7 +769,10 @@ export class RecordLockManager {
       if (!removedLocks.length && !removedLeases.length) return result;
 
       if (
-        await this.publish({ ...head, controlRevision: randomUUID(), lockRoot, leaseRoot }, version)
+        await this.publish(
+          { ...head, controlRevision: randomUUID(), lockRoot, leaseRoot, outcomeRoot },
+          version,
+        )
       )
         return result;
     }

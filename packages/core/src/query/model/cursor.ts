@@ -1,3 +1,4 @@
+import { storageDataView } from "@duraxis/storage";
 import {
   primaryIdentity,
   decodePrimaryIdentity,
@@ -118,7 +119,8 @@ export interface CursorKeyring {
 
 function cursorKeys(value: Uint8Array | CursorKeyring): CursorKeyring {
   if (value instanceof Uint8Array) {
-    if (value.byteLength < 32) throw new Error("Cursor key must contain at least 32 bytes");
+    if (value.byteLength < 32 || value.buffer instanceof SharedArrayBuffer)
+      throw new Error("Cursor key must contain at least 32 non-shared bytes");
 
     return {
       activeKeyId: "default",
@@ -135,7 +137,12 @@ function cursorKeys(value: Uint8Array | CursorKeyring): CursorKeyring {
     throw new Error("Invalid cursor keyring");
 
   for (const [id, key] of Object.entries(value.keys))
-    if (!/^[A-Za-z0-9_-]{1,32}$/.test(id) || !(key instanceof Uint8Array) || key.byteLength != 32)
+    if (
+      !/^[A-Za-z0-9_-]{1,32}$/.test(id) ||
+      !(key instanceof Uint8Array) ||
+      key.byteLength != 32 ||
+      key.buffer instanceof SharedArrayBuffer
+    )
       throw new Error("Cursor encryption keys must contain exactly 32 bytes");
 
   if (Object.keys(value.keys).length > 16) throw new Error("Cursor keyring is too large");
@@ -144,6 +151,30 @@ function cursorKeys(value: Uint8Array | CursorKeyring): CursorKeyring {
     throw new Error("Invalid cursor expiry");
 
   return value;
+}
+
+export function captureCursorKeyring(value: CursorKeyring): CursorKeyring {
+  const entries = Object.entries(value.keys);
+
+  if (entries.length > 16) throw new Error("Cursor keyring is too large");
+
+  const ring = cursorKeys({
+    ...value,
+    keys: Object.fromEntries(entries.map(([id, key]) => [id, storageDataView(key)])),
+  });
+
+  return Object.freeze({
+    ...ring,
+    keys: Object.freeze(
+      Object.fromEntries(
+        Object.entries(ring.keys).map(([id, key]) => {
+          if (key.buffer instanceof SharedArrayBuffer)
+            throw new Error("Shared cursor key memory is unsupported");
+          return [id, new Uint8Array(key)];
+        }),
+      ),
+    ),
+  });
 }
 
 export function encodeQueryCursor(
