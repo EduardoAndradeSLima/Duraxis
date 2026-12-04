@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "page": "website-homepage",
+  "sections": [
+    {
+      "id": "hero",
+      "title": "Hero",
+      "capabilities": ["embedded-engine", "project-cli"],
+      "asset": "hero-visual"
+    },
+    {
+      "id": "why-duraxis",
+      "title": "Why Duraxis",
+      "capabilities": ["pluggable-storage", "atomic-publication", "query-observability"],
+      "asset": "architecture-overview"
+    },
+    {
+      "id": "developer-experience",
+      "title": "Developer experience",
+      "capabilities": ["typed-orm", "query-builder", "generated-values"],
+      "asset": "developer-experience"
+    },
+    {
+      "id": "pluggable-storage",
+      "title": "Flexible storage",
+      "capabilities": ["memory-storage", "disk-storage", "s3-storage"],
+      "asset": "storage-architecture"
+    },
+    {
+      "id": "native-query-engine",
+      "title": "Powerful database engine",
+      "capabilities": ["native-joins", "native-aggregations", "index-only", "record-locks"],
+      "asset": "query-engine"
+    },
+    {
+      "id": "performance-evidence",
+      "title": "Performance",
+      "capabilities": ["index-only", "query-observability"],
+      "asset": "performance-visual"
+    },
+    {
+      "id": "engineering-architecture",
+      "title": "Under the hood",
+      "capabilities": ["atomic-publication", "leases-fencing", "resource-management"],
+      "asset": "transaction-flow"
+    },
+    {
+      "id": "application-use-cases",
+      "title": "Use cases and ecosystem",
+      "capabilities": ["typed-orm", "nestjs-integration", "schema-migrations"],
+      "asset": "package-ecosystem"
+    },
+    {
+      "id": "final-call-to-action",
+      "title": "Start building",
+      "capabilities": ["project-cli", "embedded-engine"],
+      "asset": "developer-experience"
+    }
+  ]
+}

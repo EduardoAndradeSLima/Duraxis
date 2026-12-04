@@ -32,8 +32,11 @@
     "pack:check:built": "node scripts/validate-packages.mjs pack",
     "validate:release": "pnpm format:check && pnpm build && pnpm typecheck:only && pnpm test:run && pnpm pack:check:built",
     "preinstall": "node scripts/check-runtime.mjs",
-    "validate:docs": "node scripts/check-doc-links.mjs",
-    "bench": "node benchmarks/run.mjs"
+    "validate:docs": "node scripts/check-doc-links.mjs && node scripts/docs/validate.mjs && node --test scripts/docs/*.test.mjs",
+    "bench": "node benchmarks/run.mjs",
+    "validate:docs:examples": "node scripts/docs/examples.mjs",
+    "docs:api": "node scripts/docs/api-reference.mjs",
+    "docs:catalog": "node scripts/docs/catalog.mjs"
   },
   "devEngines": {
     "packageManager": {
@@ -51,6 +54,7 @@
   "type": "module",
   "devDependencies": {
     "@changesets/cli": "3.0.3",
+    "@nestjs/platform-express": "^12.6.3",
     "@types/node": "24.10.0",
     "@vitest/coverage-v8": "^5.1.0",
     "prettier": "^3.9.10",

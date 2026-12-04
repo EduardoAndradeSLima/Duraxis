@@ -31,7 +31,16 @@ try {
   await new Promise((resolveScan, reject) => {
     const child = spawn(
       scanner,
-      ["dir", "--redact", "--no-banner", "--timeout", "300", directory],
+      [
+        "dir",
+        "--redact=100",
+        "--no-banner",
+        "--verbose",
+        `--config=${resolve(".gitleaks.toml")}`,
+        "--timeout",
+        "300",
+        directory,
+      ],
       { stdio: "inherit" },
     );
     child.once("error", reject);

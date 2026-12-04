@@ -1,0 +1,15 @@
+# Observability
+
+EXPLAIN reports indexes, coverage, aggregate/distinct strategy, boundary optimization, sorting and materialization. QueryExecutorOptions.onMetrics records actual context counters after cleanup: entries/nodes, documents, logical reads/bytes, input/output rows, groups, duration and peak accounted memory. Database/driver metrics expose mutations, concurrency and storage work. Local active-context gauges are not a global ownership census. Driver-internal retries/wire bytes need transport-level instrumentation; do not equate logical reads with AWS bills.
+
+## Compare plan and execution
+
+Start with `await database.explain(query)` to inspect selected indexes and whether document retrieval is required. Then execute with an `onMetrics` callback to capture actual work:
+
+```ts
+const rows = await database.aggregateAll(query, {
+  onMetrics: (metrics) => console.log(metrics.documentsRetrieved, metrics.peakWorkingBytes),
+});
+```
+
+Confirm metric field names against the installed [Core API](../reference/core-api.md). The [analytics fixture](../examples/analytics.ts) verifies `documentsRetrieved` directly: its covered count reads zero documents and its body count reads three for the seeded data. Compare equivalent workloads, sample duration and errors, and instrument transport-level S3 usage separately. A plan is an expectation, not evidence of how many remote requests were billed.

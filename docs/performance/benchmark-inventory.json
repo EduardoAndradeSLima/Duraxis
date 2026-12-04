@@ -1,0 +1,562 @@
+{
+  "schemaVersion": 1,
+  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "methodology": "docs/performance/methodology.md",
+  "historicalInterpretations": [
+    {
+      "path": "docs/engineering-reports/join-benchmarks-2026-12-02.md",
+      "kind": "historical-evidence",
+      "policy": "Preserved dated evidence; do not treat as a universal current claim."
+    },
+    {
+      "path": "docs/engineering-reports/security-hardening-1.0.0.md",
+      "kind": "historical-evidence",
+      "policy": "Preserved dated evidence; do not treat as a universal current claim."
+    },
+    {
+      "path": "docs/engineering-reports/security-review-2026-12-01.md",
+      "kind": "historical-evidence",
+      "policy": "Preserved dated evidence; do not treat as a universal current claim."
+    },
+    {
+      "path": "docs/engineering-reports/write-path-review-2026-12-01.md",
+      "kind": "historical-evidence",
+      "policy": "Preserved dated evidence; do not treat as a universal current claim."
+    }
+  ],
+  "sources": [
+    {
+      "path": "benchmarks/results/aggregates-2026-12-03.json",
+      "sha256": "ef5f6a01cc364b4eb8370e6437837bbf1f8fd0371ec2e02a4e41a6cf9606fa90",
+      "metadata": {
+        "runtime": null,
+        "commit": null,
+        "platform": null,
+        "configuration": null,
+        "sourceMetadata": [
+          {
+            "schemaVersion": 1,
+            "startedAt": "2026-12-03T20:56:36.856Z",
+            "finishedAt": "2026-12-03T20:57:03.775Z",
+            "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+            "workingTreeDirty": true,
+            "runtime": "v26.13.1",
+            "platform": {
+              "os": "linux",
+              "release": "6.18.58.1-microsoft-standard-WSL2",
+              "arch": "x64",
+              "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+              "logicalCpus": 12,
+              "totalMemoryBytes": 8005636096
+            },
+            "configuration": {
+              "BENCH_REPEATS": "3",
+              "BENCH_SIZES": "1000,10000",
+              "BENCH_DRIVER": "memory"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "startedAt": "2026-12-03T20:57:03.948Z",
+            "finishedAt": "2026-12-03T20:57:12.668Z",
+            "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+            "workingTreeDirty": true,
+            "runtime": "v26.13.1",
+            "platform": {
+              "os": "linux",
+              "release": "6.18.58.1-microsoft-standard-WSL2",
+              "arch": "x64",
+              "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+              "logicalCpus": 12,
+              "totalMemoryBytes": 8005636096
+            },
+            "configuration": {
+              "BENCH_REPEATS": "3",
+              "BENCH_SIZES": "1000",
+              "BENCH_DRIVER": "disk"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "startedAt": "2026-12-03T20:57:12.830Z",
+            "finishedAt": "2026-12-03T20:57:16.638Z",
+            "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+            "workingTreeDirty": true,
+            "runtime": "v26.13.1",
+            "platform": {
+              "os": "linux",
+              "release": "6.18.58.1-microsoft-standard-WSL2",
+              "arch": "x64",
+              "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+              "logicalCpus": 12,
+              "totalMemoryBytes": 8005636096
+            },
+            "configuration": {
+              "BENCH_REPEATS": "3",
+              "BENCH_SIZES": "1000",
+              "BENCH_DRIVER": "s3-fixture"
+            }
+          },
+          {
+            "schemaVersion": 1,
+            "startedAt": "2026-12-03T20:57:16.794Z",
+            "finishedAt": "2026-12-03T20:57:19.227Z",
+            "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+            "workingTreeDirty": true,
+            "runtime": "v26.13.1",
+            "platform": {
+              "os": "linux",
+              "release": "6.18.58.1-microsoft-standard-WSL2",
+              "arch": "x64",
+              "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+              "logicalCpus": 12,
+              "totalMemoryBytes": 8005636096
+            },
+            "configuration": {
+              "BENCH_REPEATS": "3",
+              "BENCH_SIZES": "1000",
+              "BENCH_DRIVER": "memory",
+              "BENCH_DOCUMENT_BYTES": "4096"
+            }
+          }
+        ]
+      },
+      "rootKeys": [
+        "sources",
+        "cases",
+        "failedLargerAttempts",
+        "validation",
+        "modifiedAndAddedFiles",
+        "legacyDocumentPaths",
+        "legacyDocumentPathsFollowup"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/document-security.json",
+      "sha256": "112b5ccd4919fc28e31acc60e96c7a5611c363e9501843aaf93337403c0b8c03",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": null,
+        "platform": "win32",
+        "configuration": null,
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "baselineCommit",
+        "node",
+        "platform",
+        "mutationConfiguration",
+        "validationConfiguration",
+        "validation",
+        "mutations"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-disk/2026-12-02t14-57-54-033z-13392.json",
+      "sha256": "e71c7370381d6d179041d149e6426a5dc9a6c1a12b7b2a5ab5829637fe175744",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "3",
+          "BENCH_SIZE": "8",
+          "BENCH_DRIVER": "disk",
+          "BENCH_FANOUT": "4",
+          "BENCH_BATCHES": "4,64"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-disk-delivery/2026-12-02t15-25-30-427z-31660.json",
+      "sha256": "1a8eb6bf211cdf58aa75f2e0a3a90c2215ed8fbc19e0f6cfcf1c438c26d518f1",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "3",
+          "BENCH_SIZE": "8",
+          "BENCH_DRIVER": "disk",
+          "BENCH_FANOUT": "4",
+          "BENCH_BATCHES": "4,64"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-disk-final/2026-12-02t15-19-18-642z-19264.json",
+      "sha256": "c42083b2a8629994fdad8c87c236c413ecfdbe52f8e5cb34f3a92dca3ce875ee",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "3",
+          "BENCH_SIZE": "8",
+          "BENCH_DRIVER": "disk",
+          "BENCH_FANOUT": "4",
+          "BENCH_BATCHES": "4,64"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-high-fanout/2026-12-02t15-20-56-310z-33416.json",
+      "sha256": "51d033a2c21a22f265d43492bcaa671e114e42a05a4ffa14e7c30879f30c7f97",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "3",
+          "BENCH_SIZE": "4",
+          "BENCH_DRIVER": "memory",
+          "BENCH_FANOUT": "64",
+          "BENCH_TAG_FANOUT": "4",
+          "BENCH_BATCHES": "8,64",
+          "BENCH_WORKLOAD": "one-to-many,many-to-many,multiple,repeated-keys"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-high-fanout-delivery/2026-12-02t15-26-23-331z-14504.json",
+      "sha256": "3bf1c76f5352cf667b72b79aa1277f317a85f41182f8ec64bddbc01c000de8e5",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "3",
+          "BENCH_SIZE": "4",
+          "BENCH_DRIVER": "memory",
+          "BENCH_FANOUT": "64",
+          "BENCH_TAG_FANOUT": "4",
+          "BENCH_BATCHES": "8,64",
+          "BENCH_WORKLOAD": "one-to-many,many-to-many,multiple,repeated-keys"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-memory/2026-12-02t14-56-53-289z-5844.json",
+      "sha256": "38717167a4610b4825e82b02dbaa01eb32b1f5a3a7f9d746e2ee31fed8ba98b5",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "5",
+          "BENCH_SIZE": "16",
+          "BENCH_DRIVER": "memory",
+          "BENCH_FANOUT": "4",
+          "BENCH_BATCHES": "4,16,64"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-memory-delivery/2026-12-02t15-24-53-709z-13568.json",
+      "sha256": "f3638ccd8f7537ba7003ec7c0654f5c3107b33a8bff8e1bc45d7cc1841e62463",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "5",
+          "BENCH_SIZE": "16",
+          "BENCH_DRIVER": "memory",
+          "BENCH_FANOUT": "4",
+          "BENCH_BATCHES": "4,16,64"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-memory-final/2026-12-02t15-14-36-291z-9092.json",
+      "sha256": "e3889f0ffdce4069256cbe5f760c822032ee4dc41a2602085253a66e6e8ab6d8",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "5",
+          "BENCH_SIZE": "16",
+          "BENCH_DRIVER": "memory",
+          "BENCH_FANOUT": "4",
+          "BENCH_BATCHES": "4,16,64"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/joins-selective-investigation/2026-12-02t15-16-05-570z-24140.json",
+      "sha256": "4a94c4831e294d2d1d19094796189ec8075856ae061b3eb7a4f02698445a7a38",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "configuration": {
+          "BENCH_REPEATS": "30",
+          "BENCH_SIZE": "16",
+          "BENCH_DRIVER": "memory",
+          "BENCH_FANOUT": "4",
+          "BENCH_BATCHES": "64",
+          "BENCH_WORKLOAD": "one-to-many"
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "startedAt",
+        "commit",
+        "workingTreeDirty",
+        "runtime",
+        "platform",
+        "packageVersions",
+        "configuration",
+        "repetitions",
+        "runs",
+        "finishedAt"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/security-hardening-1.0.0.json",
+      "sha256": "906fb038e85119c3a936144af734a6aeed1d69f9cb960630f56599637cd155a9",
+      "metadata": {
+        "runtime": null,
+        "commit": null,
+        "platform": null,
+        "configuration": null,
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "schemaVersion",
+        "method",
+        "samples",
+        "summary",
+        "representative",
+        "independentS3ClientSimulation",
+        "pessimisticMemory",
+        "inventoryRegression",
+        "limitations",
+        "resourceAccountingOptimization"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/write-path-review.json",
+      "sha256": "0c8205abca2f74c430fd4f84808c99996e9c9e600b146bc4d7d37fd73944780a",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": null,
+        "platform": "win32",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        },
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "baselineCommit",
+        "node",
+        "platform",
+        "configuration",
+        "cpuProfiles",
+        "comparisons",
+        "validation"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    }
+  ]
+}

@@ -33,6 +33,7 @@ jobs:
       - run: node --test scripts/ci/*.test.mjs
       - run: node scripts/ci/run.mjs pnpm build
       - run: node scripts/ci/run.mjs pnpm typecheck:only
+      - run: node scripts/ci/run.mjs pnpm validate:docs:examples
       - run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=3 --reporter=default --reporter=json --outputFile=.cache/vitest.json
       - run: node scripts/ci/run.mjs pnpm validate:manifests
       - run: node scripts/ci/run.mjs pnpm validate:artifacts

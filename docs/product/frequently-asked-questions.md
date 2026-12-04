@@ -1,0 +1,29 @@
+# Frequently asked questions
+
+## Does Duraxis need a database server?
+
+The database engine runs inside Node.js. Disk uses a local directory; S3 uses an existing object-storage service. Applications still provision and operate their chosen storage.
+
+## Can I use Core without decorators?
+
+Yes. Define collections and documents directly. ORM and NestJS require legacy TypeScript decorator configuration.
+
+## Can multiple processes use the same data?
+
+Use the [S3 conditional protocol](../storage/amazon-s3.md) for cooperating shared-storage writers. Disk provides exclusive ownership of one local database directory. Memory instances are independent.
+
+## Is SQL supported?
+
+Queries use declarative Core definitions or typed ORM builders. SQL strings, window functions and distributed query execution are outside the exposed API.
+
+## What does a transaction roll back?
+
+Staged database changes are discarded on failure before successful publication. External effects such as email are not transactional. An unknown publication response needs reconciliation, not an assumed rollback.
+
+## Which package versions should I install?
+
+Use compatible package dependency and peer ranges. Packages version independently; [compatibility](../reference/compatibility.md) records the branch baseline and how to check release availability.
+
+## Can I run aggregation without fetching documents?
+
+Eligible covered queries use index-only execution. Sparse fields, residual requirements and transaction-local schema changes can require document access. EXPLAIN and actual metrics make that decision inspectable.

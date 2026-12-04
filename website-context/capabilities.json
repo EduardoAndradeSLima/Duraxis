@@ -1,0 +1,551 @@
+{
+  "schemaVersion": 1,
+  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "capabilities": [
+    {
+      "id": "embedded-engine",
+      "name": "Embedded transactional engine",
+      "category": "engine",
+      "headline": "Run persistence inside the application",
+      "summary": "Execute document and index operations directly in Node.js, with conditional publication rather than a separate database-server process.",
+      "description": "Execute document and index operations directly in Node.js, with conditional publication rather than a separate database-server process. Choose a compatible driver; own application lifecycle and storage authorization.",
+      "benefits": [
+        "Run persistence inside the application",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core"],
+      "relatedCapabilities": ["pluggable-storage", "atomic-publication"],
+      "documentation": ["docs/architecture/transaction-engine.md"],
+      "sources": ["packages/core/src/database/duraxis-database.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Choose a compatible driver; own application lifecycle and storage authorization."
+      ],
+      "featured": true,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "pluggable-storage",
+      "name": "Pluggable storage",
+      "category": "storage",
+      "headline": "Choose physical persistence",
+      "summary": "Keep engine and ORM code while selecting Memory, Disk, S3 or a verified custom driver.",
+      "description": "Keep engine and ORM code while selecting Memory, Disk, S3 or a verified custom driver. Driver formats, concurrency and durability differ; adapters must enforce bounded reads and conditions.",
+      "benefits": [
+        "Choose physical persistence",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/storage", "@duraxis/core"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/storage/choosing-a-driver.md"],
+      "sources": ["packages/storage/src/contracts/storage-driver.interface.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Driver formats, concurrency and durability differ; adapters must enforce bounded reads and conditions."
+      ],
+      "featured": true,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "memory-storage",
+      "name": "Memory Storage",
+      "category": "storage",
+      "headline": "Isolate application tests",
+      "summary": "Create process-local volatile fixtures with the same query and transaction engine.",
+      "description": "Create process-local volatile fixtures with the same query and transaction engine. Memory is volatile; independent instances do not share state.",
+      "benefits": [
+        "Isolate application tests",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/storage-memory"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/storage/memory.md"],
+      "sources": ["packages/storage-memory/src/memory-storage.driver.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": ["Memory is volatile; independent instances do not share state."],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "disk-storage",
+      "name": "Disk Storage",
+      "category": "storage",
+      "headline": "Persist self-contained applications",
+      "summary": "Use journaled local storage with exclusive directory ownership and explicit recovery.",
+      "description": "Use journaled local storage with exclusive directory ownership and explicit recovery. One directory owner; power-loss behavior depends on filesystem/device synchronization.",
+      "benefits": [
+        "Persist self-contained applications",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/storage-disk"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/storage/disk.md"],
+      "sources": ["packages/storage-disk/src/async-disk-storage.driver.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "One directory owner; power-loss behavior depends on filesystem/device synchronization."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "s3-storage",
+      "name": "Amazon S3 Storage",
+      "category": "storage",
+      "headline": "Share conditional object persistence",
+      "summary": "Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain.",
+      "description": "Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain. Pre-existing supported bucket, trusted protocol writers and conditional semantics; destructive distributed GC unsupported.",
+      "benefits": [
+        "Share conditional object persistence",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/storage-s3"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/storage/amazon-s3.md"],
+      "sources": ["packages/storage-s3/src/s3-storage.driver.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Pre-existing supported bucket, trusted protocol writers and conditional semantics; destructive distributed GC unsupported."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "atomic-publication",
+      "name": "Atomic publication",
+      "category": "transactions",
+      "headline": "Publish related changes together",
+      "summary": "Documents, indexes, catalog and protected metadata become visible through one conditional head update.",
+      "description": "Documents, indexes, catalog and protected metadata become visible through one conditional head update. External side effects are outside the transaction; uncertain responses need reconciliation.",
+      "benefits": [
+        "Publish related changes together",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/architecture/conditional-publication.md"],
+      "sources": ["packages/core/src/commit/publish-control-head.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "External side effects are outside the transaction; uncertain responses need reconciliation."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "snapshots",
+      "name": "Consistent snapshots",
+      "category": "transactions",
+      "headline": "Keep multi-stage queries coherent",
+      "summary": "Read captured roots and pending transaction writes through one QueryContext.",
+      "description": "Read captured roots and pending transaction writes through one QueryContext. Finish streams before closure; predicates/catalog dependencies can conservatively conflict.",
+      "benefits": [
+        "Keep multi-stage queries coherent",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/transactions/isolation.md"],
+      "sources": ["packages/core/src/query/context/query-context.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Finish streams before closure; predicates/catalog dependencies can conservatively conflict."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "optimistic-transactions",
+      "name": "Optimistic transactions",
+      "category": "transactions",
+      "headline": "Validate concurrent business changes",
+      "summary": "Track observed dependencies and permit compatible rebases without rerunning application callbacks.",
+      "description": "Track observed dependencies and permit compatible rebases without rerunning application callbacks. Retry complete business operations deliberately, not every error.",
+      "benefits": [
+        "Validate concurrent business changes",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/transactions/optimistic-concurrency.md"],
+      "sources": ["packages/core/src/transactions/transaction.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Retry complete business operations deliberately, not every error."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "record-locks",
+      "name": "Pessimistic record ownership",
+      "category": "transactions",
+      "headline": "Protect known record invariants",
+      "summary": "Acquire dynamic identity locks in pessimistic write transactions or explicit transaction-bound selections.",
+      "description": "Acquire dynamic identity locks in pessimistic write transactions or explicit transaction-bound selections. Identity locking is not range/predicate locking; contention policies and budgets apply.",
+      "benefits": [
+        "Protect known record invariants",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core", "@duraxis/orm", "@duraxis/nestjs"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/transactions/pessimistic-concurrency.md"],
+      "sources": ["packages/core/src/concurrency/record-lock-manager.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Identity locking is not range/predicate locking; contention policies and budgets apply."
+      ],
+      "featured": true,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "leases-fencing",
+      "name": "Leases and fencing",
+      "category": "transactions",
+      "headline": "Coordinate cooperating writers",
+      "summary": "Validate ownership, lease and fencing state against the authoritative control CAS before publication.",
+      "description": "Validate ownership, lease and fencing state against the authoritative control CAS before publication. Expiry recovery requires an explicit clock-skew assumption and conditional revocation.",
+      "benefits": [
+        "Coordinate cooperating writers",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/architecture/leases-fencing.md"],
+      "sources": ["packages/core/src/concurrency/ownership-tables.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Expiry recovery requires an explicit clock-skew assumption and conditional revocation."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "outcome-reconciliation",
+      "name": "Commit outcome reconciliation",
+      "category": "operations",
+      "headline": "Resolve uncertainty with evidence",
+      "summary": "Retain committed/terminal evidence and query status after lost publication acknowledgements.",
+      "description": "Retain committed/terminal evidence and query status after lost publication acknowledgements. Unknown is not rollback; durable indexed evidence has no automatic pruning.",
+      "benefits": [
+        "Resolve uncertainty with evidence",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/operations/unknown-outcomes.md"],
+      "sources": ["packages/core/src/recovery/outcome-table.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Unknown is not rollback; durable indexed evidence has no automatic pruning."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "typed-orm",
+      "name": "Typed ORM",
+      "category": "developer-experience",
+      "headline": "Work in domain types",
+      "summary": "Map decorator-based entities, repositories, relationships, generated values and constraints onto Core.",
+      "description": "Map decorator-based entities, repositories, relationships, generated values and constraints onto Core. Compile legacy decorators and initialize metadata/schema before repository use.",
+      "benefits": ["Work in domain types", "Retain the shared Core execution and lifecycle model."],
+      "packages": ["@duraxis/orm"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/orm/introduction.md"],
+      "sources": ["packages/orm/src/repository/repository.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Compile legacy decorators and initialize metadata/schema before repository use."
+      ],
+      "featured": true,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "query-builder",
+      "name": "Typed Query Builder",
+      "category": "queries",
+      "headline": "Compose immutable queries",
+      "summary": "Infer qualified entity paths and raw output aliases with fluent selection, filtering and aggregation.",
+      "description": "Infer qualified entity paths and raw output aliases with fluent selection, filtering and aggregation. SUM/AVG accept numeric properties; raw relational fields are declared scalars.",
+      "benefits": [
+        "Compose immutable queries",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/orm"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/queries/query-builder.md"],
+      "sources": ["packages/orm/src/query/query-builder.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "SUM/AVG accept numeric properties; raw relational fields are declared scalars."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "native-joins",
+      "name": "Native indexed joins",
+      "category": "queries",
+      "headline": "Query relationships in one snapshot",
+      "summary": "Execute batched INNER/LEFT equality joins with bounded caches and distinct entity/raw semantics.",
+      "description": "Execute batched INNER/LEFT equality joins with bounded caches and distinct entity/raw semantics. Indexed target prefixes, row multiplication and resource limits apply; joined locks rejected.",
+      "benefits": [
+        "Query relationships in one snapshot",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core", "@duraxis/orm"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/queries/joins.md"],
+      "sources": ["packages/core/src/query/executor/operators/batched-index-join.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Indexed target prefixes, row multiplication and resource limits apply; joined locks rejected."
+      ],
+      "featured": true,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "native-aggregations",
+      "name": "Native aggregates",
+      "category": "queries",
+      "headline": "Compute results before hydration",
+      "summary": "Use COUNT, COUNT DISTINCT, SUM, AVG, MIN/MAX, GROUP BY, HAVING and DISTINCT in the engine.",
+      "description": "Use COUNT, COUNT DISTINCT, SUM, AVG, MIN/MAX, GROUP BY, HAVING and DISTINCT in the engine. Compensated IEEE-754 arithmetic; hash and distinct cardinality remain budgeted.",
+      "benefits": [
+        "Compute results before hydration",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core", "@duraxis/orm"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/queries/aggregations.md"],
+      "sources": ["packages/core/src/query/executor/operators/relational-operators.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Compensated IEEE-754 arithmetic; hash and distinct cardinality remain budgeted."
+      ],
+      "featured": true,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "index-only",
+      "name": "Index-only execution",
+      "category": "queries",
+      "headline": "Avoid eligible document retrieval",
+      "summary": "Recover required values from encoded keys after proving both field and row coverage.",
+      "description": "Recover required values from encoded keys after proving both field and row coverage. Sparse/ambiguous legacy values and local schema changes can require document paths.",
+      "benefits": [
+        "Avoid eligible document retrieval",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/architecture/index-coverage.md"],
+      "sources": ["packages/core/src/query/planner/relational-planning.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Sparse/ambiguous legacy values and local schema changes can require document paths."
+      ],
+      "featured": true,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "streaming",
+      "name": "Streaming raw results",
+      "category": "queries",
+      "headline": "Consume results incrementally",
+      "summary": "Share iterator ownership, cancellation and transaction snapshots through AsyncIterable results.",
+      "description": "Share iterator ownership, cancellation and transaction snapshots through AsyncIterable results. Upstream joins/hash/sort and transaction writes can retain bounded state.",
+      "benefits": [
+        "Consume results incrementally",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core", "@duraxis/orm", "@duraxis/nestjs"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/queries/streaming.md"],
+      "sources": ["packages/core/src/query/executor/query-executor.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Upstream joins/hash/sort and transaction writes can retain bounded state."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "batch-mutations",
+      "name": "Native batch mutations",
+      "category": "queries",
+      "headline": "Control affected work and commit boundaries",
+      "summary": "Execute indexed selections with affected-row limits, returning policies, atomic or independent chunks.",
+      "description": "Execute indexed selections with affected-row limits, returning policies, atomic or independent chunks. Chunked commits are independent; transaction-internal operations are atomic.",
+      "benefits": [
+        "Control affected work and commit boundaries",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core", "@duraxis/orm"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/queries/batch-operations.md"],
+      "sources": ["packages/core/src/mutations/mutation-executor.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Chunked commits are independent; transaction-internal operations are atomic."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "query-observability",
+      "name": "EXPLAIN and metrics",
+      "category": "operations",
+      "headline": "Inspect planned and measured execution",
+      "summary": "Report indexes, coverage, aggregation, boundary/Top-K strategies and actual query resource/storage counters.",
+      "description": "Report indexes, coverage, aggregation, boundary/Top-K strategies and actual query resource/storage counters. Logical reads/payload bytes differ from transport attempts and cloud cost.",
+      "benefits": [
+        "Inspect planned and measured execution",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core", "@duraxis/orm"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/operations/observability.md"],
+      "sources": ["packages/core/src/query/planner/explain.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Logical reads/payload bytes differ from transport attempts and cloud cost."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "resource-management",
+      "name": "Resource governance",
+      "category": "operations",
+      "headline": "Bound admitted engine work",
+      "summary": "Budget queries, writes, snapshots, iterators, retained state and traversal; fail explicitly on exhaustion.",
+      "description": "Budget queries, writes, snapshots, iterators, retained state and traversal; fail explicitly on exhaustion. Accounted memory is not a hard process RSS cap.",
+      "benefits": [
+        "Bound admitted engine work",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/operations/resource-budgets.md"],
+      "sources": ["packages/core/src/resources/resource-manager.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": ["Accounted memory is not a hard process RSS cap."],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "schema-migrations",
+      "name": "Transactional migrations",
+      "category": "tooling",
+      "headline": "Evolve application state with history",
+      "summary": "Validate artifacts and expected schemas while publishing transformed records and protected migration history together.",
+      "description": "Validate artifacts and expected schemas while publishing transformed records and protected migration history together. One transaction per version; immutable artifact identity; coordinated incompatible writers.",
+      "benefits": [
+        "Evolve application state with history",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/migrations"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/migrations/workflow.md"],
+      "sources": ["packages/migrations/src/runner.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "One transaction per version; immutable artifact identity; coordinated incompatible writers."
+      ],
+      "featured": true,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "project-cli",
+      "name": "Project CLI",
+      "category": "tooling",
+      "headline": "Initialize one coherent persistence setup",
+      "summary": "Generate shared configuration, inspect plans and administer migrations through the official scoped CLI.",
+      "description": "Generate shared configuration, inspect plans and administer migrations through the official scoped CLI. Trusted evaluated config; explicit live access; no cloud provisioning or implicit data-format upgrades.",
+      "benefits": [
+        "Initialize one coherent persistence setup",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/cli"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/cli/introduction.md"],
+      "sources": ["packages/cli/src/registry/command-registry.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Trusted evaluated config; explicit live access; no cloud provisioning or implicit data-format upgrades."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "nestjs-integration",
+      "name": "NestJS integration",
+      "category": "developer-experience",
+      "headline": "Keep persistence in injected services",
+      "summary": "Resolve default/named repositories and transaction propagation through Nest provider/context lifecycle.",
+      "description": "Resolve default/named repositories and transaction propagation through Nest provider/context lifecycle. Supported aligned Nest 10/11/12; use managed class providers and consume streams before closure.",
+      "benefits": [
+        "Keep persistence in injected services",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/nestjs"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/integrations/nestjs/introduction.md"],
+      "sources": ["packages/nestjs/src/transactions/transaction-aware.repository.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Supported aligned Nest 10/11/12; use managed class providers and consume streams before closure."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    },
+    {
+      "id": "generated-values",
+      "name": "Generated values and timestamps",
+      "category": "developer-experience",
+      "headline": "Declare identity and lifecycle defaults",
+      "summary": "Generate UUID/UUIDv7/increment identities, independent literal defaults and create/update timestamps.",
+      "description": "Generate UUID/UUIDv7/increment identities, independent literal defaults and create/update timestamps. Generated/default values remain subject to schema and immutable-column constraints.",
+      "benefits": [
+        "Declare identity and lifecycle defaults",
+        "Retain the shared Core execution and lifecycle model."
+      ],
+      "packages": ["@duraxis/core", "@duraxis/orm"],
+      "relatedCapabilities": ["embedded-engine"],
+      "documentation": ["docs/orm/generated-values.md"],
+      "sources": ["packages/orm/src/decorators/primary-column.decorator.ts"],
+      "implementationStatus": "implemented-at-baseline",
+      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "operationalRequirements": [
+        "Generated/default values remain subject to schema and immutable-column constraints."
+      ],
+      "featured": false,
+      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+    }
+  ]
+}

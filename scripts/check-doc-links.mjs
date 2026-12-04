@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 const root = resolve(process.argv[2] ?? resolve(import.meta.dirname, ".."));
@@ -21,6 +21,7 @@ function visit(path) {
 }
 for (const name of ["README.md", ".changeset", "docs", "benchmarks", "packages"])
   visit(resolve(root, name));
+if (existsSync(resolve(root, "website-context"))) visit(resolve(root, "website-context"));
 let errors = 0,
   diagrams = 0;
 function fail(file, message) {

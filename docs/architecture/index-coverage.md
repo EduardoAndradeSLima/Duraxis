@@ -1,0 +1,18 @@
+# Index coverage
+
+Prove when encoded entries can replace document retrieval.
+
+## Decision and implementation
+
+Required-field analysis includes WHERE, projections, grouping, aggregate arguments and per-alias join keys/predicates. Coverage also proves all relevant rows exist in the index. Primary keys can serve counts; secondary keys supply indexed values and suffix IDs.
+
+## Correctness, failure and cost
+
+Required fields alone are insufficient for sparse indexes. Some global aggregates prove omitted values contribute nothing; grouped COUNT(*) does not. Schema changes and ambiguous legacy surrogate strings can require document fallback. Actual metrics verify execution rather than relying only on eligibility.
+
+## Implementation evidence
+
+- [Source](../../packages/core/src/query/planner/relational-planning.ts)
+- [Tests](../../packages/core/src/__test__/aggregate.spec.ts)
+- [Application model](../product/design-philosophy.md)
+- [Operational controls](../operations/README.md)

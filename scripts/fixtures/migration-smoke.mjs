@@ -32,13 +32,23 @@ export default defineDuraxisConfig({ entities: [User], migrations: { directory: 
 cli("migration:generate", "initial-schema");
 assert.match(cli("migrate:up", "--dry-run"), /database was not opened/);
 cli("migrate:up");
-let database = new DuraxisDatabase({
-  storage: await AsyncDiskStorageDriver.open({ directory: resolve("migration-data") }),
-});
-await database.transaction(
-  async (tx) => await tx.upsertDocument("users", { ...{ name: "Alice" }, id: "one" }),
+// Run application startup in a fresh process so later schema checks do not reuse cached entities.
+await writeFile(
+  "application.mjs",
+  `import { loadConfig } from "@duraxis/cli";
+import { DuraxisORM } from "@duraxis/orm";
+const { config } = await loadConfig(process.cwd());
+const orm = new DuraxisORM({ database: await config.createDatabase(), entities: await config.entities(), schema: { mode: "validate" }, closeDatabase: true, closeStorage: true });
+await orm.initialize();
+try {
+  const user = orm.metadata.all().find(item => item.collection === "users");
+  if (!user) throw new Error("Expected User entity");
+  await orm.getRepository(user.entity).insert({ id: "one", name: "Alice" });
+} finally { await orm.close(); }
+`,
 );
-await database.close({ closeStorage: true });
+execFileSync(process.execPath, ["application.mjs"], { encoding: "utf8" });
+let database;
 await writeFile(
   "entities.ts",
   entity.replace("STATUS", '@Column({ type: "string", required: false }) status?: string;'),

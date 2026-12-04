@@ -1,0 +1,7 @@
+# Choose your adoption path
+
+Use [Core](quick-start.md) for explicit document APIs, [standalone ORM](standalone.md) for typed entities and repositories, or [NestJS](nestjs.md) for injected transaction-bound services. Each walkthrough includes initialization, a write, a query and cleanup.
+
+The examples share Users, Projects, Documents, Comments and Tags as a domain. Begin with Memory for an isolated executable example, then select Disk or S3 for persistence. Shared configuration keeps connection choices consistent between runtime and CLI.
+
+The official initializer is `npx --package @duraxis/cli@latest duraxis init`. Run it in the application package. Inspect its plan with `--dry-run --no-install` before changing an existing project. [Installation](installation.md) describes runtime and TypeScript settings.

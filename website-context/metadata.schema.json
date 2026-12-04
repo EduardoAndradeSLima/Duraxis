@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "duraxis-content-metadata-v2",
+  "title": "Duraxis portable document metadata",
+  "description": "Schema for effective document records after catalog defaults and per-document overrides are applied.",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "description",
+    "category",
+    "audience",
+    "slug",
+    "order",
+    "packages",
+    "keywords",
+    "related",
+    "baseline",
+    "status",
+    "documentType",
+    "visibility",
+    "navigationGroup",
+    "prerequisites",
+    "nextSteps"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "product",
+        "getting-started",
+        "fundamentals",
+        "orm",
+        "queries",
+        "transactions",
+        "storage",
+        "integrations",
+        "migrations",
+        "cli",
+        "guides",
+        "architecture",
+        "performance",
+        "operations",
+        "reference",
+        "contributing",
+        "decisions",
+        "engineering-reports",
+        "website"
+      ]
+    },
+    "audience": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["developers", "architects", "content-maintainers"]
+      }
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$"
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^@duraxis/"
+      },
+      "uniqueItems": true
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "related": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "baseline": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["current", "historical"]
+    },
+    "documentType": {
+      "type": "string",
+      "enum": [
+        "product",
+        "tutorial",
+        "guide",
+        "concept",
+        "architecture",
+        "api-reference",
+        "operations",
+        "contributor",
+        "decision",
+        "historical",
+        "website-internal"
+      ]
+    },
+    "visibility": {
+      "type": "string",
+      "enum": ["public", "internal"]
+    },
+    "navigationGroup": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "nextSteps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false
+}

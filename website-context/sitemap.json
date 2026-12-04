@@ -1,0 +1,826 @@
+{
+  "schemaVersion": 2,
+  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "pages": [
+    {
+      "id": "architecture-aggregation-engine",
+      "slug": "/docs/architecture/aggregation-engine",
+      "path": "docs/architecture/aggregation-engine.md"
+    },
+    {
+      "id": "architecture-batched-joins",
+      "slug": "/docs/architecture/batched-joins",
+      "path": "docs/architecture/batched-joins.md"
+    },
+    {
+      "id": "architecture-bounded-execution",
+      "slug": "/docs/architecture/bounded-execution",
+      "path": "docs/architecture/bounded-execution.md"
+    },
+    {
+      "id": "architecture-bplus-tree",
+      "slug": "/docs/architecture/bplus-tree",
+      "path": "docs/architecture/bplus-tree.md"
+    },
+    {
+      "id": "architecture-conditional-publication",
+      "slug": "/docs/architecture/conditional-publication",
+      "path": "docs/architecture/conditional-publication.md"
+    },
+    {
+      "id": "architecture-conflict-detection",
+      "slug": "/docs/architecture/conflict-detection",
+      "path": "docs/architecture/conflict-detection.md"
+    },
+    {
+      "id": "architecture-control-head",
+      "slug": "/docs/architecture/control-head",
+      "path": "docs/architecture/control-head.md"
+    },
+    {
+      "id": "architecture-distributed-locks",
+      "slug": "/docs/architecture/distributed-locks",
+      "path": "docs/architecture/distributed-locks.md"
+    },
+    {
+      "id": "architecture-garbage-collection",
+      "slug": "/docs/architecture/garbage-collection",
+      "path": "docs/architecture/garbage-collection.md"
+    },
+    {
+      "id": "architecture-index-coverage",
+      "slug": "/docs/architecture/index-coverage",
+      "path": "docs/architecture/index-coverage.md"
+    },
+    {
+      "id": "architecture-index-engines",
+      "slug": "/docs/architecture/index-engines",
+      "path": "docs/architecture/index-engines.md"
+    },
+    {
+      "id": "architecture-late-materialization",
+      "slug": "/docs/architecture/late-materialization",
+      "path": "docs/architecture/late-materialization.md"
+    },
+    {
+      "id": "architecture-leases-fencing",
+      "slug": "/docs/architecture/leases-fencing",
+      "path": "docs/architecture/leases-fencing.md"
+    },
+    {
+      "id": "architecture-overview",
+      "slug": "/docs/architecture/overview",
+      "path": "docs/architecture/overview.md"
+    },
+    {
+      "id": "architecture-package-boundaries",
+      "slug": "/docs/architecture/package-boundaries",
+      "path": "docs/architecture/package-boundaries.md"
+    },
+    {
+      "id": "architecture-physical-execution",
+      "slug": "/docs/architecture/physical-execution",
+      "path": "docs/architecture/physical-execution.md"
+    },
+    {
+      "id": "architecture-physical-formats",
+      "slug": "/docs/architecture/physical-formats",
+      "path": "docs/architecture/physical-formats.md"
+    },
+    {
+      "id": "architecture-query-planner",
+      "slug": "/docs/architecture/query-planner",
+      "path": "docs/architecture/query-planner.md"
+    },
+    {
+      "id": "architecture-readme",
+      "slug": "/docs/architecture",
+      "path": "docs/architecture/README.md"
+    },
+    {
+      "id": "architecture-recovery",
+      "slug": "/docs/architecture/recovery",
+      "path": "docs/architecture/recovery.md"
+    },
+    {
+      "id": "architecture-resource-management",
+      "slug": "/docs/architecture/resource-management",
+      "path": "docs/architecture/resource-management.md"
+    },
+    {
+      "id": "architecture-schema-evolution",
+      "slug": "/docs/architecture/schema-evolution",
+      "path": "docs/architecture/schema-evolution.md"
+    },
+    {
+      "id": "architecture-security-architecture",
+      "slug": "/docs/architecture/security-architecture",
+      "path": "docs/architecture/security-architecture.md"
+    },
+    {
+      "id": "architecture-snapshots",
+      "slug": "/docs/architecture/snapshots",
+      "path": "docs/architecture/snapshots.md"
+    },
+    {
+      "id": "architecture-storage-contract",
+      "slug": "/docs/architecture/storage-contract",
+      "path": "docs/architecture/storage-contract.md"
+    },
+    {
+      "id": "architecture-transaction-engine",
+      "slug": "/docs/architecture/transaction-engine",
+      "path": "docs/architecture/transaction-engine.md"
+    },
+    {
+      "id": "cli-administration",
+      "slug": "/docs/cli/administration",
+      "path": "docs/cli/administration.md"
+    },
+    {
+      "id": "cli-initialization",
+      "slug": "/docs/cli/initialization",
+      "path": "docs/cli/initialization.md"
+    },
+    {
+      "id": "cli-introduction",
+      "slug": "/docs/cli/introduction",
+      "path": "docs/cli/introduction.md"
+    },
+    {
+      "id": "cli-migrations",
+      "slug": "/docs/cli/migrations",
+      "path": "docs/cli/migrations.md"
+    },
+    {
+      "id": "cli-readme",
+      "slug": "/docs/cli",
+      "path": "docs/cli/README.md"
+    },
+    {
+      "id": "fundamentals-collections",
+      "slug": "/docs/fundamentals/collections",
+      "path": "docs/fundamentals/collections.md"
+    },
+    {
+      "id": "fundamentals-configuration",
+      "slug": "/docs/fundamentals/configuration",
+      "path": "docs/fundamentals/configuration.md"
+    },
+    {
+      "id": "fundamentals-connections",
+      "slug": "/docs/fundamentals/connections",
+      "path": "docs/fundamentals/connections.md"
+    },
+    {
+      "id": "fundamentals-data-types",
+      "slug": "/docs/fundamentals/data-types",
+      "path": "docs/fundamentals/data-types.md"
+    },
+    {
+      "id": "fundamentals-documents",
+      "slug": "/docs/fundamentals/documents",
+      "path": "docs/fundamentals/documents.md"
+    },
+    {
+      "id": "fundamentals-indexes",
+      "slug": "/docs/fundamentals/indexes",
+      "path": "docs/fundamentals/indexes.md"
+    },
+    {
+      "id": "fundamentals-readme",
+      "slug": "/docs/fundamentals",
+      "path": "docs/fundamentals/README.md"
+    },
+    {
+      "id": "fundamentals-schemas",
+      "slug": "/docs/fundamentals/schemas",
+      "path": "docs/fundamentals/schemas.md"
+    },
+    {
+      "id": "getting-started-first-application",
+      "slug": "/docs/getting-started/first-application",
+      "path": "docs/getting-started/first-application.md"
+    },
+    {
+      "id": "getting-started-installation",
+      "slug": "/docs/getting-started/installation",
+      "path": "docs/getting-started/installation.md"
+    },
+    {
+      "id": "getting-started-introduction",
+      "slug": "/docs/getting-started/introduction",
+      "path": "docs/getting-started/introduction.md"
+    },
+    {
+      "id": "getting-started-nestjs",
+      "slug": "/docs/getting-started/nestjs",
+      "path": "docs/getting-started/nestjs.md"
+    },
+    {
+      "id": "getting-started-quick-start",
+      "slug": "/docs/getting-started/quick-start",
+      "path": "docs/getting-started/quick-start.md"
+    },
+    {
+      "id": "getting-started-readme",
+      "slug": "/docs/getting-started",
+      "path": "docs/getting-started/README.md"
+    },
+    {
+      "id": "getting-started-standalone",
+      "slug": "/docs/getting-started/standalone",
+      "path": "docs/getting-started/standalone.md"
+    },
+    {
+      "id": "guides-concurrent-writes",
+      "slug": "/docs/guides/concurrent-writes",
+      "path": "docs/guides/concurrent-writes.md"
+    },
+    {
+      "id": "guides-disk-applications",
+      "slug": "/docs/guides/disk-applications",
+      "path": "docs/guides/disk-applications.md"
+    },
+    {
+      "id": "guides-document-platform",
+      "slug": "/docs/guides/document-platform",
+      "path": "docs/guides/document-platform.md"
+    },
+    {
+      "id": "guides-inventory",
+      "slug": "/docs/guides/inventory",
+      "path": "docs/guides/inventory.md"
+    },
+    {
+      "id": "guides-memory-testing",
+      "slug": "/docs/guides/memory-testing",
+      "path": "docs/guides/memory-testing.md"
+    },
+    {
+      "id": "guides-native-analytics",
+      "slug": "/docs/guides/native-analytics",
+      "path": "docs/guides/native-analytics.md"
+    },
+    {
+      "id": "guides-nestjs-application",
+      "slug": "/docs/guides/nestjs-application",
+      "path": "docs/guides/nestjs-application.md"
+    },
+    {
+      "id": "guides-readme",
+      "slug": "/docs/guides",
+      "path": "docs/guides/README.md"
+    },
+    {
+      "id": "guides-reservations",
+      "slug": "/docs/guides/reservations",
+      "path": "docs/guides/reservations.md"
+    },
+    {
+      "id": "guides-rest-api",
+      "slug": "/docs/guides/rest-api",
+      "path": "docs/guides/rest-api.md"
+    },
+    {
+      "id": "guides-s3-deployment",
+      "slug": "/docs/guides/s3-deployment",
+      "path": "docs/guides/s3-deployment.md"
+    },
+    {
+      "id": "guides-schema-migrations",
+      "slug": "/docs/guides/schema-migrations",
+      "path": "docs/guides/schema-migrations.md"
+    },
+    {
+      "id": "integrations-nestjs-connections",
+      "slug": "/docs/integrations/nestjs/connections",
+      "path": "docs/integrations/nestjs/connections.md"
+    },
+    {
+      "id": "integrations-nestjs-introduction",
+      "slug": "/docs/integrations/nestjs/introduction",
+      "path": "docs/integrations/nestjs/introduction.md"
+    },
+    {
+      "id": "integrations-nestjs-lifecycle",
+      "slug": "/docs/integrations/nestjs/lifecycle",
+      "path": "docs/integrations/nestjs/lifecycle.md"
+    },
+    {
+      "id": "integrations-nestjs-readme",
+      "slug": "/docs/integrations/nestjs",
+      "path": "docs/integrations/nestjs/README.md"
+    },
+    {
+      "id": "integrations-nestjs-transactions",
+      "slug": "/docs/integrations/nestjs/transactions",
+      "path": "docs/integrations/nestjs/transactions.md"
+    },
+    {
+      "id": "migrations-artifacts",
+      "slug": "/docs/migrations/artifacts",
+      "path": "docs/migrations/artifacts.md"
+    },
+    {
+      "id": "migrations-introduction",
+      "slug": "/docs/migrations/introduction",
+      "path": "docs/migrations/introduction.md"
+    },
+    {
+      "id": "migrations-readme",
+      "slug": "/docs/migrations",
+      "path": "docs/migrations/README.md"
+    },
+    {
+      "id": "migrations-workflow",
+      "slug": "/docs/migrations/workflow",
+      "path": "docs/migrations/workflow.md"
+    },
+    {
+      "id": "operations-authorization",
+      "slug": "/docs/operations/authorization",
+      "path": "docs/operations/authorization.md"
+    },
+    {
+      "id": "operations-backup-recovery",
+      "slug": "/docs/operations/backup-recovery",
+      "path": "docs/operations/backup-recovery.md"
+    },
+    {
+      "id": "operations-conflicts",
+      "slug": "/docs/operations/conflicts",
+      "path": "docs/operations/conflicts.md"
+    },
+    {
+      "id": "operations-cursor-security",
+      "slug": "/docs/operations/cursor-security",
+      "path": "docs/operations/cursor-security.md"
+    },
+    {
+      "id": "operations-deployment",
+      "slug": "/docs/operations/deployment",
+      "path": "docs/operations/deployment.md"
+    },
+    {
+      "id": "operations-garbage-collection",
+      "slug": "/docs/operations/garbage-collection",
+      "path": "docs/operations/garbage-collection.md"
+    },
+    {
+      "id": "operations-integrity",
+      "slug": "/docs/operations/integrity",
+      "path": "docs/operations/integrity.md"
+    },
+    {
+      "id": "operations-lifecycle",
+      "slug": "/docs/operations/lifecycle",
+      "path": "docs/operations/lifecycle.md"
+    },
+    {
+      "id": "operations-maintenance",
+      "slug": "/docs/operations/maintenance",
+      "path": "docs/operations/maintenance.md"
+    },
+    {
+      "id": "operations-observability",
+      "slug": "/docs/operations/observability",
+      "path": "docs/operations/observability.md"
+    },
+    {
+      "id": "operations-readme",
+      "slug": "/docs/operations",
+      "path": "docs/operations/README.md"
+    },
+    {
+      "id": "operations-resource-budgets",
+      "slug": "/docs/operations/resource-budgets",
+      "path": "docs/operations/resource-budgets.md"
+    },
+    {
+      "id": "operations-security-practices",
+      "slug": "/docs/operations/security-practices",
+      "path": "docs/operations/security-practices.md"
+    },
+    {
+      "id": "operations-troubleshooting",
+      "slug": "/docs/operations/troubleshooting",
+      "path": "docs/operations/troubleshooting.md"
+    },
+    {
+      "id": "operations-unknown-outcomes",
+      "slug": "/docs/operations/unknown-outcomes",
+      "path": "docs/operations/unknown-outcomes.md"
+    },
+    {
+      "id": "operations-upgrades",
+      "slug": "/docs/operations/upgrades",
+      "path": "docs/operations/upgrades.md"
+    },
+    {
+      "id": "orm-columns",
+      "slug": "/docs/orm/columns",
+      "path": "docs/orm/columns.md"
+    },
+    {
+      "id": "orm-entities",
+      "slug": "/docs/orm/entities",
+      "path": "docs/orm/entities.md"
+    },
+    {
+      "id": "orm-generated-values",
+      "slug": "/docs/orm/generated-values",
+      "path": "docs/orm/generated-values.md"
+    },
+    {
+      "id": "orm-introduction",
+      "slug": "/docs/orm/introduction",
+      "path": "docs/orm/introduction.md"
+    },
+    {
+      "id": "orm-mutations",
+      "slug": "/docs/orm/mutations",
+      "path": "docs/orm/mutations.md"
+    },
+    {
+      "id": "orm-readme",
+      "slug": "/docs/orm",
+      "path": "docs/orm/README.md"
+    },
+    {
+      "id": "orm-relationships",
+      "slug": "/docs/orm/relationships",
+      "path": "docs/orm/relationships.md"
+    },
+    {
+      "id": "orm-repositories",
+      "slug": "/docs/orm/repositories",
+      "path": "docs/orm/repositories.md"
+    },
+    {
+      "id": "orm-validation",
+      "slug": "/docs/orm/validation",
+      "path": "docs/orm/validation.md"
+    },
+    {
+      "id": "performance-aggregations",
+      "slug": "/docs/performance/aggregations",
+      "path": "docs/performance/aggregations.md"
+    },
+    {
+      "id": "performance-batch-mutations",
+      "slug": "/docs/performance/batch-mutations",
+      "path": "docs/performance/batch-mutations.md"
+    },
+    {
+      "id": "performance-concurrency",
+      "slug": "/docs/performance/concurrency",
+      "path": "docs/performance/concurrency.md"
+    },
+    {
+      "id": "performance-indexes",
+      "slug": "/docs/performance/indexes",
+      "path": "docs/performance/indexes.md"
+    },
+    {
+      "id": "performance-joins",
+      "slug": "/docs/performance/joins",
+      "path": "docs/performance/joins.md"
+    },
+    {
+      "id": "performance-memory",
+      "slug": "/docs/performance/memory",
+      "path": "docs/performance/memory.md"
+    },
+    {
+      "id": "performance-methodology",
+      "slug": "/docs/performance/methodology",
+      "path": "docs/performance/methodology.md"
+    },
+    {
+      "id": "performance-readme",
+      "slug": "/docs/performance",
+      "path": "docs/performance/README.md"
+    },
+    {
+      "id": "performance-reads",
+      "slug": "/docs/performance/reads",
+      "path": "docs/performance/reads.md"
+    },
+    {
+      "id": "performance-storage-efficiency",
+      "slug": "/docs/performance/storage-efficiency",
+      "path": "docs/performance/storage-efficiency.md"
+    },
+    {
+      "id": "performance-writes",
+      "slug": "/docs/performance/writes",
+      "path": "docs/performance/writes.md"
+    },
+    {
+      "id": "product-design-philosophy",
+      "slug": "/docs/product/design-philosophy",
+      "path": "docs/product/design-philosophy.md"
+    },
+    {
+      "id": "product-ecosystem",
+      "slug": "/docs/product/ecosystem",
+      "path": "docs/product/ecosystem.md"
+    },
+    {
+      "id": "product-features",
+      "slug": "/docs/product/features",
+      "path": "docs/product/features.md"
+    },
+    {
+      "id": "product-frequently-asked-questions",
+      "slug": "/docs/product/frequently-asked-questions",
+      "path": "docs/product/frequently-asked-questions.md"
+    },
+    {
+      "id": "product-overview",
+      "slug": "/docs/product/overview",
+      "path": "docs/product/overview.md"
+    },
+    {
+      "id": "product-readme",
+      "slug": "/docs/product",
+      "path": "docs/product/README.md"
+    },
+    {
+      "id": "product-use-cases",
+      "slug": "/docs/product/use-cases",
+      "path": "docs/product/use-cases.md"
+    },
+    {
+      "id": "product-why-duraxis",
+      "slug": "/docs/product/why-duraxis",
+      "path": "docs/product/why-duraxis.md"
+    },
+    {
+      "id": "queries-aggregations",
+      "slug": "/docs/queries/aggregations",
+      "path": "docs/queries/aggregations.md"
+    },
+    {
+      "id": "queries-batch-operations",
+      "slug": "/docs/queries/batch-operations",
+      "path": "docs/queries/batch-operations.md"
+    },
+    {
+      "id": "queries-filtering",
+      "slug": "/docs/queries/filtering",
+      "path": "docs/queries/filtering.md"
+    },
+    {
+      "id": "queries-introduction",
+      "slug": "/docs/queries/introduction",
+      "path": "docs/queries/introduction.md"
+    },
+    {
+      "id": "queries-joins",
+      "slug": "/docs/queries/joins",
+      "path": "docs/queries/joins.md"
+    },
+    {
+      "id": "queries-optimization",
+      "slug": "/docs/queries/optimization",
+      "path": "docs/queries/optimization.md"
+    },
+    {
+      "id": "queries-pagination",
+      "slug": "/docs/queries/pagination",
+      "path": "docs/queries/pagination.md"
+    },
+    {
+      "id": "queries-projections",
+      "slug": "/docs/queries/projections",
+      "path": "docs/queries/projections.md"
+    },
+    {
+      "id": "queries-query-builder",
+      "slug": "/docs/queries/query-builder",
+      "path": "docs/queries/query-builder.md"
+    },
+    {
+      "id": "queries-readme",
+      "slug": "/docs/queries",
+      "path": "docs/queries/README.md"
+    },
+    {
+      "id": "queries-sorting",
+      "slug": "/docs/queries/sorting",
+      "path": "docs/queries/sorting.md"
+    },
+    {
+      "id": "queries-streaming",
+      "slug": "/docs/queries/streaming",
+      "path": "docs/queries/streaming.md"
+    },
+    {
+      "id": "documentation-home",
+      "slug": "/docs",
+      "path": "docs/README.md"
+    },
+    {
+      "id": "reference-cli-api",
+      "slug": "/docs/reference/cli-api",
+      "path": "docs/reference/cli-api.md"
+    },
+    {
+      "id": "reference-compatibility",
+      "slug": "/docs/reference/compatibility",
+      "path": "docs/reference/compatibility.md"
+    },
+    {
+      "id": "reference-core-api",
+      "slug": "/docs/reference/core-api",
+      "path": "docs/reference/core-api.md"
+    },
+    {
+      "id": "reference-core-details",
+      "slug": "/docs/reference/core-details",
+      "path": "docs/reference/core-details.md"
+    },
+    {
+      "id": "reference-disk-details",
+      "slug": "/docs/reference/disk-details",
+      "path": "docs/reference/disk-details.md"
+    },
+    {
+      "id": "reference-errors",
+      "slug": "/docs/reference/errors",
+      "path": "docs/reference/errors.md"
+    },
+    {
+      "id": "reference-metadata",
+      "slug": "/docs/reference/metadata",
+      "path": "docs/reference/metadata.md"
+    },
+    {
+      "id": "reference-migrations-api",
+      "slug": "/docs/reference/migrations-api",
+      "path": "docs/reference/migrations-api.md"
+    },
+    {
+      "id": "reference-migrations-details",
+      "slug": "/docs/reference/migrations-details",
+      "path": "docs/reference/migrations-details.md"
+    },
+    {
+      "id": "reference-nestjs-api",
+      "slug": "/docs/reference/nestjs-api",
+      "path": "docs/reference/nestjs-api.md"
+    },
+    {
+      "id": "reference-orm-api",
+      "slug": "/docs/reference/orm-api",
+      "path": "docs/reference/orm-api.md"
+    },
+    {
+      "id": "reference-readme",
+      "slug": "/docs/reference",
+      "path": "docs/reference/README.md"
+    },
+    {
+      "id": "reference-s3-details",
+      "slug": "/docs/reference/s3-details",
+      "path": "docs/reference/s3-details.md"
+    },
+    {
+      "id": "reference-storage-api",
+      "slug": "/docs/reference/storage-api",
+      "path": "docs/reference/storage-api.md"
+    },
+    {
+      "id": "reference-storage-disk-api",
+      "slug": "/docs/reference/storage-disk-api",
+      "path": "docs/reference/storage-disk-api.md"
+    },
+    {
+      "id": "reference-storage-memory-api",
+      "slug": "/docs/reference/storage-memory-api",
+      "path": "docs/reference/storage-memory-api.md"
+    },
+    {
+      "id": "reference-storage-s3-api",
+      "slug": "/docs/reference/storage-s3-api",
+      "path": "docs/reference/storage-s3-api.md"
+    },
+    {
+      "id": "storage-amazon-s3",
+      "slug": "/docs/storage/amazon-s3",
+      "path": "docs/storage/amazon-s3.md"
+    },
+    {
+      "id": "storage-choosing-a-driver",
+      "slug": "/docs/storage/choosing-a-driver",
+      "path": "docs/storage/choosing-a-driver.md"
+    },
+    {
+      "id": "storage-custom-drivers",
+      "slug": "/docs/storage/custom-drivers",
+      "path": "docs/storage/custom-drivers.md"
+    },
+    {
+      "id": "storage-disk",
+      "slug": "/docs/storage/disk",
+      "path": "docs/storage/disk.md"
+    },
+    {
+      "id": "storage-introduction",
+      "slug": "/docs/storage/introduction",
+      "path": "docs/storage/introduction.md"
+    },
+    {
+      "id": "storage-memory",
+      "slug": "/docs/storage/memory",
+      "path": "docs/storage/memory.md"
+    },
+    {
+      "id": "storage-readme",
+      "slug": "/docs/storage",
+      "path": "docs/storage/README.md"
+    },
+    {
+      "id": "transactions-distributed-concurrency",
+      "slug": "/docs/transactions/distributed-concurrency",
+      "path": "docs/transactions/distributed-concurrency.md"
+    },
+    {
+      "id": "transactions-error-handling",
+      "slug": "/docs/transactions/error-handling",
+      "path": "docs/transactions/error-handling.md"
+    },
+    {
+      "id": "transactions-introduction",
+      "slug": "/docs/transactions/introduction",
+      "path": "docs/transactions/introduction.md"
+    },
+    {
+      "id": "transactions-isolation",
+      "slug": "/docs/transactions/isolation",
+      "path": "docs/transactions/isolation.md"
+    },
+    {
+      "id": "transactions-optimistic-concurrency",
+      "slug": "/docs/transactions/optimistic-concurrency",
+      "path": "docs/transactions/optimistic-concurrency.md"
+    },
+    {
+      "id": "transactions-pessimistic-concurrency",
+      "slug": "/docs/transactions/pessimistic-concurrency",
+      "path": "docs/transactions/pessimistic-concurrency.md"
+    },
+    {
+      "id": "transactions-readme",
+      "slug": "/docs/transactions",
+      "path": "docs/transactions/README.md"
+    },
+    {
+      "id": "transactions-transaction-context",
+      "slug": "/docs/transactions/transaction-context",
+      "path": "docs/transactions/transaction-context.md"
+    },
+    {
+      "id": "website-architecture-page",
+      "slug": "/architecture",
+      "path": "website-context/architecture-page.md"
+    },
+    {
+      "id": "website-documentation-page",
+      "slug": "/documentation",
+      "path": "website-context/documentation-page.md"
+    },
+    {
+      "id": "website-ecosystem-page",
+      "slug": "/ecosystem",
+      "path": "website-context/ecosystem-page.md"
+    },
+    {
+      "id": "website-faq",
+      "slug": "/faq",
+      "path": "website-context/faq.md"
+    },
+    {
+      "id": "website-homepage",
+      "slug": "/",
+      "path": "website-context/homepage.md"
+    },
+    {
+      "id": "website-performance-page",
+      "slug": "/performance",
+      "path": "website-context/performance-page.md"
+    },
+    {
+      "id": "website-product-positioning",
+      "slug": "/product",
+      "path": "website-context/product-positioning.md"
+    },
+    {
+      "id": "website-use-cases",
+      "slug": "/use-cases",
+      "path": "website-context/use-cases.md"
+    }
+  ]
+}

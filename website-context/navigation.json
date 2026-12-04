@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 2,
+  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "primary": [
+    "website-homepage",
+    "website-product-positioning",
+    "website-architecture-page",
+    "website-performance-page",
+    "website-ecosystem-page",
+    "documentation-home",
+    "website-use-cases",
+    "website-faq"
+  ],
+  "documentation": [
+    {
+      "category": "getting-started",
+      "documents": [
+        "documentation-home",
+        "getting-started-readme",
+        "getting-started-introduction",
+        "getting-started-installation",
+        "getting-started-quick-start",
+        "getting-started-standalone",
+        "getting-started-nestjs",
+        "getting-started-first-application"
+      ]
+    },
+    {
+      "category": "fundamentals",
+      "documents": [
+        "fundamentals-readme",
+        "fundamentals-configuration",
+        "fundamentals-connections",
+        "fundamentals-collections",
+        "fundamentals-documents",
+        "fundamentals-schemas",
+        "fundamentals-data-types",
+        "fundamentals-indexes"
+      ]
+    },
+    {
+      "category": "orm",
+      "documents": [
+        "orm-readme",
+        "orm-introduction",
+        "orm-entities",
+        "orm-columns",
+        "orm-repositories",
+        "orm-relationships",
+        "orm-generated-values",
+        "orm-validation",
+        "orm-mutations"
+      ]
+    },
+    {
+      "category": "queries",
+      "documents": [
+        "queries-readme",
+        "queries-introduction",
+        "queries-query-builder",
+        "queries-filtering",
+        "queries-sorting",
+        "queries-pagination",
+        "queries-projections",
+        "queries-joins",
+        "queries-aggregations",
+        "queries-streaming",
+        "queries-batch-operations",
+        "queries-optimization"
+      ]
+    },
+    {
+      "category": "transactions",
+      "documents": [
+        "transactions-readme",
+        "transactions-introduction",
+        "transactions-transaction-context",
+        "transactions-isolation",
+        "transactions-optimistic-concurrency",
+        "transactions-pessimistic-concurrency",
+        "transactions-distributed-concurrency",
+        "transactions-error-handling"
+      ]
+    },
+    {
+      "category": "storage",
+      "documents": [
+        "storage-readme",
+        "storage-introduction",
+        "storage-memory",
+        "storage-disk",
+        "storage-amazon-s3",
+        "storage-custom-drivers",
+        "storage-choosing-a-driver"
+      ]
+    },
+    {
+      "category": "migrations",
+      "documents": [
+        "migrations-readme",
+        "migrations-introduction",
+        "migrations-workflow",
+        "migrations-artifacts"
+      ]
+    },
+    {
+      "category": "cli",
+      "documents": [
+        "cli-readme",
+        "cli-introduction",
+        "cli-initialization",
+        "cli-administration",
+        "cli-migrations"
+      ]
+    },
+    {
+      "category": "integrations",
+      "documents": [
+        "integrations-nestjs-readme",
+        "integrations-nestjs-introduction",
+        "integrations-nestjs-connections",
+        "integrations-nestjs-transactions",
+        "integrations-nestjs-lifecycle"
+      ]
+    },
+    {
+      "category": "guides",
+      "documents": [
+        "guides-readme",
+        "guides-rest-api",
+        "guides-document-platform",
+        "guides-reservations",
+        "guides-inventory",
+        "guides-memory-testing",
+        "guides-disk-applications",
+        "guides-s3-deployment",
+        "guides-concurrent-writes",
+        "guides-native-analytics",
+        "guides-schema-migrations",
+        "guides-nestjs-application"
+      ]
+    },
+    {
+      "category": "operations",
+      "documents": [
+        "operations-readme",
+        "operations-deployment",
+        "operations-lifecycle",
+        "operations-resource-budgets",
+        "operations-security-practices",
+        "operations-authorization",
+        "operations-integrity",
+        "operations-cursor-security",
+        "operations-backup-recovery",
+        "operations-conflicts",
+        "operations-unknown-outcomes",
+        "operations-maintenance",
+        "operations-observability",
+        "operations-garbage-collection",
+        "operations-troubleshooting",
+        "operations-upgrades"
+      ]
+    },
+    {
+      "category": "architecture",
+      "documents": [
+        "architecture-readme",
+        "architecture-overview",
+        "architecture-package-boundaries",
+        "architecture-storage-contract",
+        "architecture-physical-formats",
+        "architecture-bplus-tree",
+        "architecture-index-engines",
+        "architecture-query-planner",
+        "architecture-physical-execution",
+        "architecture-batched-joins",
+        "architecture-aggregation-engine",
+        "architecture-index-coverage",
+        "architecture-late-materialization",
+        "architecture-bounded-execution",
+        "architecture-transaction-engine",
+        "architecture-snapshots",
+        "architecture-control-head",
+        "architecture-conditional-publication",
+        "architecture-conflict-detection",
+        "architecture-distributed-locks",
+        "architecture-leases-fencing",
+        "architecture-recovery",
+        "architecture-garbage-collection",
+        "architecture-schema-evolution",
+        "architecture-resource-management",
+        "architecture-security-architecture"
+      ]
+    },
+    {
+      "category": "reference",
+      "documents": [
+        "reference-readme",
+        "reference-compatibility",
+        "reference-errors",
+        "reference-metadata",
+        "reference-core-details",
+        "reference-migrations-details",
+        "reference-disk-details",
+        "reference-s3-details",
+        "reference-core-api",
+        "reference-orm-api",
+        "reference-nestjs-api",
+        "reference-migrations-api",
+        "reference-cli-api",
+        "reference-storage-api",
+        "reference-storage-memory-api",
+        "reference-storage-disk-api",
+        "reference-storage-s3-api"
+      ]
+    },
+    {
+      "category": "product",
+      "documents": [
+        "product-readme",
+        "product-overview",
+        "product-why-duraxis",
+        "product-design-philosophy",
+        "product-features",
+        "product-use-cases",
+        "product-ecosystem",
+        "product-frequently-asked-questions"
+      ]
+    },
+    {
+      "category": "performance",
+      "documents": [
+        "performance-readme",
+        "performance-aggregations",
+        "performance-joins",
+        "performance-reads",
+        "performance-writes",
+        "performance-indexes",
+        "performance-concurrency",
+        "performance-batch-mutations",
+        "performance-memory",
+        "performance-storage-efficiency",
+        "performance-methodology"
+      ]
+    }
+  ]
+}

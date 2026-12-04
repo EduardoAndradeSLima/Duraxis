@@ -1,0 +1,33 @@
+# Repositories
+
+`orm.getRepository(User)` provides insert, save, update, upsert, delete, find, findOne, findById, count, relations and createQueryBuilder. Use findById for identities and indexed predicates for selective reads. Repository count uses native aggregation when eligible. getCount on joined entity queries counts distinct root identities; native raw COUNT(*) counts joined rows. Get transaction-scoped repositories from the callback manager, not from a previously captured standalone repository. See [transactions](../transactions/transaction-context.md).
+
+## Choosing an operation
+
+The following methods use the repository's entity mapping. Obtain a repository from `orm.getRepository(User)` after initialization, or from the transaction callback manager when operations must share a transaction.
+
+| Method                 | Input and behavior                                                                                                                  | Result and absent records                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `insert`               | A write input for a new record; generated/default fields may be omitted. Duplicate identities or unique values fail.                | The inserted entity.                                                          |
+| `save`, `upsert`       | A write input with an identity updates or inserts; `save` delegates to `upsert`. Generated identities may be omitted when creating. | The persisted entity.                                                         |
+| `update`, `updateById` | Primary identity and changes, plus optional mutation options.                                                                       | Mutation counts, including missing count; an absent identity is not inserted. |
+| `delete`               | Primary identity and optional mutation options.                                                                                     | Mutation counts; a missing identity is reported through the result.           |
+| `findById`             | Primary identity; optional relation, signal and lock settings.                                                                      | One hydrated entity or `null`.                                                |
+| `findOne`              | Find options including where, relations and ordering.                                                                               | The first matching entity or `null`.                                          |
+| `find`                 | Find options including where, relations and pagination controls.                                                                    | A readonly array of hydrated entities, empty when none match.                 |
+| `count`                | Find options.                                                                                                                       | A number of matching roots.                                                   |
+
+This fragment uses the `User` class and initialized `orm` in [Duraxis Workspace](../examples/workspace.ts):
+
+```ts
+const users = orm.getRepository(User);
+const created = await users.insert({ id: "u2", email: "second@example.com" });
+const existing = await users.findById(created.id);
+if (!existing) throw new Error("User was not found");
+const update = await users.update(existing.id, { active: false });
+console.log(update.modifiedCount); // 1
+const deleted = await users.delete(existing.id);
+console.log(deleted.deletedCount); // 1
+```
+
+Mutation selectors that do not have a supported indexed path raise `IndexRequiredError`. Validation, uniqueness, foreign-key, resource and transaction errors propagate. `returning` controls whether mutation results include IDs or entities; `maxAffectedRows` bounds affected work. For a multi-operation invariant, obtain `manager.getRepository(User)` inside `orm.transaction`, await every operation and use the transaction-bound repository only during the callback. The [generated reference](../reference/orm-api.md) records the precise options and return types.

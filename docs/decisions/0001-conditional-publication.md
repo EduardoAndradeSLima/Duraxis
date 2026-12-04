@@ -12,4 +12,4 @@ Prepare immutable objects and publish a new control head with a conditional writ
 
 ## Consequences
 
-Readers capture a consistent generation; failed preparation may leave unreachable objects, and contention requires bounded retries or conflicts. The safety argument depends on correct conditional writes and cooperating participants; the protocol cannot defend against arbitrary direct storage mutation. Shared destructive garbage collection remains unsupported without distributed snapshot reachability. See [architecture](../architecture.md) and [distributed concurrency](../distributed-concurrency.md).
+Readers capture a consistent generation; failed preparation may leave unreachable objects, and contention requires bounded retries or conflicts. The safety argument depends on correct conditional writes and cooperating participants; the protocol cannot defend against arbitrary direct storage mutation. Shared destructive garbage collection remains unsupported without distributed snapshot reachability. See [architecture](../architecture/engine-specification.md) and [distributed concurrency](../transactions/distributed-specification.md).

@@ -1,0 +1,3461 @@
+{
+  "schemaVersion": 1,
+  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "benchmarks": [
+    {
+      "id": "aggregate-memory-1000-256",
+      "title": "Covering grouped COUNT/SUM: memory, 1000 records",
+      "category": "aggregation",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "records": 1000,
+        "documentPayloadBytes": 256,
+        "groups": 10
+      },
+      "workload": "Equivalent low-cardinality grouped COUNT/SUM over category values; sequential application Map versus native covering streaming aggregation",
+      "baseline": {
+        "implementation": "application-group",
+        "p50Ms": 58.98043799999982,
+        "documentGets": 1000,
+        "logicalGets": 1067
+      },
+      "measured": {
+        "implementation": "native-index-only-streaming",
+        "p50Ms": 44.99486000000002,
+        "p95Ms": 51.73579199999995,
+        "p99Ms": 51.73579199999995,
+        "documentGets": 0,
+        "logicalGets": 60,
+        "accountedPeakWorkingBytes": 373616
+      },
+      "improvements": {
+        "speedup": 1.310826125472994,
+        "latencyReductionPercent": 23.712231502926183,
+        "logicalGetReductionPercent": 94.3767572633552,
+        "documentGetReductionPercent": 100
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "os": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "arch": "x64",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 8005636096
+        },
+        "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "p50 of three repetitions",
+        "cache": "OS cache not flushed; query-local bounded index caches",
+        "sampleForOperationCounts": 1
+      },
+      "boundaries": [
+        "Shared host, not a production capacity study",
+        "In-process S3 fixture has no HTTP signing/middleware, network or AWS latency",
+        "Logical GETs are not billable AWS requests",
+        "Three-sample p95/p99 are coarse observed maxima",
+        "Working-tree dirty metadata limits exact clean-commit reproducibility"
+      ],
+      "sources": [
+        "benchmarks/results/aggregates-2026-12-03.json",
+        "benchmarks/aggregates.mjs",
+        "benchmarks/results/aggregates-2026-12-03.md"
+      ],
+      "approvedStatement": "In the recorded memory 1000-record grouped workload, covering native aggregation eliminated document GETs (1000 to 0) and reduced logical GETs from 1067 to 60; this is not an AWS billing or universal latency claim."
+    },
+    {
+      "id": "aggregate-memory-10000-256",
+      "title": "Covering grouped COUNT/SUM: memory, 10000 records",
+      "category": "aggregation",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "records": 10000,
+        "documentPayloadBytes": 256,
+        "groups": 10
+      },
+      "workload": "Equivalent low-cardinality grouped COUNT/SUM over category values; sequential application Map versus native covering streaming aggregation",
+      "baseline": {
+        "implementation": "application-group",
+        "p50Ms": 509.7701810000017,
+        "documentGets": 10000,
+        "logicalGets": 10664
+      },
+      "measured": {
+        "implementation": "native-index-only-streaming",
+        "p50Ms": 407.56816900000194,
+        "p95Ms": 410.54955199999677,
+        "p99Ms": 410.54955199999677,
+        "documentGets": 0,
+        "logicalGets": 486,
+        "accountedPeakWorkingBytes": 1934414
+      },
+      "improvements": {
+        "speedup": 1.2507605347364583,
+        "latencyReductionPercent": 20.048644626390843,
+        "logicalGetReductionPercent": 95.44261065266316,
+        "documentGetReductionPercent": 100
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "os": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "arch": "x64",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 8005636096
+        },
+        "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "p50 of three repetitions",
+        "cache": "OS cache not flushed; query-local bounded index caches",
+        "sampleForOperationCounts": 1
+      },
+      "boundaries": [
+        "Shared host, not a production capacity study",
+        "In-process S3 fixture has no HTTP signing/middleware, network or AWS latency",
+        "Logical GETs are not billable AWS requests",
+        "Three-sample p95/p99 are coarse observed maxima",
+        "Working-tree dirty metadata limits exact clean-commit reproducibility"
+      ],
+      "sources": [
+        "benchmarks/results/aggregates-2026-12-03.json",
+        "benchmarks/aggregates.mjs",
+        "benchmarks/results/aggregates-2026-12-03.md"
+      ],
+      "approvedStatement": "In the recorded memory 10000-record grouped workload, covering native aggregation eliminated document GETs (10000 to 0) and reduced logical GETs from 10664 to 486; this is not an AWS billing or universal latency claim."
+    },
+    {
+      "id": "aggregate-disk-1000-256",
+      "title": "Covering grouped COUNT/SUM: disk, 1000 records",
+      "category": "aggregation",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "records": 1000,
+        "documentPayloadBytes": 256,
+        "groups": 10
+      },
+      "workload": "Equivalent low-cardinality grouped COUNT/SUM over category values; sequential application Map versus native covering streaming aggregation",
+      "baseline": {
+        "implementation": "application-group",
+        "p50Ms": 751.3505329999998,
+        "documentGets": 1000,
+        "logicalGets": 1067
+      },
+      "measured": {
+        "implementation": "native-index-only-streaming",
+        "p50Ms": 91.28829799999949,
+        "p95Ms": 97.72175100000004,
+        "p99Ms": 97.72175100000004,
+        "documentGets": 0,
+        "logicalGets": 60,
+        "accountedPeakWorkingBytes": 373616
+      },
+      "improvements": {
+        "speedup": 8.230524059064,
+        "latencyReductionPercent": 87.85010537817779,
+        "logicalGetReductionPercent": 94.3767572633552,
+        "documentGetReductionPercent": 100
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "os": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "arch": "x64",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 8005636096
+        },
+        "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "p50 of three repetitions",
+        "cache": "OS cache not flushed; query-local bounded index caches",
+        "sampleForOperationCounts": 1
+      },
+      "boundaries": [
+        "Shared host, not a production capacity study",
+        "In-process S3 fixture has no HTTP signing/middleware, network or AWS latency",
+        "Logical GETs are not billable AWS requests",
+        "Three-sample p95/p99 are coarse observed maxima",
+        "Working-tree dirty metadata limits exact clean-commit reproducibility"
+      ],
+      "sources": [
+        "benchmarks/results/aggregates-2026-12-03.json",
+        "benchmarks/aggregates.mjs",
+        "benchmarks/results/aggregates-2026-12-03.md"
+      ],
+      "approvedStatement": "In the recorded disk 1000-record grouped workload, covering native aggregation eliminated document GETs (1000 to 0) and reduced logical GETs from 1067 to 60; this is not an AWS billing or universal latency claim."
+    },
+    {
+      "id": "aggregate-s3-fixture-1000-256",
+      "title": "Covering grouped COUNT/SUM: s3-fixture, 1000 records",
+      "category": "aggregation",
+      "driver": "s3-fixture",
+      "transport": "in-process SDK fixture; no network/AWS",
+      "dataset": {
+        "records": 1000,
+        "documentPayloadBytes": 256,
+        "groups": 10
+      },
+      "workload": "Equivalent low-cardinality grouped COUNT/SUM over category values; sequential application Map versus native covering streaming aggregation",
+      "baseline": {
+        "implementation": "application-group",
+        "p50Ms": 185.73230000000012,
+        "documentGets": 1000,
+        "logicalGets": 1067
+      },
+      "measured": {
+        "implementation": "native-index-only-streaming",
+        "p50Ms": 63.17171899999994,
+        "p95Ms": 65.70883099999992,
+        "p99Ms": 65.70883099999992,
+        "documentGets": 0,
+        "logicalGets": 60,
+        "accountedPeakWorkingBytes": 373616
+      },
+      "improvements": {
+        "speedup": 2.9401178714164846,
+        "latencyReductionPercent": 65.98775818745587,
+        "logicalGetReductionPercent": 94.3767572633552,
+        "documentGetReductionPercent": 100
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "os": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "arch": "x64",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 8005636096
+        },
+        "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "p50 of three repetitions",
+        "cache": "OS cache not flushed; query-local bounded index caches",
+        "sampleForOperationCounts": 1
+      },
+      "boundaries": [
+        "Shared host, not a production capacity study",
+        "In-process S3 fixture has no HTTP signing/middleware, network or AWS latency",
+        "Logical GETs are not billable AWS requests",
+        "Three-sample p95/p99 are coarse observed maxima",
+        "Working-tree dirty metadata limits exact clean-commit reproducibility"
+      ],
+      "sources": [
+        "benchmarks/results/aggregates-2026-12-03.json",
+        "benchmarks/aggregates.mjs",
+        "benchmarks/results/aggregates-2026-12-03.md"
+      ],
+      "approvedStatement": "In the recorded s3-fixture 1000-record grouped workload, covering native aggregation eliminated document GETs (1000 to 0) and reduced logical GETs from 1067 to 60; this is not an AWS billing or universal latency claim."
+    },
+    {
+      "id": "aggregate-memory-1000-4096",
+      "title": "Covering grouped COUNT/SUM: memory, 1000 records",
+      "category": "aggregation",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "records": 1000,
+        "documentPayloadBytes": 4096,
+        "groups": 10
+      },
+      "workload": "Equivalent low-cardinality grouped COUNT/SUM over category values; sequential application Map versus native covering streaming aggregation",
+      "baseline": {
+        "implementation": "application-group",
+        "p50Ms": 69.71360900000002,
+        "documentGets": 1000,
+        "logicalGets": 1067
+      },
+      "measured": {
+        "implementation": "native-index-only-streaming",
+        "p50Ms": 44.21381100000008,
+        "p95Ms": 47.755484000000024,
+        "p99Ms": 47.755484000000024,
+        "documentGets": 0,
+        "logicalGets": 60,
+        "accountedPeakWorkingBytes": 373616
+      },
+      "improvements": {
+        "speedup": 1.5767382956425062,
+        "latencyReductionPercent": 36.577934159168166,
+        "logicalGetReductionPercent": 94.3767572633552,
+        "documentGetReductionPercent": 100
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "os": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "arch": "x64",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 8005636096
+        },
+        "commit": "6ce8992aa380e4af7a6211ad23aff8ded352e506",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "p50 of three repetitions",
+        "cache": "OS cache not flushed; query-local bounded index caches",
+        "sampleForOperationCounts": 1
+      },
+      "boundaries": [
+        "Shared host, not a production capacity study",
+        "In-process S3 fixture has no HTTP signing/middleware, network or AWS latency",
+        "Logical GETs are not billable AWS requests",
+        "Three-sample p95/p99 are coarse observed maxima",
+        "Working-tree dirty metadata limits exact clean-commit reproducibility"
+      ],
+      "sources": [
+        "benchmarks/results/aggregates-2026-12-03.json",
+        "benchmarks/aggregates.mjs",
+        "benchmarks/results/aggregates-2026-12-03.md"
+      ],
+      "approvedStatement": "In the recorded memory 1000-record grouped workload, covering native aggregation eliminated document GETs (1000 to 0) and reduced logical GETs from 1067 to 60; this is not an AWS billing or universal latency claim."
+    },
+    {
+      "id": "join-memory-16-4-one-to-one",
+      "title": "Native one-to-one: memory, fanout 4",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 16,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "one-to-one",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 5.1544999999999845,
+        "logicalGets": 41
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 3.3633000000000948,
+        "p95Ms": 4.0548,
+        "p99Ms": 4.0548,
+        "logicalGets": 38
+      },
+      "improvements": {
+        "speedup": 1.5325721761364848,
+        "latencyReductionPercent": 34.75021825589087,
+        "logicalGetReductionPercent": 7.317073170731703
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 5,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-memory-delivery/2026-12-02t15-24-53-709z-13568.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory one-to-one workload (parents 16, fanout 4), native batch-64 p50 was 3.36 ms versus 5.15 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-16-4-one-to-many",
+      "title": "Native one-to-many: memory, fanout 4",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 16,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "one-to-many",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 5.42690000000016,
+        "logicalGets": 95
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 4.671899999999823,
+        "p95Ms": 4.866900000000442,
+        "p99Ms": 4.866900000000442,
+        "logicalGets": 92
+      },
+      "improvements": {
+        "speedup": 1.1616044863974753,
+        "latencyReductionPercent": 13.912178223300863,
+        "logicalGetReductionPercent": 3.157894736842104
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 5,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-memory-delivery/2026-12-02t15-24-53-709z-13568.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory one-to-many workload (parents 16, fanout 4), native batch-64 p50 was 4.67 ms versus 5.43 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-16-4-many-to-many",
+      "title": "Native many-to-many: memory, fanout 4",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 16,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "many-to-many",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 26.204999999999927,
+        "logicalGets": 163
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 22.71180000000095,
+        "p95Ms": 24.57890000000043,
+        "p99Ms": 24.57890000000043,
+        "logicalGets": 158
+      },
+      "improvements": {
+        "speedup": 1.1538055107916956,
+        "latencyReductionPercent": 13.330280480820411,
+        "logicalGetReductionPercent": 3.0674846625766916
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 5,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-memory-delivery/2026-12-02t15-24-53-709z-13568.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory many-to-many workload (parents 16, fanout 4), native batch-64 p50 was 22.71 ms versus 26.20 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-16-4-nested",
+      "title": "Native nested: memory, fanout 4",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 16,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "nested",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 16.12590000000091,
+        "logicalGets": 115
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 16.342399999999543,
+        "p95Ms": 16.969500000001062,
+        "p99Ms": 16.969500000001062,
+        "logicalGets": 108
+      },
+      "improvements": {
+        "speedup": 0.9867522518113228,
+        "latencyReductionPercent": -1.342560725284292,
+        "logicalGetReductionPercent": 6.086956521739129
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 5,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-memory-delivery/2026-12-02t15-24-53-709z-13568.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory nested workload (parents 16, fanout 4), native batch-64 p50 was 16.34 ms versus 16.13 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-16-4-multiple",
+      "title": "Native multiple: memory, fanout 4",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 16,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "multiple",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 17.820400000000518,
+        "logicalGets": 116
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 18.66899999999805,
+        "p95Ms": 20.784999999999854,
+        "p99Ms": 20.784999999999854,
+        "logicalGets": 110
+      },
+      "improvements": {
+        "speedup": 0.954544967593464,
+        "latencyReductionPercent": -4.761958205189032,
+        "logicalGetReductionPercent": 5.1724137931034475
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 5,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-memory-delivery/2026-12-02t15-24-53-709z-13568.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory multiple workload (parents 16, fanout 4), native batch-64 p50 was 18.67 ms versus 17.82 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-16-4-repeated-keys",
+      "title": "Native repeated-keys: memory, fanout 4",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 16,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "repeated-keys",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 12.972600000000966,
+        "logicalGets": 91
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 13.681499999998778,
+        "p95Ms": 16.677700000000186,
+        "p99Ms": 16.677700000000186,
+        "logicalGets": 88
+      },
+      "improvements": {
+        "speedup": 0.9481855059753773,
+        "latencyReductionPercent": -5.464594607077666,
+        "logicalGetReductionPercent": 3.296703296703296
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 5,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-memory-delivery/2026-12-02t15-24-53-709z-13568.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory repeated-keys workload (parents 16, fanout 4), native batch-64 p50 was 13.68 ms versus 12.97 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-16-4-distinct-keys",
+      "title": "Native distinct-keys: memory, fanout 4",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 16,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "distinct-keys",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 9.795200000000477,
+        "logicalGets": 40
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 11.691200000001118,
+        "p95Ms": 12.52560000000085,
+        "p99Ms": 12.52560000000085,
+        "logicalGets": 37
+      },
+      "improvements": {
+        "speedup": 0.8378267414807326,
+        "latencyReductionPercent": -19.356419470766784,
+        "logicalGetReductionPercent": 7.499999999999996
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 5,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-memory-delivery/2026-12-02t15-24-53-709z-13568.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory distinct-keys workload (parents 16, fanout 4), native batch-64 p50 was 11.69 ms versus 9.80 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-disk-8-4-one-to-one",
+      "title": "Native one-to-one: disk, fanout 4",
+      "category": "join",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "parents": 8,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "one-to-one",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 42.63630000000012,
+        "logicalGets": 24
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 43.69180000000006,
+        "p95Ms": 47.654399999999896,
+        "p99Ms": 47.654399999999896,
+        "logicalGets": 21
+      },
+      "improvements": {
+        "speedup": 0.9758421488700412,
+        "latencyReductionPercent": -2.4755900488549365,
+        "logicalGetReductionPercent": 12.5
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-disk-delivery/2026-12-02t15-25-30-427z-31660.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded disk one-to-one workload (parents 8, fanout 4), native batch-64 p50 was 43.69 ms versus 42.64 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-disk-8-4-one-to-many",
+      "title": "Native one-to-many: disk, fanout 4",
+      "category": "join",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "parents": 8,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "one-to-many",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 110.4341000000004,
+        "logicalGets": 50
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 94.76209999999992,
+        "p95Ms": 139.5600999999997,
+        "p99Ms": 139.5600999999997,
+        "logicalGets": 47
+      },
+      "improvements": {
+        "speedup": 1.1653825738349033,
+        "latencyReductionPercent": 14.19126882004782,
+        "logicalGetReductionPercent": 6.000000000000005
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-disk-delivery/2026-12-02t15-25-30-427z-31660.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded disk one-to-many workload (parents 8, fanout 4), native batch-64 p50 was 94.76 ms versus 110.43 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-disk-8-4-many-to-many",
+      "title": "Native many-to-many: disk, fanout 4",
+      "category": "join",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "parents": 8,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "many-to-many",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 178.28899999999885,
+        "logicalGets": 85
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 168.1404999999977,
+        "p95Ms": 169.0090999999993,
+        "p99Ms": 169.0090999999993,
+        "logicalGets": 80
+      },
+      "improvements": {
+        "speedup": 1.0603572607432552,
+        "latencyReductionPercent": 5.692162724565852,
+        "logicalGetReductionPercent": 5.882352941176472
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-disk-delivery/2026-12-02t15-25-30-427z-31660.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded disk many-to-many workload (parents 8, fanout 4), native batch-64 p50 was 168.14 ms versus 178.29 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-disk-8-4-nested",
+      "title": "Native nested: disk, fanout 4",
+      "category": "join",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "parents": 8,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "nested",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 140.8335999999981,
+        "logicalGets": 62
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 132.9369000000006,
+        "p95Ms": 148.41240000000107,
+        "p99Ms": 148.41240000000107,
+        "logicalGets": 55
+      },
+      "improvements": {
+        "speedup": 1.059401866599849,
+        "latencyReductionPercent": 5.607113643333417,
+        "logicalGetReductionPercent": 11.290322580645162
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-disk-delivery/2026-12-02t15-25-30-427z-31660.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded disk nested workload (parents 8, fanout 4), native batch-64 p50 was 132.94 ms versus 140.83 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-disk-8-4-multiple",
+      "title": "Native multiple: disk, fanout 4",
+      "category": "join",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "parents": 8,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "multiple",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 143.12739999999758,
+        "logicalGets": 62
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 148.24919999999838,
+        "p95Ms": 149.17900000000373,
+        "p99Ms": 149.17900000000373,
+        "logicalGets": 56
+      },
+      "improvements": {
+        "speedup": 0.9654514155894206,
+        "latencyReductionPercent": -3.5784902122171447,
+        "logicalGetReductionPercent": 9.677419354838712
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-disk-delivery/2026-12-02t15-25-30-427z-31660.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded disk multiple workload (parents 8, fanout 4), native batch-64 p50 was 148.25 ms versus 143.13 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-disk-8-4-repeated-keys",
+      "title": "Native repeated-keys: disk, fanout 4",
+      "category": "join",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "parents": 8,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "repeated-keys",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 93.42870000000403,
+        "logicalGets": 49
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 88.66240000000107,
+        "p95Ms": 110.7413000000015,
+        "p99Ms": 110.7413000000015,
+        "logicalGets": 46
+      },
+      "improvements": {
+        "speedup": 1.0537578500018372,
+        "latencyReductionPercent": 5.10153732204639,
+        "logicalGetReductionPercent": 6.122448979591832
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-disk-delivery/2026-12-02t15-25-30-427z-31660.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded disk repeated-keys workload (parents 8, fanout 4), native batch-64 p50 was 88.66 ms versus 93.43 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-disk-8-4-distinct-keys",
+      "title": "Native distinct-keys: disk, fanout 4",
+      "category": "join",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "parents": 8,
+        "fanout": 4,
+        "tagsPerChild": 1
+      },
+      "workload": "distinct-keys",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 49.16900000000169,
+        "logicalGets": 23
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 50.10319999999774,
+        "p95Ms": 51.07519999999931,
+        "p99Ms": 51.07519999999931,
+        "logicalGets": 20
+      },
+      "improvements": {
+        "speedup": 0.9813544843443912,
+        "latencyReductionPercent": -1.899977628172267,
+        "logicalGetReductionPercent": 13.043478260869568
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-disk-delivery/2026-12-02t15-25-30-427z-31660.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded disk distinct-keys workload (parents 8, fanout 4), native batch-64 p50 was 50.10 ms versus 49.17 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-4-64-one-to-many",
+      "title": "Native one-to-many: memory, fanout 64",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 4,
+        "fanout": 64,
+        "tagsPerChild": 4
+      },
+      "workload": "one-to-many",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 15.482300000000123,
+        "logicalGets": 299
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 15.360000000000127,
+        "p95Ms": 15.966400000000249,
+        "p99Ms": 15.966400000000249,
+        "logicalGets": 295
+      },
+      "improvements": {
+        "speedup": 1.007962239583333,
+        "latencyReductionPercent": 0.789934312085383,
+        "logicalGetReductionPercent": 1.3377926421404673
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-high-fanout-delivery/2026-12-02t15-26-23-331z-14504.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory one-to-many workload (parents 4, fanout 64), native batch-64 p50 was 15.36 ms versus 15.48 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-4-64-many-to-many",
+      "title": "Native many-to-many: memory, fanout 64",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 4,
+        "fanout": 64,
+        "tagsPerChild": 4
+      },
+      "workload": "many-to-many",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 269.04869999999937,
+        "logicalGets": 1572
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 189.95750000000407,
+        "p95Ms": 197.2404000000024,
+        "p99Ms": 197.2404000000024,
+        "logicalGets": 1414
+      },
+      "improvements": {
+        "speedup": 1.4163626074253115,
+        "latencyReductionPercent": 29.396611096799752,
+        "logicalGetReductionPercent": 10.050890585241735
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-high-fanout-delivery/2026-12-02t15-26-23-331z-14504.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory many-to-many workload (parents 4, fanout 64), native batch-64 p50 was 189.96 ms versus 269.05 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-4-64-multiple",
+      "title": "Native multiple: memory, fanout 64",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 4,
+        "fanout": 64,
+        "tagsPerChild": 4
+      },
+      "workload": "multiple",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 42.19829999999638,
+        "logicalGets": 308
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 40.04460000000108,
+        "p95Ms": 47.99330000000191,
+        "p99Ms": 47.99330000000191,
+        "logicalGets": 300
+      },
+      "improvements": {
+        "speedup": 1.05378253247617,
+        "latencyReductionPercent": 5.103760104069311,
+        "logicalGetReductionPercent": 2.5974025974025983
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-high-fanout-delivery/2026-12-02t15-26-23-331z-14504.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory multiple workload (parents 4, fanout 64), native batch-64 p50 was 40.04 ms versus 42.20 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "join-memory-4-64-repeated-keys",
+      "title": "Native repeated-keys: memory, fanout 64",
+      "category": "join",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "parents": 4,
+        "fanout": 64,
+        "tagsPerChild": 4
+      },
+      "workload": "repeated-keys",
+      "baseline": {
+        "implementation": "frozen pre-change RelationLoader algorithm on current Core",
+        "p50Ms": 33.03639999999723,
+        "logicalGets": 284
+      },
+      "measured": {
+        "implementation": "batched-index-join; batch 64",
+        "p50Ms": 36.179700000000594,
+        "p95Ms": 36.911299999999756,
+        "p99Ms": 36.911299999999756,
+        "logicalGets": 280
+      },
+      "improvements": {
+        "speedup": 0.9131197881684118,
+        "latencyReductionPercent": -9.51465656065318,
+        "logicalGetReductionPercent": 1.4084507042253502
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": {
+          "os": "win32",
+          "release": "10.0.26200",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) 5 120U",
+          "logicalCpus": 12,
+          "totalMemoryBytes": 16849256448
+        },
+        "commit": "1c7f2c3dd7d94bdcd1dabe3d33e9ad70c43550c8",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "cache": "cold reopens engine; warm reuses engine. Query page caches are always query-local. OS and S3 server caches are uncontrolled.",
+        "statistic": "p50; warm nonselective hydrated graph"
+      },
+      "boundaries": [
+        "Equivalent hydrated identity graphs checked; read-only seed",
+        "Historical loader algorithm runs on measured Core, not an old release binary",
+        "Small sample count; uncontrolled OS caches; regressions retained",
+        "No real AWS measurements"
+      ],
+      "sources": [
+        "benchmarks/results/joins-high-fanout-delivery/2026-12-02t15-26-23-331z-14504.json",
+        "benchmarks/joins.mjs",
+        "docs/engineering-reports/join-benchmarks-2026-12-02.md"
+      ],
+      "approvedStatement": "In the recorded memory repeated-keys workload (parents 4, fanout 64), native batch-64 p50 was 36.18 ms versus 33.04 ms for the historical loader algorithm; this is not a universal latency improvement."
+    },
+    {
+      "id": "write-path-validate-encode-256",
+      "title": "Historical validate-encode, 256-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 256,
+        "documentsPerOperation": 1
+      },
+      "workload": "validate-encode",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 0.2594999999999743,
+        "throughput": 2672.310586625619
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 0.1209999999999809,
+        "p95Ms": 0.2587000000000046,
+        "p99Ms": 0.6182000000000016,
+        "throughput": 5278.967011735147,
+        "sampledAllocatedBytes": 10912728,
+        "sampledPeakHeap": 9120424
+      },
+      "improvements": {
+        "speedup": 2.14462809917368,
+        "latencyReductionPercent": 53.371868978808145,
+        "throughputIncreasePercent": 97.54316875273865
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory validate-encode workload (256-byte text payload) measured p50 0.121 ms versus 0.259 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-insert-256",
+      "title": "Historical insert, 256-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 256,
+        "documentsPerOperation": 1
+      },
+      "workload": "insert",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 3.501199999999926,
+        "throughput": 254.78765105404378
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 2.985200000000077,
+        "p95Ms": 4.44459999999998,
+        "p99Ms": 5.011099999999999,
+        "throughput": 312.7628185059258,
+        "sampledAllocatedBytes": 142092048,
+        "sampledPeakHeap": 13258408
+      },
+      "improvements": {
+        "speedup": 1.1728527401848572,
+        "latencyReductionPercent": 14.737804181419511,
+        "throughputIncreasePercent": 22.754308229634223
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory insert workload (256-byte text payload) measured p50 2.985 ms versus 3.501 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-update-256",
+      "title": "Historical update, 256-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 256,
+        "documentsPerOperation": 1
+      },
+      "workload": "update",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 2.84680000000003,
+        "throughput": 325.54001391358014
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 1.6840000000000828,
+        "p95Ms": 2.679200000000037,
+        "p99Ms": 3.675700000000006,
+        "throughput": 511.88049023818303,
+        "sampledAllocatedBytes": 114129248,
+        "sampledPeakHeap": 13426256
+      },
+      "improvements": {
+        "speedup": 1.6904988123514788,
+        "latencyReductionPercent": 40.84586202051198,
+        "throughputIncreasePercent": 57.24042156429654
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory update workload (256-byte text payload) measured p50 1.684 ms versus 2.847 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-indexed-update-256",
+      "title": "Historical indexed-update, 256-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 256,
+        "documentsPerOperation": 1
+      },
+      "workload": "indexed-update",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 3.447599999999966,
+        "throughput": 240.39172312065963
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 2.3432999999999993,
+        "p95Ms": 3.1817000000000917,
+        "p99Ms": 3.6902000000000044,
+        "throughput": 397.99949533664,
+        "sampledAllocatedBytes": 147239304,
+        "sampledPeakHeap": 17847680
+      },
+      "improvements": {
+        "speedup": 1.4712584816284586,
+        "latencyReductionPercent": 32.0309780717014,
+        "throughputIncreasePercent": 65.56289466624956
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory indexed-update workload (256-byte text payload) measured p50 2.343 ms versus 3.448 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-batch-20-256",
+      "title": "Historical batch-20, 256-byte text payload",
+      "category": "batch-mutation",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 256,
+        "documentsPerOperation": 20
+      },
+      "workload": "batch-20",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 26.77249999999981,
+        "throughput": 699.3697804066306
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 16.518299999999954,
+        "p95Ms": 25.55910000000017,
+        "p99Ms": 27.47030000000018,
+        "throughput": 1174.5129515011308,
+        "sampledAllocatedBytes": 176259648,
+        "sampledPeakHeap": 17170040
+      },
+      "improvements": {
+        "speedup": 1.6207781672448063,
+        "latencyReductionPercent": 38.301241946026444,
+        "throughputIncreasePercent": 67.93876206922187
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 20,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory batch-20 workload (256-byte text payload) measured p50 16.518 ms versus 26.772 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-validate-encode-32768",
+      "title": "Historical validate-encode, 32768-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 32768,
+        "documentsPerOperation": 1
+      },
+      "workload": "validate-encode",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 0.26769999999987704,
+        "throughput": 3101.073281462705
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 0.13269999999988613,
+        "p95Ms": 0.3025000000000091,
+        "p99Ms": 0.39580000000000837,
+        "throughput": 5612.7431720978975,
+        "sampledAllocatedBytes": 13582856,
+        "sampledPeakHeap": 16604912
+      },
+      "improvements": {
+        "speedup": 2.0173323285614675,
+        "latencyReductionPercent": 50.42958535676239,
+        "throughputIncreasePercent": 80.99356779632423
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory validate-encode workload (32768-byte text payload) measured p50 0.133 ms versus 0.268 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-insert-32768",
+      "title": "Historical insert, 32768-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 32768,
+        "documentsPerOperation": 1
+      },
+      "workload": "insert",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 2.7080000000000837,
+        "throughput": 339.9235443963946
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 2.4674999999999727,
+        "p95Ms": 3.8940000000000055,
+        "p99Ms": 4.644200000000183,
+        "throughput": 361.98754328466043,
+        "sampledAllocatedBytes": 145931600,
+        "sampledPeakHeap": 16098960
+      },
+      "improvements": {
+        "speedup": 1.097467071935203,
+        "latencyReductionPercent": 8.881093057610912,
+        "throughputIncreasePercent": 6.490871036145807
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory insert workload (32768-byte text payload) measured p50 2.467 ms versus 2.708 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-update-32768",
+      "title": "Historical update, 32768-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 32768,
+        "documentsPerOperation": 1
+      },
+      "workload": "update",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 2.6291000000001077,
+        "throughput": 347.6169122580155
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 1.896600000000035,
+        "p95Ms": 2.645600000000286,
+        "p99Ms": 3.289800000000014,
+        "throughput": 479.89480705829305,
+        "sampledAllocatedBytes": 131213856,
+        "sampledPeakHeap": 17295456
+      },
+      "improvements": {
+        "speedup": 1.3862174417378779,
+        "latencyReductionPercent": 27.861245293067693,
+        "throughputIncreasePercent": 38.05277883088023
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory update workload (32768-byte text payload) measured p50 1.897 ms versus 2.629 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-indexed-update-32768",
+      "title": "Historical indexed-update, 32768-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 32768,
+        "documentsPerOperation": 1
+      },
+      "workload": "indexed-update",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 7.777599999999893,
+        "throughput": 121.6914527817692
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 2.481800000000021,
+        "p95Ms": 3.3146999999999025,
+        "p99Ms": 3.89429999999993,
+        "throughput": 370.91602906201257,
+        "sampledAllocatedBytes": 174031456,
+        "sampledPeakHeap": 16344720
+      },
+      "improvements": {
+        "speedup": 3.1338544604721683,
+        "latencyReductionPercent": 68.0904134951649,
+        "throughputIncreasePercent": 204.8003952481206
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory indexed-update workload (32768-byte text payload) measured p50 2.482 ms versus 7.778 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-batch-20-32768",
+      "title": "Historical batch-20, 32768-byte text payload",
+      "category": "batch-mutation",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 32768,
+        "documentsPerOperation": 20
+      },
+      "workload": "batch-20",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 74.72779999999966,
+        "throughput": 266.80905376502585
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 22.647100000000137,
+        "p95Ms": 45.878600000000006,
+        "p99Ms": 49.492499999999836,
+        "throughput": 672.9254339738181,
+        "sampledAllocatedBytes": 246106784,
+        "sampledPeakHeap": 40848240
+      },
+      "improvements": {
+        "speedup": 3.2996630915216167,
+        "latencyReductionPercent": 69.69387563932,
+        "throughputIncreasePercent": 152.21236853770787
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 20,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory batch-20 workload (32768-byte text payload) measured p50 22.647 ms versus 74.728 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-validate-encode-262144",
+      "title": "Historical validate-encode, 262144-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 262144,
+        "documentsPerOperation": 1
+      },
+      "workload": "validate-encode",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 1.7935999999999694,
+        "throughput": 487.77513566246006
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 1.221900000000005,
+        "p95Ms": 1.568699999999808,
+        "p99Ms": 2.0767000000000735,
+        "throughput": 770.450451561008,
+        "sampledAllocatedBytes": 63326800,
+        "sampledPeakHeap": 49093520
+      },
+      "improvements": {
+        "speedup": 1.4678778950813995,
+        "latencyReductionPercent": 31.874442462085973,
+        "throughputIncreasePercent": 57.951973200651
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory validate-encode workload (262144-byte text payload) measured p50 1.222 ms versus 1.794 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-insert-262144",
+      "title": "Historical insert, 262144-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 262144,
+        "documentsPerOperation": 1
+      },
+      "workload": "insert",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 8.761599999999817,
+        "throughput": 104.75610526438193
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 6.971399999999903,
+        "p95Ms": 8.757200000000012,
+        "p99Ms": 10.563000000000102,
+        "throughput": 132.31363624335128,
+        "sampledAllocatedBytes": 238536880,
+        "sampledPeakHeap": 36838504
+      },
+      "improvements": {
+        "speedup": 1.2567920360329257,
+        "latencyReductionPercent": 20.432341124908127,
+        "throughputIncreasePercent": 26.306372224721475
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory insert workload (262144-byte text payload) measured p50 6.971 ms versus 8.762 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-update-262144",
+      "title": "Historical update, 262144-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 262144,
+        "documentsPerOperation": 1
+      },
+      "workload": "update",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 10.497199999999793,
+        "throughput": 87.27263841331362
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 10.652399999999943,
+        "p95Ms": 18.873000000000502,
+        "p99Ms": 53.76789999999983,
+        "throughput": 72.04241396262668,
+        "sampledAllocatedBytes": 277905776,
+        "sampledPeakHeap": 30058608
+      },
+      "improvements": {
+        "speedup": 0.9854305133115401,
+        "latencyReductionPercent": -1.4784895019638755,
+        "throughputIncreasePercent": -17.45131661834064
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory update workload (262144-byte text payload) measured p50 10.652 ms versus 10.497 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-indexed-update-262144",
+      "title": "Historical indexed-update, 262144-byte text payload",
+      "category": "write",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 262144,
+        "documentsPerOperation": 1
+      },
+      "workload": "indexed-update",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 11.60399999999936,
+        "throughput": 77.29340150096063
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 12.241799999999785,
+        "p95Ms": 16.76260000000002,
+        "p99Ms": 21.26180000000022,
+        "throughput": 72.24576912520705,
+        "sampledAllocatedBytes": 407767960,
+        "sampledPeakHeap": 43954816
+      },
+      "improvements": {
+        "speedup": 0.9478998186540839,
+        "latencyReductionPercent": -5.49638055843209,
+        "throughputIncreasePercent": -6.530482910227264
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 100,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory indexed-update workload (262144-byte text payload) measured p50 12.242 ms versus 11.604 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "write-path-batch-20-262144",
+      "title": "Historical batch-20, 262144-byte text payload",
+      "category": "batch-mutation",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "payloadTextBytes": 262144,
+        "documentsPerOperation": 20
+      },
+      "workload": "batch-20",
+      "baseline": {
+        "implementation": "a016c22",
+        "p50Ms": 173.07160000000113,
+        "throughput": 111.59110786256993
+      },
+      "measured": {
+        "implementation": "current",
+        "p50Ms": 100.9919000000009,
+        "p95Ms": 121.6234999999997,
+        "p99Ms": 139.69819999999982,
+        "throughput": 190.0267861757793,
+        "sampledAllocatedBytes": 816949480,
+        "sampledPeakHeap": 50236176
+      },
+      "improvements": {
+        "speedup": 1.7137176347806071,
+        "latencyReductionPercent": 41.64732977565341,
+        "throughputIncreasePercent": 70.28846636221846
+      },
+      "environment": {
+        "runtime": "v24.21.0",
+        "platform": "win32",
+        "hardware": null,
+        "baselineCommit": "a016c22",
+        "measuredCommit": null
+      },
+      "methodology": {
+        "repetitions": 20,
+        "statistic": "per-operation p50",
+        "configuration": {
+          "iterations": 100,
+          "batchIterations": 20,
+          "batchSize": 20,
+          "warmup": 10,
+          "batchWarmup": 3,
+          "sizes": [256, 32768, 262144],
+          "memoryStorageBytes": 536870912,
+          "maxStorageReadBytes": 1048576,
+          "maxTransactionWorkingBytes": 268435456,
+          "maxDatabaseWorkingBytes": 536870912,
+          "samplingInterval": 32768,
+          "note": "Fresh processes, baseline then current, explicit GC between cases. Inspector sampling includes collected allocations; profiler overhead is included. PayloadBytes measures text only; each JSON value also contains 32 objects. Batch p99 has only 20 observations. No confidence intervals or production-capacity claim."
+        }
+      },
+      "boundaries": [
+        "Historical implementation comparison, not current-release capacity",
+        "Hardware/current full commit not recorded in this artifact",
+        "Inspector allocation sampling affects timings; payload text excludes additional JSON objects"
+      ],
+      "sources": [
+        "benchmarks/results/write-path-review.json",
+        "benchmarks/document-paths.mjs",
+        "docs/engineering-reports/write-path-review-2026-12-01.md"
+      ],
+      "approvedStatement": "The recorded historical Memory batch-20 workload (262144-byte text payload) measured p50 100.992 ms versus 173.072 ms; inspect instrumentation and missing metadata before reuse."
+    },
+    {
+      "id": "hardening-memory-put",
+      "title": "Hardening comparison: memory-put",
+      "category": "operations",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 300
+      },
+      "workload": "memory-put",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.0033360000000044465,
+        "logicalGets": 0,
+        "throughput": 143419.0038785277
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.0036269999999944957,
+        "p95Ms": 0.011392000000000735,
+        "p99Ms": 0.0767670000000038,
+        "logicalGets": 0,
+        "throughput": 134550.50712086205,
+        "sampledPeakHeap": 7572392
+      },
+      "improvements": {
+        "speedup": 0.9197684036419932,
+        "latencyReductionPercent": -8.723021582423907,
+        "logicalGetReductionPercent": null,
+        "throughputIncreasePercent": -6.1836273560908595
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local memory-put hardening comparison measured p50 0.004 ms versus 0.003 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-memory-get",
+      "title": "Hardening comparison: memory-get",
+      "category": "read",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 1200
+      },
+      "workload": "memory-get",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.0014029999999962683,
+        "logicalGets": 1200,
+        "throughput": 429046.44427759404
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.0014529999999979282,
+        "p95Ms": 0.0037969999999916126,
+        "p99Ms": 0.019958000000002585,
+        "logicalGets": 1200,
+        "throughput": 410057.76005265134,
+        "sampledPeakHeap": 7690016
+      },
+      "improvements": {
+        "speedup": 0.9655884377138808,
+        "latencyReductionPercent": -3.5637918746823205,
+        "logicalGetReductionPercent": 0,
+        "throughputIncreasePercent": -4.425787575728513
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local memory-get hardening comparison measured p50 0.001 ms versus 0.001 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-disk-put",
+      "title": "Hardening comparison: disk-put",
+      "category": "operations",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 300
+      },
+      "workload": "disk-put",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 1.231559999999945,
+        "logicalGets": 0,
+        "throughput": 779.6192031082815
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 1.252190000000013,
+        "p95Ms": 1.8246730000000184,
+        "p99Ms": 2.0724869999999953,
+        "logicalGets": 0,
+        "throughput": 781.5322348988083,
+        "sampledPeakHeap": 8777016
+      },
+      "improvements": {
+        "speedup": 0.9835248644374512,
+        "latencyReductionPercent": -1.6751112410332336,
+        "logicalGetReductionPercent": null,
+        "throughputIncreasePercent": 0.24538028089864383
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local disk-put hardening comparison measured p50 1.252 ms versus 1.232 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-disk-get",
+      "title": "Hardening comparison: disk-get",
+      "category": "read",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 1200
+      },
+      "workload": "disk-get",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.2258710000000974,
+        "logicalGets": 1200,
+        "throughput": 3977.651762455234
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.49120700000003126,
+        "p95Ms": 0.7620340000000851,
+        "p99Ms": 0.9946089999999685,
+        "logicalGets": 1200,
+        "throughput": 1896.6802765488821,
+        "sampledPeakHeap": 9189624
+      },
+      "improvements": {
+        "speedup": 0.4598285447888223,
+        "latencyReductionPercent": -117.47236254314161,
+        "logicalGetReductionPercent": 0,
+        "throughputIncreasePercent": -52.31658300378355
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local disk-get hardening comparison measured p50 0.491 ms versus 0.226 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-disk-compaction",
+      "title": "Hardening comparison: disk-compaction",
+      "category": "operations",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 5
+      },
+      "workload": "disk-compaction",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 33.05769799999996,
+        "logicalGets": 0,
+        "throughput": 30.230373524016372
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 37.35596599999985,
+        "p95Ms": 39.43863199999987,
+        "p99Ms": null,
+        "logicalGets": 0,
+        "throughput": 26.699018187392557,
+        "sampledPeakHeap": 9244264
+      },
+      "improvements": {
+        "speedup": 0.8849375759684568,
+        "latencyReductionPercent": -13.002320972258552,
+        "logicalGetReductionPercent": null,
+        "throughputIncreasePercent": -11.68148099069417
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local disk-compaction hardening comparison measured p50 37.356 ms versus 33.058 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-disk-recovery",
+      "title": "Hardening comparison: disk-recovery",
+      "category": "operations",
+      "driver": "disk",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 10
+      },
+      "workload": "disk-recovery",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 316.07611599999973,
+        "logicalGets": null,
+        "throughput": 3.288917714308539
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 189.32980700000007,
+        "p95Ms": 215.19662600000015,
+        "p99Ms": null,
+        "logicalGets": null,
+        "throughput": 5.280332490202052,
+        "sampledPeakHeap": 18085760
+      },
+      "improvements": {
+        "speedup": 1.6694471990878839,
+        "latencyReductionPercent": 40.099932447917,
+        "logicalGetReductionPercent": null,
+        "throughputIncreasePercent": 60.54924290838293
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local disk-recovery hardening comparison measured p50 189.330 ms versus 316.076 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-tree-put",
+      "title": "Hardening comparison: tree-put",
+      "category": "index",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 300
+      },
+      "workload": "tree-put",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.3623019999999997,
+        "logicalGets": 566,
+        "throughput": 2556.737826163145
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.3473229999999603,
+        "p95Ms": 0.5962380000000849,
+        "p99Ms": 1.630312000000231,
+        "logicalGets": 566,
+        "throughput": 2563.153408678766,
+        "sampledPeakHeap": 13920936
+      },
+      "improvements": {
+        "speedup": 1.0431270028188202,
+        "latencyReductionPercent": 4.134396166744702,
+        "logicalGetReductionPercent": 0,
+        "throughputIncreasePercent": 0.250928446787535
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local tree-put hardening comparison measured p50 0.347 ms versus 0.362 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-tree-get",
+      "title": "Hardening comparison: tree-get",
+      "category": "index",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 1200
+      },
+      "workload": "tree-get",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.05299100000047474,
+        "logicalGets": 2400,
+        "throughput": 16366.45652727494
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.0530109999999695,
+        "p95Ms": 0.09496099999978469,
+        "p99Ms": 0.1600060000000667,
+        "logicalGets": 2400,
+        "throughput": 16203.91372317957,
+        "sampledPeakHeap": 18914624
+      },
+      "improvements": {
+        "speedup": 0.9996227198223997,
+        "latencyReductionPercent": -0.037742257165507276,
+        "logicalGetReductionPercent": 0,
+        "throughputIncreasePercent": -0.9931459740505799
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local tree-get hardening comparison measured p50 0.053 ms versus 0.053 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-tree-validation",
+      "title": "Hardening comparison: tree-validation",
+      "category": "index",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 10
+      },
+      "workload": "tree-validation",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 1.0352160000002186,
+        "logicalGets": 190,
+        "throughput": 895.0532198645199
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 1.962586999999985,
+        "p95Ms": 4.914111999999932,
+        "p99Ms": null,
+        "logicalGets": 190,
+        "throughput": 447.1873925352822,
+        "sampledPeakHeap": 17061184
+      },
+      "improvements": {
+        "speedup": 0.5274752151115983,
+        "latencyReductionPercent": -89.5823673513132,
+        "logicalGetReductionPercent": 0,
+        "throughputIncreasePercent": -50.03789913152082
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local tree-validation hardening comparison measured p50 1.963 ms versus 1.035 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-transaction-put",
+      "title": "Hardening comparison: transaction-put",
+      "category": "operations",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 300
+      },
+      "workload": "transaction-put",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 1.361590000000433,
+        "logicalGets": 1166,
+        "throughput": 647.7145965845978
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 1.9147359999997207,
+        "p95Ms": 4.0894969999999375,
+        "p99Ms": 6.012389000000439,
+        "logicalGets": 1732,
+        "throughput": 472.77854450025336,
+        "sampledPeakHeap": 15369920
+      },
+      "improvements": {
+        "speedup": 0.7111110878996539,
+        "latencyReductionPercent": -40.62500459015648,
+        "logicalGetReductionPercent": -48.54202401372212,
+        "throughputIncreasePercent": -27.00819975445714
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local transaction-put hardening comparison measured p50 1.915 ms versus 1.362 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-transaction-get",
+      "title": "Hardening comparison: transaction-get",
+      "category": "read",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 600
+      },
+      "workload": "transaction-get",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.37903300000016316,
+        "logicalGets": 2400,
+        "throughput": 2304.5934626841745
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.411736000000019,
+        "p95Ms": 0.7193340000003445,
+        "p99Ms": 1.4580339999993157,
+        "logicalGets": 2400,
+        "throughput": 2107.8726894922397,
+        "sampledPeakHeap": 46668024
+      },
+      "improvements": {
+        "speedup": 0.9205728913676378,
+        "latencyReductionPercent": -8.62800864300517,
+        "logicalGetReductionPercent": 0,
+        "throughputIncreasePercent": -8.53602929875592
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local transaction-get hardening comparison measured p50 0.412 ms versus 0.379 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-batch-20",
+      "title": "Hardening comparison: batch-20",
+      "category": "batch-mutation",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 20
+      },
+      "workload": "batch-20",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 6.66327099999944,
+        "logicalGets": 85,
+        "throughput": 135.22770946667393
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 7.664020999999593,
+        "p95Ms": 18.00455299999976,
+        "p99Ms": null,
+        "logicalGets": 125,
+        "throughput": 114.33766736168921,
+        "sampledPeakHeap": 38858784
+      },
+      "improvements": {
+        "speedup": 0.8694223306538166,
+        "latencyReductionPercent": -15.018899876655723,
+        "logicalGetReductionPercent": -47.058823529411775,
+        "throughputIncreasePercent": -15.448048471258724
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local batch-20 hardening comparison measured p50 7.664 ms versus 6.663 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-outcome-oldest",
+      "title": "Hardening comparison: outcome-oldest",
+      "category": "operations",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 20
+      },
+      "workload": "outcome-oldest",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 5.739378000000215,
+        "logicalGets": 6460,
+        "throughput": 162.56981520071378
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 0.4519529999997758,
+        "p95Ms": 1.677943000000596,
+        "p99Ms": null,
+        "logicalGets": 80,
+        "throughput": 1841.5402495323754,
+        "sampledPeakHeap": 23037648
+      },
+      "improvements": {
+        "speedup": 12.699059415476968,
+        "latencyReductionPercent": 92.12540104520457,
+        "logicalGetReductionPercent": 98.76160990712074,
+        "throughputIncreasePercent": 1032.7688644160369
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local outcome-oldest hardening comparison measured p50 0.452 ms versus 5.739 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-history-verification",
+      "title": "Hardening comparison: history-verification",
+      "category": "operations",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 10
+      },
+      "workload": "history-verification",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 5.927415999999539,
+        "logicalGets": 3220,
+        "throughput": 166.82811179138378
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 13.699333999999908,
+        "p95Ms": 18.089272999999594,
+        "p99Ms": null,
+        "logicalGets": 3220,
+        "throughput": 71.36029899166068,
+        "sampledPeakHeap": 44270336
+      },
+      "improvements": {
+        "speedup": 0.43267913608059916,
+        "latencyReductionPercent": -131.11814659205584,
+        "logicalGetReductionPercent": 0,
+        "throughputIncreasePercent": -57.22525524900999
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local history-verification hardening comparison measured p50 13.699 ms versus 5.927 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-gc-dry-run",
+      "title": "Hardening comparison: gc-dry-run",
+      "category": "operations",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 5
+      },
+      "workload": "gc-dry-run",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 13.096982999999454,
+        "logicalGets": 450,
+        "throughput": 71.2582184775555
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 21.643170000000282,
+        "p95Ms": 27.64308500000061,
+        "p99Ms": null,
+        "logicalGets": 525,
+        "throughput": 44.02617348969788,
+        "sampledPeakHeap": 54222872
+      },
+      "improvements": {
+        "speedup": 0.6051323812546537,
+        "latencyReductionPercent": -65.25309683918184,
+        "logicalGetReductionPercent": -16.666666666666675,
+        "throughputIncreasePercent": -38.21600591437044
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local gc-dry-run hardening comparison measured p50 21.643 ms versus 13.097 ms; security work changes costs and regressions remain part of the evidence."
+    },
+    {
+      "id": "hardening-gc-destructive",
+      "title": "Hardening comparison: gc-destructive",
+      "category": "operations",
+      "driver": "memory",
+      "transport": "local",
+      "dataset": {
+        "seedRecords": 300,
+        "iterationsPerRun": 1
+      },
+      "workload": "gc-destructive",
+      "baseline": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 16.92823800000042,
+        "logicalGets": 90,
+        "throughput": 58.956486693345106
+      },
+      "measured": {
+        "implementation": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "p50Ms": 44.29674700000032,
+        "p95Ms": 44.29674700000032,
+        "p99Ms": null,
+        "logicalGets": 105,
+        "throughput": 22.528097211803303,
+        "sampledPeakHeap": 33488136
+      },
+      "improvements": {
+        "speedup": 0.38215533072892005,
+        "latencyReductionPercent": -161.67370165754537,
+        "logicalGetReductionPercent": -16.666666666666675,
+        "throughputIncreasePercent": -61.78860295902566
+      },
+      "environment": {
+        "runtime": "v26.13.1",
+        "platform": {
+          "platform": "linux",
+          "release": "6.18.58.1-microsoft-standard-WSL2",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "baselineCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "measuredCommit": "76c8a959b0d47288867d4df5a8e02066ba8e8340",
+        "workingTreeDirty": true
+      },
+      "methodology": {
+        "repetitions": 3,
+        "statistic": "recorded summary across sequential alternating runs",
+        "method": "Three alternating sequential baseline/current runs; instrumented local WSL2 filesystem/Memory. Representative suites run sequentially with no build/test overlap. No live AWS or actual power-loss testing.",
+        "instrumentation": "5ms sampled memory; 32KiB statistical allocation sampling; no hardware cache isolation; p999 omitted below 10000 observations"
+      },
+      "boundaries": [
+        "Short instrumented runs do not establish production capacity or tail SLAs.",
+        "p999 omitted below 10000 observations.",
+        "Memory peaks are sampled; allocation bytes are statistical samples.",
+        "Adapter bytes have adapter-specific semantics: Disk physical envelope bytes, S3 logical payload bytes.",
+        "S3 simulation request counters include setup where the existing test does not reset counters; elapsed intervals follow that test.",
+        "Older comparison runs overlapped source edits or tests and are excluded.",
+        "Broad representative suite is one process repetition with three internal samples; no confidence intervals."
+      ],
+      "sources": [
+        "benchmarks/results/security-hardening-1.0.0.json",
+        "benchmarks/security-hardening.mjs",
+        "docs/engineering-reports/security-hardening-1.0.0.md"
+      ],
+      "approvedStatement": "The recorded local gc-destructive hardening comparison measured p50 44.297 ms versus 16.928 ms; security work changes costs and regressions remain part of the evidence."
+    }
+  ]
+}

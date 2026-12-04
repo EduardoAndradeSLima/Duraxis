@@ -1,0 +1,510 @@
+{
+  "schemaVersion": 1,
+  "note": "Mappings are for content consumers; GitHub does not automatically redirect removed blob paths. Historical links pin the pre-migration commit.",
+  "mappings": [
+    {
+      "from": "docs/architecture.md",
+      "to": "docs/architecture/engine-specification.md",
+      "anchors": [
+        {
+          "from": "engine-and-storage-architecture",
+          "to": "engine-and-storage-architecture"
+        },
+        {
+          "from": "storage-contract-and-publication",
+          "to": "storage-contract-and-publication"
+        },
+        {
+          "from": "indexes-queries-and-transactions",
+          "to": "indexes-queries-and-transactions"
+        },
+        {
+          "from": "copy-on-write-b-tree",
+          "to": "copy-on-write-b-tree"
+        },
+        {
+          "from": "query-execution",
+          "to": "query-execution"
+        },
+        {
+          "from": "orm-and-nestjs-transactions",
+          "to": "orm-and-nestjs-transactions"
+        },
+        {
+          "from": "recovery-and-maintenance",
+          "to": "recovery-and-maintenance"
+        },
+        {
+          "from": "snapshot-reachability-and-garbage-collection",
+          "to": "snapshot-reachability-and-garbage-collection"
+        },
+        {
+          "from": "migration-lifecycle",
+          "to": "migration-lifecycle"
+        },
+        {
+          "from": "driver-boundaries",
+          "to": "driver-boundaries"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/architecture.md"
+    },
+    {
+      "from": "docs/batched-index-joins.md",
+      "to": "docs/queries/join-specification.md",
+      "anchors": [
+        {
+          "from": "native-batched-index-joins",
+          "to": "native-batched-index-joins"
+        },
+        {
+          "from": "core-query-model",
+          "to": "core-query-model"
+        },
+        {
+          "from": "typed-orm-builders",
+          "to": "typed-orm-builders"
+        },
+        {
+          "from": "physical-operators-and-resource-policy",
+          "to": "physical-operators-and-resource-policy"
+        },
+        {
+          "from": "consistency-and-locking",
+          "to": "consistency-and-locking"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/batched-index-joins.md"
+    },
+    {
+      "from": "docs/cli-setup.md",
+      "to": "docs/cli/setup-reference.md",
+      "anchors": [
+        {
+          "from": "cli-setup-and-administration",
+          "to": "cli-setup-and-administration"
+        },
+        {
+          "from": "complete-initialization-workflows",
+          "to": "complete-initialization-workflows"
+        },
+        {
+          "from": "first-use-explicitly-request-the-official-scoped-package",
+          "to": "first-use-explicitly-request-the-official-scoped-package"
+        },
+        {
+          "from": "existing-local-cli-interactive-wizard",
+          "to": "existing-local-cli-interactive-wizard"
+        },
+        {
+          "from": "or-when-available-on-path",
+          "to": "or-when-available-on-path"
+        },
+        {
+          "from": "persistent-standalone-orm-with-reviewed-migrations",
+          "to": "persistent-standalone-orm-with-reviewed-migrations"
+        },
+        {
+          "from": "core-only-no-orm-entities-or-migration-paths-required",
+          "to": "core-only-no-orm-entities-or-migration-paths-required"
+        },
+        {
+          "from": "nestjs-owns-one-independently-created-storage-instance",
+          "to": "nestjs-owns-one-independently-created-storage-instance"
+        },
+        {
+          "from": "duraxis-is-registered-directly-in-appmodule-enableshutdownhooks-in-bootstrap",
+          "to": "duraxis-is-registered-directly-in-appmodule-enableshutdownhooks-in-bootstrap"
+        },
+        {
+          "from": "apply-migrations-before-starting-the-application",
+          "to": "apply-migrations-before-starting-the-application"
+        },
+        {
+          "from": "s3-credentials-come-from-the-normal-aws-provider-chain",
+          "to": "s3-credentials-come-from-the-normal-aws-provider-chain"
+        },
+        {
+          "from": "a-deliberately-separate-new-package-inside-an-existing-repository",
+          "to": "a-deliberately-separate-new-package-inside-an-existing-repository"
+        },
+        {
+          "from": "offline-planningconfiguration-no-package-downloads-or-installation",
+          "to": "offline-planningconfiguration-no-package-downloads-or-installation"
+        },
+        {
+          "from": "generated-files-and-shared-ownership",
+          "to": "generated-files-and-shared-ownership"
+        },
+        {
+          "from": "initialization-options",
+          "to": "initialization-options"
+        },
+        {
+          "from": "dependencies-and-package-managers",
+          "to": "dependencies-and-package-managers"
+        },
+        {
+          "from": "configuration-diagnostics-and-storage",
+          "to": "configuration-diagnostics-and-storage"
+        },
+        {
+          "from": "generators-and-filesystem-safety",
+          "to": "generators-and-filesystem-safety"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/cli-setup.md"
+    },
+    {
+      "from": "docs/cursor-security.md",
+      "to": "docs/operations/cursor-specification.md",
+      "anchors": [
+        {
+          "from": "cursor-security",
+          "to": "cursor-security"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/cursor-security.md"
+    },
+    {
+      "from": "docs/distributed-concurrency.md",
+      "to": "docs/transactions/distributed-specification.md",
+      "anchors": [
+        {
+          "from": "distributed-record-transactions",
+          "to": "distributed-record-transactions"
+        },
+        {
+          "from": "snapshot-and-ownership-semantics",
+          "to": "snapshot-and-ownership-semantics"
+        },
+        {
+          "from": "ownership-and-fencing",
+          "to": "ownership-and-fencing"
+        },
+        {
+          "from": "queries-and-contention",
+          "to": "queries-and-contention"
+        },
+        {
+          "from": "leases-recovery-and-resource-limits",
+          "to": "leases-recovery-and-resource-limits"
+        },
+        {
+          "from": "operational-and-trust-boundaries",
+          "to": "operational-and-trust-boundaries"
+        },
+        {
+          "from": "schema-changes",
+          "to": "schema-changes"
+        },
+        {
+          "from": "outcome-evidence-and-reclamation-boundaries",
+          "to": "outcome-evidence-and-reclamation-boundaries"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/distributed-concurrency.md"
+    },
+    {
+      "from": "docs/document-validation.md",
+      "to": "docs/orm/document-validation-specification.md",
+      "anchors": [
+        {
+          "from": "document-admission-and-schema-evolution",
+          "to": "document-admission-and-schema-evolution"
+        },
+        {
+          "from": "resources",
+          "to": "resources"
+        },
+        {
+          "from": "concurrency",
+          "to": "concurrency"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/document-validation.md"
+    },
+    {
+      "from": "docs/production-hardening.md",
+      "to": "docs/operations/production-hardening.md",
+      "anchors": [
+        {
+          "from": "production-hardening-and-operational-limits",
+          "to": "production-hardening-and-operational-limits"
+        },
+        {
+          "from": "storage-and-failure-handling",
+          "to": "storage-and-failure-handling"
+        },
+        {
+          "from": "resource-and-lifecycle-controls",
+          "to": "resource-and-lifecycle-controls"
+        },
+        {
+          "from": "maintenance-and-upgrades",
+          "to": "maintenance-and-upgrades"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/production-hardening.md"
+    },
+    {
+      "from": "docs/ci-cd.md",
+      "to": "docs/contributing/ci-cd.md",
+      "anchors": [
+        {
+          "from": "ci-and-release-validation",
+          "to": "ci-and-release-validation"
+        },
+        {
+          "from": "local-evidence-and-remote-activation",
+          "to": "local-evidence-and-remote-activation"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/ci-cd.md"
+    },
+    {
+      "from": "docs/releasing.md",
+      "to": "docs/contributing/releasing.md",
+      "anchors": [
+        {
+          "from": "releasing",
+          "to": "releasing"
+        },
+        {
+          "from": "release-workflow",
+          "to": "release-workflow"
+        },
+        {
+          "from": "prereleases",
+          "to": "prereleases"
+        },
+        {
+          "from": "publishing-setup-and-bootstrap",
+          "to": "publishing-setup-and-bootstrap"
+        },
+        {
+          "from": "compatibility-checks",
+          "to": "compatibility-checks"
+        },
+        {
+          "from": "security-gates-before-100",
+          "to": "security-gates-before-100"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/releasing.md"
+    },
+    {
+      "from": "docs/testing.md",
+      "to": "docs/contributing/testing.md",
+      "anchors": [
+        {
+          "from": "testing",
+          "to": "testing"
+        },
+        {
+          "from": "skips-and-platform-requirements",
+          "to": "skips-and-platform-requirements"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/testing.md"
+    },
+    {
+      "from": "docs/join-benchmarks-2026-12-02.md",
+      "to": "docs/engineering-reports/join-benchmarks-2026-12-02.md",
+      "anchors": [
+        {
+          "from": "join-benchmark-review-2026-12-02",
+          "to": "join-benchmark-review-2026-12-02"
+        },
+        {
+          "from": "reproduction-and-evidence",
+          "to": "reproduction-and-evidence"
+        },
+        {
+          "from": "warm-nonselective-entity-queries",
+          "to": "warm-nonselective-entity-queries"
+        },
+        {
+          "from": "regression-investigation-and-measurement-limits",
+          "to": "regression-investigation-and-measurement-limits"
+        },
+        {
+          "from": "remaining-limits",
+          "to": "remaining-limits"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/join-benchmarks-2026-12-02.md"
+    },
+    {
+      "from": "docs/security-hardening-1.0.0.md",
+      "to": "docs/engineering-reports/security-hardening-1.0.0.md",
+      "anchors": [
+        {
+          "from": "duraxis-100-security-hardening",
+          "to": "duraxis-100-security-hardening"
+        },
+        {
+          "from": "finding-disposition",
+          "to": "finding-disposition"
+        },
+        {
+          "from": "dur-sec-001--disk-persistence",
+          "to": "dur-sec-001--disk-persistence"
+        },
+        {
+          "from": "dur-sec-002--shared-reclamation",
+          "to": "dur-sec-002--shared-reclamation"
+        },
+        {
+          "from": "dur-sec-003--transaction-outcomes",
+          "to": "dur-sec-003--transaction-outcomes"
+        },
+        {
+          "from": "dur-sec-004--recovery-and-administrative-budgets",
+          "to": "dur-sec-004--recovery-and-administrative-budgets"
+        },
+        {
+          "from": "dur-sec-005--mutable-inputs",
+          "to": "dur-sec-005--mutable-inputs"
+        },
+        {
+          "from": "dur-sec-006--disk-read-bounds-and-confinement",
+          "to": "dur-sec-006--disk-read-bounds-and-confinement"
+        },
+        {
+          "from": "dur-sec-007--s3-integrity",
+          "to": "dur-sec-007--s3-integrity"
+        },
+        {
+          "from": "dur-sec-008--btree-integrity",
+          "to": "dur-sec-008--btree-integrity"
+        },
+        {
+          "from": "dur-sec-009--request-amplification",
+          "to": "dur-sec-009--request-amplification"
+        },
+        {
+          "from": "dur-sec-010--cursors",
+          "to": "dur-sec-010--cursors"
+        },
+        {
+          "from": "dur-sec-011--ci-and-release",
+          "to": "dur-sec-011--ci-and-release"
+        },
+        {
+          "from": "publication-and-isolation-invariants",
+          "to": "publication-and-isolation-invariants"
+        },
+        {
+          "from": "execution-evidence-and-performance",
+          "to": "execution-evidence-and-performance"
+        },
+        {
+          "from": "contract-references",
+          "to": "contract-references"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/security-hardening-1.0.0.md"
+    },
+    {
+      "from": "docs/security-review-2026-12-01.md",
+      "to": "docs/engineering-reports/security-review-2026-12-01.md",
+      "anchors": [
+        {
+          "from": "document-security-resources-and-schema-consistency-review",
+          "to": "document-security-resources-and-schema-consistency-review"
+        },
+        {
+          "from": "findings-and-fixes",
+          "to": "findings-and-fixes"
+        },
+        {
+          "from": "validation-and-ownership",
+          "to": "validation-and-ownership"
+        },
+        {
+          "from": "transactional-argument-and-deterministic-tests",
+          "to": "transactional-argument-and-deterministic-tests"
+        },
+        {
+          "from": "compatibility-and-limits",
+          "to": "compatibility-and-limits"
+        },
+        {
+          "from": "verification-results",
+          "to": "verification-results"
+        },
+        {
+          "from": "baseline-comparison",
+          "to": "baseline-comparison"
+        },
+        {
+          "from": "run-in-the-baseline-checkout-then-in-the-current-checkout",
+          "to": "run-in-the-baseline-checkout-then-in-the-current-checkout"
+        },
+        {
+          "from": "in-the-current-checkout-pointing-at-the-built-baseline-core",
+          "to": "in-the-current-checkout-pointing-at-the-built-baseline-core"
+        },
+        {
+          "from": "modified-files",
+          "to": "modified-files"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/security-review-2026-12-01.md"
+    },
+    {
+      "from": "docs/write-path-review-2026-12-01.md",
+      "to": "docs/engineering-reports/write-path-review-2026-12-01.md",
+      "anchors": [
+        {
+          "from": "primary-identities-and-write-path-follow-up",
+          "to": "primary-identities-and-write-path-follow-up"
+        },
+        {
+          "from": "correctness",
+          "to": "correctness"
+        },
+        {
+          "from": "measured-bottlenecks-and-implementation",
+          "to": "measured-bottlenecks-and-implementation"
+        },
+        {
+          "from": "verification",
+          "to": "verification"
+        },
+        {
+          "from": "comparative-measurements",
+          "to": "comparative-measurements"
+        },
+        {
+          "from": "remaining-limits",
+          "to": "remaining-limits"
+        }
+      ],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/write-path-review-2026-12-01.md"
+    }
+  ],
+  "homepageSections": [
+    {
+      "from": "product-introduction",
+      "to": "hero"
+    },
+    {
+      "from": "transaction-engine",
+      "to": "engineering-architecture"
+    },
+    {
+      "from": "infrastructure-flexibility",
+      "to": "pluggable-storage"
+    },
+    {
+      "from": "framework-ecosystem",
+      "to": "application-use-cases"
+    },
+    {
+      "from": "open-source",
+      "to": "final-call-to-action"
+    }
+  ]
+}

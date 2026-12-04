@@ -16,7 +16,7 @@ const diagrams = await diagramRepository
   .getMany();
 ```
 
-Aliases, relationship paths, properties and comparison values are typed. Joins are immutable and composable; `innerJoin` and `leftJoin` filter without selecting relationships. All relationship kinds, including junction collections, execute through Core joins. Repository `relations` options use the same infrastructure. Counts and limits apply to distinct roots and pages retain complete selected collections. The public `RelationLoader` API has been removed. See [native joins](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/batched-index-joins.md) for explicit equality joins, projection, cursor ordering, locking restrictions and resource limits.
+Aliases, relationship paths, properties and comparison values are typed. Joins are immutable and composable; `innerJoin` and `leftJoin` filter without selecting relationships. All relationship kinds, including junction collections, execute through Core joins. Repository `relations` options use the same infrastructure. Counts and limits apply to distinct roots and pages retain complete selected collections. The public `RelationLoader` API has been removed. See [native joins](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/queries/join-specification.md) for explicit equality joins, projection, cursor ordering, locking restrictions and resource limits.
 
 ## Installation
 
@@ -66,7 +66,7 @@ Initialize the ORM before obtaining a repository. Memory storage is volatile. `c
 - `createORM` accepts shared configuration. Explicit entities override discovery; discovery rejects missing entities by default. Named connections require explicit discovery boundaries.
 - `exportSchema` produces normalized schema definitions for migrations. `create` creates missing structures; `validate` checks existing schema; `validate-managed` also rejects unexpected indexes in managed collections. None automatically runs migrations.
 
-JSON columns accept standard JSON values, reject unsafe or unsupported JavaScript values, and update as whole values. They cannot be keys, indexes, scalar filters or sort fields. Constraints and defaults are validated by Core. For details see [document validation](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/document-validation.md), [configuration](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli-setup.md), and [production hardening](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/production-hardening.md).
+JSON columns accept standard JSON values, reject unsafe or unsupported JavaScript values, and update as whole values. They cannot be keys, indexes, scalar filters or sort fields. Constraints and defaults are validated by Core. For details see [document validation](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/orm/document-validation-specification.md), [configuration](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli/setup-reference.md), and [production hardening](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/operations/production-hardening.md).
 
 ## Typed relational queries and aggregates
 
@@ -135,3 +135,7 @@ transaction closes.
 Joined `getCount()` routes through native COUNT DISTINCT on the root identifier, preserving
 root-entity counts while allowing covered root and target access. Its distinct state is
 resource-bounded. Explicit raw COUNT(*) continues to count multiplied relational rows.
+
+## Central documentation
+
+[Application and operating guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/orm/introduction.md), [framework ecosystem](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/product/ecosystem.md) and [compatibility](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/compatibility.md) connect this package to Core, ORM, migrations and driver ownership. [Exact public API](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/orm-api.md).

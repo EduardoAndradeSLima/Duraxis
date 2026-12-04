@@ -1,0 +1,12 @@
+# Backup and recovery
+
+For Disk, close the owning application, preserve the complete directory/journal/object state and restore under exclusive ownership on a compatible filesystem/format. Test reopen and integrity checks on the restored copy. For S3, coordinate writers and capture a consistent namespace view according to your storage backup process; arbitrary per-object rollback/version copying can violate ETag/ABA and control-head assumptions. There is no universal online backup/restore API. Separate a known coherent snapshot backup from an inventory of objects, and rehearse transaction outcome reconciliation.
+
+## Rehearse a Disk restore
+
+1. Stop request handling and await shutdown of the application that owns the directory. Confirm no CLI process or other owner has it open.
+2. Copy the complete database directory, including journal and object state, to the backup location. Protect it using the same access controls as production data.
+3. Restore a copy into an isolated directory on a compatible filesystem. Open it exclusively with the Disk driver, run the supported integrity and history checks, and verify representative application records.
+4. Close the test database and document the restore point and verification result. If reopening or validation fails, preserve the copy for investigation; do not delete guards or overwrite the original to force progress.
+
+For S3, first establish a coherent namespace backup procedure with all cooperating writers; independent object copies or arbitrary version restoration are not a proven consistent database snapshot. Test the procedure in an isolated namespace before relying on it. See [Disk ownership](../storage/disk.md) and [integrity checks](integrity.md).

@@ -1,0 +1,7 @@
+# Decisions
+
+Architectural decisions preserve the rationale behind persistence contracts. Current guides describe how to use them; dated decisions record why they were selected.
+
+- [Conditional publication decision](0001-conditional-publication.md)
+- [Design philosophy](../product/design-philosophy.md)
+- [Current publication architecture](../architecture/conditional-publication.md)

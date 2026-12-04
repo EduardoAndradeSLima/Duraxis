@@ -110,11 +110,11 @@ New relational APIs intentionally support declared scalar columns, not JSON proj
 The index-key decoder and its decoding tests were existing prerequisites, preserved and consumed by index-only scans. The S3 transport was extracted for reuse by tests and benchmarks; no production storage-driver implementation changed. Minor Changesets cover Core, ORM and NestJS.
 
 - [Core changelog](../../packages/core/CHANGELOG.md)
-- [benchmarks/README.md](../../benchmarks/README.md)
-- [benchmarks/aggregates.mjs](../../benchmarks/aggregates.mjs)
-- [benchmarks/results/aggregates-2026-12-03.json](../../benchmarks/results/aggregates-2026-12-03.json)
-- [benchmarks/results/aggregates-2026-12-03.md](../../benchmarks/results/aggregates-2026-12-03.md)
-- [benchmarks/run.mjs](../../benchmarks/run.mjs)
+- [benchmarks/README.md](../README.md)
+- [benchmarks/aggregates.mjs](../aggregates.mjs)
+- [benchmarks/results/aggregates-2026-12-03.json](aggregates-2026-12-03.json)
+- [benchmarks/results/aggregates-2026-12-03.md](aggregates-2026-12-03.md)
+- [benchmarks/run.mjs](../run.mjs)
 - [packages/core/README.md](../../packages/core/README.md)
 - [packages/core/src/\_\_test\_\_/aggregate.spec.ts](../../packages/core/src/__test__/aggregate.spec.ts)
 - [packages/core/src/database/duraxis-database.ts](../../packages/core/src/database/duraxis-database.ts)

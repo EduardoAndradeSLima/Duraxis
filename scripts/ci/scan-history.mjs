@@ -19,6 +19,13 @@ if (!process.argv.includes("--full")) {
 }
 execFileSync(
   join(process.env.RUNNER_TEMP ?? "/tmp", "gitleaks"),
-  ["git", "--redact", "--no-banner", `--log-opts=${range}`],
+  [
+    "git",
+    "--redact=100",
+    "--no-banner",
+    "--verbose",
+    `--config=${join(process.cwd(), ".gitleaks.toml")}`,
+    `--log-opts=${range}`,
+  ],
   { stdio: "inherit" },
 );

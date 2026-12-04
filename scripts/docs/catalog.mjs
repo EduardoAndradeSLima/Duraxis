@@ -1,0 +1,207 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { baseline, documents } from "./metadata.mjs";
+import { deriveEvidence } from "./evidence.mjs";
+export function derived(root = process.cwd()) {
+  const docs = documents(root);
+  const packageRecords = readdirSync(join(root, "packages"))
+    .map((name) =>
+      JSON.parse(
+        execFileSync("git", ["show", `${baseline}:packages/${name}/package.json`], {
+          cwd: root,
+          encoding: "utf8",
+        }),
+      ),
+    )
+    .map((p) => ({
+      name: p.name,
+      versionAtBaseline: p.version,
+      private: !!p.private,
+      engines: p.engines ?? {},
+      peers: p.peerDependencies ?? {},
+      dependencies: p.dependencies ?? {},
+    }));
+  const legacy = [];
+  function inventory(dir, result) {
+    for (const item of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const path = `${dir}/${item.name}`;
+      if (item.isDirectory()) inventory(path, result);
+      else if (path.endsWith(".json")) {
+        const bytes = readFileSync(join(root, path));
+        const data = JSON.parse(bytes);
+        result.push({
+          path,
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+          metadata: {
+            runtime: data.runtime ?? data.node ?? null,
+            commit: data.commit ?? null,
+            platform: data.platform ?? null,
+            configuration: data.configuration ?? null,
+            sourceMetadata: data.sources ?? null,
+          },
+          rootKeys: Object.keys(data),
+          interpretation:
+            "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values.",
+        });
+      }
+    }
+  }
+  const benchmarks = [];
+  inventory("benchmarks/results", benchmarks);
+  for (const name of readdirSync(join(root, "docs/engineering-reports")))
+    if (name.endsWith(".md") && name !== "README.md")
+      legacy.push({
+        path: `docs/engineering-reports/${name}`,
+        kind: "historical-evidence",
+        policy: "Preserved dated evidence; do not treat as a universal current claim.",
+      });
+  const output = {};
+  output["website-context/content-manifest.json"] = {
+    schemaVersion: 2,
+    baseline,
+    packageRecords,
+    documents: docs,
+    legacyDocuments: legacy,
+    examples: [
+      "core",
+      "standalone",
+      "nestjs",
+      "disk",
+      "migration",
+      "rest-api",
+      "workspace",
+      "reservations",
+      "analytics",
+      "nestjs-http",
+    ].map((name) => ({
+      id: `example-${name}`,
+      path: `docs/examples/${name}.ts`,
+      execution: "local-memory-or-temporary-disk",
+      validation: "pnpm validate:docs:examples",
+    })),
+  };
+  output["website-context/sitemap.json"] = {
+    schemaVersion: 2,
+    baseline,
+    pages: docs
+      .filter(
+        (d) =>
+          (d.path.startsWith("docs/") &&
+            d.visibility === "public" &&
+            !["historical", "contributor", "decision"].includes(d.documentType)) ||
+          [
+            "/",
+            "/product",
+            "/architecture",
+            "/performance",
+            "/documentation",
+            "/ecosystem",
+            "/use-cases",
+            "/faq",
+          ].includes(d.slug),
+      )
+      .map((d) => ({ id: d.id, slug: d.slug, path: d.path })),
+  };
+  const categories = [
+    "getting-started",
+    "fundamentals",
+    "orm",
+    "queries",
+    "transactions",
+    "storage",
+    "migrations",
+    "cli",
+    "integrations",
+    "guides",
+    "operations",
+    "architecture",
+    "reference",
+    "product",
+    "performance",
+    "contributing",
+    "decisions",
+    "engineering-reports",
+  ];
+  output["website-context/navigation.json"] = {
+    schemaVersion: 2,
+    baseline,
+    primary: [
+      "website-homepage",
+      "website-product-positioning",
+      "website-architecture-page",
+      "website-performance-page",
+      "website-ecosystem-page",
+      "documentation-home",
+      "website-use-cases",
+      "website-faq",
+    ],
+    documentation: categories
+      .map((category) => ({
+        category,
+        documents: docs
+          .filter(
+            (d) =>
+              d.path.startsWith("docs/") &&
+              d.category === category &&
+              d.visibility === "public" &&
+              !["historical", "contributor", "decision"].includes(d.documentType),
+          )
+          .sort(
+            (a, b) =>
+              Number(!a.path.endsWith("/README.md")) - Number(!b.path.endsWith("/README.md")) ||
+              a.order - b.order ||
+              a.id.localeCompare(b.id),
+          )
+          .map((d) => d.id),
+      }))
+      .filter((group) => group.documents.length > 0),
+  };
+  output["website-context/benchmark-evidence.json"] = {
+    schemaVersion: 1,
+    baseline,
+    benchmarks: deriveEvidence(root),
+  };
+  output["docs/performance/benchmark-inventory.json"] = {
+    schemaVersion: 1,
+    baseline,
+    methodology: "docs/performance/methodology.md",
+    historicalInterpretations: legacy.filter((d) => d.kind === "historical-evidence"),
+    sources: benchmarks,
+  };
+  return output;
+}
+if (process.argv[1]?.endsWith("catalog.mjs")) {
+  // Adoption pages embed the executable source; keep one code authority.
+  for (const [page, name] of [
+    ["quick-start", "core"],
+    ["standalone", "standalone"],
+    ["nestjs", "nestjs"],
+  ]) {
+    const path = `docs/getting-started/${page}.md`;
+    const text = readFileSync(path, "utf8");
+    writeFileSync(
+      path,
+      text.replace(
+        /^```ts\s*\n[\s\S]*?^```/m,
+        `\x60\x60\x60ts\n${readFileSync(`docs/examples/${name}.ts`, "utf8").trim()}\n\x60\x60\x60`,
+      ),
+    );
+  }
+  const caps = JSON.parse(readFileSync("website-context/capabilities.json", "utf8")).capabilities;
+  const body =
+    "# Verified feature catalog\n\nGenerated from capabilities.json. Edit the structured record, then regenerate this view. “Implemented at baseline” describes this branch; published availability must be checked separately.\n\n" +
+    caps
+      .map(
+        (c) =>
+          `## ${c.name}\n\nID: \`${c.id}\`. **${c.headline}.** ${c.summary}\n\nBenefits: ${c.benefits.join(" ")}\n\nRequirements: ${c.operationalRequirements.join(" ")}\n\n[Documentation](../${c.documentation[0]}) · [Source](../${c.sources[0]}).\n`,
+      )
+      .join("\n");
+  if (!documents().some((record) => record.path === "website-context/feature-catalog.md"))
+    throw new Error("Register feature catalog in document-metadata.json before generation");
+  writeFileSync("website-context/feature-catalog.md", body);
+  for (const [path, value] of Object.entries(derived()))
+    writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+  console.log("Updated manifests, navigation, capability view and recorded benchmark evidence.");
+}
