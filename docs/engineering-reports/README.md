@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Engineering evidence archive
 
 Historical reports retain their existing URLs and recorded bytes/metadata. They describe the implementation and conditions measured at the time, including regressions and unresolved hardening work.

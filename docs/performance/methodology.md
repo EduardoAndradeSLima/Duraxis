@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Benchmark methodology
 
 Build first, use the benchmark runner and retain raw JSON including failures. Record commit and dirty state, runtime, OS/CPU/memory, driver/transport, dataset, payload, query semantics, repetitions, warmup, cache definition and comparator. Never reconstruct absent metadata as fact. Results from a dirty tree describe that measured snapshot, not the clean commit alone.

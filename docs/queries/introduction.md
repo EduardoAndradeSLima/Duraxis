@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Native queries
 
 Core accepts serializable LogicalQuery/AggregateQuery definitions. ORM composes the same operations through immutable typed builders. Entity queries yield QueryRows or hydrated entities; relational queries yield selected alias records. Access, joins and residual WHERE precede aggregation, HAVING, projection, DISTINCT, ordering and limit. Choose the result model deliberately: entity root counting and relational row counting have different semantics.

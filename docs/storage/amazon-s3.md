@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Amazon S3 Storage
 
 S3StorageDriver owns its AWS SDK v3 client and accepts bucket, prefix, client region/endpoint options and request budgets. Use a pre-existing general-purpose bucket and the default credential provider chain. Each mutation uses conditional ETag semantics and protected format-2 envelopes/tombstones. S3-compatible services must satisfy the same semantics independently. Mutating timeouts remain unknown and are not blindly replayed. Listing/deletion are separate permissions. Destructive shared-storage GC remains unsupported because distributed snapshot/preparation protection is not established. See [S3 deployment](../guides/s3-deployment.md) and [format/authorization details](../reference/s3-details.md).

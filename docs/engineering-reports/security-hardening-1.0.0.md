@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Duraxis 1.0.0 security hardening
 
 Work began on 2026-12-02 and continued on 2026-12-03 (America/Sao_Paulo). Baseline:

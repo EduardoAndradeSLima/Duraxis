@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Streaming results
 
 database.aggregate and transaction.aggregate return AsyncIterable relational rows. ORM streamRaw preserves inference; materializing aggregateAll/getRawMany additionally enforce result budgets. Use for-await and break/return to trigger cleanup. AbortSignal cancels supported execution. A transaction stream must be fully consumed while its context is active; iteration after closure rejects. Global accumulators retain state instead of input rows, and ordered grouping retains the active group. Hash grouping, DISTINCT, joins, sorting and pending writes may require bounded retained state; streaming is not a promise of constant total process memory.

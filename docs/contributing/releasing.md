@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Releasing
 
 The nine public packages use independent Changesets versions. The workspace root and `@duraxis/storage-testkit` are private. Workspace dependencies use `workspace:*`; packing resolves them to publishable versions. Document breaking changes explicitly, including changes to persistent formats or the Node.js baseline.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Design philosophy
 
 The engine owns consistency; the storage adapter owns physical object operations. ORM and NestJS add application ergonomics without becoming separate database engines. Conditional publication connects immutable data and indexes through one authoritative head.

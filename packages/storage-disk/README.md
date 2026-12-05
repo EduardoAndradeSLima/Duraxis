@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # @duraxis/storage-disk
 
 Persist self-contained services using exclusively owned local storage. Part of Duraxis, the embedded database framework for TypeScript. AsyncDiskStorageDriver.open, recoverAbandonedOwnership, conditional operations, durability and ownership option types.

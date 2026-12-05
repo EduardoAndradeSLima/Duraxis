@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Index design
 
 Primary indexes address record identities. Secondary indexes support unique/non-unique scalar or composite keys, with ASC/DESC directions. Define equality fields first, followed by grouping/range fields. For comment counts, `[documentId ASC, nodeId ASC]` lets equality on documentId leave nodeId groups contiguous.

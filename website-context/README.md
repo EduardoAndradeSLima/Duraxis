@@ -1,6 +1,6 @@
 # Website content handoff
 
-This directory is the informational contract for a separate website repository. It owns product copy, capability/evidence records and semantic organization, not UI, visual identity, assets or a technology stack.
+This directory is the informational contract for a separate website repository. It owns product copy, capability/evidence records and semantic organization, and identifies the official visual assets; it does not prescribe UI implementation or a technology stack.
 
 Start with [product identity](product-identity.md), [homepage](homepage.md), [capabilities](capabilities.json), [benchmark evidence](benchmark-evidence.json) and the [integration contract](integration-contract.md). The [content manifest](content-manifest.json), [navigation](navigation.json) and [sitemap](sitemap.json) are generated from the authoritative [document metadata catalog](document-metadata.json) and the Markdown sources. Edit the catalog when adding or changing a document; explicitly classify historical evidence and technical specifications that do not have a catalog record. Run `pnpm docs:catalog` and `pnpm validate:docs` after changes. The website renders Markdown and these generated artifacts without parsing YAML headers. All content describes a pinned branch baseline; package publication must be verified separately.
 

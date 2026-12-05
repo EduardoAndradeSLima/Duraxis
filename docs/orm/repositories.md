@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Repositories
 
 `orm.getRepository(User)` provides insert, save, update, upsert, delete, find, findOne, findById, count, relations and createQueryBuilder. Use findById for identities and indexed predicates for selective reads. Repository count uses native aggregation when eligible. getCount on joined entity queries counts distinct root identities; native raw COUNT(*) counts joined rows. Get transaction-scoped repositories from the callback manager, not from a previously captured standalone repository. See [transactions](../transactions/transaction-context.md).

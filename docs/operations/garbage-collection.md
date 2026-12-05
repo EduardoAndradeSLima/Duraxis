@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Safe reclamation
 
 Local exclusive maintenance can use GarbageCollector and reachability traversal under its documented controls. Shared S3 destructive reclamation remains unsupported until remote snapshot and preparation reachability protection is established. Inventory entries are unverified physical facts. Preserve control/outcome roots during checkpoints and retain data needed by captured snapshots. cleanupOwnership removes logical terminal locks/leases and differs from physical object deletion. See [GC architecture](../architecture/garbage-collection.md).

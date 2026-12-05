@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Engine and storage architecture
 
 This detailed engine specification explains the implementation behind transactional application APIs. Start with the [architecture topics](README.md) for source-linked guides, and use the [compatibility record](../reference/compatibility.md) for centralized version and format conditions.

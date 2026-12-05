@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Validation
 
 Column constraints include string minLength/maxLength, number min/max/integer, required/nullability, defaults and immutability. Core applies the same rules to direct, ORM, generated and migration writes. It never truncates, rounds or clamps to satisfy a constraint. Foreign keys, unique indexes and final affected-schema checks also run in the transaction pipeline. Unsafe JSON shapes, unsupported values and resource violations fail explicitly. The [document validation specification](document-validation-specification.md) is the detailed admission contract.

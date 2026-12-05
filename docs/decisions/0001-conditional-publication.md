@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # 1. Publish immutable state through a conditional control head
 
 Status: implemented. This record documents the design visible in the current implementation; the original historical decision process is not available.

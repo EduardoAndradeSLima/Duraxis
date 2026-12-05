@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Portable content metadata
 
 The authoritative `website-context/document-metadata.json` catalog maps Markdown paths to metadata, using shared defaults and per-document overrides. Effective records contain id, title, description, category, audience, slug, order, packages, keywords, related, baseline, status, documentType, visibility, navigationGroup, prerequisites and nextSteps. IDs and public slugs are unique. order is stable within a category; related contains document IDs. Packages must match workspace names, including independently versioned metadata in the manifest. status is current for this baseline, not a claim of npm publication.

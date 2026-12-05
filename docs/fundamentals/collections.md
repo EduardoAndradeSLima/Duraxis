@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Collections
 
 `database.defineCollection(definition)` installs a collection with fields, indexes, optional foreign keys and an additional-field policy. Primary columns use string, safe integer number, or Date identities. `$id` is the engine's query reference to an identifier; an ordinary entity primary property maps to it.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Build a NestJS HTTP application
 
 Expose user CRUD through a Nest controller while the service keeps writes inside declarative Duraxis transactions. The [complete runnable application](../examples/nestjs-http.ts) uses a root module and separate feature service, controller, entity and shared configuration.

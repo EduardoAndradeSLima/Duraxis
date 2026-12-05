@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Snapshots and isolation
 
 An optimistic transaction captures its view and overlays inserts, updates and deletes. Queries, joins and aggregates share that view; committed entries shadowed by writes are excluded. Commit checks observed dependencies, written identities, catalog changes and active ownership. Predicate observation can conservatively conflict with a data-generation change. This is not a claim of unrestricted serializability or range locking. Pessimistic contexts capture their protected view after initial ownership acquisition; optional snapshot advancement has additional guards.

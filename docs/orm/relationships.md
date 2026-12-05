@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Relationships
 
 ManyToOne names an explicit foreign-key property; OneToMany names its inverse property. OneToOne distinguishes owning options from an inverse selector. ManyToMany uses a JoinTable on one owner. All entities in the relationship graph must be registered.

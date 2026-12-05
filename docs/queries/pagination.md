@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Cursor pagination
 
 Core queryPage and ORM getPage return rows/entities plus nextCursor. Cursor data is AES-256-GCM authenticated and encrypted, bound to query, namespace, generation and configured access scope. Use a stable keyring across instances/restarts when continuation must survive them. Joined entity pages paginate complete roots rather than cutting a to-many graph. Relational aggregation explicitly rejects cursors; use streaming or limit for raw results. Follow [cursor security](../operations/cursor-specification.md) for key rotation and lifetime.

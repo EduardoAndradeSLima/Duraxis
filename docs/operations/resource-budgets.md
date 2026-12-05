@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Resource budgets
 
 DuraxisDatabaseOptions.resources overrides positive integer defaults. Limits cover document/storage-read bytes, query and transaction memory, writes, results, predicates, snapshots, iterators, locks, pending operations and deadlines. Current defaults live in DEFAULT_RESOURCE_LIMITS; see the generated Core reference rather than duplicating a mutable numeric table. ResourceExhaustedError is an explicit failure. Accounted working memory is not V8 heap/RSS, and a streaming API does not bound transaction write staging.

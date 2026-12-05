@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Document admission and schema evolution
 
 Core validates every persisted document field. Declared JSON columns and additional fields accept finite JSON primitives, dense arrays, and plain objects with enumerable string data properties. Nested null is valid JSON; a null column value still requires `nullable: true`. Declared scalar constraints and canonical UTC date normalization continue to apply. JSON negative zero is normalized to zero during capture so returned values agree with standard JSON storage.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Memory Storage
 
 Create one MemoryStorageDriver per fixture or independent database. It is volatile and process-local. maxStoredBytes, maxEntries and maxObjectBytes bound retained objects. Data remains available when reopening Core against the same live driver instance, but disappears when that memory is released. It is not shared persistence between CLI invocations. See [Memory testing](../guides/memory-testing.md) and the [storage API](../reference/storage-memory-api.md).

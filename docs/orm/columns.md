@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Columns
 
 `@Column({ type, required, nullable, ...constraints })` describes storage rather than inferring every rule from a TypeScript annotation. `@PrimaryColumn({ type })` supplies an explicit identity. A nullable TypeScript type should agree with nullable schema settings. Use immutable columns for values that must not change after insertion. Column definitions also accept defaults, generated strategies and update rules under their specialized restrictions. The [API reference](../reference/orm-api.md) lists exact option types.

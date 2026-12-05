@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Document security, resources and schema consistency review
 
 This report records the original security implementation and its measurements. See the [primary-key and performance follow-up](write-path-review-2026-12-01.md) for the subsequent identity-validation fix, profiling and updated comparisons against `a016c22`.

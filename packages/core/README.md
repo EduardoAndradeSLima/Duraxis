@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # @duraxis/core
 
 Run a transactional document engine inside Node.js. Part of Duraxis, the embedded database framework for TypeScript. DuraxisDatabase, Transaction, createDatabase, defineDuraxisConfig, native query/aggregate APIs and maintenance.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # CLI setup and administration
 
 Node.js **24.15.0 or newer** runs both the application and CLI. Bun is supported as a package manager, not as the application runtime.

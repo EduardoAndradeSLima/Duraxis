@@ -1,6 +1,15 @@
+import { brandingHeader } from "./branding.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { documents, loadCatalog, validateDocumentFiles } from "./metadata.mjs";
@@ -244,7 +253,7 @@ test("metadata catalog applies defaults and overrides and orders paths", () => {
   }
 });
 
-test("generated Markdown uses plain content", () => {
+test("generated Markdown retains its heading and documentation branding", () => {
   const records = documents();
   for (const path of [
     "website-context/feature-catalog.md",
@@ -266,8 +275,29 @@ test("generated Markdown uses plain content", () => {
     );
     assert.match(
       readFileSync(path, "utf8"),
-      /^# /,
-      `Generated Markdown must begin with its heading: ${path}`,
+      path.startsWith("docs/")
+        ? new RegExp(`^${brandingHeader(path).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}# `)
+        : /^# /,
+      `Generated Markdown must begin with its branding and heading: ${path}`,
     );
+  }
+});
+
+test("documentation uses the official branding header", () => {
+  function markdownFiles(dir) {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = `${dir}/${entry.name}`;
+      return entry.isDirectory() ? markdownFiles(path) : path.endsWith(".md") ? [path] : [];
+    });
+  }
+  const packageReadmes = readdirSync("packages", { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `packages/${entry.name}/README.md`)
+    .filter((path) => existsSync(path));
+  for (const path of ["README.md", ...packageReadmes, ...markdownFiles("docs")]) {
+    const text = readFileSync(path, "utf8");
+    const header = brandingHeader(path);
+    const heading = path === "README.md" ? "### " : "# ";
+    assert.ok(text.startsWith(header + heading), `Missing branding or heading: ${path}`);
   }
 });

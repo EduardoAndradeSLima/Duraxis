@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Maintenance
 
 Schedule integrity/history checks, checkpointing and local garbage collection around the chosen ownership model. verifyHistoryPage bounds each verification page; its continuation is not an authenticated completeness proof. Concurrent maintenance can invalidate references, so use a stable administrative window for whole-history verification. Logical cleanupOwnership pages remove safe terminal metadata through CAS; they are not permission to delete physical shared-storage objects. Keep resource, storage and conflict metrics during operations.

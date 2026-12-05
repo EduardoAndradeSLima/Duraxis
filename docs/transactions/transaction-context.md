@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Transaction context
 
 Core callbacks receive Transaction; ORM callbacks receive a manager that creates transaction-bound repositories. Nest uses its context manager and injected proxies to resolve the active connection. Do not keep a callback repository for later work or return a live stream to consume after commit. Await every operation. Nested ORM transactions and Nest propagation are distinct mechanisms; use the integration appropriate to your application and follow [Nest transactions](../integrations/nestjs/transactions.md).

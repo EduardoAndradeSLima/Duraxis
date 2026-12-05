@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Disk Storage
 
 Open AsyncDiskStorageDriver with a local directory and await close on shutdown. The driver owns a checksummed journal and immutable sharded object files. Its owner/recovery guards prevent another process from using that directory concurrently. Manual recovery requires verified exclusive access; optional dead-process recovery is limited to explicitly supported local Linux environments. Directory synchronization capability and actual hardware power-loss behavior are distinct. The [complete Disk operating contract](../reference/disk-details.md) specifies guard handling, format compatibility and synchronization.

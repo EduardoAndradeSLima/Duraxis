@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # CI and release validation
 
 Require **CI / ci-gate** in main branch protection. Keep the previous required checks until the new workflow has completed successfully on a pull request, then replace them with this stable gate. Enable Actions permission to create release pull requests and workflow dispatches. Retain the protected `npm` environment, its reviewer rules, and the existing npm Trusted Publisher bound to `publish.yml`; do not introduce npm tokens or a PAT.

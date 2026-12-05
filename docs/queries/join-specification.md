@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Native batched index joins
 
 Core plans and executes joins without an ORM dependency. ORM relationship metadata translates to the same logical joins as explicit Core queries. The former `RelationLoader` execution API is removed; repository `relations` options build a join graph before the root read. A find with nested relations uses one captured query context.

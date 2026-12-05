@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Pessimistic writes
 
 Pass `{ concurrency: TransactionConcurrency.PESSIMISTIC_WRITE }` to a Core/ORM transaction. Identity reads and writes acquire automatic record ownership. Explicit lockRecord and transaction-bound query locking also exist. WAIT uses bounded waits and Wait-Die ordering; NOWAIT fails promptly; SKIP_LOCKED supports selection semantics rather than point locking.

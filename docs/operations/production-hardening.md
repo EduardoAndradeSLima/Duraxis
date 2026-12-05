@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Production hardening and operational limits
 
 Use these controls to qualify a deployment against its storage, workload and failure model. Verify backup/restore, authorization, capacity and recovery on the actual stack. [Compatibility and maturity](../reference/compatibility.md) are centralized separately; the [operations guides](README.md) turn these controls into application procedures.

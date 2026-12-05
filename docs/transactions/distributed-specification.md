@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Distributed record transactions
 
 Optimistic transactions remain the default. Core, ORM and NestJS support pessimistic write transactions with automatic record locking:

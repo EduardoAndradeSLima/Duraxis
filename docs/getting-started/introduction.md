@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Choose your adoption path
 
 Use [Core](quick-start.md) for explicit document APIs, [standalone ORM](standalone.md) for typed entities and repositories, or [NestJS](nestjs.md) for injected transaction-bound services. Each walkthrough includes initialization, a write, a query and cleanup.

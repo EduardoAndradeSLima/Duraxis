@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Typed persistence with ORM
 
 The ORM adds metadata, entity mapping, repositories and typed query composition. It does not replace Core transaction or index execution. Use `createORM(config)` to initialize a configured runtime, retrieve repositories after initialization, and close the ORM in finally. Transaction callbacks receive an OrmTransactionManager whose repositories share one Core transaction. Follow the [standalone adoption path](../getting-started/standalone.md) for an executable application.

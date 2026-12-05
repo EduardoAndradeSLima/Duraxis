@@ -1,6 +1,8 @@
 # Semantic asset requirements
 
-Assets will be supplied externally. Associate them with these stable identifiers at build time. No appearance, sizing, palette, typography, effects or motion is prescribed.
+The official visual identity is defined by the original [Duraxis wordmark](../assets/logo.svg) and [standalone D symbol](../assets/icon.svg). Use the wordmark for documentation headers and the symbol for compact branding and favicons. Reference these assets as the single source of truth, preserve their appearance, and ensure they remain legible on light and dark backgrounds.
+
+Supporting illustrations may be supplied externally. Associate them with these stable identifiers at build time; their appearance, sizing, palette, typography, effects and motion are not prescribed.
 
 ## hero-visual
 

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Process data with native aggregates
 
 Compute comment summaries using typed raw results, then inspect whether a composite index avoids document reads. Run streaming queries within the lifetime of their transaction. Hash grouping and DISTINCT grow with cardinality until the configured budget is reached; SUM and AVG use compensated floating-point arithmetic.

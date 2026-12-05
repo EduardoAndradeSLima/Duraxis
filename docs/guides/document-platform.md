@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Build a document platform
 
 Build a small collaboration backend that stores projects, documents and comments, loads tags, and counts comments by document node. The executable example requires the Core, ORM and Memory packages and a TypeScript project configured as described in [installation](../getting-started/installation.md).

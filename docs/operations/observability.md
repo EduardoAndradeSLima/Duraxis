@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Observability
 
 EXPLAIN reports indexes, coverage, aggregate/distinct strategy, boundary optimization, sorting and materialization. QueryExecutorOptions.onMetrics records actual context counters after cleanup: entries/nodes, documents, logical reads/bytes, input/output rows, groups, duration and peak accounted memory. Database/driver metrics expose mutations, concurrency and storage work. Local active-context gauges are not a global ownership census. Driver-internal retries/wire bytes need transport-level instrumentation; do not equate logical reads with AWS bills.

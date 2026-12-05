@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Troubleshooting
 
 OWNERSHIP_CONFLICT: inspect actual Disk ownership and recovery guards; never force an automatic unlock. IndexRequiredError: add an appropriate index or choose a supported access path. TransactionalProviderNotReadyError: use managed Nest class providers and invoke after injection. Cursor failures: check keyring, query/generation/scope and lifetime. ResourceExhaustedError: inspect cardinality and the relevant budget rather than suppressing results. Migration checksum/drift errors: restore the immutable artifact or resolve drift through reviewed changes; never rewrite applied history to conceal it.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Entities
 
 `@Entity("users")` maps a class to a collection. Decorated properties define columns; `@PrimaryColumn` identifies the primary property. Use one consistent class identity per mapping and pass explicit entities or configured discovery. Enable experimentalDecorators and emitDecoratorMetadata in TypeScript. Entity relationships are loaded only when requested through relation options or join-and-select; they are not automatic recursive fetches. See the [entity example](../examples/standalone.ts).

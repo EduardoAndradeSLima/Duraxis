@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Application and storage security
 
 Treat executable config, migration callbacks and custom adapters as trusted code. Grant backing-directory/bucket access only to protocol participants. Apply authorization in application services and use accessScope/cursor binding where relevant. Namespaces isolate logical keys, not hostile writers with raw storage access. Validate transport input before repository writes; document admission adds schema and JSON safety. Keep credentials out of CLI arguments/config literals. See the [current security specification](production-hardening.md) and [historical reviews](../engineering-reports/README.md).

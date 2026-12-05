@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # @duraxis/migrations
 
 Publish schema, transformed records and migration history together. Part of Duraxis, the embedded database framework for TypeScript. MigrationRunner, defineMigration, createSnapshot, schemaHash, checksum and schema plan/context APIs.

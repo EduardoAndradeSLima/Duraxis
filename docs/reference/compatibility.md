@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Compatibility and release status
 
 The documentation baseline is commit `3d5f579df38c349682d99aff12e7e3a028be11bf`. This describes implementation on that branch; a package manifest version is not proof that the same commit has reached npm. Verify published release notes, registry metadata and dependency ranges before installation. The source and release artifacts are authoritative for their respective revisions.

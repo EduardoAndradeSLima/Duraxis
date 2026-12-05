@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Testing
 
 Build first (tests consume workspace build artifacts): `pnpm build`. The default `pnpm test:run` runs all Vitest projects; live S3 is skipped unless explicitly enabled. `pnpm test` builds first. Tests live near the implementation in `src/__test__`; storage contract cases are shared through the private `storage-testkit` package. Use file filters to select overlapping categories; these are not mutually exclusive.

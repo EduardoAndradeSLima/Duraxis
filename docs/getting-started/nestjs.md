@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # NestJS application
 
 Inject repositories and execute native queries inside service transactions. This complete example uses a fresh Memory driver and closes its owned resources.

@@ -1,4 +1,10 @@
-# Duraxis documentation
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
+# Documentation
 
 **Your application. Your storage. Your database.** Duraxis is the embedded database framework for TypeScript: use its transaction and query engine directly, or add typed entity mapping and NestJS integration.
 

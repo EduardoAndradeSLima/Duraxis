@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # @duraxis/storage-testkit
 
 Private workspace package containing shared storage driver conformance cases. It is not published. Driver tests supply their own setup and invoke the shared contract suite; see `src/storage-conformance.ts` and each driver's conformance spec. Run the suites as described in the [testing guide](../../docs/contributing/testing.md).

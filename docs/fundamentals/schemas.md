@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Schema lifecycle
 
 ORM supports `create`, `validate` and `validate-managed`. Creation initializes missing structures; validation checks mappings; managed validation also checks unexpected indexes on managed collections. None applies a migration automatically.

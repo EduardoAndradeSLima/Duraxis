@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # @duraxis/orm
 
 Entity mapping, repositories, queries, relations and transactions on `@duraxis/core`. Requires Node.js 24.15.0 or newer and a storage driver.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # storage-s3 detailed contracts
 
 Amazon S3 storage for Duraxis, with an internally managed AWS SDK v3 client. Applications only

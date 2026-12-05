@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Cursor operations
 
 Cursors use AES-256-GCM authenticated encryption, not plaintext signing. The legacy cursorSigningKey name supplies key material for derivation; cursorEncryption supplies a rotating keyring. Default random per-instance material is unsuitable for restart-surviving shared continuation. Provision stable keys securely, retain old keys for the continuation window and avoid logging opaque cursor contents as identifiers. Generation, query, namespace and access-scope binding reject mismatched continuation. The [cursor specification](cursor-specification.md) defines the complete format and rotation rules.

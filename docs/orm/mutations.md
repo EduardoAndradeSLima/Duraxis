@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Repository mutations
 
 Use updateOne/deleteOne for selectors expected to identify at most one record. Native updateMany/deleteMany and by-ID/batch methods require supported indexed access; an unindexed mutation selector raises IndexRequiredError. Options include maxAffectedRows, returning, signal and locking. returning controls none, IDs or mapped entities. Atomic mode shares a transaction; independent chunked repository operations commit each chunk and cannot be used as a partial commit inside a Core transaction. Selectors overlapping the same identity can be rejected. See [batch operations](../queries/batch-operations.md).

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Migration workflow
 
 Initialize with migrations enabled, define entities, run migration:generate, inspect generated artifacts, then migrate:check and migrate:up against the intended connection. Keep executable historical artifacts and snapshots immutable. Deploy with runtime schema validation. Incompatible changes require coordinated writer shutdown or staged application/schema releases; migrations do not supply online DDL coordination. Never run a second Disk owner alongside the application. The [CLI command guide](../cli/migrations.md) describes baseline and explicit destructive rollback.

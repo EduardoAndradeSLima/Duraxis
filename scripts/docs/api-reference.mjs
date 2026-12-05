@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { relative } from "node:path";
 import { baseline, documents } from "./metadata.mjs";
+import { brandingHeader } from "./branding.mjs";
 const names = [
   "core",
   "orm",
@@ -161,7 +162,7 @@ for (const [i, name] of names.entries()) {
   const path = `docs/reference/${name}-api.md`;
   if (!documents().some((record) => record.path === path))
     throw new Error(`Register ${path} in document-metadata.json before generation`);
-  writeFileSync(path, body);
+  writeFileSync(path, brandingHeader(path) + body);
 }
 writeFileSync(
   "website-context/api-catalog.json",

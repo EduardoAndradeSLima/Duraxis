@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Deploy a Duraxis application
 
 Initialize a runtime-owned driver through shared configuration. For Disk, provision one trusted local directory per owner and drain before replacement. For S3, provision the bucket/prefix, IAM and compatible conditional semantics. Apply migrations once under coordinated deployment before starting runtime validate mode. Set resource and request deadlines from measured workload requirements. Use the driver-specific backup/restore procedure and rehearse reopening before rollout.

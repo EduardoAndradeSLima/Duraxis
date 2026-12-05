@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Optimistic concurrency
 
 Optimistic is the default. Core records point and write dependencies and compares them with the current published view before CAS. Compatible unrelated commits can rebase; conflicting records, absence/ABA uncertainty, predicate observations and catalog changes may reject the transaction. Catch TransactionConflictError outside the callback. Retry only a deliberately repeatable complete business operation, with a bounded policy and idempotent external effects. The engine does not silently replay callbacks.

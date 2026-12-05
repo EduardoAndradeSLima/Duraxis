@@ -1,6 +1,8 @@
-# Duraxis
+<p align="center">
+  <img src="assets/logo.svg" alt="Duraxis" width="320">
+</p>
 
-**Your application. Your storage. Your database.**
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
 
 ### The embedded database framework for TypeScript.
 

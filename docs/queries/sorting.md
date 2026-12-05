@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Sorting
 
 Use orderBy(field, "ASC" | "DESC"). Raw aggregate ordering references selected aliases, such as revenue, rather than repeating expression strings. Multiple Core ordering fields are supported. Null compares using existing scalar ordering; descending reverses it. Relational ORDER BY with LIMIT uses a bounded heap and deterministic result-value tie breaks. Without a limit, result sorting consumes budgeted memory. Entity sorts retain their existing configured spill policy; relational sort does not use entity spill stores.

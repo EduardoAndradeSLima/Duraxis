@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Contribute to Duraxis
 
 Use the runtime in .node-version and the declared pnpm version. Run frozen install, build once, typecheck:only, the relevant tests and package checks. CI preserves complete Linux functionality, platform-sensitive Windows validation and independent security/quality checks; extended/prepublication validation adds full Windows and external package consumption.

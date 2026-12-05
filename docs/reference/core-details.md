@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # core detailed contracts
 
 The embedded Duraxis engine uses a `StorageDriver` for catalogs, documents, indexes, manifests, and commit history. It exposes transactions, snapshots, queries, and maintenance.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Conflict handling
 
 Catch TransactionConflictError outside the transaction. Re-read and recompute only when the entire operation is safe to repeat; keep external side effects idempotent. Instrument conflict rates and consider pessimistic ownership for contended known identities. Predicate and catalog dependencies can conservatively reject otherwise disjoint-looking changes. Lock timeout, deadlock prevention, resource failure and unknown commit outcome require different responses; do not turn every error into an unbounded retry loop.

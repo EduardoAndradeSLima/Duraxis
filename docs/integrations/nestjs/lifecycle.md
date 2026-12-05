@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Provider and application lifecycle
 
 Nest property injection publishes a transaction-manager binding after provider instrumentation succeeds. Transparent proxies access an instance-owned non-enumerable Symbol binding; unmanaged objects cannot inherit readiness. Decorated methods preserve their receiver and must return promises. Invoke them after injection, never from constructors or field initializers. Shutdown rejects new transactions and drains active work; factory-owned drivers close afterward. Monitor shutdown hook errors, including Nest 12 behavior where a resolved app.close need not establish cleanup success.

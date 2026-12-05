@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Primary identities and write-path follow-up
 
 This review uses `a016c22` as its baseline, covering that commit and its predecessor `dac2bda` on `feat/improve-colums-props`. It follows the [original security review](security-review-2026-12-01.md). The original benchmark artifact remains historical evidence; the measurements below compare against the security implementation immediately before this follow-up.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Declarative transactions
 
 Transactional supports REQUIRED, REQUIRES_NEW, SUPPORTS, MANDATORY, NOT_SUPPORTED and NEVER. NESTED, custom timeout and nondefault/nonsnapshot isolation are explicitly rejected. Method options override class options. Participating failures can mark rollback-only; noRollbackFor changes rollback classification, not arbitrary data errors or the validity of a physical context. Await repository calls and consume streamRaw before closure. Read-only contexts reject mutations. Mixed ORM/Nest transaction entry is rejected. Named connections and suspended-parent deadlock prevention retain their existing rules. See [the API reference](../../reference/nestjs-api.md).

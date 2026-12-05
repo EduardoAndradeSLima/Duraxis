@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Join benchmark review: 2026-12-02
 
 These are local, small-dataset measurements on Windows 10.0.26200, Node 24.21.0, Intel Core 5 120U. They establish reproducibility and expose trade-offs; they are not a production capacity or S3 cost study. All strategies validate equivalent hydrated IDs and relationship graphs.

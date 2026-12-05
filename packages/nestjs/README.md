@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # @duraxis/nestjs
 
 NestJS integration for connections, injected repositories and declarative transactions. Requires Node.js 24.15.0 or newer and `@nestjs/common` and `@nestjs/core` 10, 11 or 12. Align all Nest packages to the same runtime; install `reflect-metadata` and `rxjs`, import `reflect-metadata` at bootstrap, and enable TypeScript decorators and metadata emission.

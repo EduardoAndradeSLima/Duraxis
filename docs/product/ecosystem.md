@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # One persistence ecosystem
 
 Core executes transactions, documents, indexes and native queries. ORM maps domain entities, relationships and typed builders onto Core. NestJS resolves named connections and transaction-bound repositories. Migrations evolves data, catalog and history atomically per version. CLI initializes projects, loads trusted configuration, generates artifacts and runs administration commands.

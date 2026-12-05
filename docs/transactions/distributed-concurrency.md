@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Distributed ownership
 
 Core stores immutable lock/lease tables referenced by the authoritative Control Head. A physical transaction owns a lease and fencing priority. Publication validates ownership and preserves control roots against the final expected CAS version. Data publication and terminal revocation share that CAS. Lease expiry alone never grants ownership; explicit recoveryClockSkewMs is an operator clock-skew assumption used by conditional revocation/grant. All writers must participate in the protocol. The [full coordination specification](distributed-specification.md) documents renewal, absence, lazy snapshots, preparation reuse and recovery races.

@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Documents
 
 Core document methods include `insertDocument`, `upsertDocument`, `updateDocument`, `deleteDocument` and `getDocument`. Transaction methods operate on the captured snapshot plus staged writes. `insertDocument` rejects an existing identity; upsert writes or replaces according to its documented mapping. Read and validate a record inside a transaction before applying a guarded business update.

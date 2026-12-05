@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Architecture
 
 Follow each subsystem from its public responsibilities to its implementation, guarantees and failure boundaries. Specialized pages retain their stable paths and provide focused detail on individual mechanisms.

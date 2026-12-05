@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Build the first project workspace
 
 Start from the executable [standalone example](standalone.md). Keep User identity separate from Project membership, store document metadata in Documents, and give Comments a `documentId` plus indexed `nodeId` for per-node counts. Tags can use a junction collection through ORM ManyToMany.

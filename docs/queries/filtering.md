@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Filtering
 
 Core predicates include comparison (eq/ne/gt/gte/lt/lte), IN, isNull, isMissing, AND, OR and NOT. Query Builder maps property/qualified paths to physical fields and validates values. Missing is not explicit null. Existing scalar comparison semantics apply, including ordered typed index keys; do not assume every SQL three-valued predicate rule. Predicate depth, node counts and IN sizes are bounded. Retain residual predicates when an index covers only part of a query.

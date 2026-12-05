@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Initialize an application
 
 Use `duraxis init --framework standalone --driver memory --no-orm --no-migrations --no-install --dry-run --json` for an offline plan. For a persistent ORM service choose disk, orm and migrations; run migrations before startup. `--yes` accepts defaults but never authorizes unsafe overwrites. Names, source roots, driver flags and package-manager detection are validated. The CLI does not provision buckets or implement custom storage. Full options, environment names, filesystem guards and recovery from installer failure are preserved in [CLI setup](setup-reference.md).

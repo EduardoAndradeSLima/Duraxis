@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Install Duraxis
 
 Requires Node.js 24.15.0 or newer. Repository development uses the Node version in `.node-version` and pnpm from the root `packageManager` declaration. Applications can use npm, pnpm or Yarn; Bun is supported as a package manager, not as the database runtime.

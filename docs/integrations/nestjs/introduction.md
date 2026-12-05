@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # NestJS integration
 
 Register a root connection with DuraxisModule.forRoot/forRootAsync and expose entities through forFeature. Inject repositories with InjectDuraxisRepository. The [complete Nest application](../../getting-started/nestjs.md) includes module registration, transaction decorators and shutdown. Services remain ordinary Nest class providers; constructor calls are too early for transactional instrumentation. DEFAULT, REQUEST and TRANSIENT scope support is exercised in provider regression tests.

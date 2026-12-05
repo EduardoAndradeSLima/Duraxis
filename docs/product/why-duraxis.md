@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Why Duraxis
 
 Duraxis combines storage control with a consistent application model. Use typed entities and repositories for domain code, then reach the native engine when a query or operational tool needs explicit control.
