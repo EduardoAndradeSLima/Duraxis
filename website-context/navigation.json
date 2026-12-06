@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
   "primary": [
     "website-homepage",
     "website-product-positioning",
@@ -197,6 +197,7 @@
       "category": "reference",
       "documents": [
         "reference-readme",
+        "reference-stability",
         "reference-compatibility",
         "reference-errors",
         "reference-metadata",
@@ -246,7 +247,7 @@
     },
     {
       "category": "contributing",
-      "documents": ["contributing-release-scope-1-0-0"]
+      "documents": ["contributing-release-policy"]
     }
   ]
 }

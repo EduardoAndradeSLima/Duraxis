@@ -15,6 +15,8 @@ import { join } from "node:path";
 import { documents, loadCatalog, validateDocumentFiles } from "./metadata.mjs";
 import {
   validateMetadata,
+  validateStability,
+  validateMaturityText,
   validateNavigation,
   validateHomepage,
   validateRedirects,
@@ -294,10 +296,96 @@ test("documentation uses the official branding header", () => {
     .filter((entry) => entry.isDirectory())
     .map((entry) => `packages/${entry.name}/README.md`)
     .filter((path) => existsSync(path));
-  for (const path of ["README.md", ...packageReadmes, ...markdownFiles("docs")]) {
+  for (const path of [
+    "README.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
+    "SUPPORT.md",
+    "GOVERNANCE.md",
+    ...packageReadmes,
+    ...markdownFiles("docs"),
+  ]) {
     const text = readFileSync(path, "utf8");
     const header = brandingHeader(path);
     const heading = path === "README.md" ? "### " : "# ";
     assert.ok(text.startsWith(header + heading), `Missing branding or heading: ${path}`);
   }
+});
+
+test("published GA baseline keeps packages stable independently of experimental features", () => {
+  const data = JSON.parse(readFileSync("website-context/capabilities.json", "utf8"));
+  const manifest = JSON.parse(readFileSync("website-context/content-manifest.json", "utf8"));
+  const schema = JSON.parse(readFileSync("website-context/stability.schema.json", "utf8"));
+  const catalog = loadCatalog();
+  const validate = (d = data, p = manifest.packageRecords, c = catalog) =>
+    validateStability(d, p, schema, c);
+  validate();
+  for (const mutate of [
+    (d) => (d.framework.maturity = "beta"),
+    (d) => (d.framework.availability = "preview"),
+    (d) => (d.baseline = "a".repeat(40)),
+    (d) => (d.capabilities.find((c) => c.id === "s3-storage").maturity = "experimental"),
+    (d) => (d.experimentalCapabilities[0].maturity = "stable"),
+    (d) => (d.experimentalCapabilities[0].id = "s3-storage"),
+    (d) => (d.unsupportedCapabilities[0].maturity = "stable"),
+    (d) => (d.capabilities[0].releaseAvailability = "unpublished"),
+    (d) => (d.capabilities[0].summary = "Duraxis 1.0.0 is NO-GO."),
+  ]) {
+    const copy = structuredClone(data);
+    mutate(copy);
+    assert.throws(() => validate(copy));
+  }
+  for (const change of [
+    { versionAtBaseline: "0.11.0" },
+    { maturity: "experimental" },
+    { releaseAvailability: "unpublished" },
+  ]) {
+    const packages = structuredClone(manifest.packageRecords);
+    Object.assign(
+      packages.find((p) => !p.private),
+      change,
+    );
+    assert.throws(() => validate(data, packages));
+  }
+  const copy = structuredClone(catalog);
+  copy.documents["docs/contributing/release-scope-1.0.0.md"] = { documentType: "guide" };
+  assert.throws(() => validate(data, manifest.packageRecords, copy), /Retired assessment/);
+  const historicalPolicy = structuredClone(catalog);
+  historicalPolicy.documents["docs/reference/stability.md"].status = "historical";
+  historicalPolicy.documents["docs/reference/stability.md"].visibility = "internal";
+  assert.throws(
+    () => validate(data, manifest.packageRecords, historicalPolicy),
+    /historical record/,
+  );
+});
+test("maturity validation separates current policy from history, beta formats and optional suites", () => {
+  for (const text of [
+    "Duraxis 1.0.0 is beta.",
+    "Duraxis is experimental.",
+    "Amazon S3 driver is experimental.",
+    "Duraxis V1 remains NO-GO.",
+    "Amazon S3 Storage is not stable.",
+    "Real AWS qualification remains pending.",
+    "Provider testing is required before stable publication.",
+  ]) {
+    assert.throws(() => validateMaturityText(text, "current"));
+    validateMaturityText(text, "archive", "historical");
+  }
+  for (const text of [
+    "All 0.x versions were beta releases.",
+    "Beta persistence formats are rejected.",
+    "Shared-engine S3 is experimental.",
+    "Real AWS testing is not a universal release requirement.",
+    "Optional infrastructure testing provides additional assurance.",
+    "The next beta prerelease is a preview.",
+    "Publication is blocked until CI passes.",
+    "Release 2.0.0 is NO-GO until its regression is fixed.",
+    "Real AWS testing is required for this deployment.",
+  ])
+    validateMaturityText(text, "current");
+  assert.throws(
+    () => validateMaturityText("[policy](../contributing/release-scope-1.0.0.md)", "current"),
+    /retired assessment/,
+  );
 });

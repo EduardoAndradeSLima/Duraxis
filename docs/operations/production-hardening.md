@@ -6,7 +6,7 @@
 
 # Production hardening and operational limits
 
-Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+Duraxis V1 is stable and generally available; the [stability contract](../reference/stability.md) defines supported public scope. S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
 
 Use these controls to qualify a deployment against its storage, workload and failure model. Verify backup/restore, authorization, capacity and recovery on the actual stack. [Compatibility and maturity](../reference/compatibility.md) are centralized separately; the [operations guides](README.md) turn these controls into application procedures.
 

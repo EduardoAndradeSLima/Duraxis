@@ -1,5 +1,7 @@
 # @duraxis/orm changelog
 
+Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
+
 ## 1.0.0
 
 ### Major Changes

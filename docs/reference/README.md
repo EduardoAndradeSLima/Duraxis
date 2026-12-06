@@ -27,3 +27,5 @@ Choose a topic to move from application decisions to the corresponding implement
 - [@duraxis/storage-memory](storage-memory-api.md)
 - [@duraxis/storage-disk](storage-disk-api.md)
 - [@duraxis/storage-s3](storage-s3-api.md)
+
+- [Stability and General Availability](stability.md): Stable contracts, experimental opt-ins and supported scope.

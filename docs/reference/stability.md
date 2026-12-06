@@ -1,0 +1,53 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
+# Stability and General Availability
+
+**Duraxis — The stable embedded database framework for TypeScript and Node.js.**
+
+Duraxis 1.0.0 is the first stable, generally available release. All nine public packages belong to the stable framework ecosystem. The [published V1 commit](https://github.com/Joaopdiasventura/Duraxis/commit/9b44e18bc54a190914ff7667cc400ca7a8ce3606) and [successful release run](https://github.com/Joaopdiasventura/Duraxis/actions/runs/47587082410) identify the released baseline.
+
+Stable means supported public contracts are released, maintained, versioned and governed by compatibility policies. It does not mean every infrastructure configuration is certified or every possible failure is eliminated. The maintainer's post-release product decision establishes that real AWS infrastructure qualification is not a mandatory prerequisite for stable classification or ordinary publication. This decision supersedes the initial V1 assessment criteria; it does not claim execution of any additional infrastructure tests.
+
+## Stable capabilities
+
+| Area                    | Stable public scope                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine and queries      | Core database engine, native Query Builder and execution, B+Tree indexes, supported joins/aggregates, streaming and resource governance |
+| Application integration | Type-safe ORM, transaction propagation, schema migrations, NestJS integration and CLI                                                   |
+| Transactions            | Optimistic transactions and the documented supported pessimistic operations; atomic conditional publication and outcome reconciliation  |
+| Storage                 | Storage contracts; Memory, Disk and Amazon S3 backends; documented persistence and recovery mechanisms                                  |
+| Persistence             | Distinct stable V1 format families and explicit compatibility/rejection rules                                                           |
+
+The nine stable packages are `@duraxis/core`, `@duraxis/orm`, `@duraxis/nestjs`, `@duraxis/cli`, `@duraxis/migrations`, `@duraxis/storage`, `@duraxis/storage-memory`, `@duraxis/storage-disk` and `@duraxis/storage-s3`. Their first stable versions are 1.0.0; subsequent versions remain independent. The workspace root and `@duraxis/storage-testkit` are private development packages, not public releases.
+
+## Amazon S3 Storage — Stable
+
+The supported operating model has **one owning runtime per namespace**, concurrent application requests and concurrent transactions within that runtime. Conditional object operations, protected namespace ownership and documented recovery procedures are part of this contract. Configure [IAM and namespace permissions](../storage/amazon-s3.md) and follow [offline recovery](../operations/s3-offline-recovery.md) after interrupted ownership. Claims do not authorize automatic takeover, and destructive S3 garbage collection is unsupported.
+
+Memory is stable volatile process-local storage. Disk is stable local persistence with exclusive directory ownership, synchronization and journal recovery. Deployment owners remain responsible for authorization, capacity, backup/restoration and filesystem/device or service configuration. Infrastructure-specific integration suites provide additional assurance for relevant changes and deployments; they are not a universal stability or publication prerequisite. Simulators and logical I/O measurements must retain their evidence classifications.
+
+## Experimental capabilities
+
+Shared-engine S3 operation requires explicit `experimentalMultiRuntime: true`. That operating mode remains experimental and uses the same stable V1 representation. It does not make the S3 package or framework experimental. Experimental contracts can change; isolate their use and review the documented restrictions before upgrades. See [experimental shared concurrency](../transactions/distributed-concurrency.md).
+
+## Unsupported and future scope
+
+Distributed garbage collection is not supported; distributed snapshot/preparation protection and safe reclamation remain future engineering work. Distributed high availability, automatic failover, replication, multi-region coordination and horizontal engine scaling are outside the supported stable scope. There are no delivery-date commitments. Unsupported capabilities do not block maintenance releases of supported functionality, and planned work does not authorize unsupported operations.
+
+## Compatibility guarantees and boundaries
+
+- Supported public APIs follow Semantic Versioning. Compatible fixes and additions preserve existing supported use; breaking public contracts require a major version and documented migration guidance. Internal implementation details are not public extension contracts.
+- [Stable persistence families](../architecture/physical-formats.md) start at V1 with distinct identities. Incompatible representations require explicit format version changes and deliberate migration procedures. Package versions and format versions are independent. Beta 0.x storage has no stable compatibility guarantee; initialize fresh stable storage rather than assuming conversion or downgrade support.
+- [Transaction guarantees](../transactions/isolation.md) depend on documented operation and mode. There is no universal serializable-isolation or hardware power-loss guarantee. External side effects remain outside database transactions; reconcile unknown commit outcomes before retrying non-idempotent work.
+- [Storage contracts](../architecture/storage-contract.md) preserve conditional/version semantics, ownership, bounded operations and corruption handling. Driver-specific durability and recovery boundaries remain applicable.
+- [Migrations](../migrations/README.md) retain artifact identity, transactional history and documented upgrade/downgrade restrictions. Coordinate incompatible writers and rehearse supported recovery; installing an older package does not establish database downgrade compatibility.
+- Runtime and peer requirements are declared in package manifests and summarized in [compatibility](compatibility.md). Repository development uses `.node-version` and the root `packageManager`; new baseline requirements receive explicit compatibility review.
+- Security fixes use the [security policy](../../SECURITY.md) and [ongoing release policy](../contributing/release-policy.md). Stable classification is not a promise of zero vulnerabilities, a fixed support SLA, LTS windows or unlimited backports.
+
+## Historical evidence
+
+Initial-release assessments are retired. Their original contents and dated execution results remain accessible through the [engineering archive](../engineering-reports/README.md), separately from current product status and release policy. Historical findings and benchmarks retain their original meaning; the current GA decision does not rewrite those records.

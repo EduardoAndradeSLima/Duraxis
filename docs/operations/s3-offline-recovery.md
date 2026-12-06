@@ -9,7 +9,7 @@
 Use this procedure after an interrupted owner or an ambiguous mutation leaves a non-expiring
 claim, or for a coherent backup of a database already using stable V1. There is no automatic
 in-place takeover. Never delete, expire, edit or restore a `runtime` claim to force another owner.
-The [release contract](../contributing/release-scope-1.0.0.md) explains the safety boundary.
+The [stability contract](../reference/stability.md) defines the supported operating model.
 
 1. Stop application traffic, background jobs, CLI and migration processes. Terminate the owning
    process and disable its restart policy. Revoke its write credentials/role sessions and prevent
@@ -66,5 +66,4 @@ qualified reachable-set compactor. S3-managed old versions may amplify costs fur
 
 Tests in `packages/storage-s3/src/__test__/runtime-ownership.spec.ts` verify reconstruction and
 source mutation refusal; `pessimistic-process.spec.ts` verifies a real child-process crash using
-SDK HTTP and retained committed evidence. These are local protocol tests. Real AWS restoration,
-SSE, IAM and provider request behavior remain qualification requirements before stable release.
+SDK HTTP and retained committed evidence. These are local protocol tests. Rehearse restoration and verify SSE, IAM and service configuration for your deployment. Infrastructure-specific integration tests provide additional assurance when relevant.

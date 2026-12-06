@@ -288,7 +288,7 @@
         },
         {
           "from": "security-gates-before-100",
-          "to": "security-gates-before-100"
+          "to": "ongoing-validation-and-security-gates"
         }
       ],
       "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/releasing.md"
@@ -483,6 +483,18 @@
         }
       ],
       "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/5797ff1d8a96d61e2ddf2c90d4b40c7b1aba5406/docs/write-path-review-2026-12-01.md"
+    },
+    {
+      "from": "docs/contributing/release-scope-1.0.0.md",
+      "to": "docs/reference/stability.md",
+      "anchors": [],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/2eed7099b291938061bda479bbd4f71169b1ec0d/docs/contributing/release-scope-1.0.0.md"
+    },
+    {
+      "from": "docs/contributing/release-decision-1.0.0.md",
+      "to": "docs/reference/stability.md",
+      "anchors": [],
+      "historicalUrl": "https://github.com/Joaopdiasventura/Duraxis/blob/2eed7099b291938061bda479bbd4f71169b1ec0d/docs/contributing/release-decision-1.0.0.md"
     }
   ],
   "homepageSections": [

@@ -1,0 +1,10 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/README.md
+    about: Read guides, compatibility, operating contracts and contributor references.
+  - name: Private security reporting
+    url: https://github.com/Joaopdiasventura/Duraxis/security/advisories/new
+    about:
+      Report vulnerabilities or sensitive integrity defects privately; see SECURITY.md for guidance
+      and fallback.

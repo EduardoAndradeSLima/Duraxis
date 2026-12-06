@@ -15,6 +15,16 @@ Historical reports retain their existing URLs and recorded bytes/metadata. They 
 - [Recorded native aggregate measurements](../../benchmarks/results/aggregates-2026-12-03.md)
 - [Raw benchmark archive](../../benchmarks/README.md)
 
-The [current 1.0.0 scope and readiness record](../contributing/release-scope-1.0.0.md) supersedes historical release criteria without changing the reports.
+Current maturity is defined only by the [stability contract](../reference/stability.md); ongoing releases follow the [release policy](../contributing/release-policy.md). Historical reports are excluded from current product-status evaluation and website navigation.
+
+## Retired initial-release assessments
+
+The initial V1 assessment and its later reconciliation are retired from active documentation. Original bytes remain available at verified immutable Git references:
+
+- [release-scope-1.0.0.md](https://github.com/Joaopdiasventura/Duraxis/blob/2eed7099b291938061bda479bbd4f71169b1ec0d/docs/contributing/release-scope-1.0.0.md)
+- [release-validation-1.0.0.json](https://github.com/Joaopdiasventura/Duraxis/blob/2eed7099b291938061bda479bbd4f71169b1ec0d/docs/contributing/release-validation-1.0.0.json)
+- [release-decision-1.0.0.md](https://github.com/Joaopdiasventura/Duraxis/blob/2eed7099b291938061bda479bbd4f71169b1ec0d/docs/contributing/release-decision-1.0.0.md)
+
+These dated recommendations describe the completed preparation phase. They are not current release policy or package maturity classifications.
 
 Current operational guidance is in [operations](../operations/README.md); reproducible performance interpretation is in [performance](../performance/README.md). A historical target version in a report title does not establish release availability.

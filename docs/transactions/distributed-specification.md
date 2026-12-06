@@ -6,7 +6,7 @@
 
 # Distributed record transactions
 
-Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+Duraxis V1 is stable and generally available; the [stability contract](../reference/stability.md) defines supported public scope. S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
 
 Optimistic transactions remain the default. Core, ORM and NestJS support pessimistic write transactions with automatic record locking:
 
@@ -112,5 +112,4 @@ cached reads. This does not implement distributed snapshot pinning or preparatio
 Prepared data/index references can be reused across control-only retries; a future reclamation
 protocol must protect or fence all such references and every metadata publisher. Destructive
 shared-storage GC remains unsupported. The physical S3 inventory optimization is dry-run-only.
-The unresolved protocol and qualification requirements are recorded in the
-[1.0.0 hardening report](../engineering-reports/security-hardening-1.0.0.md).
+The [stability contract](../reference/stability.md) separates supported transaction behavior, experimental shared-engine operation and future distributed reclamation.

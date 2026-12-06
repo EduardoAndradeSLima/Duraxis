@@ -22,6 +22,16 @@ function visit(path) {
 for (const name of ["README.md", ".changeset", "docs", "benchmarks", "packages"])
   visit(resolve(root, name));
 if (existsSync(resolve(root, "website-context"))) visit(resolve(root, "website-context"));
+const communityDocuments = [
+  "CONTRIBUTING.md",
+  "CODE_OF_CONDUCT.md",
+  "SECURITY.md",
+  "SUPPORT.md",
+  "GOVERNANCE.md",
+  ".github/PULL_REQUEST_TEMPLATE.md",
+];
+for (const name of communityDocuments)
+  if (existsSync(resolve(root, name))) visit(resolve(root, name));
 let errors = 0,
   diagrams = 0;
 function fail(file, message) {
@@ -82,6 +92,7 @@ for (const file of markdown) {
   if (
     !relativePath.startsWith(".changeset/") &&
     !/^(?:README|CHANGELOG|CONTRIBUTING|SECURITY)\.md$/.test(name) &&
+    !communityDocuments.includes(relativePath) &&
     !/^[a-z0-9]+(?:-[a-z0-9]+)*(?:-[0-9]+\.[0-9]+\.[0-9]+)?\.md$/.test(name)
   )
     fail(

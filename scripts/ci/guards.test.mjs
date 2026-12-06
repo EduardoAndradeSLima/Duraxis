@@ -6,6 +6,19 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { classify, changedFiles } from "./detect-changes.mjs";
 import { trustedRun, validGate } from "./release-eligibility.mjs";
+function assertDiagnosticPath(stderr, path) {
+  assert.ok(stderr.replaceAll("\\", "/").includes(path), `Missing diagnostic path: ${path}`);
+}
+test("diagnostic path comparison accepts both separators and preserves case", () => {
+  for (const diagnostic of [
+    ".github/PULL_REQUEST_TEMPLATE.md: missing path: absent.md",
+    ".github\\PULL_REQUEST_TEMPLATE.md: missing path: absent.md",
+  ]) {
+    assertDiagnosticPath(diagnostic, ".github/PULL_REQUEST_TEMPLATE.md");
+    assert.throws(() => assertDiagnosticPath(diagnostic, ".github/pull_request_template.md"));
+    assert.throws(() => assertDiagnosticPath(diagnostic, ".github/OTHER.md"));
+  }
+});
 test("conservative change detection, deleted and renamed sources, missing history", () => {
   assert.equal(classify(["docs/guide.md", "packages/core/CHANGELOG.md"]), "documentation-only");
   for (const files of [
@@ -77,6 +90,37 @@ test("permanent docs reject existing and consumed Changesets, retain README/conf
       join(dir, "README.md"),
       "[guide](.changeset/README.md) [config](.changeset/config.json)",
     );
+    assert.equal(
+      spawnSync(process.execPath, [resolve("scripts/check-doc-links.mjs"), dir]).status,
+      0,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("community documents and PR templates reject broken local links", () => {
+  const dir = mkdtempSync(join(tmpdir(), "duraxis-community-"));
+  try {
+    for (const name of [".changeset", "docs", "benchmarks", "packages", ".github"])
+      mkdirSync(join(dir, name));
+    writeFileSync(join(dir, "README.md"), "# Project\n");
+    for (const path of [
+      "CONTRIBUTING.md",
+      "CODE_OF_CONDUCT.md",
+      "SECURITY.md",
+      "SUPPORT.md",
+      "GOVERNANCE.md",
+      ".github/PULL_REQUEST_TEMPLATE.md",
+    ]) {
+      writeFileSync(join(dir, path), "[missing](absent.md)");
+      const result = spawnSync(process.execPath, [resolve("scripts/check-doc-links.mjs"), dir], {
+        encoding: "utf8",
+      });
+      assert.equal(result.status, 1);
+      assertDiagnosticPath(result.stderr, path);
+      writeFileSync(join(dir, path), "# Community\n");
+    }
     assert.equal(
       spawnSync(process.execPath, [resolve("scripts/check-doc-links.mjs"), dir]).status,
       0,

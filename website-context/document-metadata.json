@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
   "defaults": {
     "status": "current",
     "prerequisites": [],
@@ -529,7 +529,7 @@
       "keywords": ["duraxis", "engineering-reports"],
       "related": [],
       "documentType": "historical",
-      "visibility": "public",
+      "visibility": "internal",
       "navigationGroup": "engineering-reports"
     },
     "docs/fundamentals/collections.md": {
@@ -2707,21 +2707,6 @@
       "visibility": "internal",
       "navigationGroup": "website"
     },
-    "docs/contributing/release-scope-1.0.0.md": {
-      "id": "contributing-release-scope-1-0-0",
-      "title": "1.0.0 release scope and readiness",
-      "description": "1.0.0 release scope and readiness and enforced storage safety boundaries.",
-      "category": "contributing",
-      "audience": ["developers", "architects"],
-      "slug": "/docs/contributing/release-scope-1-0-0",
-      "order": 30,
-      "packages": ["@duraxis/core", "@duraxis/storage-s3"],
-      "keywords": ["duraxis", "release", "ownership"],
-      "related": [],
-      "documentType": "guide",
-      "visibility": "public",
-      "navigationGroup": "contributing"
-    },
     "docs/operations/s3-offline-recovery.md": {
       "id": "operations-s3-offline-recovery",
       "title": "S3 offline recovery",
@@ -2736,6 +2721,36 @@
       "documentType": "guide",
       "visibility": "public",
       "navigationGroup": "operations"
+    },
+    "docs/reference/stability.md": {
+      "id": "reference-stability",
+      "title": "Stability and General Availability",
+      "description": "Stability and General Availability and supported public compatibility contracts.",
+      "category": "reference",
+      "audience": ["developers", "architects"],
+      "slug": "/docs/reference/stability",
+      "order": 0,
+      "packages": [],
+      "keywords": ["duraxis", "stable", "release"],
+      "related": [],
+      "documentType": "guide",
+      "visibility": "public",
+      "navigationGroup": "reference"
+    },
+    "docs/contributing/release-policy.md": {
+      "id": "contributing-release-policy",
+      "title": "Stable release policy",
+      "description": "Stable release policy and supported public compatibility contracts.",
+      "category": "contributing",
+      "audience": ["developers", "architects"],
+      "slug": "/docs/contributing/release-policy",
+      "order": 1,
+      "packages": [],
+      "keywords": ["duraxis", "stable", "release"],
+      "related": [],
+      "documentType": "guide",
+      "visibility": "public",
+      "navigationGroup": "contributing"
     }
   },
   "uncataloged": {

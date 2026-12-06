@@ -4,7 +4,9 @@
 
 **Headline:** Your application. Your storage. Your database.
 
-**Tagline:** The embedded database framework for TypeScript.
+**Tagline:** The stable embedded database framework for TypeScript and Node.js.
+
+**Release maturity:** Stable / General Availability since 1.0.0. All nine public packages and V1 persistence formats are stable. See the [stability contract](../docs/reference/stability.md).
 
 **Short description:** Duraxis brings a transactional database engine, typed ORM, native queries, migrations and pluggable storage into TypeScript applications.
 

@@ -1,0 +1,56 @@
+name: Documentation
+description: Report incorrect, outdated, missing or unclear documentation.
+labels:
+  - documentation
+body:
+  - type: markdown
+    attributes:
+      value:
+        Search existing issues first. Use synthetic data only. Do not post credentials, connection
+        secrets, personal information, database dumps, production records or undisclosed vulnerabilities.
+        Report potentially sensitive data-integrity or security problems privately through [SECURITY.md](https://github.com/Joaopdiasventura/Duraxis/blob/main/SECURITY.md).
+  - type: input
+    id: location
+    attributes:
+      label: Documentation URL or repository path
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Affected package or documentation category
+    validations:
+      required: false
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Content problem
+      options:
+        - Incorrect
+        - Outdated
+        - Missing
+        - Unclear
+      description: Optional classification; describe the problem below.
+    validations:
+      required: false
+  - type: textarea
+    id: problem
+    attributes:
+      label: Content requiring attention
+      description: Quote only the relevant passage or describe the missing guidance.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Expected correction
+      description: Explain the intended behavior and supporting source if known.
+    validations:
+      required: false
+  - type: textarea
+    id: wording
+    attributes:
+      label: Proposed wording
+      description: Optional wording or suggested example using synthetic data.
+    validations:
+      required: false

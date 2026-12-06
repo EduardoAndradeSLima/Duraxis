@@ -24,7 +24,7 @@ Grant read/conditional-put on the encoded physical namespace root, including its
 
 ## Operation and verification
 
-Verify service conditional semantics, request deadlines, remote ownership and unknown-outcome reconciliation. Claims never expire. After interruption use the [offline recovery procedure](../operations/s3-offline-recovery.md); never delete a claim to force takeover. Real AWS qualification remains pending. See the [release contract](../contributing/release-scope-1.0.0.md). Destructive shared-storage GC is unsupported; listing objects is not proof they can be deleted.
+Verify service conditional semantics, request deadlines, remote ownership and unknown-outcome reconciliation. Claims never expire. After interruption use the [offline recovery procedure](../operations/s3-offline-recovery.md); never delete a claim to force takeover. Amazon S3 is stable within the [supported operating contract](../reference/stability.md). Destructive shared-storage GC is unsupported; listing objects is not proof they can be deleted.
 
 Use [queries](../queries/introduction.md), [transaction errors](../transactions/error-handling.md) and [deployment controls](../operations/deployment.md) when extending this scenario. These guides describe implementation choices, not existing customer deployments.
 

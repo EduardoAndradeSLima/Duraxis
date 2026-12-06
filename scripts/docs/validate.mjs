@@ -3,43 +3,47 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { documents, validateDocumentFiles } from "./metadata.mjs";
-import { derived } from "./catalog.mjs";
+import { documents, loadCatalog, validateDocumentFiles } from "./metadata.mjs";
+import { execFileSync } from "node:child_process";
+import { derived, featureCatalog } from "./catalog.mjs";
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
+export function validateSchema(value, rule, label) {
+  if (rule.type === "object") {
+    assert.ok(value && typeof value === "object" && !Array.isArray(value), label);
+    for (const key of rule.required ?? [])
+      assert.ok(Object.hasOwn(value, key), `${label}: missing ${key}`);
+    for (const [key, item] of Object.entries(value)) {
+      assert.ok(
+        rule.properties[key] || rule.additionalProperties !== false,
+        `${label}: unknown ${key}`,
+      );
+      if (rule.properties[key]) validateSchema(item, rule.properties[key], `${label}.${key}`);
+    }
+  } else if (rule.type === "array") {
+    assert.ok(Array.isArray(value), label);
+    assert.ok(value.length >= (rule.minItems ?? 0), label);
+    if (rule.uniqueItems) assert.equal(new Set(value).size, value.length, label);
+    for (const item of value) validateSchema(item, rule.items, label);
+  } else if (rule.type === "integer")
+    assert.ok(
+      Number.isSafeInteger(value) && value >= (rule.minimum ?? Number.MIN_SAFE_INTEGER),
+      label,
+    );
+  else if (rule.type === "boolean") assert.equal(typeof value, "boolean", label);
+  else if (rule.type === "string") {
+    assert.equal(typeof value, "string", label);
+    assert.ok(value.length >= (rule.minLength ?? 0), label);
+    if (rule.pattern) assert.match(value, new RegExp(rule.pattern), label);
+  }
+  if (Object.hasOwn(rule, "const"))
+    assert.deepEqual(value, rule.const, `${label}: invalid constant`);
+  if (rule.enum) assert.ok(rule.enum.includes(value), `${label}: invalid value`);
+}
 export function validateMetadata(records, schema, packages) {
   const ids = new Set(),
     slugs = new Set();
-  function check(value, rule, label) {
-    if (rule.type === "object") {
-      assert.ok(value && typeof value === "object" && !Array.isArray(value), label);
-      for (const key of rule.required ?? [])
-        assert.ok(Object.hasOwn(value, key), `${label}: missing ${key}`);
-      for (const [key, item] of Object.entries(value)) {
-        assert.ok(
-          rule.properties[key] || rule.additionalProperties !== false,
-          `${label}: unknown ${key}`,
-        );
-        if (rule.properties[key]) check(item, rule.properties[key], `${label}.${key}`);
-      }
-    } else if (rule.type === "array") {
-      assert.ok(Array.isArray(value), label);
-      assert.ok(value.length >= (rule.minItems ?? 0), label);
-      if (rule.uniqueItems) assert.equal(new Set(value).size, value.length, label);
-      for (const item of value) check(item, rule.items, label);
-    } else if (rule.type === "integer")
-      assert.ok(
-        Number.isSafeInteger(value) && value >= (rule.minimum ?? Number.MIN_SAFE_INTEGER),
-        label,
-      );
-    else if (rule.type === "string") {
-      assert.equal(typeof value, "string", label);
-      assert.ok(value.length >= (rule.minLength ?? 0), label);
-      if (rule.pattern) assert.match(value, new RegExp(rule.pattern), label);
-    }
-    if (rule.enum) assert.ok(rule.enum.includes(value), `${label}: invalid value`);
-  }
   for (const { path, ...record } of records) {
-    check(record, schema, path);
+    validateSchema(record, schema, path);
     assert.ok(!ids.has(record.id), `Duplicate ID: ${record.id}`);
     ids.add(record.id);
     assert.ok(!slugs.has(record.slug), `Duplicate slug: ${record.slug}`);
@@ -180,6 +184,92 @@ export function validateRedirects(root, mappings) {
     }
   }
 }
+export function validateMaturityText(text, label, classification = "current") {
+  if (classification === "historical") return;
+  const prose = text.replace(/^```[^\n]*\n[\s\S]*?^```/gm, "");
+  for (const sentence of prose.split(/(?<=[.!?])\s+|\n/)) {
+    // Check explicit product-status assertions, not ordinary beta-format or test terminology.
+    assert.doesNotMatch(
+      sentence,
+      /(?:Duraxis(?:\s+(?:V1|1\.0\.0))?|Amazon S3(?: Storage| storage backend| driver| backend)?|@duraxis\/storage-s3|1\.0\.0)\s+(?:is|remains|is classified as)\s+(?:an?\s+)?(?:NO[- ]GO|beta|experimental|preview|unpublished|not stable|not ready for publication)/i,
+      `${label}: obsolete active product status`,
+    );
+    if (
+      !/\b(?:not|no|never|optional|historical|previous|recorded)\b|\bfor (?:this|a specific) (?:deployment|change)\b/i.test(
+        sentence,
+      )
+    )
+      assert.doesNotMatch(
+        sentence,
+        /(?:real AWS|external|provider)\s+(?:infrastructure\s+)?(?:qualification|testing|validation)\s+(?:is |remains )?(?:required|pending|a prerequisite)|qualification requirements before stable release/i,
+        `${label}: obsolete initial-release gate`,
+      );
+  }
+  assert.doesNotMatch(
+    prose,
+    /\]\((?:(?:\.\.\/)*|https:\/\/github\.com\/Joaopdiasventura\/Duraxis\/blob\/main\/)(?:docs\/)?(?:contributing\/)?release-(?:scope|validation|decision)-1\.0\.0\.(?:md|json)/,
+    `${label}: retired assessment used as active authority`,
+  );
+}
+export function validateStability(data, packageRecords, schema, catalog) {
+  validateSchema(data, schema, "capabilities");
+  const publishedBaseline = schema.properties.baseline.const;
+  assert.equal(catalog.baseline, publishedBaseline, "Published documentation baseline drift");
+  assert.equal(data.framework.releaseCommit, publishedBaseline);
+  for (const path of [data.framework.stabilityContract, data.framework.releasePolicy]) {
+    const record = catalog.documents[path];
+    assert.ok(record, `${path}: missing canonical policy`);
+    assert.equal(
+      record.status ?? catalog.defaults.status,
+      "current",
+      `${path}: historical record used as current policy`,
+    );
+    assert.equal(record.visibility, "public", `${path}: canonical policy must be public`);
+    assert.notEqual(
+      record.documentType,
+      "historical",
+      `${path}: historical record used as current policy`,
+    );
+  }
+  const publicPackages = packageRecords.filter((p) => !p.private);
+  assert.equal(publicPackages.length, 9, "Stable ecosystem must contain nine public packages");
+  assert.equal(new Set(publicPackages.map((p) => p.name)).size, 9);
+  for (const p of publicPackages) {
+    assert.equal(p.versionAtBaseline, "1.0.0", `${p.name}: incorrect stable baseline version`);
+    assert.equal(p.maturity, "stable", `${p.name}: incorrect package maturity`);
+    assert.equal(p.releaseAvailability, "published", `${p.name}: incorrect release availability`);
+  }
+  const stable = new Map(data.capabilities.map((c) => [c.id, c]));
+  for (const cap of data.capabilities) {
+    assert.equal(cap.baseline, publishedBaseline, `${cap.id}: stale baseline`);
+    assert.equal(cap.maturity, "stable", `${cap.id}: released supported capability drift`);
+    validateMaturityText(JSON.stringify(cap), cap.id);
+  }
+  assert.equal(stable.get("s3-storage")?.maturity, "stable");
+  assert.ok(
+    data.experimentalCapabilities.some(
+      (c) => c.id === "s3-multi-runtime" && c.optIn === "experimentalMultiRuntime: true",
+    ),
+  );
+  const ids = new Set(stable.keys());
+  for (const cap of [...data.experimentalCapabilities, ...data.unsupportedCapabilities]) {
+    assert.ok(!ids.has(cap.id), `Overlapping capability classification: ${cap.id}`);
+    ids.add(cap.id);
+  }
+  for (const [path, record] of Object.entries(catalog.documents))
+    if (record.documentType === "historical" || record.status === "historical")
+      assert.equal(
+        record.visibility,
+        "internal",
+        `${path}: historical evidence in current product navigation`,
+      );
+  for (const path of Object.keys(catalog.documents))
+    assert.doesNotMatch(
+      path,
+      /release-(?:scope|validation|decision)-1\.0\.0/,
+      "Retired assessment in active catalog",
+    );
+}
 export function validateKnowledge(root = process.cwd()) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
   validateDocumentFiles(root);
@@ -214,7 +304,62 @@ export function validateKnowledge(root = process.cwd()) {
   const manifest = read("website-context/content-manifest.json");
   for (const item of manifest.examples)
     assert.ok(existsSync(join(root, item.path)), `Missing example ${item.path}`);
-  const caps = read("website-context/capabilities.json").capabilities,
+  const capabilityData = read("website-context/capabilities.json");
+  const catalog = loadCatalog(root);
+  validateStability(
+    capabilityData,
+    manifest.packageRecords,
+    read("website-context/stability.schema.json"),
+    catalog,
+  );
+  assert.deepEqual(
+    manifest.framework,
+    capabilityData.framework,
+    "Generated framework maturity drift",
+  );
+  // Independently verify the generator's package records against the declared Git baseline.
+  for (const record of manifest.packageRecords) {
+    const source = JSON.parse(
+      execFileSync(
+        "git",
+        ["show", `${catalog.baseline}:packages/${record.name.split("/")[1]}/package.json`],
+        { cwd: root, encoding: "utf8" },
+      ),
+    );
+    assert.equal(
+      record.versionAtBaseline,
+      source.version,
+      `${record.name}: package version differs from baseline`,
+    );
+    assert.equal(
+      record.private,
+      !!source.private,
+      `${record.name}: private boundary differs from baseline`,
+    );
+  }
+  const activePaths = new Set([
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "SUPPORT.md",
+    "GOVERNANCE.md",
+    ...Object.keys(catalog.documents),
+    ...Object.entries(catalog.uncataloged)
+      .filter(([, kind]) => kind !== "historical-evidence")
+      .map(([path]) => path),
+    ...readdirSync(join(root, "packages")).map((name) => `packages/${name}/README.md`),
+  ]);
+  for (const path of activePaths) {
+    const record = catalog.documents[path];
+    validateMaturityText(
+      readFileSync(join(root, path), "utf8"),
+      path,
+      record?.status === "historical" || record?.documentType === "historical"
+        ? "historical"
+        : "current",
+    );
+  }
+  const caps = capabilityData.capabilities,
     capIds = new Set();
   for (const cap of caps) {
     assert.ok(!capIds.has(cap.id), `Duplicate capability ${cap.id}`);
@@ -238,6 +383,11 @@ export function validateKnowledge(root = process.cwd()) {
   for (const cap of caps)
     for (const id of cap.relatedCapabilities) assert.ok(capIds.has(id), `Unknown capability ${id}`);
   const featureText = readFileSync(join(root, "website-context/feature-catalog.md"), "utf8");
+  assert.equal(
+    featureText.trim(),
+    featureCatalog(capabilityData).trim(),
+    "Feature catalog is stale: run pnpm docs:catalog",
+  );
   for (const cap of caps)
     assert.ok(
       featureText.includes(cap.id) && featureText.includes(cap.summary),
@@ -249,6 +399,7 @@ export function validateKnowledge(root = process.cwd()) {
     "Complete examples changed: run pnpm validate:docs:examples --record after building.",
   );
   const api = read("website-context/api-catalog.json");
+  assert.equal(api.baseline, catalog.baseline, "API catalog baseline is stale: run pnpm docs:api");
   for (const [path, hash] of Object.entries(api.sourceFingerprints)) {
     assert.ok(existsSync(join(root, path)), `API source missing: ${path}`);
     assert.equal(

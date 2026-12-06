@@ -1,0 +1,79 @@
+name: Feature request
+description: Describe a problem and a proposed improvement.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value:
+        Search existing issues first. Use synthetic data only. Do not post credentials, connection
+        secrets, personal information, database dumps, production records or undisclosed vulnerabilities.
+        Report potentially sensitive data-integrity or security problems privately through [SECURITY.md](https://github.com/Joaopdiasventura/Duraxis/blob/main/SECURITY.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: Describe the underlying limitation rather than only requesting an implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed improvement
+    validations:
+      required: true
+  - type: textarea
+    id: use-cases
+    attributes:
+      label: Expected use cases
+    validations:
+      required: true
+  - type: dropdown
+    id: packages
+    attributes:
+      label: Affected packages
+      description: Select all applicable packages.
+      options:
+        - "@duraxis/cli"
+        - "@duraxis/core"
+        - "@duraxis/migrations"
+        - "@duraxis/nestjs"
+        - "@duraxis/orm"
+        - "@duraxis/storage"
+        - "@duraxis/storage-disk"
+        - "@duraxis/storage-memory"
+        - "@duraxis/storage-s3"
+        - Repository tooling / documentation
+        - Unknown
+      multiple: true
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Expected compatibility impact
+      description: "Optional: describe compatibility concerns you know about; no prior analysis is required."
+    validations:
+      required: false
+  - type: textarea
+    id: architecture
+    attributes:
+      label: Potential architectural implications
+      description: "Optional: implications you know about. Internal architecture knowledge is not required."
+    validations:
+      required: false
+  - type: textarea
+    id: contribute
+    attributes:
+      label: Willingness to contribute
+      description:
+        "Optional: investigation, implementation, tests or documentation. Submission does not
+        guarantee implementation."
+    validations:
+      required: false

@@ -2,7 +2,7 @@
 
 **Hero:** Your application. Your storage. Your database.
 
-**Support:** The embedded database framework for TypeScript. Bring transactional persistence, typed queries and schema evolution into your Node.js application.
+**Support:** The stable embedded database framework for TypeScript and Node.js. Bring transactional persistence, typed queries and schema evolution into your Node.js application.
 
 **Storage:** Start with isolated Memory tests, persist a self-contained service on Disk, or persist one owning embedded runtime per Amazon S3 namespace.
 
@@ -12,4 +12,4 @@
 
 **Evidence:** In the recorded 10K Memory grouped workload, covering execution eliminated 10,000 document GETs. Use the exact evidence entry for latency and logical-read calculations; never label those logical operations AWS savings.
 
-**Trust:** Inspect the implementation, tests and measured trade-offs. Duraxis is open source under ISC. Use the compatibility page for factual version maturity and the operations guides for deployment controls.
+**Trust:** Inspect the implementation, tests and measured trade-offs. Duraxis is open source under ISC. Use the stability contract for product maturity and the compatibility page for version requirements and the operations guides for deployment controls.

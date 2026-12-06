@@ -1,0 +1,177 @@
+name: Bug report
+description: Report a reproducible defect in Duraxis.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value:
+        Search existing issues first. Use synthetic data only. Do not post credentials, connection
+        secrets, personal information, database dumps, production records or undisclosed vulnerabilities.
+        Report potentially sensitive data-integrity or security problems privately through [SECURITY.md](https://github.com/Joaopdiasventura/Duraxis/blob/main/SECURITY.md).
+  - type: markdown
+    attributes:
+      value:
+        Start with the required triage details. Add relevant environment details below when known;
+        maintainers may request driver-specific evidence during triage.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem summary
+      description: Describe the operation and concise observed defect.
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Affected package
+      options:
+        - "@duraxis/cli"
+        - "@duraxis/core"
+        - "@duraxis/migrations"
+        - "@duraxis/nestjs"
+        - "@duraxis/orm"
+        - "@duraxis/storage"
+        - "@duraxis/storage-disk"
+        - "@duraxis/storage-memory"
+        - "@duraxis/storage-s3"
+        - Multiple packages
+        - Unknown / repository tooling
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Affected version or commit
+      description: List exact installed @duraxis/* versions (and commit if testing source).
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+    validations:
+      required: false
+  - type: input
+    id: manager
+    attributes:
+      label: Package manager and version
+    validations:
+      required: false
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: Include OS version and architecture.
+    validations:
+      required: false
+  - type: dropdown
+    id: driver
+    attributes:
+      label: Storage driver
+      options:
+        - Memory
+        - Disk
+        - Amazon S3
+        - Custom
+        - Not applicable
+        - Unknown
+    validations:
+      required: false
+  - type: textarea
+    id: topology
+    attributes:
+      label: Runtime topology
+      description:
+        "When relevant: processes/containers, owning runtimes per namespace and experimental
+        multi-runtime opt-in. Do not include secrets."
+    validations:
+      required: false
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description:
+        Provide synthetic reproduction steps or explain why reproduction is limited. A separate
+        complete example is optional.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproducible example
+      description:
+        Optional self-contained example or minimal public repository; omit when the steps above
+        suffice.
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs and stack traces
+      description: Remove secrets and personal data before posting.
+    validations:
+      required: false
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Is this a regression?
+      options:
+        - "Yes"
+        - "No"
+        - Unknown
+    validations:
+      required: false
+  - type: input
+    id: last-working
+    attributes:
+      label: Last known working version
+      description: For a regression, include the known-good package versions or commit.
+    validations:
+      required: false
+  - type: textarea
+    id: transaction
+    attributes:
+      label: Transaction and concurrency details
+      description:
+        "Optional: optimistic/pessimistic mode, isolation expectations, transaction boundaries
+        and concurrency level."
+    validations:
+      required: false
+  - type: input
+    id: nestjs
+    attributes:
+      label: NestJS version
+      description: For NestJS integration reports.
+    validations:
+      required: false
+  - type: textarea
+    id: s3
+    attributes:
+      label: S3 endpoint and test environment
+      description:
+        "For S3: real AWS S3, emulator, HTTP simulator or SDK fixture; endpoint type and relevant
+        configuration without secrets."
+    validations:
+      required: false
+  - type: textarea
+    id: migration-format
+    attributes:
+      label: Migration and format state
+      description:
+        "If relevant: migration history/state, database format version and whether storage was
+        created by a beta version. Do not attach a database dump."
+    validations:
+      required: false

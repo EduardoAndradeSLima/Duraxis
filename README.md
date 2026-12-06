@@ -4,11 +4,11 @@
 
 <p align="center"><strong>Your application. Your storage. Your database.</strong></p>
 
-### The embedded database framework for TypeScript.
+### The stable embedded database framework for TypeScript and Node.js.
 
 Duraxis brings a transactional database engine, type-safe ORM, native query execution, schema migrations and pluggable storage directly into Node.js applications. Build data-driven services with greater control over persistence architecture, without managing a dedicated database server for the Duraxis engine.
 
-The [1.0.0 release contract](docs/contributing/release-scope-1.0.0.md) records supported capabilities, enforced restrictions and outstanding qualification. S3 supports one owning runtime per namespace with concurrent application requests and transactions. Multi-instance operation requires explicit experimental opt-in; destructive S3 GC is unavailable.
+Duraxis 1.0.0 is stable and generally available. All nine public packages follow Semantic Versioning, with stable V1 persistence formats. The [stability contract](docs/reference/stability.md) defines supported public scope. Memory, Disk and Amazon S3 are stable backends; S3 supports one owning runtime per namespace with concurrent requests and transactions. Shared-engine S3 requires explicit experimental opt-in, and destructive S3 GC is unsupported.
 
 ## Why Duraxis
 
@@ -169,3 +169,7 @@ Duraxis is open source under [ISC](LICENSE). Packages version independently. The
 Use the declared repository Node/pnpm versions and follow [contribution checks](docs/contributing/workflow.md), [testing](docs/contributing/testing.md) and [release procedures](docs/contributing/releasing.md). Contributions should preserve transaction correctness, evidence and package boundaries.
 
 All 0.x releases were beta releases. Duraxis 1.0.0 establishes the first stable public APIs and persistence formats at V1. Beta storage is unsupported: use a fresh directory or S3 namespace. See the [stable format contract](docs/architecture/physical-formats.md) for rejection, recovery and future versioning rules.
+
+## Community
+
+Read [contributing](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), [security policy](SECURITY.md), [support](SUPPORT.md) and [governance](GOVERNANCE.md). Use the [issue chooser](https://github.com/Joaopdiasventura/Duraxis/issues/new/choose) for public reports and questions, or support the project through [GitHub Sponsors](https://github.com/sponsors/Joaopdiasventura).

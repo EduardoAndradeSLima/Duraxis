@@ -1,6 +1,6 @@
 # Your application. Your storage. Your database.
 
-The embedded database framework for TypeScript. Duraxis brings a transactional engine, typed ORM, native queries, migrations and pluggable storage into your Node.js application.
+The stable embedded database framework for TypeScript and Node.js. Duraxis V1 is generally available. Duraxis brings a transactional engine, typed ORM, native queries, migrations and pluggable storage into your Node.js application.
 
 ## Hero
 
@@ -24,7 +24,7 @@ Define entities and relationships, write through typed repositories and compose 
 
 ## Flexible storage
 
-**One engine. Multiple storage possibilities.** Use Memory for isolated tests, Disk for an exclusively owned local directory, S3 for cooperating writers, or a verified custom driver. Each choice has its own durability, ownership and recovery conditions.
+**One engine. Multiple storage possibilities.** Use Memory for isolated tests, Disk for an exclusively owned local directory, stable Amazon S3 for one owning runtime per namespace with concurrent requests and transactions, or a verified custom driver. Each choice has its own durability, ownership and recovery conditions.
 
 [Choose storage](../docs/storage/choosing-a-driver.md).
 

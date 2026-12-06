@@ -6,6 +6,9 @@ import { baseline, documents } from "./metadata.mjs";
 import { deriveEvidence } from "./evidence.mjs";
 export function derived(root = process.cwd()) {
   const docs = documents(root);
+  const capabilityData = JSON.parse(
+    readFileSync(join(root, "website-context/capabilities.json"), "utf8"),
+  );
   const packageRecords = readdirSync(join(root, "packages"))
     .map((name) =>
       JSON.parse(
@@ -19,6 +22,8 @@ export function derived(root = process.cwd()) {
       name: p.name,
       versionAtBaseline: p.version,
       private: !!p.private,
+      releaseAvailability: p.private ? "private-development" : "published",
+      maturity: p.private ? "private-development" : "stable",
       engines: p.engines ?? {},
       peers: p.peerDependencies ?? {},
       dependencies: p.dependencies ?? {},
@@ -61,6 +66,7 @@ export function derived(root = process.cwd()) {
   output["website-context/content-manifest.json"] = {
     schemaVersion: 1,
     baseline,
+    framework: capabilityData.framework,
     packageRecords,
     documents: docs,
     legacyDocuments: legacy,
@@ -172,6 +178,27 @@ export function derived(root = process.cwd()) {
   };
   return output;
 }
+export function featureCatalog(data) {
+  return (
+    "# Verified feature catalog\n\nGenerated from capabilities.json. Duraxis 1.0.0 is stable and generally available. Public packages are published; capability maturity and operational requirements are classified independently.\n\n" +
+    data.capabilities
+      .map(
+        (c) =>
+          `## ${c.name}\n\nID: \`${c.id}\`. **${c.headline}.** ${c.summary}\n\nMaturity: **${c.maturity}**. Availability: ${c.releaseAvailability}.\n\nBenefits: ${c.benefits.join(" ")}\n\nRequirements: ${c.operationalRequirements.join(" ")}\n\n[Documentation](../${c.documentation[0]}) · [Source](../${c.sources[0]}).\n`,
+      )
+      .join("\n") +
+    "\n## Experimental capabilities\n\n" +
+    data.experimentalCapabilities
+      .map((c) => `- ${c.name}: **${c.maturity}**; explicit opt-in \`${c.optIn}\`.\n`)
+      .join("") +
+    "\n## Unsupported and future scope\n\n" +
+    data.unsupportedCapabilities
+      .map(
+        (c) => `- ${c.name}: **${c.maturity}**; no stable support or delivery date is implied.\n`,
+      )
+      .join("")
+  );
+}
 if (process.argv[1]?.endsWith("catalog.mjs")) {
   // Adoption pages embed the executable source; keep one code authority.
   for (const [page, name] of [
@@ -189,15 +216,8 @@ if (process.argv[1]?.endsWith("catalog.mjs")) {
       ),
     );
   }
-  const caps = JSON.parse(readFileSync("website-context/capabilities.json", "utf8")).capabilities;
-  const body =
-    "# Verified feature catalog\n\nGenerated from capabilities.json. Edit the structured record, then regenerate this view. “Implemented at baseline” describes this branch; published availability must be checked separately.\n\n" +
-    caps
-      .map(
-        (c) =>
-          `## ${c.name}\n\nID: \`${c.id}\`. **${c.headline}.** ${c.summary}\n\nBenefits: ${c.benefits.join(" ")}\n\nRequirements: ${c.operationalRequirements.join(" ")}\n\n[Documentation](../${c.documentation[0]}) · [Source](../${c.sources[0]}).\n`,
-      )
-      .join("\n");
+  const capabilityData = JSON.parse(readFileSync("website-context/capabilities.json", "utf8"));
+  const body = featureCatalog(capabilityData);
   if (!documents().some((record) => record.path === "website-context/feature-catalog.md"))
     throw new Error("Register feature catalog in document-metadata.json before generation");
   writeFileSync("website-context/feature-catalog.md", body);

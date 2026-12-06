@@ -9,3 +9,5 @@
 Use the runtime in .node-version and the declared pnpm version. Run frozen install, build once, typecheck:only, the relevant tests and package checks. CI preserves complete Linux functionality, platform-sensitive Windows validation and independent security/quality checks; extended/prepublication validation adds full Windows and external package consumption.
 
 For documentation, verify APIs and examples against the intended baseline. Change canonical guidance rather than adding another independent technical explanation. Keep historical evidence immutable and qualify measurements. Run validate:docs, validate:docs:examples and format:check. Runtime changes that alter public exports or signatures also require regenerating the API reference after a build. Do not link permanent docs to consumable Changesets entries. [CI operations](ci-cd.md) and [releasing](releasing.md) contain maintainer procedures.
+
+Follow the [contributor entry point](../../CONTRIBUTING.md), including [signed commits and merge requirements](../../CONTRIBUTING.md#signed-commits-and-merging), before preparing a pull request.

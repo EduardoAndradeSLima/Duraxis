@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
   "capabilities": [
     {
       "id": "embedded-engine",
@@ -18,12 +18,13 @@
       "documentation": ["docs/architecture/transaction-engine.md"],
       "sources": ["packages/core/src/database/duraxis-database.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Choose a compatible driver; own application lifecycle and storage authorization."
       ],
       "featured": true,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "pluggable-storage",
@@ -41,12 +42,13 @@
       "documentation": ["docs/storage/choosing-a-driver.md"],
       "sources": ["packages/storage/src/contracts/storage-driver.interface.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Driver formats, concurrency and durability differ; adapters must enforce bounded reads and conditions."
       ],
       "featured": true,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "memory-storage",
@@ -64,10 +66,11 @@
       "documentation": ["docs/storage/memory.md"],
       "sources": ["packages/storage-memory/src/memory-storage.driver.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": ["Memory is volatile; independent instances do not share state."],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "disk-storage",
@@ -85,12 +88,13 @@
       "documentation": ["docs/storage/disk.md"],
       "sources": ["packages/storage-disk/src/async-disk-storage.driver.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "One directory owner; power-loss behavior depends on filesystem/device synchronization."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "s3-storage",
@@ -98,7 +102,7 @@
       "category": "storage",
       "headline": "Persist an embedded runtime on S3",
       "summary": "Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain for application-owned persistence.",
-      "description": "S3 persistence is implemented at the recorded baseline. The 1.0.0 working-tree candidate adds enforced single-runtime ownership; real AWS qualification remains pending.",
+      "description": "Amazon S3 Storage is stable in Duraxis V1: one owning runtime per namespace, concurrent application requests and transactions, conditional object operations, namespace ownership protection and documented recovery. Shared-engine operation alone requires experimental opt-in.",
       "benefits": [
         "Persist an embedded runtime on S3",
         "Retain the shared Core execution and lifecycle model."
@@ -108,13 +112,14 @@
       "documentation": ["docs/storage/amazon-s3.md"],
       "sources": ["packages/storage-s3/src/s3-storage.driver.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "1.0.0 is NO-GO pending real AWS and release qualification. See docs/contributing/release-scope-1.0.0.md; existing 0.x publication must be checked separately.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
-        "1.0.0 candidate: One owning runtime per encoded namespace; concurrent requests and transactions supported. Non-expiring claims require graceful shutdown or offline reconstruction. Destructive S3 GC is unsupported; multi-instance experimental mode requires explicit experimentalMultiRuntime opt-in. Real AWS qualification is pending.",
-        "All 0.x releases were beta. Stable V1 requires a fresh namespace; beta data is explicitly rejected without conversion. Experimental and exclusive modes use one stable representation."
+        "One owning runtime per encoded namespace; concurrent requests and transactions are supported. Non-expiring ownership requires graceful shutdown or documented offline recovery. Configure IAM for conditional object access and namespace admission.",
+        "Destructive S3 GC is unsupported. Shared-engine operation alone is experimental and requires explicit experimentalMultiRuntime: true. V1 requires fresh stable storage; beta formats are rejected without conversion."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "atomic-publication",
@@ -132,12 +137,13 @@
       "documentation": ["docs/architecture/conditional-publication.md"],
       "sources": ["packages/core/src/commit/publish-control-head.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "External side effects are outside the transaction; uncertain responses need reconciliation."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "snapshots",
@@ -155,12 +161,13 @@
       "documentation": ["docs/transactions/isolation.md"],
       "sources": ["packages/core/src/query/context/query-context.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Finish streams before closure; predicates/catalog dependencies can conservatively conflict."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "optimistic-transactions",
@@ -178,12 +185,13 @@
       "documentation": ["docs/transactions/optimistic-concurrency.md"],
       "sources": ["packages/core/src/transactions/transaction.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Retry complete business operations deliberately, not every error."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "record-locks",
@@ -201,12 +209,13 @@
       "documentation": ["docs/transactions/pessimistic-concurrency.md"],
       "sources": ["packages/core/src/concurrency/record-lock-manager.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Identity locking is not range/predicate locking; contention policies and budgets apply."
       ],
       "featured": true,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "leases-fencing",
@@ -224,12 +233,14 @@
       "documentation": ["docs/architecture/leases-fencing.md"],
       "sources": ["packages/core/src/concurrency/ownership-tables.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
-        "Expiry recovery requires an explicit clock-skew assumption and conditional revocation."
+        "Expiry recovery requires an explicit clock-skew assumption and conditional revocation.",
+        "Shared-engine S3 topology requires explicit experimental opt-in; namespace ownership does not expire or permit automatic failover."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "outcome-reconciliation",
@@ -247,12 +258,13 @@
       "documentation": ["docs/operations/unknown-outcomes.md"],
       "sources": ["packages/core/src/recovery/outcome-table.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Unknown is not rollback; durable indexed evidence has no automatic pruning."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "typed-orm",
@@ -267,12 +279,13 @@
       "documentation": ["docs/orm/introduction.md"],
       "sources": ["packages/orm/src/repository/repository.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Compile legacy decorators and initialize metadata/schema before repository use."
       ],
       "featured": true,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "query-builder",
@@ -290,12 +303,13 @@
       "documentation": ["docs/queries/query-builder.md"],
       "sources": ["packages/orm/src/query/query-builder.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "SUM/AVG accept numeric properties; raw relational fields are declared scalars."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "native-joins",
@@ -313,12 +327,13 @@
       "documentation": ["docs/queries/joins.md"],
       "sources": ["packages/core/src/query/executor/operators/batched-index-join.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Indexed target prefixes, row multiplication and resource limits apply; joined locks rejected."
       ],
       "featured": true,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "native-aggregations",
@@ -336,12 +351,13 @@
       "documentation": ["docs/queries/aggregations.md"],
       "sources": ["packages/core/src/query/executor/operators/relational-operators.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Compensated IEEE-754 arithmetic; hash and distinct cardinality remain budgeted."
       ],
       "featured": true,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "index-only",
@@ -359,12 +375,13 @@
       "documentation": ["docs/architecture/index-coverage.md"],
       "sources": ["packages/core/src/query/planner/relational-planning.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Sparse or non-coverable Unicode values and local schema changes can require document paths."
       ],
       "featured": true,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "streaming",
@@ -382,12 +399,13 @@
       "documentation": ["docs/queries/streaming.md"],
       "sources": ["packages/core/src/query/executor/query-executor.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Upstream joins/hash/sort and transaction writes can retain bounded state."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "batch-mutations",
@@ -405,12 +423,13 @@
       "documentation": ["docs/queries/batch-operations.md"],
       "sources": ["packages/core/src/mutations/mutation-executor.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Chunked commits are independent; transaction-internal operations are atomic."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "query-observability",
@@ -428,12 +447,13 @@
       "documentation": ["docs/operations/observability.md"],
       "sources": ["packages/core/src/query/planner/explain.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Logical reads/payload bytes differ from transport attempts and cloud cost."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "resource-management",
@@ -451,10 +471,11 @@
       "documentation": ["docs/operations/resource-budgets.md"],
       "sources": ["packages/core/src/resources/resource-manager.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": ["Accounted memory is not a hard process RSS cap."],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "schema-migrations",
@@ -472,12 +493,13 @@
       "documentation": ["docs/migrations/workflow.md"],
       "sources": ["packages/migrations/src/runner.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "One transaction per version; immutable artifact identity; coordinated incompatible writers."
       ],
       "featured": true,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "project-cli",
@@ -495,12 +517,13 @@
       "documentation": ["docs/cli/introduction.md"],
       "sources": ["packages/cli/src/registry/command-registry.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Trusted evaluated config; explicit live access; no cloud provisioning or implicit data-format upgrades."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "nestjs-integration",
@@ -518,12 +541,13 @@
       "documentation": ["docs/integrations/nestjs/introduction.md"],
       "sources": ["packages/nestjs/src/transactions/transaction-aware.repository.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Supported aligned Nest 10/11/12; use managed class providers and consume streams before closure."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
     },
     {
       "id": "generated-values",
@@ -541,12 +565,67 @@
       "documentation": ["docs/orm/generated-values.md"],
       "sources": ["packages/orm/src/decorators/primary-column.decorator.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Generated/default values remain subject to schema and immutable-column constraints."
       ],
       "featured": false,
-      "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
+      "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+      "maturity": "stable"
+    }
+  ],
+  "framework": {
+    "name": "Duraxis",
+    "version": "1.0.0",
+    "maturity": "stable",
+    "availability": "general-availability",
+    "apiPolicy": "semantic-versioning",
+    "persistenceBaseline": "V1",
+    "stabilityContract": "docs/reference/stability.md",
+    "releasePolicy": "docs/contributing/release-policy.md",
+    "releaseCommit": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
+    "releaseWorkflow": "https://github.com/Joaopdiasventura/Duraxis/actions/runs/47587082410"
+  },
+  "experimentalCapabilities": [
+    {
+      "id": "s3-multi-runtime",
+      "name": "Shared-engine S3 operation",
+      "maturity": "experimental",
+      "optIn": "experimentalMultiRuntime: true",
+      "packages": ["@duraxis/storage-s3", "@duraxis/core"],
+      "documentation": ["docs/transactions/distributed-concurrency.md"]
+    }
+  ],
+  "unsupportedCapabilities": [
+    {
+      "id": "distributed-gc",
+      "name": "Distributed garbage collection",
+      "maturity": "planned"
+    },
+    {
+      "id": "automatic-failover",
+      "name": "Automatic failover",
+      "maturity": "unsupported"
+    },
+    {
+      "id": "distributed-ha",
+      "name": "Distributed high availability",
+      "maturity": "unsupported"
+    },
+    {
+      "id": "replication",
+      "name": "Replication",
+      "maturity": "unsupported"
+    },
+    {
+      "id": "multi-region-coordination",
+      "name": "Multi-region coordination",
+      "maturity": "unsupported"
+    },
+    {
+      "id": "horizontal-engine-scaling",
+      "name": "Horizontal engine scaling",
+      "maturity": "unsupported"
     }
   ]
 }

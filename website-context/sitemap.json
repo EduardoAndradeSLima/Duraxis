@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
+  "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
   "pages": [
     {
       "id": "architecture-aggregation-engine",
@@ -158,9 +158,9 @@
       "path": "docs/cli/README.md"
     },
     {
-      "id": "contributing-release-scope-1-0-0",
-      "slug": "/docs/contributing/release-scope-1-0-0",
-      "path": "docs/contributing/release-scope-1.0.0.md"
+      "id": "contributing-release-policy",
+      "slug": "/docs/contributing/release-policy",
+      "path": "docs/contributing/release-policy.md"
     },
     {
       "id": "fundamentals-collections",
@@ -696,6 +696,11 @@
       "id": "reference-s3-details",
       "slug": "/docs/reference/s3-details",
       "path": "docs/reference/s3-details.md"
+    },
+    {
+      "id": "reference-stability",
+      "slug": "/docs/reference/stability",
+      "path": "docs/reference/stability.md"
     },
     {
       "id": "reference-storage-api",

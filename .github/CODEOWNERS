@@ -1,0 +1,32 @@
+# Later matching rules take precedence. Keep the default when adding specific owners.
+# Ownership requests review; required approval is a separate repository setting.
+* @Joaopdiasventura
+
+/packages/core/ @Joaopdiasventura
+/packages/orm/ @Joaopdiasventura
+/packages/nestjs/ @Joaopdiasventura
+/packages/storage/ @Joaopdiasventura
+/packages/storage-memory/ @Joaopdiasventura
+/packages/storage-disk/ @Joaopdiasventura
+/packages/storage-s3/ @Joaopdiasventura
+/packages/migrations/ @Joaopdiasventura
+/packages/cli/ @Joaopdiasventura
+/packages/storage-testkit/ @Joaopdiasventura
+/vitest.config.ts @Joaopdiasventura
+/.github/ @Joaopdiasventura
+/.github/workflows/ @Joaopdiasventura
+/.github/actions/ @Joaopdiasventura
+/.changeset/ @Joaopdiasventura
+/scripts/ @Joaopdiasventura
+/scripts/ci/ @Joaopdiasventura
+/scripts/check-release-security.mjs @Joaopdiasventura
+/scripts/scan-secrets.mjs @Joaopdiasventura
+/docs/ @Joaopdiasventura
+/website-context/ @Joaopdiasventura
+/benchmarks/ @Joaopdiasventura
+/README.md @Joaopdiasventura
+/CONTRIBUTING.md @Joaopdiasventura
+/CODE_OF_CONDUCT.md @Joaopdiasventura
+/SECURITY.md @Joaopdiasventura
+/SUPPORT.md @Joaopdiasventura
+/GOVERNANCE.md @Joaopdiasventura
