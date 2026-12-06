@@ -7,34 +7,37 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+
+    # Disable automated version update pull requests.
+    # Security updates remain enabled through repository settings.
+    open-pull-requests-limit: 0
+
     # Do not request unverified default dependency labels.
     labels: []
-    groups:
-      development-tooling:
-        applies-to: version-updates
-        dependency-type: development
-        patterns: ["*"]
-        exclude-patterns:
-          ["typescript", "@types/node", "pnpm", "@changesets/*", "@nestjs/*", "@aws-sdk/*"]
-        update-types: [minor, patch]
-      runtime-dependencies:
-        applies-to: version-updates
-        dependency-type: production
-        patterns: ["*"]
-        exclude-patterns: ["typescript", "pnpm", "@changesets/*", "@nestjs/*", "@aws-sdk/*"]
-        update-types: [minor, patch]
-    # Majors and compatibility-sensitive dependencies remain individual PRs.
-    # Review Node/pnpm baselines, CLI TypeScript identity, NestJS peers and S3 SDK
-    # changes explicitly. No auto-merge or release-check bypass is configured.
+
+    # Dependency version upgrades are managed manually.
+    # Review Node/pnpm baselines, CLI TypeScript identity, NestJS peers
+    # and S3 SDK compatibility before upgrading dependencies.
+    # No auto-merge or release-check bypass is configured.
+
   - package-ecosystem: github-actions
-    # Root scans workflows/root action manifests; it does not recurse into local actions.
+
+    # Root scans workflows/root action manifests; it does not recurse
+    # into local actions.
     directories:
       - /
       - /.github/actions/setup-workspace
+
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+
+    # Disable automated version update pull requests.
+    # Security updates remain enabled through repository settings.
+    open-pull-requests-limit: 0
+
     labels: []
-    # Keep updates individual for review; preserve full commit-SHA pins.
-    # Review both manifest locations; add a directory when introducing another local action.
+
+    # GitHub Actions upgrades are managed manually.
+    # Preserve full commit-SHA pins and validate workflow compatibility.
+    # Review both manifest locations; add a directory when introducing
+    # another local action.
