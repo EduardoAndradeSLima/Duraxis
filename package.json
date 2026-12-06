@@ -41,7 +41,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.16.1",
+      "version": "12.26.0",
       "onFail": "download"
     },
     "runtime": {
@@ -50,7 +50,7 @@
       "onFail": "error"
     }
   },
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.26.0",
   "type": "module",
   "devDependencies": {
     "@changesets/cli": "3.0.3",
