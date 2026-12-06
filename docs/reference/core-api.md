@@ -524,7 +524,7 @@ function decodeQueryCursor(
   generation: string,
   schema: CollectionDefinition,
   query: LogicalQuery,
-  keys: Uint8Array | CursorKeyring,
+  keys: CursorKeyring,
   namespace?: string,
 ): { readonly values: readonly (IndexScalar | undefined)[]; readonly id: PrimaryKeyValue };
 ```
@@ -787,8 +787,6 @@ export interface DuraxisDatabaseOptions {
   readonly storage: StorageDriver;
   readonly clock?: () => Date;
   readonly namespace?: string;
-  /** Legacy name for authenticated cursor encryption key material. Prefer cursorEncryption. */
-  readonly cursorSigningKey?: Uint8Array;
   readonly resources?: Partial<ResourceLimits>;
   readonly cursorEncryption?: CursorKeyring;
   readonly accessScope?: {
@@ -899,7 +897,7 @@ function encodeQueryCursor(
   schema: CollectionDefinition,
   query: LogicalQuery,
   row: QueryRow,
-  keys: Uint8Array | CursorKeyring,
+  keys: CursorKeyring,
   namespace?: string,
 ): string;
 ```
@@ -1659,7 +1657,6 @@ function normalizeDuraxisConnection(options: DuraxisConnectionOptions): {
     };
     accessScope?: { readonly tenant: string; readonly currentTenant: () => string | undefined };
     clock?: () => Date;
-    cursorSigningKey?: Uint8Array;
     resources?: Partial<import("packages/core/src/index").ResourceLimits>;
     cursorEncryption?: import("packages/core/src/index").CursorKeyring;
   };
@@ -2109,7 +2106,6 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/query
 export interface QueryExecutorOptions {
   readonly maxSortRowsInMemory?: number;
   readonly sortSpill?: SortSpillStore;
-  readonly cursorSigningKey?: Uint8Array;
   readonly cursorEncryption?: CursorKeyring;
   readonly cursorNamespace?: string;
   readonly signal?: AbortSignal;
@@ -2833,7 +2829,7 @@ class Transaction {
     storage: StorageDriver,
     snapshot: Snapshot,
     keys?: StorageKeyManager,
-    cursorSigningKey?: Uint8Array,
+    cursorKeyring?: CursorKeyring,
     parentResources?: ResourceScope,
     limits?: ResourceLimits,
     operationSignal?: AbortSignal,

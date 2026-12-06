@@ -6,11 +6,13 @@
 
 # Choose a storage driver
 
-| Driver | Best starting fit                      | Ownership and operations                                            |
-| ------ | -------------------------------------- | ------------------------------------------------------------------- |
-| Memory | isolated tests and ephemeral workloads | process-local, volatile, bounded object storage                     |
-| Disk   | self-contained persistent service      | one owner per local directory; journal recovery; graceful close     |
-| S3     | cooperating application instances      | conditional object service, shared protocol, IAM and reconciliation |
-| Custom | existing specialized storage           | verified bounded reads, versions and conditional semantics          |
+Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+
+| Driver | Best starting fit                      | Ownership and operations                                        |
+| ------ | -------------------------------------- | --------------------------------------------------------------- |
+| Memory | isolated tests and ephemeral workloads | process-local, volatile, bounded object storage                 |
+| Disk   | self-contained persistent service      | one owner per local directory; journal recovery; graceful close |
+| S3     | one runtime per namespace              | exclusive claim, conditional service, IAM and reconciliation    |
+| Custom | existing specialized storage           | verified bounded reads, versions and conditional semantics      |
 
 Use driver factories for runtime-owned resources. Treat migration/export/import as an application operation when changing physical formats; switching an import statement does not convert existing bytes. Review [deployment](../operations/deployment.md), [compatibility](../reference/compatibility.md) and measured workloads for the chosen driver.

@@ -338,11 +338,15 @@ it.each([TransactionConcurrency.OPTIMISTIC, TransactionConcurrency.PESSIMISTIC_W
     expect(ownershipAfter.head.lockRoot).toBe(ownershipBefore.head.lockRoot);
     expect(ownershipAfter.head.leaseRoot).toBe(ownershipBefore.head.leaseRoot);
     expect(ownershipAfter.head.fencingSequence).toBe(ownershipBefore.head.fencingSequence);
+    const callsBeforeGc = fake.calls.length;
     await expect(databases[0]!.collectGarbage(drivers[0]!, { dryRun: false })).rejects.toThrow(
-      concurrency === TransactionConcurrency.PESSIMISTIC_WRITE
-        ? "ownership reachability"
-        : "verified driver ownership",
+      "exclusive maintenance",
     );
+    expect(fake.calls).toHaveLength(callsBeforeGc);
+    await expect(
+      databases[0]!.collectGarbage(drivers[0]!, { dryRun: false, exclusiveMaintenance: true }),
+    ).rejects.toThrow("verified single-owner");
+    expect(fake.calls).toHaveLength(callsBeforeGc);
     await databases[0]!.verifyIntegrity();
     await Promise.all(databases.map((database) => database.close()));
   },

@@ -59,7 +59,7 @@ export function derived(root = process.cwd()) {
       });
   const output = {};
   output["website-context/content-manifest.json"] = {
-    schemaVersion: 2,
+    schemaVersion: 1,
     baseline,
     packageRecords,
     documents: docs,
@@ -83,7 +83,7 @@ export function derived(root = process.cwd()) {
     })),
   };
   output["website-context/sitemap.json"] = {
-    schemaVersion: 2,
+    schemaVersion: 1,
     baseline,
     pages: docs
       .filter(
@@ -125,7 +125,7 @@ export function derived(root = process.cwd()) {
     "engineering-reports",
   ];
   output["website-context/navigation.json"] = {
-    schemaVersion: 2,
+    schemaVersion: 1,
     baseline,
     primary: [
       "website-homepage",

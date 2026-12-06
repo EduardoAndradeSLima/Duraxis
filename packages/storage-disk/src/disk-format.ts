@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { StorageError } from "@duraxis/storage";
 import type { FileHandle } from "node:fs/promises";
 
-const OBJECT_MAGIC = Buffer.from("DXOBJ001", "ascii");
+const OBJECT_MAGIC = Buffer.from("DXSOBJ01", "ascii");
 const MAX_HEADER_BYTES = 16 * 1024;
 export const MAX_JOURNAL_FRAME_BYTES = 64 * 1024;
 
@@ -78,6 +78,7 @@ export function encodePhysicalObject(
   data: Uint8Array,
 ): Uint8Array {
   const headerPayload = {
+    identity: "duraxis.stable.disk-object",
     format: 1 as const,
     key,
     version: metadata.version,
@@ -123,7 +124,8 @@ export function decodePhysicalObject(
   );
   const fields = Object.keys(header).sort().join(",");
   if (
-    fields != "checksum,createdAt,digest,format,key,size,version" ||
+    fields != "checksum,createdAt,digest,format,identity,key,size,version" ||
+    header.identity !== "duraxis.stable.disk-object" ||
     header.format != 1 ||
     typeof header.key != "string" ||
     typeof header.checksum != "string"
@@ -131,6 +133,7 @@ export function decodePhysicalObject(
     throw corruption("Invalid physical object header");
   validateMetadata(header);
   const canonical = JSON.stringify({
+    identity: "duraxis.stable.disk-object",
     format: 1,
     key: header.key,
     version: header.version,
@@ -246,8 +249,10 @@ export async function readPhysicalObject(
 }
 
 export function encodeJournalFrame(payload: JournalPayload): Uint8Array {
-  const canonical = JSON.stringify(payload);
-  const body = encoder.encode(JSON.stringify({ ...payload, checksum: sha256(canonical) }));
+  if (payload.format !== 1) throw corruption("Unsupported journal format");
+  const stable = { ...payload, identity: "duraxis.stable.journal" };
+  const canonical = JSON.stringify(stable);
+  const body = encoder.encode(JSON.stringify({ ...stable, checksum: sha256(canonical) }));
   if (body.byteLength > MAX_JOURNAL_FRAME_BYTES)
     throw new StorageError("Journal frame is too large", "RESOURCE_LIMIT");
   const result = new Uint8Array(4 + body.byteLength);
@@ -259,6 +264,7 @@ export function encodeJournalFrame(payload: JournalPayload): Uint8Array {
 function decodeFrame(bytes: Uint8Array, expectedSequence: number): JournalPayload {
   const record = parseRecord(bytes, "storage journal frame");
   if (
+    record.identity !== "duraxis.stable.journal" ||
     record.format != 1 ||
     record.sequence != expectedSequence ||
     (record.op != "put" && record.op != "delete") ||
@@ -270,7 +276,7 @@ function decodeFrame(bytes: Uint8Array, expectedSequence: number): JournalPayloa
   if (record.op == "put") {
     if (
       Object.keys(record).sort().join(",") !=
-      "checksum,createdAt,digest,format,key,op,sequence,size,version"
+      "checksum,createdAt,digest,format,identity,key,op,sequence,size,version"
     )
       throw corruption("Invalid put journal frame layout");
     validateMetadata(record);
@@ -285,11 +291,11 @@ function decodeFrame(bytes: Uint8Array, expectedSequence: number): JournalPayloa
       digest: record.digest,
     };
   } else {
-    if (Object.keys(record).sort().join(",") != "checksum,format,key,op,sequence")
+    if (Object.keys(record).sort().join(",") != "checksum,format,identity,key,op,sequence")
       throw corruption("Invalid delete journal frame layout");
     payload = { format: 1, sequence: expectedSequence, op: "delete", key: record.key };
   }
-  if (sha256(JSON.stringify(payload)) != record.checksum)
+  if (sha256(JSON.stringify({ ...payload, identity: "duraxis.stable.journal" })) != record.checksum)
     throw corruption("Storage journal integrity check failed");
   return payload;
 }

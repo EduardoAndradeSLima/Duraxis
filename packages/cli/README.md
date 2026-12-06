@@ -244,3 +244,9 @@ for the programmatic API, recovery guarantees, and Core compatibility details.
 ## Central documentation
 
 [Application and operating guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/cli/introduction.md), [framework ecosystem](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/product/ecosystem.md) and [compatibility](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/compatibility.md) connect this package to Core, ORM, migrations and driver ownership. [Exact public API](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/cli-api.md).
+
+## 1.0.0 supported scope
+
+The [current release contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-scope-1.0.0.md) defines the embedded framework scope and qualification status. S3 defaults to one owning runtime per isolated namespace; application requests and transactions remain concurrent. Shared-engine S3 operation requires deliberate experimental opt-in. Destructive S3 GC is unavailable. Stop the owning application before a separate CLI or migration runtime accesses its namespace.
+
+All 0.x releases were beta releases. Duraxis 1.0.0 establishes the first stable public APIs and persistence formats at V1. Beta storage is unsupported: use a fresh directory or S3 namespace. See the [stable format contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/architecture/physical-formats.md) for rejection, recovery and future versioning rules.

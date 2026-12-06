@@ -193,7 +193,7 @@ describe("production reliability boundaries", () => {
 it("rejects invalid and shared cursor configuration before capturing keys", () => {
   expect(
     () =>
-      new DuraxisDatabase({ storage: new MemoryStorageDriver(), cursorSigningKey: "32" as never }),
+      new DuraxisDatabase({ storage: new MemoryStorageDriver(), cursorEncryption: "32" as never }),
   ).toThrow();
   expect(
     () =>

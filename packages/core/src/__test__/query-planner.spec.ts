@@ -41,7 +41,10 @@ async function fixture(count = 120) {
   const storage = new MemoryStorageDriver();
   const db = new DuraxisDatabase({
     storage,
-    cursorSigningKey: Uint8Array.from({ length: 32 }, (_, i) => i + 1),
+    cursorEncryption: {
+      activeKeyId: "default",
+      keys: { default: Uint8Array.from({ length: 32 }, (_, i) => i + 1) },
+    },
   });
   await db.defineCollection(ITEMS);
   let state = 0x51f15e;

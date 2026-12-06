@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "duraxis-content-metadata-v2",
+  "$id": "duraxis-stable-content-metadata-v1",
   "title": "Duraxis portable document metadata",
   "description": "Schema for effective document records after catalog defaults and per-document overrides are applied.",
   "type": "object",

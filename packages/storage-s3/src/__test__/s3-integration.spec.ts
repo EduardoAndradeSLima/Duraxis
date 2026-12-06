@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { DeleteObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 import { defineStorageConformanceSuite } from "@duraxis/storage-testkit";
-import { afterAll, describe } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { S3StorageDriver, type S3StorageDriverOptions } from "../index.js";
 import { defineDatabaseScenarios } from "./database-scenarios.js";
 
@@ -23,8 +23,10 @@ describe.skipIf(!enabled)("explicitly configured live S3 integration", () => {
     },
   };
   const drivers: S3StorageDriver[] = [];
-  const create = (prefix: string) => {
-    const driver = new S3StorageDriver({ ...options, prefix });
+  const cleanupPrefixes = [root];
+  const create = (prefix: string, experimentalMultiRuntime = false) => {
+    cleanupPrefixes.push(`__duraxis_stable_v1/${Buffer.from(`${prefix}/`).toString("base64url")}/`);
+    const driver = new S3StorageDriver({ ...options, prefix, experimentalMultiRuntime });
     drivers.push(driver);
     return driver;
   };
@@ -34,7 +36,28 @@ describe.skipIf(!enabled)("explicitly configured live S3 integration", () => {
   });
   defineDatabaseScenarios(() => {
     const prefix = `${root}${randomUUID()}`;
-    return () => create(prefix);
+    return () => create(prefix, true);
+  });
+  it("enforces stable remote ownership, clean handoff and read-only recovery", async () => {
+    const prefix = `${root}${randomUUID()}`;
+    const first = create(prefix);
+    expect(
+      (await first.put("owned", new Uint8Array([7]), { condition: { type: "if-absent" } })).success,
+    ).toBe(true);
+    const blocked = create(prefix);
+    await expect(blocked.get("owned")).rejects.toMatchObject({ code: "OWNERSHIP_CONFLICT" });
+    await first.close();
+    const next = create(prefix);
+    expect((await next.get("owned"))?.data).toEqual(new Uint8Array([7]));
+    await expect(
+      first.put("stale", new Uint8Array([1]), { condition: { type: "if-absent" } }),
+    ).rejects.toMatchObject({ code: "CLOSED" });
+    const recovery = new S3StorageDriver({ ...options, prefix, recoveryReadOnly: true });
+    drivers.push(recovery);
+    await expect(
+      recovery.put("forbidden", new Uint8Array([1]), { condition: { type: "if-absent" } }),
+    ).rejects.toMatchObject({ code: "ACCESS_DENIED" });
+    expect((await recovery.get("owned"))?.data).toEqual(new Uint8Array([7]));
   });
   afterAll(async () => {
     await Promise.all(drivers.map(async (driver) => await driver.close()));
@@ -42,22 +65,24 @@ describe.skipIf(!enabled)("explicitly configured live S3 integration", () => {
     try {
       // Only this run's random namespace is eligible for cleanup. No bucket-wide deletion.
       const objects: { key: string; etag: string }[] = [];
-      let token: string | undefined;
-      do {
-        const page = await client.send(
-          new ListObjectsV2Command({
-            Bucket: options.bucket,
-            Prefix: root,
-            ContinuationToken: token,
-          }),
-        );
-        for (const item of page.Contents ?? []) {
-          if (!item.Key?.startsWith(root) || !item.ETag)
-            throw new Error("Unexpected integration cleanup entry");
-          objects.push({ key: item.Key, etag: item.ETag });
-        }
-        token = page.IsTruncated ? page.NextContinuationToken : undefined;
-      } while (token);
+      for (const cleanupPrefix of new Set(cleanupPrefixes)) {
+        let token: string | undefined;
+        do {
+          const page = await client.send(
+            new ListObjectsV2Command({
+              Bucket: options.bucket,
+              Prefix: cleanupPrefix,
+              ContinuationToken: token,
+            }),
+          );
+          for (const item of page.Contents ?? []) {
+            if (!item.Key?.startsWith(cleanupPrefix) || !item.ETag)
+              throw new Error("Unexpected integration cleanup entry");
+            objects.push({ key: item.Key, etag: item.ETag });
+          }
+          token = page.IsTruncated ? page.NextContinuationToken : undefined;
+        } while (token);
+      }
       for (const object of objects)
         await client.send(
           new DeleteObjectCommand({

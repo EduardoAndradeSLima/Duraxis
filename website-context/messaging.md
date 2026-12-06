@@ -4,7 +4,7 @@
 
 **Support:** The embedded database framework for TypeScript. Bring transactional persistence, typed queries and schema evolution into your Node.js application.
 
-**Storage:** Start with isolated Memory tests, persist a self-contained service on Disk, or coordinate compatible application instances through Amazon S3.
+**Storage:** Start with isolated Memory tests, persist a self-contained service on Disk, or persist one owning embedded runtime per Amazon S3 namespace.
 
 **Queries:** Query related records and compute grouped results in the engine, with the transaction snapshot and resource budgets shared throughout execution.
 

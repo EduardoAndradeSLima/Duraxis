@@ -81,6 +81,7 @@ Application API. [Declaration](../../packages/storage/src/contracts/storage-driv
 export interface StorageDriver {
   readonly capabilities?: {
     readonly boundedReads: boolean;
+    readonly singleRuntime?: boolean;
   };
   iterate?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageObjectInfo>;
   iterateInventory?(

@@ -12,7 +12,7 @@ export interface OwnershipLock {
 }
 
 export interface OwnershipLease extends OwnershipLock {
-  readonly lockCount?: number;
+  readonly lockCount: number;
   readonly outcome?: "committed" | "aborted";
   readonly priority: string;
   readonly expiresAt: number;
@@ -37,13 +37,13 @@ function validate(value: unknown, lease: boolean): asserts value is OwnershipLoc
     .join(",");
 
   if (
-    Object.hasOwn(record, "lockCount") &&
+    (lease || Object.hasOwn(record, "lockCount")) &&
     (!lease || !Number.isSafeInteger(record.lockCount) || (record.lockCount as number) < 0)
   )
     throw new Error("Invalid lease lock count");
 
   if (
-    Object.hasOwn(record, "outcome") &&
+    (record.state === "revoked" || Object.hasOwn(record, "outcome")) &&
     (!lease ||
       record.state !== "revoked" ||
       (record.outcome !== "committed" && record.outcome !== "aborted"))
@@ -70,6 +70,30 @@ function validate(value: unknown, lease: boolean): asserts value is OwnershipLoc
       !["active", "revoked"].includes(record.state as string))
   )
     throw new Error("Invalid transaction lease");
+}
+
+function encodeOwnership(value: OwnershipLock | OwnershipLease, lease: boolean): Uint8Array {
+  return encoder.encode(
+    JSON.stringify({
+      ...value,
+      identity: lease ? "duraxis.stable.lease" : "duraxis.stable.lock",
+      format: 1,
+    }),
+  );
+}
+
+function decodeOwnership(bytes: Uint8Array, lease: boolean): unknown {
+  const { identity, format, ...value } = JSON.parse(decoder.decode(bytes));
+
+  if (
+    !identity ||
+    !format ||
+    format !== 1 ||
+    identity !== (lease ? "duraxis.stable.lease" : "duraxis.stable.lock")
+  )
+    throw new Error("Unsupported ownership record format");
+
+  return value;
 }
 
 export class OwnershipTables {
@@ -138,7 +162,7 @@ export class OwnershipTables {
     if (!bytes) return null;
     if (bytes.byteLength > 1024) throw new Error("Oversized lock entry");
 
-    const result: unknown = JSON.parse(decoder.decode(bytes));
+    const result: unknown = decodeOwnership(bytes, false);
 
     validate(result, false);
 
@@ -153,7 +177,7 @@ export class OwnershipTables {
 
     if (bytes.byteLength > 1024) throw new Error("Oversized lease entry");
 
-    const result: unknown = JSON.parse(decoder.decode(bytes));
+    const result: unknown = decodeOwnership(bytes, true);
 
     validate(result, true);
 
@@ -172,7 +196,7 @@ export class OwnershipTables {
     validate(value, false);
 
     return this.tree.batch(root, [
-      { type: "put", key: this.key(resource, false), value: encoder.encode(JSON.stringify(value)) },
+      { type: "put", key: this.key(resource, false), value: encodeOwnership(value, false) },
     ]);
   }
 
@@ -185,7 +209,7 @@ export class OwnershipTables {
       {
         type: "put",
         key: this.key(value.ownerId, true),
-        value: encoder.encode(JSON.stringify(value)),
+        value: encodeOwnership(value, true),
       },
     ]);
   }
@@ -199,7 +223,7 @@ export class OwnershipTables {
 
     validate(value, false);
 
-    const bytes = encoder.encode(JSON.stringify(value));
+    const bytes = encodeOwnership(value, false);
 
     return this.tree.batch(
       root,
@@ -220,7 +244,7 @@ export class OwnershipTables {
         return {
           type: "put",
           key: this.key(value.ownerId, true),
-          value: encoder.encode(JSON.stringify(value)),
+          value: encodeOwnership(value, true),
         };
       }),
     );
@@ -235,7 +259,7 @@ export class OwnershipTables {
       if (++count > 10000) throw new Error("Ownership maintenance scan limit exceeded");
       if (entry.value.byteLength > 1024) throw new Error("Oversized lease entry");
 
-      const value: unknown = JSON.parse(decoder.decode(entry.value));
+      const value: unknown = decodeOwnership(entry.value, true);
 
       validate(value, true);
 
@@ -272,7 +296,7 @@ export class OwnershipTables {
 
       this.key(key, lease);
 
-      const value: unknown = JSON.parse(decoder.decode(entry.value));
+      const value: unknown = decodeOwnership(entry.value, lease);
 
       validate(value, lease);
 

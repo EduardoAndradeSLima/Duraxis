@@ -28,7 +28,9 @@ it("rejects metadata state changes in reads, listings and conditional mutations"
       condition: { type: "if-absent" },
     });
     if (!first.success) throw new Error("write failed");
-    service.entries.get("duraxis-tests/isolated/key")!.metadata["duraxis-state"] = "deleted";
+    service.entries.get("duraxis-tests/__duraxis_stable_v1/aXNvbGF0ZWQv/data/key")!.metadata[
+      "duraxis-state"
+    ] = "deleted";
     await expect(driver.get("key")).rejects.toMatchObject({ code: "CORRUPTION" });
     await expect(driver.list("")).rejects.toMatchObject({ code: "CORRUPTION" });
     await expect(

@@ -1,3 +1,4 @@
+import { verifyStableDirectory, createStableDirectoryMarker } from "./stable-format.js";
 import { constants } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
@@ -324,6 +325,7 @@ export class AsyncDiskStorageDriver implements StorageDriver {
     if (this.activeDirectories.has(registryKey))
       throw new StorageError("Cannot recover ownership held by this process", "OWNERSHIP_CONFLICT");
 
+    await verifyStableDirectory(root, true);
     await manuallyRecoverOwnership(root);
   }
 
@@ -343,7 +345,12 @@ export class AsyncDiskStorageDriver implements StorageDriver {
   }
 
   private async initialize(): Promise<void> {
+    await verifyStableDirectory(this.root);
     await this.ownership.acquire();
+    if (!(await verifyStableDirectory(this.root))) {
+      await createStableDirectoryMarker(this.root);
+      await this.syncDirectory(this.root);
+    }
     await this.createDirectory(join(this.root, OBJECTS_DIRECTORY), { operation: "initialize" });
     await this.syncDirectory(this.root);
 

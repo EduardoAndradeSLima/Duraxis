@@ -6,6 +6,8 @@
 
 # Transactions
 
+Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+
 Use database.transaction or orm.transaction to group business changes. A successful conditional head publication makes staged documents, catalog, indexes and metadata visible atomically. Exceptions discard staged changes before known publication. Core retries compatible commit preparation without rerunning arbitrary application callbacks. External network effects are outside this boundary; coordinate them with application idempotency. Start with the executable [Core transaction](../getting-started/quick-start.md).
 
 ## Commit related changes together

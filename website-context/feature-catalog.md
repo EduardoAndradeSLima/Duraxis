@@ -44,11 +44,11 @@ Requirements: One directory owner; power-loss behavior depends on filesystem/dev
 
 ## Amazon S3 Storage
 
-ID: `s3-storage`. **Share conditional object persistence.** Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain.
+ID: `s3-storage`. **Persist an embedded runtime on S3.** Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain for application-owned persistence.
 
-Benefits: Share conditional object persistence Retain the shared Core execution and lifecycle model.
+Benefits: Persist an embedded runtime on S3 Retain the shared Core execution and lifecycle model.
 
-Requirements: Pre-existing supported bucket, trusted protocol writers and conditional semantics; destructive distributed GC unsupported.
+Requirements: 1.0.0 candidate: One owning runtime per encoded namespace; concurrent requests and transactions supported. Non-expiring claims require graceful shutdown or offline reconstruction. Destructive S3 GC is unsupported; multi-instance experimental mode requires explicit experimentalMultiRuntime opt-in. Real AWS qualification is pending. All 0.x releases were beta. Stable V1 requires a fresh namespace; beta data is explicitly rejected without conversion. Experimental and exclusive modes use one stable representation.
 
 [Documentation](../docs/storage/amazon-s3.md) · [Source](../packages/storage-s3/src/s3-storage.driver.ts).
 
@@ -158,7 +158,7 @@ ID: `index-only`. **Avoid eligible document retrieval.** Recover required values
 
 Benefits: Avoid eligible document retrieval Retain the shared Core execution and lifecycle model.
 
-Requirements: Sparse/ambiguous legacy values and local schema changes can require document paths.
+Requirements: Sparse or non-coverable Unicode values and local schema changes can require document paths.
 
 [Documentation](../docs/architecture/index-coverage.md) · [Source](../packages/core/src/query/planner/relational-planning.ts).
 

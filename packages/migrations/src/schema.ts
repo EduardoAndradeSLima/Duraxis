@@ -104,6 +104,7 @@ export function schemaHash(collections: readonly CollectionDefinition[]): string
 }
 
 export interface SchemaSnapshot {
+  readonly identity: "duraxis.stable.schema";
   readonly formatVersion: 1;
   readonly migrationId: string | null;
   readonly parentMigrationId: string | null;
@@ -119,6 +120,7 @@ export function createSnapshot(
   const normalized = canonicalSchema(collections);
 
   return {
+    identity: "duraxis.stable.schema",
     formatVersion: 1,
     migrationId,
     parentMigrationId,
@@ -130,6 +132,7 @@ export function createSnapshot(
 export function validateSnapshot(snapshot: SchemaSnapshot): void {
   if (
     !snapshot ||
+    snapshot.identity !== "duraxis.stable.schema" ||
     snapshot.formatVersion !== 1 ||
     !Array.isArray(snapshot.collections) ||
     snapshot.schemaHash !== schemaHash(snapshot.collections)

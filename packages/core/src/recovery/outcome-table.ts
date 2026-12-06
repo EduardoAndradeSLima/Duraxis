@@ -15,7 +15,6 @@ export function assertTransactionId(id: string): void {
   if (typeof id != "string" || !UUID.test(id)) throw new Error("Invalid transaction ID");
 }
 
-/** Immutable COW evidence. Only the root in the authoritative head establishes publication. */
 export class OutcomeTable {
   private readonly cache: BPlusTreeNodeCache;
   private readonly tree: BPlusTree;
@@ -44,7 +43,7 @@ export class OutcomeTable {
         return {
           type: "put" as const,
           key: encoder.encode(id),
-          value: encoder.encode(`${status}|${id}`),
+          value: encoder.encode(`duraxis.stable.outcome:1|${status}|${id}`),
         };
       }),
     );
@@ -52,11 +51,16 @@ export class OutcomeTable {
 
   public async status(root: string | null, id: string): Promise<DurableOutcome> {
     assertTransactionId(id);
+
     const value = await this.tree.get(root, encoder.encode(id));
+
     if (!value) return "unknown";
+
     const result = decoder.decode(value);
-    if (result === `committed|${id}`) return "committed";
-    if (result === `not_committed|${id}`) return "not_committed";
+
+    if (result === `duraxis.stable.outcome:1|committed|${id}`) return "committed";
+    if (result === `duraxis.stable.outcome:1|not_committed|${id}`) return "not_committed";
+
     throw new Error("Transaction outcome identity mismatch");
   }
 

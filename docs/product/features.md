@@ -6,6 +6,8 @@
 
 # Framework capabilities
 
+Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+
 Duraxis provides document collections; string, number, boolean, date and JSON columns; primary/secondary, composite and unique indexes; optimistic and pessimistic write transactions; native indexed INNER/LEFT joins; global and grouped aggregates; typed raw aliases; streaming; bounded batch mutations; transactional schema migrations; CLI initialization and diagnostics; and NestJS repository injection.
 
 Aggregate functions are COUNT, COUNT DISTINCT, SUM, AVG, MIN and MAX. GROUP BY, HAVING, DISTINCT, ordering and limits operate on relational records without entity hydration. Coverage proofs enable index-only access; ordered grouping retains the active group and hash grouping uses budgeted state.

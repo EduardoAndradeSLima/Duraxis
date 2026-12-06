@@ -429,7 +429,7 @@ export class CommitCoordinator {
     try {
       head = {
         ...head,
-        outcomeRoot: await outcomes.record(head.outcomeRoot ?? null, transactionId),
+        outcomeRoot: await outcomes.record(head.outcomeRoot, transactionId),
       };
     } finally {
       outcomes.dispose();

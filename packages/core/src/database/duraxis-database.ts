@@ -1,5 +1,4 @@
 import type { AggregateQuery, RelationalRow } from "../query/model/relational.js";
-import { storageDataView } from "@duraxis/storage";
 import { captureCursorKeyring } from "../query/model/cursor.js";
 import type { HistoryPageOptions, HistoryPage } from "../recovery/recovery-manager.js";
 import { publishControlHead } from "../commit/publish-control-head.js";
@@ -101,8 +100,6 @@ export interface DuraxisDatabaseOptions {
   readonly storage: StorageDriver;
   readonly clock?: () => Date;
   readonly namespace?: string;
-  /** Legacy name for authenticated cursor encryption key material. Prefer cursorEncryption. */
-  readonly cursorSigningKey?: Uint8Array;
   readonly resources?: Partial<ResourceLimits>;
   readonly cursorEncryption?: CursorKeyring;
   readonly accessScope?: {
@@ -183,11 +180,10 @@ export class DuraxisDatabase {
   private readonly lazyCancellations = new Set<AbortController>();
   public readonly resourceLimits: Readonly<ResourceLimits>;
   public readonly resources: ResourceScope;
-  private readonly cursorEncryption?: CursorKeyring;
+  private readonly cursorEncryption: CursorKeyring;
   private readonly accessScope?: DuraxisDatabaseOptions["accessScope"];
   private readonly storage: StorageDriver;
   private readonly keys: StorageKeyManager;
-  private readonly cursorSigningKey: Uint8Array;
   private readonly planner = new RuleBasedPlanner();
   private readonly planCompiler = new PlanCompiler();
   private readonly metrics = {
@@ -219,13 +215,22 @@ export class DuraxisDatabase {
   private closed = false;
 
   public constructor(private readonly options: DuraxisDatabaseOptions) {
+    if ("cursorSigningKey" in options)
+      throw new TypeError("Unsupported beta cursor configuration; use cursorEncryption");
+
     if (options.storage.capabilities?.boundedReads !== true)
       throw new Error(
         "Core requires a storage driver with verified bounded-read support; update the driver contract",
       );
 
+    this.options = Object.freeze({
+      ...options,
+      ...(options.transactions ? { transactions: Object.freeze({ ...options.transactions }) } : {}),
+    });
+
     this.resourceLimits = resourceLimits(options.resources);
     this.resources = databaseScope(this.resourceLimits);
+
     this.accessScope = options.accessScope ? Object.freeze({ ...options.accessScope }) : undefined;
 
     if (
@@ -236,20 +241,22 @@ export class DuraxisDatabase {
     )
       throw new Error("Tenant scope requires an explicit namespace and trusted tenant resolver");
 
-    this.cursorEncryption = options.cursorEncryption
-      ? captureCursorKeyring(options.cursorEncryption)
-      : undefined;
+    this.cursorEncryption = captureCursorKeyring(
+      options.cursorEncryption ?? {
+        activeKeyId: "default",
+        keys: { default: randomBytes(32) },
+      },
+    );
 
     this.storage = options.storage;
     this.keys = new StorageKeyManager(options.namespace);
 
-    this.cursorSigningKey =
-      options.cursorSigningKey == null
-        ? randomBytes(32)
-        : new Uint8Array(storageDataView(options.cursorSigningKey));
-
-    if (this.cursorSigningKey.byteLength < 32)
-      throw new Error("Cursor signing key must contain at least 32 bytes");
+    if (this.storage.capabilities?.singleRuntime) {
+      const coordination = storageCoordination(this.storage);
+      if (coordination.runtimeOwned)
+        throw new Error("Storage already has an active database runtime");
+      coordination.runtimeOwned = true;
+    }
   }
 
   public get namespace(): string {
@@ -341,7 +348,7 @@ export class DuraxisDatabase {
         owner.storage,
         snapshot,
         this.keys,
-        this.cursorSigningKey,
+        this.cursorEncryption,
         owner.scope,
         this.resourceLimits,
         owner.signal,
@@ -1369,7 +1376,7 @@ export class DuraxisDatabase {
         owner.storage,
         snapshot,
         this.keys,
-        this.cursorSigningKey,
+        this.cursorEncryption,
         owner.scope,
         this.resourceLimits,
         owner.signal,
@@ -1952,7 +1959,7 @@ export class DuraxisDatabase {
       let outcomeRoot: string | null;
 
       try {
-        outcomeRoot = await outcomes.record(control.head.outcomeRoot ?? null, transactionId);
+        outcomeRoot = await outcomes.record(control.head.outcomeRoot, transactionId);
       } finally {
         outcomes.dispose();
       }
@@ -2065,14 +2072,27 @@ export class DuraxisDatabase {
 
     if (storage != this.storage) throw new Error("GC driver must match database storage");
 
+    if (options.dryRun === false && options.exclusiveMaintenance !== true)
+      throw new Error(
+        "Deletion requires explicit exclusive maintenance intent and verified driver ownership",
+      );
+
+    if (options.dryRun === false && !this.storage.verifyExclusiveOwnership)
+      throw new Error(
+        "Destructive GC is unsupported without verified single-owner storage; use dry-run",
+      );
+
     const control = await new RecordLockManager(
       this.storage,
       this.keys,
       this.resourceLimits.maxStorageReadBytes,
     ).load();
 
-    if (control.head.lockRoot !== null || control.head.leaseRoot !== null)
-      throw new Error("GC requires distributed ownership reachability");
+    if (
+      options.dryRun === false &&
+      (control.head.lockRoot !== null || control.head.leaseRoot !== null)
+    )
+      throw new Error("Destructive GC requires quiescent ownership maintenance");
 
     if (this.maintenance) throw new Error("Maintenance already active");
 
@@ -2148,7 +2168,6 @@ export class DuraxisDatabase {
   private queryOptions(options?: QueryExecutorOptions): QueryExecutorOptions {
     return {
       ...options,
-      cursorSigningKey: this.cursorSigningKey,
       cursorEncryption: this.cursorEncryption,
       cursorNamespace: this.keys.namespace,
     };
@@ -2323,6 +2342,9 @@ export class DuraxisDatabase {
         });
 
       if (options.closeStorage) await this.storage.close?.();
+
+      if (this.storage.capabilities?.singleRuntime)
+        storageCoordination(this.storage).runtimeOwned = false;
 
       if (this.cleanupFailures.length)
         throw new AggregateError(this.cleanupFailures.splice(0), "Deferred query cleanup failed");

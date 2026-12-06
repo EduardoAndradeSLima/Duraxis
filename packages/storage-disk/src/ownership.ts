@@ -9,8 +9,9 @@ import { sha256 } from "./disk-format.js";
 const LOCK_FILE = ".duraxis-owner.lock";
 const RECOVERY_GUARD_FILE = ".duraxis-owner.recovery";
 const OWNERSHIP_CONFIRMATION = "I_HAVE_VERIFIED_EXCLUSIVE_ACCESS";
-const OWNER_FIELDS = "applicationId,checksum,createdAt,format,hostname,ownerId,pid,processIdentity";
-const GUARD_FIELDS = "checksum,createdAt,format,guardId,hostname,pid";
+const OWNER_FIELDS =
+  "applicationId,checksum,createdAt,format,hostname,identity,ownerId,pid,processIdentity";
+const GUARD_FIELDS = "checksum,createdAt,format,guardId,hostname,identity,pid";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const APPLICATION_ID_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9._:/-]{0,126}[A-Za-z0-9])?$/;
 const PROCESS_IDENTITY_PATTERN = /^(?:linux:(?:pid:\[\d+\]|unavailable)|[a-z0-9]+:unverified)$/;
@@ -42,7 +43,8 @@ export interface NormalizedOwnershipRecovery {
 }
 
 interface OwnerPayload {
-  readonly format: 2;
+  readonly identity: "duraxis.stable.disk-owner";
+  readonly format: 1;
   readonly ownerId: string;
   readonly pid: number;
   readonly hostname: string;
@@ -56,6 +58,7 @@ interface OwnerRecord extends OwnerPayload {
 }
 
 interface GuardPayload {
+  readonly identity: "duraxis.stable.disk-recovery";
   readonly format: 1;
   readonly guardId: string;
   readonly pid: number;
@@ -226,10 +229,8 @@ function parseRecord(bytes: Uint8Array, label: string): Record<string, unknown> 
 function parseOwner(bytes: Uint8Array): OwnerRecord {
   const record = parseRecord(bytes, "owner lock metadata");
 
-  if (record.format != 2)
-    throw ownershipConflict(
-      "Owner lock format is incompatible with automatic recovery; use explicit manual recovery",
-    );
+  if (record.identity !== "duraxis.stable.disk-owner" || record.format != 1)
+    throw ownershipConflict("Unsupported beta ownership record; use a fresh stable V1 directory");
 
   if (
     Object.keys(record).sort().join(",") != OWNER_FIELDS ||
@@ -250,7 +251,8 @@ function parseOwner(bytes: Uint8Array): OwnerRecord {
     throw ownershipConflict("Invalid owner lock metadata");
 
   const payload: OwnerPayload = {
-    format: 2,
+    identity: "duraxis.stable.disk-owner",
+    format: 1,
     ownerId: record.ownerId as string,
     pid: record.pid as number,
     hostname: record.hostname,
@@ -270,6 +272,7 @@ function parseGuard(bytes: Uint8Array): GuardRecord {
 
   if (
     Object.keys(record).sort().join(",") != GUARD_FIELDS ||
+    record.identity !== "duraxis.stable.disk-recovery" ||
     record.format != 1 ||
     !UUID_PATTERN.test(String(record.guardId)) ||
     !Number.isSafeInteger(record.pid) ||
@@ -283,6 +286,7 @@ function parseGuard(bytes: Uint8Array): GuardRecord {
     throw ownershipConflict("Invalid ownership recovery guard");
 
   const payload: GuardPayload = {
+    identity: "duraxis.stable.disk-recovery",
     format: 1,
     guardId: record.guardId as string,
     pid: record.pid as number,
@@ -322,6 +326,7 @@ async function acquireGuard(root: string): Promise<CoordinationGuard> {
   }
 
   const payload: GuardPayload = {
+    identity: "duraxis.stable.disk-recovery",
     format: 1,
     guardId: randomUUID(),
     pid: process.pid,
@@ -502,7 +507,8 @@ async function createOwnerFile(
   }
 
   const payload: OwnerPayload = {
-    format: 2,
+    identity: "duraxis.stable.disk-owner",
+    format: 1,
     ownerId,
     pid: process.pid,
     hostname: hostname(),

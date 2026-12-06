@@ -115,7 +115,9 @@ export function validateNode(node: BPlusTreeNode): void {
 export function encodeNode(node: BPlusTreeNode): Uint8Array {
   validateNode(node);
 
-  const bytes = encoder.encode(JSON.stringify(node));
+  const bytes = encoder.encode(
+    JSON.stringify({ ...node, identity: "duraxis.stable.bptree", format: 1 }),
+  );
 
   if (bytes.length > MAX_NODE_BYTES) throw new Error("B+tree node exceeds codec size limit");
 
@@ -133,6 +135,8 @@ export function decodeNode(bytes: Uint8Array): BPlusTreeNode {
 
   if (
     !isRecord(value) ||
+    value.identity !== "duraxis.stable.bptree" ||
+    value.format !== 1 ||
     !Array.isArray(value.keys) ||
     !value.keys.every((key) => typeof key == "string")
   )
@@ -140,7 +144,7 @@ export function decodeNode(bytes: Uint8Array): BPlusTreeNode {
 
   if (value.type == "leaf") {
     if (
-      Object.keys(value).sort().join() != "keys,type,values" ||
+      Object.keys(value).sort().join() != "format,identity,keys,type,values" ||
       !Array.isArray(value.values) ||
       !value.values.every((v) => typeof v == "string")
     )
@@ -158,7 +162,7 @@ export function decodeNode(bytes: Uint8Array): BPlusTreeNode {
 
   if (value.type == "internal") {
     if (
-      Object.keys(value).sort().join() != "children,keys,type" ||
+      Object.keys(value).sort().join() != "children,format,identity,keys,type" ||
       !Array.isArray(value.children) ||
       !value.children.every((v) => typeof v == "string")
     )

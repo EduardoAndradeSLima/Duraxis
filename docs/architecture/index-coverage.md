@@ -14,7 +14,7 @@ Required-field analysis includes WHERE, projections, grouping, aggregate argumen
 
 ## Correctness, failure and cost
 
-Required fields alone are insufficient for sparse indexes. Some global aggregates prove omitted values contribute nothing; grouped COUNT(*) does not. Schema changes and ambiguous legacy surrogate strings can require document fallback. Actual metrics verify execution rather than relying only on eligibility.
+Required fields alone are insufficient for sparse indexes. Some global aggregates prove omitted values contribute nothing; grouped COUNT(*) does not. Schema changes and non-coverable Unicode surrogate strings can require document fallback. Actual metrics verify execution rather than relying only on eligibility.
 
 ## Implementation evidence
 

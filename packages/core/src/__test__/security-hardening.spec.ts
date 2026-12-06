@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TransactionConcurrency } from "../concurrency/record-lock-manager.js";
 
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 
@@ -177,4 +178,17 @@ describe("Core hardening", () => {
       expect(decode(await tx.get("key"))).toBe("committed");
     });
   });
+});
+
+it("captures default transaction policy before callers can mutate configuration", async () => {
+  const storage = new MemoryStorageDriver();
+  const options = {
+    storage,
+    transactions: { concurrency: TransactionConcurrency.OPTIMISTIC },
+  };
+  const db = new DuraxisDatabase(options);
+  options.transactions.concurrency = TransactionConcurrency.PESSIMISTIC_WRITE;
+  await db.transaction((tx) => tx.put("captured-policy", new Uint8Array([1])));
+  expect(await db.transaction((tx) => tx.get("captured-policy"))).toEqual(new Uint8Array([1]));
+  await db.close();
 });

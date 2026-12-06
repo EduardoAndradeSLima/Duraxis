@@ -6,6 +6,8 @@
 
 # Distributed record transactions
 
+Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+
 Optimistic transactions remain the default. Core, ORM and NestJS support pessimistic write transactions with automatic record locking:
 
 ```ts
@@ -85,7 +87,7 @@ Concurrency metrics expose numeric counters and local active-context gauges alon
 
 ## Operational and trust boundaries
 
-Existing data-format heads migrate at the original publication key. Incompatible decoders reject the new envelope; captured pre-migration CAS tokens cannot overwrite it. Checksums, namespace-bound references, strict entry codecs and immutable-node hashes detect malformed metadata and corruption. Checksums are not authentication, and namespaces are not authorization. Writers with arbitrary S3 object-write access are trusted protocol participants.
+Stable V1 Control Heads use a distinct stable identity and require every control/outcome root field. Beta data-only heads and prior envelopes are rejected without conversion or publication. Stale CAS tokens cannot overwrite newer control revisions. Checksums, namespace-bound references, strict entry codecs and immutable-node hashes detect malformed metadata and corruption. Checksums are not authentication, and namespaces are not authorization. Writers with arbitrary S3 object-write access are trusted protocol participants.
 
 S3 SDK requests have a cancellable 10-second deadline, including response-body consumption. `S3StorageDriverOptions.requestTimeoutMs` configures a value from 1 to 300000 milliseconds. Mutations that time out remain unknown and are never automatically replayed. These deadlines bound I/O waits independently of lock contention timeouts.
 

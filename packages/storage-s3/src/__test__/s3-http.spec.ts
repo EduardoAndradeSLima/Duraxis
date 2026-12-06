@@ -1,3 +1,4 @@
+import { stableHttpAdmission } from "./stable-http-admission.js";
 import { encodeObject } from "../s3-object.codec.js";
 import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -17,7 +18,9 @@ it("sends real conditional headers, never retries lost mutations, and retries on
   let transientReads = 0;
   let dropWriteResponse = false;
   const conditions: (string | undefined)[] = [];
+  const admission = stableHttpAdmission();
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    if (await admission(request, response)) return;
     const key = decodeURIComponent(request.url!.split("?")[0]);
     const current = entries.get(key);
     if (request.method == "PUT") {
@@ -58,7 +61,7 @@ it("sends real conditional headers, never retries lost mutations, and retries on
       ETag: current.etag,
       "Content-Length": current.body.byteLength,
       "Last-Modified": new Date().toUTCString(),
-      "x-amz-meta-duraxis-format": "2",
+      "x-amz-meta-duraxis-format": "1",
       "x-amz-meta-duraxis-state": current.state,
       "x-amz-meta-duraxis-header": current.body.subarray(0, 152).toString("base64"),
     });
@@ -74,6 +77,7 @@ it("sends real conditional headers, never retries lost mutations, and retries on
   const address = server.address();
   if (!address || typeof address == "string") throw new Error("Expected TCP server");
   const driver = new S3StorageDriver({
+    experimentalMultiRuntime: true,
     bucket: "local-test",
     client: {
       region: "us-east-1",
@@ -108,7 +112,7 @@ it("sends real conditional headers, never retries lost mutations, and retries on
   expect((await driver.get("key"))?.data).toEqual(new Uint8Array([2]));
   dropWriteResponse = false;
   await driver.put("dot/../other", new Uint8Array([3]), { condition: { type: "if-absent" } });
-  expect(entries.has("/local-test/dot/../other")).toBe(true);
+  expect(entries.has("/local-test/__duraxis_stable_v1/_/data/dot/../other")).toBe(true);
   expect((await driver.get("dot/../other"))?.data).toEqual(new Uint8Array([3]));
 });
 
@@ -116,29 +120,38 @@ it.each(["mutation", "body"] as const)(
   "bounds a stalled S3 %s request and drains its resources",
   async (phase) => {
     let mutations = 0;
+    const admission = stableHttpAdmission();
     const server = createServer((request, response) => {
-      if (request.method === "PUT") {
-        mutations++;
-        // Consume the request but withhold the mutation's response indefinitely.
-        request.resume();
-        return;
-      }
-      response.writeHead(200, {
-        ETag: `"${"a".repeat(32)}"`,
-        "Content-Length": 1000,
-        "Last-Modified": new Date().toUTCString(),
-        "x-amz-meta-duraxis-format": "2",
-        "x-amz-meta-duraxis-state": "live",
-        "x-amz-meta-duraxis-header": Buffer.from(
-          encodeObject(new Uint8Array(), "deadline-test/stalled", "live").subarray(0, 152),
-        ).toString("base64"),
-      });
-      response.write(Buffer.alloc(8));
+      void (async () => {
+        if (await admission(request, response)) return;
+        if (request.method === "PUT") {
+          mutations++;
+          // Consume the request but withhold the mutation's response indefinitely.
+          request.resume();
+          return;
+        }
+        response.writeHead(200, {
+          ETag: `"${"a".repeat(32)}"`,
+          "Content-Length": 1000,
+          "Last-Modified": new Date().toUTCString(),
+          "x-amz-meta-duraxis-format": "1",
+          "x-amz-meta-duraxis-state": "live",
+          "x-amz-meta-duraxis-header": Buffer.from(
+            encodeObject(
+              new Uint8Array(),
+              decodeURIComponent(request.url!.split("?")[0]!).slice(1),
+              "live",
+            ).subarray(0, 152),
+          ).toString("base64"),
+        });
+        response.write(Buffer.alloc(8));
+      })().catch(() => response.destroy());
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Expected TCP server");
     const driver = new S3StorageDriver({
+      experimentalMultiRuntime: true,
       bucket: "deadline-test",
       requestTimeoutMs: 100,
       client: {

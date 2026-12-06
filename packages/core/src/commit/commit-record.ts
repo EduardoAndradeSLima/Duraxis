@@ -11,7 +11,16 @@ export interface CommitRecord {
 }
 
 export function encodeCommitRecord(record: CommitRecord): Uint8Array {
-  return encoder.encode(JSON.stringify(record));
+  if (record.format !== 1) throw new Error("Unsupported commit format");
+
+  return encoder.encode(
+    JSON.stringify({
+      identity: "duraxis.stable.commit",
+      format: 1,
+      transactionId: record.transactionId,
+      previous: record.previous,
+    }),
+  );
 }
 
 export async function readCommitRecord(
@@ -37,7 +46,8 @@ export async function readCommitRecord(
   const record = value as Record<string, unknown>;
 
   if (
-    Object.keys(record).sort().join() != "format,previous,transactionId" ||
+    Object.keys(record).sort().join() != "format,identity,previous,transactionId" ||
+    record.identity !== "duraxis.stable.commit" ||
     record.format != 1 ||
     typeof record.transactionId != "string" ||
     (record.previous != null && typeof record.previous != "string")

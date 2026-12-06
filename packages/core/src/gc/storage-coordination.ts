@@ -4,6 +4,7 @@ import type { Snapshot } from "../commit/manifest.js";
 
 interface Coordination {
   active: number;
+  runtimeOwned?: boolean;
   maintenance: boolean;
   snapshots: Set<Snapshot>;
 }

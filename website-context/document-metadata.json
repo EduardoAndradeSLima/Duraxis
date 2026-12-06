@@ -2706,6 +2706,36 @@
       "documentType": "website-internal",
       "visibility": "internal",
       "navigationGroup": "website"
+    },
+    "docs/contributing/release-scope-1.0.0.md": {
+      "id": "contributing-release-scope-1-0-0",
+      "title": "1.0.0 release scope and readiness",
+      "description": "1.0.0 release scope and readiness and enforced storage safety boundaries.",
+      "category": "contributing",
+      "audience": ["developers", "architects"],
+      "slug": "/docs/contributing/release-scope-1-0-0",
+      "order": 30,
+      "packages": ["@duraxis/core", "@duraxis/storage-s3"],
+      "keywords": ["duraxis", "release", "ownership"],
+      "related": [],
+      "documentType": "guide",
+      "visibility": "public",
+      "navigationGroup": "contributing"
+    },
+    "docs/operations/s3-offline-recovery.md": {
+      "id": "operations-s3-offline-recovery",
+      "title": "S3 offline recovery",
+      "description": "S3 offline recovery and enforced storage safety boundaries.",
+      "category": "operations",
+      "audience": ["developers", "architects"],
+      "slug": "/docs/operations/s3-offline-recovery",
+      "order": 30,
+      "packages": ["@duraxis/core", "@duraxis/storage-s3"],
+      "keywords": ["duraxis", "release", "ownership"],
+      "related": [],
+      "documentType": "guide",
+      "visibility": "public",
+      "navigationGroup": "operations"
     }
   },
   "uncataloged": {

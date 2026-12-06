@@ -113,7 +113,6 @@ export interface QueryPage {
 export interface QueryExecutorOptions {
   readonly maxSortRowsInMemory?: number;
   readonly sortSpill?: SortSpillStore;
-  readonly cursorSigningKey?: Uint8Array;
   readonly cursorEncryption?: CursorKeyring;
   readonly cursorNamespace?: string;
   readonly signal?: AbortSignal;
@@ -121,7 +120,10 @@ export interface QueryExecutorOptions {
 }
 
 export class QueryExecutor {
-  public constructor(private readonly options: QueryExecutorOptions = {}) {}
+  public constructor(private readonly options: QueryExecutorOptions = {}) {
+    if ("cursorSigningKey" in options)
+      throw new TypeError("Unsupported beta cursor configuration; use cursorEncryption");
+  }
 
   public access(path: AccessPath): QueryOperator {
     switch (path.type) {
@@ -224,15 +226,11 @@ export class QueryExecutor {
     );
   }
 
-  private signingKey(): Uint8Array | CursorKeyring {
-    if (this.options.cursorEncryption) return this.options.cursorEncryption;
+  private signingKey(): CursorKeyring {
+    if (!this.options.cursorEncryption)
+      throw new Error("Cursor operations require an encryption keyring");
 
-    const key = this.options.cursorSigningKey;
-
-    if (!(key instanceof Uint8Array) || key.byteLength < 32)
-      throw new Error("Cursor operations require a signing key of at least 32 bytes");
-
-    return key;
+    return this.options.cursorEncryption;
   }
 
   public execute(

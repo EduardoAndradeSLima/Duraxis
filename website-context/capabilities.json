@@ -96,11 +96,11 @@
       "id": "s3-storage",
       "name": "Amazon S3 Storage",
       "category": "storage",
-      "headline": "Share conditional object persistence",
-      "summary": "Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain.",
-      "description": "Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain. Pre-existing supported bucket, trusted protocol writers and conditional semantics; destructive distributed GC unsupported.",
+      "headline": "Persist an embedded runtime on S3",
+      "summary": "Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain for application-owned persistence.",
+      "description": "S3 persistence is implemented at the recorded baseline. The 1.0.0 working-tree candidate adds enforced single-runtime ownership; real AWS qualification remains pending.",
       "benefits": [
-        "Share conditional object persistence",
+        "Persist an embedded runtime on S3",
         "Retain the shared Core execution and lifecycle model."
       ],
       "packages": ["@duraxis/storage-s3"],
@@ -108,9 +108,10 @@
       "documentation": ["docs/storage/amazon-s3.md"],
       "sources": ["packages/storage-s3/src/s3-storage.driver.ts"],
       "implementationStatus": "implemented-at-baseline",
-      "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
+      "releaseAvailability": "1.0.0 is NO-GO pending real AWS and release qualification. See docs/contributing/release-scope-1.0.0.md; existing 0.x publication must be checked separately.",
       "operationalRequirements": [
-        "Pre-existing supported bucket, trusted protocol writers and conditional semantics; destructive distributed GC unsupported."
+        "1.0.0 candidate: One owning runtime per encoded namespace; concurrent requests and transactions supported. Non-expiring claims require graceful shutdown or offline reconstruction. Destructive S3 GC is unsupported; multi-instance experimental mode requires explicit experimentalMultiRuntime opt-in. Real AWS qualification is pending.",
+        "All 0.x releases were beta. Stable V1 requires a fresh namespace; beta data is explicitly rejected without conversion. Experimental and exclusive modes use one stable representation."
       ],
       "featured": false,
       "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"
@@ -348,7 +349,7 @@
       "category": "queries",
       "headline": "Avoid eligible document retrieval",
       "summary": "Recover required values from encoded keys after proving both field and row coverage.",
-      "description": "Recover required values from encoded keys after proving both field and row coverage. Sparse/ambiguous legacy values and local schema changes can require document paths.",
+      "description": "Recover required values from encoded keys after proving both field and row coverage. Sparse or non-coverable Unicode values and local schema changes can require document paths.",
       "benefits": [
         "Avoid eligible document retrieval",
         "Retain the shared Core execution and lifecycle model."
@@ -360,7 +361,7 @@
       "implementationStatus": "implemented-at-baseline",
       "releaseAvailability": "Verify the matching published package changelog and dependency ranges; branch implementation alone is not registry evidence.",
       "operationalRequirements": [
-        "Sparse/ambiguous legacy values and local schema changes can require document paths."
+        "Sparse or non-coverable Unicode values and local schema changes can require document paths."
       ],
       "featured": true,
       "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf"

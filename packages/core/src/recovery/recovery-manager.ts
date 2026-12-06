@@ -52,33 +52,10 @@ export class RecoveryManager {
       const table = new OutcomeTable(budget.storage, this.keys, budget.resources);
 
       try {
-        const status = await table.status(head.outcomeRoot ?? null, transactionId);
-        if (status !== "unknown") return status;
+        return await table.status(head.outcomeRoot, transactionId);
       } finally {
         table.dispose();
       }
-
-      if (head.outcomeRoot != null) return "unknown";
-    }
-
-    const manifest = stored ? decodeManifest(stored.data, this.keys) : emptyManifest();
-
-    if (manifest.transactionId == transactionId) return "committed";
-
-    let cursor = manifest.commitHead ?? null;
-    const seen = new Set<string>();
-
-    while (cursor) {
-      if (seen.has(cursor)) throw new Error("Commit history cycle detected");
-
-      budget.retain(cursor.length * 2 + 64);
-      seen.add(cursor);
-
-      const record = await readCommitRecord(budget.storage, this.keys, cursor);
-
-      if (record.transactionId == transactionId) return "committed";
-
-      cursor = record.previous;
     }
 
     return "unknown";

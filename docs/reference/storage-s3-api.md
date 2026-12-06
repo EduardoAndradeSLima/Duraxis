@@ -14,7 +14,9 @@ Application API. [Declaration](../../packages/storage-s3/src/s3-storage.driver.t
 
 ```ts
 class S3StorageDriver implements StorageDriver {
-  capabilities: Readonly<{ boundedReads: true }>;
+  capabilities: { readonly boundedReads: true; readonly singleRuntime: boolean };
+  #ownership: RuntimeOwnership;
+  #recoveryReadOnly: boolean;
   #maxObjectBytes: number;
   #maxPendingOperations: number;
   #client: S3Client;
@@ -56,6 +58,8 @@ Engine/extension or supporting type. [Declaration](../../packages/storage-s3/src
 ```ts
 export interface S3StorageDriverOptions {
   readonly bucket: string;
+  readonly experimentalMultiRuntime?: boolean;
+  readonly recoveryReadOnly?: boolean;
   readonly prefix?: string;
   readonly maxObjectBytes?: number;
   readonly maxPendingOperations?: number;

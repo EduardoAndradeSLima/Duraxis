@@ -14,7 +14,7 @@ it("shares immutable lock and lease roots across independent table instances", a
   const next = await first.putLock(root, resource, { ...lock, fencingToken: "2" });
   expect(await second.lock(root, resource)).toEqual(lock);
   expect((await second.lock(next, resource))?.fencingToken).toBe("2");
-  const lease = { ...lock, priority: "1", expiresAt: 1000, state: "active" as const };
+  const lease = { ...lock, priority: "1", lockCount: 1, expiresAt: 1000, state: "active" as const };
   const leases = await first.putLease(null, lease);
   expect(await second.lease(leases, ownerId)).toEqual(lease);
   expect(

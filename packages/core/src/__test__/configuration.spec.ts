@@ -106,7 +106,7 @@ it("rejects unsupported cursor envelope versions", () => {
         indexes: [],
       },
       { collection: "records" },
-      Buffer.alloc(32, 1),
+      { activeKeyId: "default", keys: { default: Buffer.alloc(32, 1) } },
     ),
   ).toThrow("Unsupported cursor format");
 });

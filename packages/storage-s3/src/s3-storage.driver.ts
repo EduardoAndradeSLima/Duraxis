@@ -1,3 +1,4 @@
+import { OWNED_PREFIX, RuntimeOwnership } from "./runtime-ownership.js";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   S3Client,
@@ -51,7 +52,10 @@ const MAX_OBJECT_BYTES = 16 * 1024 * 1024;
 const MAX_PENDING_OPERATIONS = 4096;
 
 export class S3StorageDriver implements StorageDriver {
-  public readonly capabilities = Object.freeze({ boundedReads: true });
+  public readonly capabilities: { readonly boundedReads: true; readonly singleRuntime: boolean };
+
+  readonly #ownership?: RuntimeOwnership;
+  readonly #recoveryReadOnly: boolean;
   readonly #maxObjectBytes: number;
   readonly #maxPendingOperations: number;
   readonly #client: S3Client;
@@ -76,7 +80,13 @@ export class S3StorageDriver implements StorageDriver {
   #closePromise?: Promise<void>;
 
   public constructor(options: S3StorageDriverOptions) {
-    this.#prefix = validateOptions(options);
+    const prefix = validateOptions(options);
+    const experimental = options.experimentalMultiRuntime === true;
+
+    this.#recoveryReadOnly = options.recoveryReadOnly === true;
+    this.#prefix = `${OWNED_PREFIX}${Buffer.from(prefix).toString("base64url") || "_"}/data/`;
+
+    this.capabilities = Object.freeze({ boundedReads: true, singleRuntime: !experimental });
 
     this.#maxObjectBytes = options.maxObjectBytes ?? MAX_OBJECT_BYTES;
     this.#maxPendingOperations = options.maxPendingOperations ?? MAX_PENDING_OPERATIONS;
@@ -91,6 +101,16 @@ export class S3StorageDriver implements StorageDriver {
       ...(options.client?.credentials ? { credentials: { ...options.client.credentials } } : {}),
       maxAttempts: 1,
     });
+
+    this.#ownership = new RuntimeOwnership(
+      this.#client,
+      this.#bucket,
+      this.#prefix.slice(0, -5) + "runtime",
+      this.#requestTimeoutMs,
+      prefix,
+      experimental,
+      this.#recoveryReadOnly,
+    );
   }
 
   public getMetrics(): Readonly<StorageDriverMetrics> {
@@ -238,6 +258,8 @@ export class S3StorageDriver implements StorageDriver {
 
   public put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult> {
     return this.operate(async () => {
+      this.assertWritable();
+
       const physicalKey = this.key(key);
 
       data = storageDataView(data);
@@ -298,6 +320,7 @@ export class S3StorageDriver implements StorageDriver {
 
   public delete(key: string, options: DeleteOptions): Promise<DeleteResult> {
     return this.operate(async () => {
+      this.assertWritable();
       const physicalKey = this.key(key);
 
       options = { condition: captureWriteCondition(options?.condition) };
@@ -485,11 +508,20 @@ export class S3StorageDriver implements StorageDriver {
             this.#drain = resolve;
           });
 
-        this.#client.destroy();
+        try {
+          await this.#ownership?.release();
+        } finally {
+          this.#client.destroy();
+        }
       })();
     }
 
     return this.#closePromise;
+  }
+
+  private assertWritable(): void {
+    if (this.#recoveryReadOnly)
+      throw new StorageError("Offline recovery storage is read-only", "ACCESS_DENIED");
   }
 
   private reserveBuffer(bytes: number): () => void {
@@ -538,6 +570,10 @@ export class S3StorageDriver implements StorageDriver {
     callback: (signal: AbortSignal) => Promise<TResult>,
     parent?: AbortSignal,
   ): Promise<TResult> {
+    await this.#ownership?.acquire();
+
+    parent?.throwIfAborted();
+
     const controller = new AbortController();
 
     const timer = setTimeout(
@@ -621,7 +657,7 @@ export class S3StorageDriver implements StorageDriver {
             Body: body,
             ContentType: "application/octet-stream",
             Metadata: {
-              "duraxis-format": "2",
+              "duraxis-format": "1",
               "duraxis-state": state,
               "duraxis-header": Buffer.from(body.subarray(0, HEADER_BYTES)).toString("base64"),
             },
@@ -639,6 +675,7 @@ export class S3StorageDriver implements StorageDriver {
       if (isConditionalConflict(error) && (!isMissingKey(error) || version != null))
         return CONFLICT;
 
+      this.#ownership?.retain();
       throw mapS3Error(error, true);
     }
   }

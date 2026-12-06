@@ -131,7 +131,8 @@ function ownerLock(
   }> = {},
 ): string {
   const payload = {
-    format: 2 as const,
+    identity: "duraxis.stable.disk-owner",
+    format: 1 as const,
     ownerId: overrides.ownerId ?? randomUUID(),
     pid: overrides.pid ?? 2_147_483_647,
     hostname: overrides.hostname ?? hostname(),
@@ -421,7 +422,7 @@ describe("AsyncDiskStorageDriver persistence", () => {
     expect(await readFile(guard, "utf8")).toBe("incomplete recovery");
   });
 
-  it("requires manual recovery for unsupported lock formats", async () => {
+  it("rejects beta ownership recovery and preserves incompatible storage", async () => {
     const path = await directory();
     const payload = {
       format: 1 as const,
@@ -447,12 +448,13 @@ describe("AsyncDiskStorageDriver persistence", () => {
           ownershipRecovery: { mode: "dead-process", applicationId: "duraxis-tests" },
         }),
       ).rejects.toMatchObject({ code: "OWNERSHIP_CONFLICT" });
-    await AsyncDiskStorageDriver.recoverAbandonedOwnership({
-      directory: path,
-      confirmation: "I_HAVE_VERIFIED_EXCLUSIVE_ACCESS",
-    });
-    const storage = await AsyncDiskStorageDriver.open({ directory: path });
-    await storage.close();
+    await expect(
+      AsyncDiskStorageDriver.recoverAbandonedOwnership({
+        directory: path,
+        confirmation: "I_HAVE_VERIFIED_EXCLUSIVE_ACCESS",
+      }),
+    ).rejects.toMatchObject({ code: "CORRUPTION" });
+    expect(JSON.parse(await readFile(join(path, ".duraxis-owner.lock"), "utf8")).format).toBe(1);
   });
 
   it("shares concurrent close attempts and permits a safe release retry", async () => {
@@ -503,6 +505,8 @@ describe("AsyncDiskStorageDriver persistence", () => {
 
   it("removes incomplete temporary files during recovery", async () => {
     const path = await directory();
+    const initialized = await AsyncDiskStorageDriver.open({ directory: path });
+    await initialized.close();
     const temporary = join(path, "objects", "aa", "fake", ".incomplete.tmp");
     await mkdir(dirname(temporary), { recursive: true });
     await writeFile(temporary, encode("partial"));
@@ -622,7 +626,10 @@ describe("AsyncDiskStorageDriver persistence", () => {
   it("reopens a complete Duraxis database with documents and indexes", async () => {
     const path = await directory();
     let storage = await AsyncDiskStorageDriver.open({ directory: path });
-    let db = new DuraxisDatabase({ storage, cursorSigningKey: new Uint8Array(32).fill(7) });
+    let db = new DuraxisDatabase({
+      storage,
+      cursorEncryption: { activeKeyId: "default", keys: { default: new Uint8Array(32).fill(7) } },
+    });
     await db.defineCollection({
       name: "users",
       fields: {
@@ -642,7 +649,10 @@ describe("AsyncDiskStorageDriver persistence", () => {
     await storage.close();
 
     storage = await AsyncDiskStorageDriver.open({ directory: path });
-    db = new DuraxisDatabase({ storage, cursorSigningKey: new Uint8Array(32).fill(7) });
+    db = new DuraxisDatabase({
+      storage,
+      cursorEncryption: { activeKeyId: "default", keys: { default: new Uint8Array(32).fill(7) } },
+    });
     expect((await db.getDocument("users", "1"))?.email).toBe("a@example.com");
     expect((await db.findByIndex("users", "age", 30)).map((row) => row.id)).toEqual(["1", "2"]);
     await expect(db.verifyIntegrity()).resolves.toMatchObject({ indexes: 2 });
@@ -661,7 +671,7 @@ describe("AsyncDiskStorageDriver persistence", () => {
       const setupStorage = await AsyncDiskStorageDriver.open({ directory: path });
       const setup = new DuraxisDatabase({
         storage: setupStorage,
-        cursorSigningKey: new Uint8Array(32).fill(9),
+        cursorEncryption: { activeKeyId: "default", keys: { default: new Uint8Array(32).fill(9) } },
       });
       await setup.defineCollection({
         name: "records",
@@ -687,7 +697,7 @@ describe("AsyncDiskStorageDriver persistence", () => {
           }
         }
       });
-      const db = new DuraxisDatabase({ storage, cursorSigningKey: new Uint8Array(32).fill(9) });
+      const db = new DuraxisDatabase({ storage, cursorEncryption: { activeKeyId: "default", keys: { default: new Uint8Array(32).fill(9) } } });
       await db.transaction((tx) => tx.insertDocument("records", { id: "crash", value: "published" }));
       await storage.close();
     `;
@@ -698,7 +708,10 @@ describe("AsyncDiskStorageDriver persistence", () => {
         confirmation: "I_HAVE_VERIFIED_EXCLUSIVE_ACCESS",
       });
       const storage = await AsyncDiskStorageDriver.open({ directory: path });
-      const db = new DuraxisDatabase({ storage, cursorSigningKey: new Uint8Array(32).fill(9) });
+      const db = new DuraxisDatabase({
+        storage,
+        cursorEncryption: { activeKeyId: "default", keys: { default: new Uint8Array(32).fill(9) } },
+      });
       const document = await db.getDocument("records", "crash");
       expect(document?.value ?? null).toBe(committed ? "published" : null);
       await expect(db.verifyIntegrity()).resolves.toBeDefined();

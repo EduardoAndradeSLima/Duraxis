@@ -160,7 +160,7 @@ export async function administer(parsed: ParsedCommand, io: CLIIO): Promise<unkn
       return {
         packages,
         warning:
-          "Pre-1.0 minor updates may break compatibility. Review changelogs. No data format migration is performed.",
+          "All 0.x releases were beta. Stable 1.0.0 requires fresh V1 storage; beta databases are unsupported. Public APIs follow semantic versioning from 1.0.0. This command does not migrate database formats.",
       };
     if (packages.some((item) => item.downgradeBlocked))
       throw new Error(

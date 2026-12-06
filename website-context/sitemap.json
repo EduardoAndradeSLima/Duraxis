@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
   "pages": [
     {
@@ -156,6 +156,11 @@
       "id": "cli-readme",
       "slug": "/docs/cli",
       "path": "docs/cli/README.md"
+    },
+    {
+      "id": "contributing-release-scope-1-0-0",
+      "slug": "/docs/contributing/release-scope-1-0-0",
+      "path": "docs/contributing/release-scope-1.0.0.md"
     },
     {
       "id": "fundamentals-collections",
@@ -396,6 +401,11 @@
       "id": "operations-resource-budgets",
       "slug": "/docs/operations/resource-budgets",
       "path": "docs/operations/resource-budgets.md"
+    },
+    {
+      "id": "operations-s3-offline-recovery",
+      "slug": "/docs/operations/s3-offline-recovery",
+      "path": "docs/operations/s3-offline-recovery.md"
     },
     {
       "id": "operations-security-practices",

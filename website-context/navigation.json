@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "baseline": "3d5f579df38c349682d99aff12e7e3a028be11bf",
   "primary": [
     "website-homepage",
@@ -158,7 +158,8 @@
         "operations-observability",
         "operations-garbage-collection",
         "operations-troubleshooting",
-        "operations-upgrades"
+        "operations-upgrades",
+        "operations-s3-offline-recovery"
       ]
     },
     {
@@ -242,6 +243,10 @@
         "performance-storage-efficiency",
         "performance-methodology"
       ]
+    },
+    {
+      "category": "contributing",
+      "documents": ["contributing-release-scope-1-0-0"]
     }
   ]
 }

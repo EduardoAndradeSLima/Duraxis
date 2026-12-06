@@ -3,6 +3,8 @@ import { mkdtemp, mkdir, rm, readFile, writeFile, link, symlink } from "node:fs/
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
+import { DuraxisDatabase } from "@duraxis/core";
+import { cp } from "node:fs/promises";
 import { AsyncDiskStorageDriver } from "../async-disk-storage.driver.js";
 
 const cleanups: Array<() => Promise<void>> = [];
@@ -92,4 +94,81 @@ it("counts physical bytes, including envelopes and reads rejected by integrity c
     code: "RESOURCE_LIMIT",
   });
   expect(driver.getMetrics().bytesRead - before).toBe(bytes.length * 2);
+});
+
+it.each([
+  "after-object-sync",
+  "after-object-publish",
+  "after-object-directory-sync",
+  "after-journal-write",
+  "after-journal-sync",
+] as const)(
+  "preserves acknowledged data and outcomes across an injected I/O failure at %s",
+  async (target) => {
+    const directory = await mkdtemp(join(tmpdir(), "duraxis-io-fault-"));
+    cleanups.push(() => rm(directory, { recursive: true, force: true }));
+    let armed = false;
+    const driver = await AsyncDiskStorageDriver.open({
+      directory,
+      faultInjector(point, context) {
+        if (armed && point === target && context.operation === "put") {
+          armed = false;
+          throw Object.assign(new Error("injected I/O error"), { code: "EIO" });
+        }
+      },
+    });
+    const db = new DuraxisDatabase({ storage: driver });
+    let id = "";
+    await db.transaction((tx) => {
+      id = tx.id;
+      return tx.put("acknowledged", new Uint8Array([9]));
+    });
+    armed = true;
+    await expect(
+      driver.put("interrupted", new Uint8Array([3]), { condition: { type: "if-absent" } }),
+    ).rejects.toThrow();
+    await db.close({ closeStorage: true });
+    const reopened = await AsyncDiskStorageDriver.open({ directory });
+    const restored = new DuraxisDatabase({ storage: reopened });
+    try {
+      expect(await restored.getCommitStatus(id)).toBe("committed");
+      await restored.transaction(async (tx) =>
+        expect(await tx.get("acknowledged")).toEqual(new Uint8Array([9])),
+      );
+      await restored.verifyIntegrity();
+    } finally {
+      await restored.close({ closeStorage: true });
+    }
+  },
+);
+
+it("restores a closed complete Disk backup preserving data, versions and authoritative outcomes", async () => {
+  const root = await mkdtemp(join(tmpdir(), "duraxis-backup-"));
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+  const source = await AsyncDiskStorageDriver.open({ directory: join(root, "source") });
+  const db = new DuraxisDatabase({ storage: source });
+  let id = "";
+  await db.transaction((tx) => {
+    id = tx.id;
+    return tx.put("backed-up", new Uint8Array([6]));
+  });
+  await db.checkpointHistory();
+  await db.close({ closeStorage: true });
+  await cp(join(root, "source"), join(root, "backup"), {
+    recursive: true,
+    errorOnExist: true,
+    force: false,
+  });
+  const target = await AsyncDiskStorageDriver.open({ directory: join(root, "backup") });
+  const restored = new DuraxisDatabase({ storage: target });
+  try {
+    await restored.verifyIntegrity();
+    expect(await restored.getCommitStatus(id)).toBe("committed");
+    await restored.transaction(async (tx) =>
+      expect(await tx.get("backed-up")).toEqual(new Uint8Array([6])),
+    );
+    await restored.transaction((tx) => tx.put("after-restore", new Uint8Array([7])));
+  } finally {
+    await restored.close({ closeStorage: true });
+  }
 });

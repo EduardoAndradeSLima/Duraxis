@@ -109,6 +109,7 @@ function validateManifest(manifest: Manifest, keys: StorageKeyManager): void {
 
 function payload(manifest: Manifest) {
   return {
+    identity: "duraxis.stable.manifest",
     format: 1 as const,
     transactionId: manifest.transactionId,
     commitHead: manifest.commitHead,
@@ -140,11 +141,11 @@ function decodeDataManifest(bytes: Uint8Array, keys = new StorageKeyManager()): 
 
   const fields = Object.keys(parsed).sort().join(",");
 
-  if (fields != "catalog,checksum,commitHead,format,indexRoots,primaryRoot,transactionId") {
+  if (fields != "catalog,checksum,commitHead,format,identity,indexRoots,primaryRoot,transactionId")
     throw new Error("Invalid Duraxis manifest layout");
-  }
 
   if (
+    parsed.identity !== "duraxis.stable.manifest" ||
     parsed.format != 1 ||
     typeof parsed.transactionId != "string" ||
     (parsed.commitHead != null && typeof parsed.commitHead != "string") ||
@@ -191,25 +192,26 @@ function decodeDataManifest(bytes: Uint8Array, keys = new StorageKeyManager()): 
 }
 
 export interface AtomicControlHead {
-  readonly format: 2;
+  readonly format: 1;
   readonly controlRevision: string;
   readonly dataGeneration: string;
   readonly manifest: Record<string, unknown>;
   readonly lockRoot: string | null;
   readonly leaseRoot: string | null;
   readonly fencingSequence: string;
-  readonly outcomeRoot?: string | null;
+  readonly outcomeRoot: string | null;
 }
 
 export function encodeManifest(manifest: Manifest, keys = new StorageKeyManager()): Uint8Array {
   const data: AtomicControlHead = {
-    format: 2,
+    format: 1,
     controlRevision: randomUUID(),
     dataGeneration: manifest.transactionId || "initial",
     manifest: JSON.parse(decoder.decode(encodeDataManifest(manifest, keys))),
     lockRoot: null,
     leaseRoot: null,
     fencingSequence: "0",
+    outcomeRoot: null,
   };
   return encodeControlHead(data, keys);
 }
@@ -224,26 +226,11 @@ export function decodeControlHead(
 
   if (!isRecord(parsed)) throw new Error("Invalid Duraxis manifest");
 
-  if (parsed.format === 1) {
-    const manifest = decodeDataManifest(bytes, keys);
-
-    return {
-      format: 2,
-      controlRevision: "00000000-0000-4000-8000-000000000000",
-      dataGeneration: manifest.transactionId || "initial",
-      manifest: parsed,
-      lockRoot: null,
-      leaseRoot: null,
-      fencingSequence: "0",
-    };
-  }
-
   if (
     Object.keys(parsed).sort().join(",") !==
-      (Object.hasOwn(parsed, "outcomeRoot")
-        ? "checksum,controlRevision,dataGeneration,fencingSequence,format,leaseRoot,lockRoot,manifest,outcomeRoot"
-        : "checksum,controlRevision,dataGeneration,fencingSequence,format,leaseRoot,lockRoot,manifest") ||
-    parsed.format !== 2
+      "checksum,controlRevision,dataGeneration,fencingSequence,format,identity,leaseRoot,lockRoot,manifest,outcomeRoot" ||
+    parsed.identity !== "duraxis.stable.control" ||
+    parsed.format !== 1
   )
     throw new Error("Invalid Duraxis manifest layout");
 
@@ -257,14 +244,15 @@ export function decodeControlHead(
     throw new Error("Invalid control head metadata");
 
   const data = {
-    format: 2,
+    identity: "duraxis.stable.control",
+    format: 1,
     controlRevision: parsed.controlRevision,
     dataGeneration: parsed.dataGeneration,
     manifest: parsed.manifest,
     lockRoot: parsed.lockRoot,
     leaseRoot: parsed.leaseRoot,
     fencingSequence: parsed.fencingSequence,
-    ...(Object.hasOwn(parsed, "outcomeRoot") ? { outcomeRoot: parsed.outcomeRoot } : {}),
+    outcomeRoot: parsed.outcomeRoot,
   };
 
   assertDigest(encoder.encode(json(data)), parsed.checksum);
@@ -280,10 +268,10 @@ export function decodeControlHead(
 }
 
 function validateControlOwnership(
-  head: { lockRoot: unknown; leaseRoot: unknown; fencingSequence: unknown; outcomeRoot?: unknown },
+  head: { lockRoot: unknown; leaseRoot: unknown; fencingSequence: unknown; outcomeRoot: unknown },
   keys: StorageKeyManager,
 ): void {
-  for (const root of [head.lockRoot, head.leaseRoot, head.outcomeRoot ?? null])
+  for (const root of [head.lockRoot, head.leaseRoot, head.outcomeRoot])
     if (root !== null) {
       if (typeof root !== "string") throw new Error("Invalid control root");
 
@@ -302,7 +290,7 @@ export function encodeControlHead(
   keys = new StorageKeyManager(),
 ): Uint8Array {
   validateControlOwnership(head, keys);
-  if (head.format !== 2 || !TRANSACTION_ID.test(head.controlRevision))
+  if (head.format !== 1 || !TRANSACTION_ID.test(head.controlRevision))
     throw new Error("Invalid control head metadata");
 
   const manifest = decodeDataManifest(encoder.encode(json(head.manifest)), keys);
@@ -311,14 +299,15 @@ export function encodeControlHead(
     throw new Error("Control data generation mismatch");
 
   const data = {
-    format: 2,
+    identity: "duraxis.stable.control",
+    format: 1,
     controlRevision: head.controlRevision,
     dataGeneration: head.dataGeneration,
     manifest: head.manifest,
     lockRoot: head.lockRoot,
     leaseRoot: head.leaseRoot,
     fencingSequence: head.fencingSequence,
-    outcomeRoot: head.outcomeRoot ?? null,
+    outcomeRoot: head.outcomeRoot,
   };
 
   const checksum = sha256(encoder.encode(json(data)));

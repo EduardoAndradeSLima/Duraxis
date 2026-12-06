@@ -6,6 +6,8 @@
 
 # Frequently asked questions
 
+Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+
 ## Does Duraxis need a database server?
 
 The database engine runs inside Node.js. Disk uses a local directory; S3 uses an existing object-storage service. Applications still provision and operate their chosen storage.
@@ -16,7 +18,7 @@ Yes. Define collections and documents directly. ORM and NestJS require legacy Ty
 
 ## Can multiple processes use the same data?
 
-Use the [S3 conditional protocol](../storage/amazon-s3.md) for cooperating shared-storage writers. Disk provides exclusive ownership of one local database directory. Memory instances are independent.
+Use [S3 persistence](../storage/amazon-s3.md) with one owning runtime per namespace. Multiple engine instances require explicit experimental opt-in in the same stable V1 storage representation; this is not a stable distributed database topology. Disk provides exclusive ownership of one local database directory. Memory instances are independent.
 
 ## Is SQL supported?
 

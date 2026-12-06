@@ -30,7 +30,7 @@ export interface StorageInventoryObjectInfo extends StorageObjectInfo {
 }
 
 export interface StorageDriver {
-  readonly capabilities?: { readonly boundedReads: boolean };
+  readonly capabilities?: { readonly boundedReads: boolean; readonly singleRuntime?: boolean };
 
   iterate?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageObjectInfo>;
 

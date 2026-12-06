@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { StorageError } from "@duraxis/storage";
 
-const MAGIC = Buffer.from("DRXS3v2\0");
+const MAGIC = Buffer.from("DXS3S001");
 export const HEADER_BYTES = 152;
 export type ObjectState = "live" | "deleted";
 
@@ -83,7 +83,7 @@ export function objectState(
   identity?: string,
 ): ObjectState {
   if (
-    metadata?.["duraxis-format"] != "2" ||
+    metadata?.["duraxis-format"] != "1" ||
     !["live", "deleted"].includes(metadata["duraxis-state"]) ||
     typeof metadata["duraxis-header"] != "string" ||
     metadata["duraxis-header"].length != 204

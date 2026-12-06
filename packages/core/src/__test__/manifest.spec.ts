@@ -22,7 +22,7 @@ describe("Manifest v1 - indexed layout", () => {
 
   it("rejects manifests without required index metadata", () => {
     const invalid = {
-      format: 2,
+      format: 1,
       transactionId: "",
       commitHead: null,
       entries: {},
@@ -83,7 +83,7 @@ describe("Manifest v1 - indexed layout", () => {
     expect(stored).not.toBeNull();
 
     const head = JSON.parse(decoder.decode(stored!.data));
-    expect(head.format).toBe(2);
+    expect(head.format).toBe(1);
     expect(head.dataGeneration).toBe(head.manifest.transactionId);
     const raw = head.manifest;
 
@@ -92,6 +92,7 @@ describe("Manifest v1 - indexed layout", () => {
       "checksum",
       "commitHead",
       "format",
+      "identity",
       "indexRoots",
       "primaryRoot",
       "transactionId",
@@ -114,38 +115,15 @@ it("separates control revisions from data generations", () => {
   expect(first.controlRevision).not.toBe(second.controlRevision);
   expect(first.dataGeneration).toBe(second.dataGeneration);
 });
-it("migrates the data manifest at the same publication key", () => {
-  const head = JSON.parse(decoder.decode(encodeManifest(emptyManifest())));
-  const previous = encoder.encode(JSON.stringify(head.manifest));
-  expect(decodeManifest(previous)).toEqual(emptyManifest());
-  const upgraded = JSON.parse(decoder.decode(encodeManifest(decodeManifest(previous))));
-  expect(upgraded.format).toBe(2);
-  expect(decodeManifest(encoder.encode(JSON.stringify(upgraded)))).toEqual(emptyManifest());
-});
-
-it("fences a format-1 writer captured before conditional format migration", async () => {
+it("rejects beta data-only manifests without rewriting the authoritative object", async () => {
   const storage = new MemoryStorageDriver();
   const head = JSON.parse(decoder.decode(encodeManifest(emptyManifest())));
-  const legacyBytes = encoder.encode(JSON.stringify(head.manifest));
-  const initial = await storage.put(MANIFEST_KEY, legacyBytes, {
-    condition: { type: "if-absent" },
-  });
-  if (!initial.success) throw new Error("Expected initial publication");
-  const old = await storage.get(MANIFEST_KEY);
-  const database = new DuraxisDatabase({ storage });
-  try {
-    await database.transaction((tx) => tx.put("migration", new Uint8Array([1])));
-    const migrated = await storage.get(MANIFEST_KEY);
-    expect(JSON.parse(decoder.decode(migrated!.data)).format).toBe(2);
-    expect(
-      (
-        await storage.put(MANIFEST_KEY, legacyBytes, {
-          condition: { type: "if-version", version: old!.version },
-        })
-      ).success,
-    ).toBe(false);
-    expect(await database.transaction((tx) => tx.get("migration"))).toEqual(new Uint8Array([1]));
-  } finally {
-    await database.close();
-  }
+  const beta = encoder.encode(JSON.stringify(head.manifest));
+  await storage.put(MANIFEST_KEY, beta, { condition: { type: "if-absent" } });
+  const writes = storage.getMetrics().writes;
+  const db = new DuraxisDatabase({ storage });
+  await expect(db.transaction((tx) => tx.put("blocked", new Uint8Array([1])))).rejects.toThrow();
+  expect(storage.getMetrics().writes).toBe(writes);
+  expect((await storage.get(MANIFEST_KEY))?.data).toEqual(beta);
+  await db.close();
 });

@@ -1,5 +1,7 @@
 export interface S3StorageDriverOptions {
   readonly bucket: string;
+  readonly experimentalMultiRuntime?: boolean;
+  readonly recoveryReadOnly?: boolean;
   readonly prefix?: string;
   readonly maxObjectBytes?: number;
   readonly maxPendingOperations?: number;
@@ -20,6 +22,16 @@ export interface S3StorageDriverOptions {
 
 export function validateOptions(options: S3StorageDriverOptions): string {
   const bucket = options?.bucket;
+
+  if (options?.recoveryReadOnly !== undefined && typeof options.recoveryReadOnly !== "boolean")
+    throw new TypeError("Invalid read-only recovery option");
+
+  if (
+    options?.experimentalMultiRuntime !== undefined &&
+    typeof options.experimentalMultiRuntime !== "boolean"
+  )
+    throw new TypeError("Invalid experimental multi-runtime option");
+
   if (
     options?.requestTimeoutMs !== undefined &&
     (!Number.isSafeInteger(options.requestTimeoutMs) ||

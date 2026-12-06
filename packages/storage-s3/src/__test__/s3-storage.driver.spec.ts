@@ -104,9 +104,11 @@ describe("S3-specific behavior", () => {
     expect(results.filter((value) => value.success)).toHaveLength(1);
     expect(await driver.get("delete")).toBeNull();
     expect(await driver.list("")).toEqual([]);
-    expect(service.entries.get("duraxis-tests/isolated/delete")?.metadata["duraxis-state"]).toBe(
-      "deleted",
-    );
+    expect(
+      service.entries.get("duraxis-tests/__duraxis_stable_v1/aXNvbGF0ZWQv/data/delete")?.metadata[
+        "duraxis-state"
+      ],
+    ).toBe("deleted");
   });
 
   it("lists multiple pages, uses metadata without downloading bodies and strips namespaces", async () => {
@@ -176,11 +178,13 @@ describe("S3-specific behavior", () => {
   });
 
   it("retains ambiguous write errors as causes without retrying them", async () => {
+    const driver = create();
+    await driver.get("bootstrap");
+    service.calls.length = 0;
     const error = Object.assign(new Error("private service message"), { code: "ECONNRESET" });
     service.after = (command) => {
       if (command instanceof PutObjectCommand) throw error;
     };
-    const driver = create();
     await expect(driver.put("key", bytes("data"), absent)).rejects.toMatchObject({
       code: "OUTCOME_UNKNOWN",
       cause: error,
@@ -193,7 +197,8 @@ describe("S3-specific behavior", () => {
   it("rejects corruption and releases the GET body", async () => {
     const driver = create();
     await driver.put("corrupt", bytes("data"), absent);
-    service.entries.get("duraxis-tests/isolated/corrupt")!.body[72] ^= 1;
+    service.entries.get("duraxis-tests/__duraxis_stable_v1/aXNvbGF0ZWQv/data/corrupt")!.body[72] ^=
+      1;
     await expect(driver.get("corrupt")).rejects.toMatchObject({ code: "CORRUPTION" });
     expect(service.bodies.at(-1)?.destroyed).toBe(true);
   });
@@ -229,6 +234,8 @@ describe("S3-specific behavior", () => {
       client: { ...testOptions.client, maxAttempts: 3 },
     });
     drivers.push(driver);
+    await driver.get("bootstrap");
+    service.calls.length = 0;
     service.before = () => {
       throw serviceError(String(name), Number(status));
     };

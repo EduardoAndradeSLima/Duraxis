@@ -414,15 +414,14 @@ export class RecordLockManager {
         }
 
         for (const { holder } of replacements)
-          if (holder?.lockCount !== undefined) {
+          if (holder) {
             const previous = changed.get(holder.ownerId) ?? holder;
 
-            if (previous.lockCount! < 1) throw new Error("Corrupt lease lock count");
-            changed.set(holder.ownerId, { ...previous, lockCount: previous.lockCount! - 1 });
+            if (previous.lockCount < 1) throw new Error("Corrupt lease lock count");
+            changed.set(holder.ownerId, { ...previous, lockCount: previous.lockCount - 1 });
           }
 
-        if (lease.lockCount !== undefined)
-          lease = { ...lease, lockCount: lease.lockCount + replacements.length };
+        lease = { ...lease, lockCount: lease.lockCount + replacements.length };
 
         changed.set(lease.ownerId, lease);
 
@@ -701,7 +700,7 @@ export class RecordLockManager {
 
         removedLocks.push(entry.key);
 
-        if (lease.lockCount !== undefined) {
+        {
           if (lease.lockCount < 1) throw new Error("Corrupt lease lock count");
           changed.set(lease.ownerId, { ...lease, lockCount: lease.lockCount - 1 });
         }
@@ -720,14 +719,14 @@ export class RecordLockManager {
         if (
           lease.state === "revoked" &&
           lease.expiresAt + 24 * 60 * 60_000 < Date.now() &&
-          (lease.lockCount === 0 || (lease.lockCount === undefined && lockRoot === null))
+          lease.lockCount === 0
         )
           removedLeases.push(entry.key);
       }
 
       const outcomes = new OutcomeTable(this.storage, this.keys, this.resources);
 
-      let outcomeRoot = head.outcomeRoot ?? null;
+      let outcomeRoot = head.outcomeRoot;
 
       try {
         if (removedLeases.length) {

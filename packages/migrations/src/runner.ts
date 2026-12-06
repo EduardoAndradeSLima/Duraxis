@@ -64,6 +64,7 @@ async function readHistory(tx: Transaction): Promise<History> {
   const history: History = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
 
   if (
+    (history as History & { identity?: string }).identity !== "duraxis.stable.migrations" ||
     history.formatVersion !== 1 ||
     !Array.isArray(history.entries) ||
     typeof history.revision != "string"
@@ -88,7 +89,10 @@ async function readHistory(tx: Transaction): Promise<History> {
 }
 
 function writeHistory(tx: Transaction, history: History): void {
-  tx.putMetadata(namespace, new TextEncoder().encode(canonicalJSON(history)));
+  tx.putMetadata(
+    namespace,
+    new TextEncoder().encode(canonicalJSON({ ...history, identity: "duraxis.stable.migrations" })),
+  );
 }
 
 export function validateArtifacts(artifacts: readonly MigrationArtifact[]): void {

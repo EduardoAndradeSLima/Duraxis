@@ -8,10 +8,12 @@
 
 Duraxis brings a transactional database engine, type-safe ORM, native query execution, schema migrations and pluggable storage directly into Node.js applications. Build data-driven services with greater control over persistence architecture, without managing a dedicated database server for the Duraxis engine.
 
+The [1.0.0 release contract](docs/contributing/release-scope-1.0.0.md) records supported capabilities, enforced restrictions and outstanding qualification. S3 supports one owning runtime per namespace with concurrent application requests and transactions. Multi-instance operation requires explicit experimental opt-in; destructive S3 GC is unavailable.
+
 ## Why Duraxis
 
 - **Keep business changes coherent.** Consistent snapshots, dependency validation and conditional publication connect documents, indexes and schema changes.
-- **Choose your storage.** Run isolated Memory tests, persist self-contained applications on Disk, or coordinate compatible application instances through Amazon S3.
+- **Choose your storage.** Run isolated Memory tests, persist self-contained applications on Disk, or persist an embedded runtime on Amazon S3 with enforced namespace ownership.
 - **Compute in the engine.** Native indexed joins, aggregates and eligible index-only plans share the transaction context.
 - **Work in TypeScript.** Decorator-based entities, typed repositories and immutable query builders retain field and output-alias inference.
 - **Own the lifecycle.** Shared configuration, CLI initialization, migrations, EXPLAIN and resource budgets connect development to operation.
@@ -119,12 +121,12 @@ Use callback repositories and consume streams while the transaction is active. H
 
 ## Pluggable storage
 
-| Driver                                   | Application fit                                  | Operating model                                                |
-| ---------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------- |
-| [Memory](docs/storage/memory.md)         | isolated tests and ephemeral work                | process-local, volatile                                        |
-| [Disk](docs/storage/disk.md)             | self-contained persistent services               | exclusive local directory ownership and journal recovery       |
-| [Amazon S3](docs/storage/amazon-s3.md)   | cooperating shared-storage application instances | conditional object publication, IAM and outcome reconciliation |
-| [Custom](docs/storage/custom-drivers.md) | specialized object storage                       | verified version/condition and bounded-read contract           |
+| Driver                                   | Application fit                     | Operating model                                                          |
+| ---------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
+| [Memory](docs/storage/memory.md)         | isolated tests and ephemeral work   | process-local, volatile                                                  |
+| [Disk](docs/storage/disk.md)             | self-contained persistent services  | exclusive local directory ownership and journal recovery                 |
+| [Amazon S3](docs/storage/amazon-s3.md)   | one owning runtime per S3 namespace | exclusive claim, conditional publication, IAM and outcome reconciliation |
+| [Custom](docs/storage/custom-drivers.md) | specialized object storage          | verified version/condition and bounded-read contract                     |
 
 The execution model stays consistent; physical formats, durability and recovery remain driver-specific.
 
@@ -165,3 +167,5 @@ Start at the [documentation portal](docs/README.md). Explore [why Duraxis](docs/
 Duraxis is open source under [ISC](LICENSE). Packages version independently. The [compatibility record](docs/reference/compatibility.md) centralizes current maturity, runtime, peer and format guidance; consult each package changelog for release history.
 
 Use the declared repository Node/pnpm versions and follow [contribution checks](docs/contributing/workflow.md), [testing](docs/contributing/testing.md) and [release procedures](docs/contributing/releasing.md). Contributions should preserve transaction correctness, evidence and package boundaries.
+
+All 0.x releases were beta releases. Duraxis 1.0.0 establishes the first stable public APIs and persistence formats at V1. Beta storage is unsupported: use a fresh directory or S3 namespace. See the [stable format contract](docs/architecture/physical-formats.md) for rejection, recovery and future versioning rules.

@@ -248,6 +248,7 @@ Engine/extension or supporting type. [Declaration](../../packages/migrations/src
 
 ```ts
 export interface SchemaSnapshot {
+  readonly identity: "duraxis.stable.schema";
   readonly formatVersion: 1;
   readonly migrationId: string | null;
   readonly parentMigrationId: string | null;

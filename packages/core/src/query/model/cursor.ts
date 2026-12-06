@@ -4,7 +4,7 @@ import {
   decodePrimaryIdentity,
   type PrimaryKeyValue,
 } from "../../generation/primary-key.js";
-import { createHmac, createHash, randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
+import { createHmac, randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 import {
   fieldDefinition,
   type CollectionDefinition,
@@ -14,7 +14,7 @@ import type { LogicalQuery } from "./query.js";
 import type { QueryRow } from "../executor/predicate.js";
 
 interface CursorEnvelope {
-  readonly version: 4;
+  readonly version: 1;
   readonly generation: string;
   readonly queryHash: string;
   readonly values: readonly (string | number | boolean | null | { missing: true })[];
@@ -101,7 +101,7 @@ function cursorEnvelope(
   });
 
   const envelope: CursorEnvelope = {
-    version: 4,
+    version: 1,
     generation,
     queryHash: queryHash(signingKey, query),
     values,
@@ -117,18 +117,7 @@ export interface CursorKeyring {
   readonly ttlMs?: number;
 }
 
-function cursorKeys(value: Uint8Array | CursorKeyring): CursorKeyring {
-  if (value instanceof Uint8Array) {
-    if (value.byteLength < 32 || value.buffer instanceof SharedArrayBuffer)
-      throw new Error("Cursor key must contain at least 32 non-shared bytes");
-
-    return {
-      activeKeyId: "default",
-      keys: { default: createHash("sha256").update(value).digest() },
-      ttlMs: 15 * 60_000,
-    };
-  }
-
+function cursorKeys(value: CursorKeyring): CursorKeyring {
   if (
     !value ||
     !/^[A-Za-z0-9_-]{1,32}$/.test(value.activeKeyId) ||
@@ -182,7 +171,7 @@ export function encodeQueryCursor(
   schema: CollectionDefinition,
   query: LogicalQuery,
   row: QueryRow,
-  keys: Uint8Array | CursorKeyring,
+  keys: CursorKeyring,
   namespace = "",
 ): string {
   const ring = cursorKeys(keys);
@@ -193,11 +182,20 @@ export function encodeQueryCursor(
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, nonce);
 
-  cipher.setAAD(Buffer.from(canonical({ version: 4, keyId: ring.activeKeyId, namespace })));
+  cipher.setAAD(
+    Buffer.from(
+      canonical({
+        identity: "duraxis.stable.cursor",
+        version: 1,
+        keyId: ring.activeKeyId,
+        namespace,
+      }),
+    ),
+  );
 
   const payload = JSON.stringify({
     ...envelope,
-    version: 4,
+    version: 1,
     namespace,
     expiresAt: Date.now() + (ring.ttlMs ?? 15 * 60_000),
   });
@@ -206,7 +204,8 @@ export function encodeQueryCursor(
 
   const cursor = Buffer.from(
     JSON.stringify({
-      version: 4,
+      identity: "duraxis.stable.cursor",
+      version: 1,
       keyId: ring.activeKeyId,
       nonce: nonce.toString("base64url"),
       ciphertext: ciphertext.toString("base64url"),
@@ -224,7 +223,7 @@ export function decodeQueryCursor(
   generation: string,
   schema: CollectionDefinition,
   query: LogicalQuery,
-  keys: Uint8Array | CursorKeyring,
+  keys: CursorKeyring,
   namespace = "",
 ): { readonly values: readonly (IndexScalar | undefined)[]; readonly id: PrimaryKeyValue } {
   if (
@@ -247,10 +246,11 @@ export function decodeQueryCursor(
   if (!outer || typeof outer != "object" || Array.isArray(outer))
     throw new Error("Invalid query cursor");
 
-  if (outer.version !== 4) throw new Error("Unsupported cursor format; restart pagination");
+  if (outer.identity !== "duraxis.stable.cursor" || outer.version !== 1)
+    throw new Error("Unsupported cursor format; restart pagination");
 
   if (
-    Object.keys(outer).sort().join(",") != "ciphertext,keyId,nonce,tag,version" ||
+    Object.keys(outer).sort().join(",") != "ciphertext,identity,keyId,nonce,tag,version" ||
     typeof outer.keyId != "string" ||
     !Object.hasOwn(ring.keys, outer.keyId)
   )
@@ -280,7 +280,12 @@ export function decodeQueryCursor(
   try {
     const decipher = createDecipheriv("aes-256-gcm", key, nonce);
 
-    decipher.setAAD(Buffer.from(canonical({ version: 4, keyId: outer.keyId, namespace })));
+    decipher.setAAD(
+      Buffer.from(
+        canonical({ identity: "duraxis.stable.cursor", version: 1, keyId: outer.keyId, namespace }),
+      ),
+    );
+
     decipher.setAuthTag(tag);
 
     payload = JSON.parse(Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString());
@@ -292,7 +297,7 @@ export function decodeQueryCursor(
     throw new Error("Invalid query cursor payload");
 
   if (
-    payload.version != 4 ||
+    payload.version != 1 ||
     payload.namespace != namespace ||
     typeof payload.expiresAt != "number" ||
     !Number.isSafeInteger(payload.expiresAt) ||

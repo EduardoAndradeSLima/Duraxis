@@ -6,11 +6,11 @@
 
 # Deploy with Amazon S3
 
-Keep the engine in the application while using shared conditional object persistence.
+Keep the engine in the application while using conditional object persistence and one owning runtime per namespace.
 
 ## Scenario and requirements
 
-Cooperating application instances need stable namespaces, trusted writers and bounded I/O.
+One database runtime serves concurrent application requests and transactions. Independent namespaces in one bucket are supported; distributed engine scaling and automatic failover are outside the stable contract.
 
 ## Architecture and configuration
 
@@ -18,13 +18,13 @@ Use S3StorageDriver with a pre-existing general-purpose bucket, a dedicated pref
 
 ## Implementation walkthrough
 
-Create `src/duraxis.config.ts` from the [compile-checked configuration](../examples/s3-config.ts). Supply `DURAXIS_S3_BUCKET`, `DURAXIS_S3_PREFIX` and `AWS_REGION` through your deployment. The factory uses the AWS SDK default credential chain; provision a role with access to the dedicated prefix. Add the Workspace entities or explicit discovery directories before using `createORM(config)`. Initialize from the shared configuration and close the ORM during shutdown. Apply migrations with compatible writers coordinated before startup. Do not run the example against cloud storage during documentation verification.
+Create `src/duraxis.config.ts` from the [compile-checked configuration](../examples/s3-config.ts). Supply `DURAXIS_S3_BUCKET`, `DURAXIS_S3_PREFIX` and `AWS_REGION` through your deployment. The factory uses the AWS SDK default credential chain; provision a role with access to the dedicated prefix. Add the Workspace entities or explicit discovery directories before using `createORM(config)`. Initialize from the shared configuration and close the ORM during shutdown. Apply migrations while the application owner is shut down. Do not run the example against cloud storage during documentation verification.
 
-Grant read/conditional-put for data access; separate list/delete maintenance permissions. Keep cursor encryption material stable across application instances.
+Grant read/conditional-put on the encoded physical namespace root, including its runtime claim; initial creation also requires bounded LIST access to the configured literal prefix, previous beta ownership root for rejection, and stable encoded root. Inability to establish freshness fails closed; separate list/delete maintenance permissions. Keep cursor encryption material stable across application instances.
 
 ## Operation and verification
 
-Verify service conditional semantics, request deadlines, lease clock assumptions and unknown-outcome reconciliation. Destructive shared-storage GC is unsupported; listing objects is not proof they can be deleted.
+Verify service conditional semantics, request deadlines, remote ownership and unknown-outcome reconciliation. Claims never expire. After interruption use the [offline recovery procedure](../operations/s3-offline-recovery.md); never delete a claim to force takeover. Real AWS qualification remains pending. See the [release contract](../contributing/release-scope-1.0.0.md). Destructive shared-storage GC is unsupported; listing objects is not proof they can be deleted.
 
 Use [queries](../queries/introduction.md), [transaction errors](../transactions/error-handling.md) and [deployment controls](../operations/deployment.md) when extending this scenario. These guides describe implementation choices, not existing customer deployments.
 

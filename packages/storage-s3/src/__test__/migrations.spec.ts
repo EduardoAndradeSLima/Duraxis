@@ -28,8 +28,13 @@ const artifact = {
 };
 describe("S3 migration publication", () => {
   let fake: FakeS3;
-  const storage = () =>
-    new S3StorageDriver({ bucket: "test", prefix: "migrations", client: { region: "us-east-1" } });
+  const storage = (experimentalMultiRuntime = false) =>
+    new S3StorageDriver({
+      experimentalMultiRuntime,
+      bucket: "test",
+      prefix: "migrations",
+      client: { region: "us-east-1" },
+    });
   beforeEach(() => {
     fake = new FakeS3();
     fake.install();
@@ -63,9 +68,9 @@ describe("S3 migration publication", () => {
     expect((await new MigrationRunner(db, [artifact]).status()).applied).toHaveLength(1);
     await db.close({ closeStorage: true });
   });
-  it("coordinates independent runners through conditional manifest publication", async () => {
-    const first = new DuraxisDatabase({ storage: storage() });
-    const second = new DuraxisDatabase({ storage: storage() });
+  it("coordinates experimental independent runners through conditional manifest publication", async () => {
+    const first = new DuraxisDatabase({ storage: storage(true) });
+    const second = new DuraxisDatabase({ storage: storage(true) });
     let arrived = 0;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {

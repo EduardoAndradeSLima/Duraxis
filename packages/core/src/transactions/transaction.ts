@@ -240,7 +240,7 @@ export class Transaction {
     public snapshot: Snapshot,
 
     private readonly keys = new StorageKeyManager(),
-    private readonly cursorSigningKey?: Uint8Array,
+    private readonly cursorKeyring?: CursorKeyring,
 
     public parentResources?: ResourceScope,
     limits: ResourceLimits = resourceLimits(),
@@ -2165,8 +2165,7 @@ export class Transaction {
   private queryOptions(options?: QueryExecutorOptions): QueryExecutorOptions {
     return {
       ...options,
-      cursorSigningKey: this.cursorSigningKey,
-      cursorEncryption: this.runtimeHooks.cursorEncryption,
+      cursorEncryption: this.runtimeHooks.cursorEncryption ?? this.cursorKeyring,
       cursorNamespace: this.keys.namespace,
     };
   }

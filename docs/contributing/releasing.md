@@ -54,5 +54,4 @@ No npm tokens or alternate publication fallback are added here.
 Live AWS tests remain opt-in and must use a dedicated test bucket/prefix, least-privilege
 credentials, lifecycle/cleanup controls and a request budget. The local fake/HTTP suites do not
 establish provider behavior or live cost. Power-loss durability needs deployment-specific
-filesystem and hardware testing. Consult [the 1.0.0 hardening report](../engineering-reports/security-hardening-1.0.0.md)
-for unresolved release blockers before changing package versions or publishing.
+filesystem and hardware testing. Consult the [authoritative 1.0.0 release contract](release-scope-1.0.0.md) and its current NO-GO qualification gates before changing package versions or publishing. The historical hardening report remains an audit record, not the current scope definition.

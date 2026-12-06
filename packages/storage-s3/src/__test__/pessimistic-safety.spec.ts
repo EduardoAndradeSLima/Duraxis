@@ -279,51 +279,25 @@ it("keeps cursors valid across lock-only control revisions", async () => {
   expect(next.rows[0]!.id).toBe(2);
   await Promise.all([first.close(), second.close()]);
 });
-it("migrates at the original CAS key while fencing a captured data-format publication token", async () => {
-  const { fake, first, second } = await accounts();
+it("rejects a beta data-only manifest without converting or publishing it", async () => {
+  const { first, second } = await accounts();
   const driver = drivers[0]!,
     key = "__duraxis/v1/manifest";
-  const current = await driver.get(key),
-    envelope = JSON.parse(new TextDecoder().decode(current!.data));
-  const oldBytes = new TextEncoder().encode(JSON.stringify(envelope.manifest));
-  const old = await driver.put(key, oldBytes, {
-    condition: { type: "if-version", version: current!.version },
-  });
-  expect(old.success).toBe(true);
-  if (!old.success) throw new Error("Expected setup migration token");
-  await second.transaction(
-    async (tx) => {
-      expect((await tx.getDocument("accounts", 1))!.balance).toBe(1);
-      const migrated = await driver.get(key),
-        head = (await new RecordLockManager(driver).load()).head;
-      expect(head.format).toBe(2);
-      expect(head.lockRoot).not.toBeNull();
-      expect(head.dataGeneration).toBe(envelope.dataGeneration);
-      expect(
-        await driver.put(key, oldBytes, {
-          condition: { type: "if-version", version: old.version },
-        }),
-      ).toMatchObject({ success: false });
-      const incompatible = (bytes: Uint8Array) => {
-        if (JSON.parse(new TextDecoder().decode(bytes)).format !== 1)
-          throw new Error("Unsupported manifest format");
-      };
-      expect(() => incompatible(migrated!.data)).toThrow("Unsupported manifest format");
-      await tx.updateDocument("accounts", 1, { balance: 10 });
-    },
-    { concurrency: TransactionConcurrency.PESSIMISTIC_WRITE },
-  );
-  expect((await first.getDocument("accounts", 1))!.balance).toBe(10);
-  expect(
-    fake.calls.every(
-      (command) =>
-        !(command instanceof PutObjectCommand) ||
-        command.input.IfMatch ||
-        command.input.IfNoneMatch === "*",
-    ),
-  ).toBe(true);
+  const current = await driver.get(key);
+  const envelope = JSON.parse(new TextDecoder().decode(current!.data));
+  const beta = new TextEncoder().encode(JSON.stringify(envelope.manifest));
+  await driver.put(key, beta, { condition: { type: "if-version", version: current!.version } });
+  const writes = driver.getMetrics().writes;
+  await expect(
+    second.transaction((tx) => tx.getDocument("accounts", 1), {
+      concurrency: TransactionConcurrency.PESSIMISTIC_WRITE,
+    }),
+  ).rejects.toThrow("manifest layout");
+  expect(driver.getMetrics().writes).toBe(writes);
+  expect((await driver.get(key))?.data).toEqual(beta);
   await Promise.all([first.close(), second.close()]);
 });
+
 it("bounds WAIT and releases resources on cancellation during acquisition", async () => {
   const { fake, first, second } = await accounts();
   await first.transaction(

@@ -52,10 +52,9 @@ created `.duraxis-owner.recovery` guard. The guard is checked by file identity, 
 and exact contents before it is removed. Duraxis never guesses that an existing guard is stale:
 an interrupted guard operation therefore requires operator investigation.
 
-Ownership metadata format 2 records the owner token, PID, hostname, application identity, Linux
-PID namespace, creation time, and checksum. Older format-1 locks remain compatible with explicit
-manual recovery, but are never reclaimed automatically because they do not contain sufficient
-process identity.
+Stable V1 ownership metadata records the owner token, PID, hostname, application identity, Linux
+PID namespace, creation time, stable family identity and checksum. Beta ownership records are
+unsupported. Stable recovery requires the stable directory marker; it cannot adopt beta storage.
 
 ## Recovery modes
 
@@ -101,7 +100,7 @@ application IDs never prove owner death by themselves.
 
 Automatic recovery occurs only when all of these checks succeed:
 
-- the lock is valid format 2 and its checksum and required fields are valid;
+- the lock is valid stable V1 and its checksum and required fields are valid;
 - application ID, hostname, and Linux PID namespace exactly match the current process;
 - the directory is on an explicitly recognized local filesystem;
 - `process.kill(recordedPid, 0)` reports `ESRCH` in that same process namespace; and

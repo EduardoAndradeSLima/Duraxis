@@ -6,6 +6,8 @@
 
 # Observability
 
+Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+
 EXPLAIN reports indexes, coverage, aggregate/distinct strategy, boundary optimization, sorting and materialization. QueryExecutorOptions.onMetrics records actual context counters after cleanup: entries/nodes, documents, logical reads/bytes, input/output rows, groups, duration and peak accounted memory. Database/driver metrics expose mutations, concurrency and storage work. Local active-context gauges are not a global ownership census. Driver-internal retries/wire bytes need transport-level instrumentation; do not equate logical reads with AWS bills.
 
 ## Compare plan and execution

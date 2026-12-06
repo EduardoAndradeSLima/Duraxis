@@ -6,6 +6,8 @@
 
 # Duraxis: Embedded Database Framework
 
+Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+
 **Your application. Your storage. Your database.**
 
 Duraxis is the embedded database framework for TypeScript. Its transactional engine, typed ORM, native query execution, schema migrations and pluggable storage work together inside Node.js applications. Choose a persistence architecture without operating a dedicated database server for the Duraxis engine.

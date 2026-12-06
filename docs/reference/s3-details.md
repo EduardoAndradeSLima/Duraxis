@@ -6,6 +6,8 @@
 
 # storage-s3 detailed contracts
 
+Current 1.0.0 scope: follow the [authoritative release contract](../contributing/release-scope-1.0.0.md). S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+
 Amazon S3 storage for Duraxis, with an internally managed AWS SDK v3 client. Applications only
 import Duraxis APIs. Requires Node.js 24.15.0+ and a pre-existing general-purpose S3 bucket.
 No network requests occur in the constructor.
@@ -112,11 +114,14 @@ Endpoints must be HTTP(S) URLs without embedded credentials, query strings or fr
 names must satisfy general-purpose bucket naming constraints. Directory buckets, access-point
 ARNs and S3 on Outposts are outside this driver's supported configuration.
 
-The prefix is a database namespace, not a filesystem path. A nonempty prefix gets a trailing slash;
-it is prepended consistently and removed from logical `list()` results. Keys remain case-sensitive,
-are not path-normalized, and must be well-formed UTF-8 with a nonempty nonblank logical value.
-The complete physical key is limited to S3's 1,024-byte limit. An empty prefix dedicates the
-bucket to this driver's format. Do not share the same prefix with other object formats or writers.
+The configured prefix is a logical storage namespace, not a filesystem path. A trailing slash is
+normalized and the complete UTF-8 prefix is encoded as one base64url path segment beneath
+`__duraxis_stable_v1/` (`_` for empty). Data resides in `data/`, with a sibling `runtime` marker.
+All modes use this single stable V1 layout. Nested configured prefixes map to disjoint roots.
+Keys are case-sensitive and are not path-normalized. Physical keys remain bounded to 1,024 bytes.
+IAM must authorize the actual encoded root, including runtime ownership. Fresh namespaces are
+required; unmarked beta data is rejected before initialization. See the
+[stable format baseline](../architecture/physical-formats.md).
 
 ## Storage format, versions and conditions
 
@@ -126,10 +131,10 @@ The S3 implementation follows the same storage abstraction used by Core, ORM and
 
 Each physical object contains a versioned 152-byte envelope protecting the format, logical
 state, payload length, random version identity, bucket/key binding and payload/header digests.
-Metadata identifies format `2`, repeats the protected header and records `live` or `deleted`
+Metadata identifies stable format `1` (`DXS3S001` magic), repeats the protected header and records `live` or `deleted`
 state. GET verifies exact header agreement and payload integrity before exposing the unchanged
 logical bytes. Tombstones have empty payloads; empty live objects remain distinct and supported.
-The old format 1 is rejected. See the format 2 upgrade requirements below.
+Beta envelopes, including beta V1, are rejected by distinct stable identity. There is no beta reader or conversion.
 
 The **opaque quoted ETag** returned by S3 is the storage version. It is reused as an `If-Match`
 value; it is not interpreted as a cryptographic checksum. S3 `VersionId` is never used as a
@@ -168,9 +173,9 @@ concurrent create may succeed, which is consistent with the assertion's earlier 
 Deleting replaces the body with a small persistent tombstone; it does not issue `DeleteObject`.
 These objects intentionally remain to preserve logical state. Do not expire tombstones or restore
 historical object generations while the database is active. In versioned buckets, old object
-versions also retain previous payloads and incur storage costs. Removing historical versions or
-tombstones requires a separately planned, externally exclusive maintenance procedure; no automatic
-physical tombstone compactor is provided.
+versions also retain previous payloads and incur storage costs. No supported maintenance operation selectively removes historical generations or tombstones.
+Use the documented offline reconstruction procedure and a reviewed backup-retention policy;
+no physical tombstone compactor is provided.
 
 ListObjectsV2 includes ETag and LastModified, but no Duraxis state metadata or S3 VersionId.
 HEAD is needed to exclude tombstones and read a coherent current ETag/state/timestamp tuple.
@@ -235,7 +240,11 @@ preflights, pagination, conflict checks and read retries add requests.
 ## Permissions and operational costs
 
 Allow `s3:GetObject` and `s3:PutObject` for the dedicated object prefix, and `s3:ListBucket` on the
-bucket with an appropriate prefix restriction. HEAD uses GetObject permission. No bucket creation,
+bucket with appropriate prefix restrictions. Initial admission requires LIST permission on the
+normalized configured prefix, the previous beta ownership root (rejection detection only), and
+the new stable encoded root. No beta bodies are read or converted. If these read-only inventories
+cannot complete, creation fails closed. Empty configured prefixes require bucket-root listing;
+prefer short dedicated namespace identifiers. HEAD uses GetObject permission. No bucket creation,
 ACL, version-listing or DeleteObject permission is needed by the driver. Default bucket SSE-KMS
 encryption also needs the appropriate KMS permissions (including decrypt and data-key generation).
 The optional integration-test cleanup additionally needs `s3:DeleteObject` in its random test prefix.
@@ -283,9 +292,9 @@ deletes only that run's current objects. Versioned buckets retain historical ver
 use a dedicated bucket and arrange their cleanup separately. Interrupted tests can leave isolated
 test objects. Never point live tests at an active application's namespace.
 
-## Physical format 2
+## Physical stable V1
 
-Format 2 uses a 152-byte envelope protecting the version marker, live/deleted state, payload
+Stable V1 uses a 152-byte envelope protecting the version marker, live/deleted state, payload
 length, random 256-bit version identity, bucket/physical-key binding, payload SHA-256 and header
 SHA-256. Metadata repeats the protected header so HEAD paths check state and namespace without
 downloading the payload; full GET verifies exact header agreement and payload integrity. These
@@ -294,8 +303,7 @@ an empty payload. Every rewrite has fresh random bytes, including identical payl
 so content-derived ETags do not repeat in an ABA sequence. ETags remain opaque conditional-write
 tokens: Duraxis never assumes an MD5 algorithm or interprets encryption-specific ETags.
 
-Format 1 physical objects are rejected. Export JSON using the matching 0.x adapter before
-upgrading. All cooperating writers must use the same format; mixed-version access is unsupported.
+All 0.x releases were beta releases. Their physical formats are unsupported. Stable V1 requires a fresh namespace and distinct format identity; matching beta version counters never authorize access.
 
 `iterateInventory()` provides a separate physical candidate inventory using ListObjectsV2
 without per-key HEAD requests. Every entry is explicitly `logicalState: "unverified"`; it may
@@ -304,3 +312,19 @@ be a tombstone and does not establish liveness, payload integrity or reachabilit
 only for dry-run maintenance and sets `physicalInventory: true` in its report. Candidate counts
 in that report can include existing tombstones. No new mutable maintenance index is introduced.
 Destructive shared-storage GC remains disabled.
+
+## Default ownership layout and recovery options
+
+`experimentalMultiRuntime` defaults to false. `recoveryReadOnly` defaults to false and, when
+explicitly true, rejects all mutations before remote I/O and never acquires/releases ownership.
+The stable physical root encodes the normalized configured prefix as one base64url segment beneath
+`__duraxis_stable_v1/`; `_` represents empty. Data resides in `data/`, with a sibling protected
+`runtime` claim. Experimental mode uses the same stable V1 layout and a shared marker; it cannot join an active exclusive owner. IAM policy
+must use the actual encoded root and cover the claim as well as data. A namespace is an isolation
+boundary for cooperating drivers, not authorization against privileged bucket writers.
+
+Ownership adds conditional requests at first use and graceful close; it adds no per-transaction
+renewals. Claim mutations are never automatically replayed. An uncertain data mutation retains
+the claim on close. The driver intentionally does not expose `verifyExclusiveOwnership`, so
+its exclusive runtime mode cannot accidentally enable destructive GC. See the
+[offline reconstruction procedure](../operations/s3-offline-recovery.md) before upgrades or recovery.

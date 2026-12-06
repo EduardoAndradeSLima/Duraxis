@@ -15,4 +15,6 @@ Historical reports retain their existing URLs and recorded bytes/metadata. They 
 - [Recorded native aggregate measurements](../../benchmarks/results/aggregates-2026-12-03.md)
 - [Raw benchmark archive](../../benchmarks/README.md)
 
+The [current 1.0.0 scope and readiness record](../contributing/release-scope-1.0.0.md) supersedes historical release criteria without changing the reports.
+
 Current operational guidance is in [operations](../operations/README.md); reproducible performance interpretation is in [performance](../performance/README.md). A historical target version in a report title does not establish release availability.
