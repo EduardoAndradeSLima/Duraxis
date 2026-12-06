@@ -16,17 +16,41 @@ Look for verified `good first issue` and `help wanted` labels, or ask on an issu
 
 Fork the repository, create a focused branch from current `main` (for example `fix/transaction-regression`), and keep unrelated changes separate. Use clear, imperative commit subjects explaining the change; describe motivation and compatibility implications in the pull request. No special commit prefix is required by this guide.
 
+## Contribution workflow
+
+Small fixes can be proposed directly in a PR; an issue, RFC or repository write access is not required. Discuss significant architectural changes first. The normal workflow is:
+
+1. Fork Duraxis.
+2. Create a focused branch from current `main`.
+3. Install the declared environment with `pnpm install --frozen-lockfile`.
+4. Implement the change within existing package and stability contracts.
+5. Add a regression test when applicable.
+6. Add a Changeset for consumer-visible public-package behavior, when required.
+7. Run the relevant local checks below.
+8. Open a PR with a clear title, motivation and actual validation evidence.
+9. Wait for CI; a maintainer may need to approve execution of an external contributor's workflow.
+10. Address maintainer review and resolve conversations; update the branch and checks when requested.
+11. The maintainer integrates the approved PR through Squash Merge.
+
 ## Signed commits and merging
 
-Changes targeting `main` must satisfy the [live ruleset](https://github.com/Joaopdiasventura/Duraxis/rules/27120359): pull requests, verified signatures and linear history; `main` is protected against deletion and force pushes. See [CI operations](docs/contributing/ci-cd.md#repository-rules-and-administrator-review) for the dated settings review and the separate deployment-rule concern.
+The [canonical repository-controls inventory](docs/contributing/ci-cd.md#repository-rules-and-administrator-review) describes verified main protections and the solo-maintainer administrative path. Contributions use maintainer review, mandatory **CI / ci-gate** and Squash Merge. No package publication, deployment or credentials are required from contributors.
 
-GitHub supports GPG, SSH and S/MIME signatures. Follow [signature setup](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification) and [signing commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits); configure your key, then enable repository-local signing with `git config commit.gpgsign true` or sign explicitly with `git commit -S`. Check GitHub's verification status. A `Signed-off-by` trailer is not a cryptographic signature; this guide adds no DCO or CLA requirement.
+GitHub supports GPG, SSH and S/MIME signatures. Follow [signature setup](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification) and [signing commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits); configure your key, then enable repository-local signing with `git config commit.gpgsign true` or sign explicitly with `git commit -S`. Verify the signature status on GitHub. A `Signed-off-by` trailer is not a cryptographic signature; no DCO or CLA is required.
 
-Amending or rebasing creates new commits: sign the replacements (for example `git commit --amend -S` or `git rebase --gpg-sign`) and verify them again. Rewrite only your contribution branch, coordinating with collaborators and respecting its protections; never force-push `main`.
+If GitHub cannot verify a signature, check the configured signing key, registered public signing key and account/email association before rewriting commits. Re-sign the latest commit with `git commit --amend -S --no-edit`; for a series of commits, use a signed rebase as described below. Rewriting creates new commits and requires signature verification again.
 
-Squash and rebase merges produce linear history; merge commits do not. Signature checks also apply, and GitHub's rebase merge rewrites commits without preserving their original signatures. Do not assume that option is usable with required signing. Prefer an available compliant merge method. GitHub evaluates introduced commits and can reject unsigned head-branch commits even for squash; its signed final commit is not a blanket exemption. Sign development commits to avoid this, rather than assuming every historical commit must be re-signed. See [GitHub's ruleset behavior](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
+To update your contribution branch, fetch the upstream repository and rebase with signing. For example, with `upstream` pointing to Duraxis and `origin` to your fork:
 
-Provide relevant local evidence and wait for PR validation, including **CI / ci-gate**, before maintainer review/merge. Administrators should require that aggregate check; the inspected ruleset does not itself declare a status-check requirement. Other branch protection settings could not be verified with the available integration.
+```bash
+git fetch upstream
+git rebase --gpg-sign upstream/main
+git push --force-with-lease origin HEAD
+```
+
+Run these only on your contribution branch, coordinate with collaborators and respect its protections; never force-push main. If an unsigned commit must be recreated despite an otherwise unchanged base, `git rebase --force-rebase --gpg-sign upstream/main` replays the branch commits with signatures. Rerun affected checks after resolving conflicts.
+
+Main uses Squash Merge, not merge commits or GitHub's rebase merge. GitHub evaluates introduced commits and can reject unsigned head-branch commits even when the resulting squash commit would be signed; do not assume a signed final squash exempts them. Sign development commits and check the actual PR result, rather than re-signing unrelated historical commits. See [GitHub's signature-rule behavior](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
 
 ## Development environment
 
@@ -80,7 +104,7 @@ Select affected public packages and explain the consumer impact: patch for compa
 
 ## Dependency update review
 
-Dependabot proposals follow the same validation, review and Changeset rules as other contributions. Weekly npm/pnpm workspace updates group ordinary minor/patch development and runtime dependencies separately; major and compatibility-sensitive updates remain individual proposals. Review Node.js and pnpm baselines, TypeScript (including the CLI's pinned runtime compiler), Changesets, aligned NestJS peers and storage SDK changes explicitly. Preserve `workspace:*`, the existing pnpm lockfile strategy and full SHA action pins. Inspect composite setup actions as well as workflows. Do not bypass audit, manifest, compatibility or publication gates, or automatically merge updates.
+Dependency version updates are managed manually; Dependabot version PRs remain disabled with limit zero. Security updates and alerts are separate GitHub settings, while pnpm audit remains an independent CI/publication check. See the [canonical dependency policy](docs/contributing/ci-cd.md#dependency-automation-and-manual-updates). All dependency proposals follow the normal review, compatibility, validation and Changeset rules. Preserve `workspace:*`, the pnpm lockfile strategy and full SHA Actions pins. Review Node/pnpm, CLI TypeScript, Changesets, NestJS peers and storage SDK compatibility explicitly.
 
 GitHub documents a [dependency-graph limitation for two-document pnpm lockfiles](https://docs.github.com/en/code-security/reference/supply-chain-security/dependency-graph-supported-package-ecosystems), which this repository currently uses. Administrators must verify actual dependency visibility and hosted update results; Dependabot alerts do not replace the existing pnpm audit and release checks.
 

@@ -44,6 +44,7 @@ test("conservative change detection, deleted and renamed sources, missing histor
 test("release trust and gate fail closed", () => {
   const run = {
     event: "push",
+    status: "completed",
     head_branch: "main",
     head_repository: { full_name: "owner/repo" },
     conclusion: "success",
@@ -61,7 +62,7 @@ test("release trust and gate fail closed", () => {
   ])
     assert.equal(trustedRun({ ...run, ...change }, "owner/repo", "abc"), false);
   const jobs = ["changes", "validate", "compatibility", "quality-security", "ci-gate"].map(
-    (name) => ({ name, conclusion: "success" }),
+    (name) => ({ name, status: "completed", conclusion: "success" }),
   );
   assert.equal(validGate(jobs), true);
   for (const conclusion of ["skipped", "failure", "cancelled", null])
@@ -160,12 +161,19 @@ test("CI gate permits only intentional documentation skips", async () => {
   assert.equal(evaluate(jobs), true);
   const docs = {
     ...jobs,
-    changes: { result: "success", outputs: { functional: "false" } },
+    changes: {
+      result: "success",
+      outputs: { functional: "false", classification: "documentation-only" },
+    },
     validate: { result: "skipped" },
     compatibility: { result: "skipped" },
   };
-  assert.equal(evaluate(docs), true);
-  assert.equal(evaluate({ ...docs, "quality-security": { result: "failure" } }), false);
+  assert.equal(evaluate(docs, { eventName: "pull_request" }), true);
+  assert.equal(evaluate(docs), false);
+  assert.equal(
+    evaluate({ ...docs, "quality-security": { result: "failure" } }, { eventName: "pull_request" }),
+    false,
+  );
   for (const result of ["skipped", "failure", "cancelled"])
     assert.equal(evaluate({ ...jobs, validate: { result } }), false);
   assert.equal(evaluate({}), false);

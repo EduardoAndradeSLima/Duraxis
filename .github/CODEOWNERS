@@ -1,5 +1,5 @@
 # Later matching rules take precedence. Keep the default when adding specific owners.
-# Ownership requests review; required approval is a separate repository setting.
+# Main review rules require Code Owner review; see docs/contributing/ci-cd.md.
 * @Joaopdiasventura
 
 /packages/core/ @Joaopdiasventura
@@ -13,15 +13,16 @@
 /packages/cli/ @Joaopdiasventura
 /packages/storage-testkit/ @Joaopdiasventura
 /vitest.config.ts @Joaopdiasventura
-/.github/ @Joaopdiasventura
+/.github/CODEOWNERS @Joaopdiasventura
+/.github/dependabot.yml @Joaopdiasventura
 /.github/workflows/ @Joaopdiasventura
 /.github/actions/ @Joaopdiasventura
 /.changeset/ @Joaopdiasventura
-/scripts/ @Joaopdiasventura
 /scripts/ci/ @Joaopdiasventura
 /scripts/check-release-security.mjs @Joaopdiasventura
 /scripts/scan-secrets.mjs @Joaopdiasventura
 /docs/ @Joaopdiasventura
+/docs/architecture/ @Joaopdiasventura
 /website-context/ @Joaopdiasventura
 /benchmarks/ @Joaopdiasventura
 /README.md @Joaopdiasventura
@@ -30,3 +31,10 @@
 /SECURITY.md @Joaopdiasventura
 /SUPPORT.md @Joaopdiasventura
 /GOVERNANCE.md @Joaopdiasventura
+/package.json @Joaopdiasventura
+/pnpm-lock.yaml @Joaopdiasventura
+/pnpm-workspace.yaml @Joaopdiasventura
+/.npmrc @Joaopdiasventura
+/.node-version @Joaopdiasventura
+/.gitleaks.toml @Joaopdiasventura
+/scripts/validate-packages.mjs @Joaopdiasventura

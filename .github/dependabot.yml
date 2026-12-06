@@ -9,7 +9,7 @@ updates:
       interval: weekly
 
     # Disable automated version update pull requests.
-    # Security updates remain enabled through repository settings.
+    # Security updates and alerts are separate repository settings; verify them administratively.
     open-pull-requests-limit: 0
 
     # Do not request unverified default dependency labels.
@@ -32,7 +32,7 @@ updates:
       interval: weekly
 
     # Disable automated version update pull requests.
-    # Security updates remain enabled through repository settings.
+    # Security updates and alerts are separate repository settings; verify them administratively.
     open-pull-requests-limit: 0
 
     labels: []

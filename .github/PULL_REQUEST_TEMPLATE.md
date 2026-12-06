@@ -7,7 +7,7 @@ For engine, persistence, migration, concurrency or security changes, retain the 
 
 ## Related issues
 
-<!-- Optional: issues, architectural proposals or earlier discussions. -->
+<!-- Optional: issues, architectural proposals or earlier discussions. Small fixes need no prior issue. -->
 
 ## Type of change
 
