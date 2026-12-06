@@ -77,28 +77,31 @@ export async function detectProject(cwd: string, exact = false): Promise<Project
   const devDependencies = stringMap(manifest.devDependencies);
   let workspace: string | undefined;
   const detected = new Set<PackageManager>();
+  const rootIsWorkspace =
+    Boolean(manifest.workspaces) || (await exists(join(root, "pnpm-workspace.yaml")));
   directory = root;
   while (true) {
-    if (directory !== root && (await exists(join(directory, "package.json")))) {
-      const parent = await readObject(join(directory, "package.json"));
-      if (parent.workspaces || (await exists(join(directory, "pnpm-workspace.yaml")))) {
+    let isWorkspace = false;
+    if (directory !== root) {
+      const hasPnpmWorkspace = await exists(join(directory, "pnpm-workspace.yaml"));
+      const parent = (await exists(join(directory, "package.json")))
+        ? await readObject(join(directory, "package.json"))
+        : undefined;
+      isWorkspace = hasPnpmWorkspace || Boolean(parent?.workspaces);
+      if (isWorkspace) {
+        workspace ??= directory;
         const manager =
-          typeof parent.packageManager === "string"
+          typeof parent?.packageManager === "string"
             ? parent.packageManager.split("@")[0]
             : undefined;
         if (manager === "npm" || manager === "pnpm" || manager === "yarn" || manager === "bun")
           detected.add(manager);
       }
     }
-    for (const [lock, manager] of Object.entries(locks))
-      if (await exists(join(directory, lock))) detected.add(manager);
-    if (
-      directory !== root &&
-      ((await exists(join(directory, "pnpm-workspace.yaml"))) ||
-        ((await exists(join(directory, "package.json"))) &&
-          (await readObject(join(directory, "package.json"))).workspaces))
-    )
-      workspace ??= directory;
+    if (directory === root || isWorkspace)
+      for (const [lock, manager] of Object.entries(locks))
+        if (await exists(join(directory, lock))) detected.add(manager);
+    if (isWorkspace || (directory === root && rootIsWorkspace)) break;
     if (dirname(directory) === directory) break;
     directory = dirname(directory);
   }

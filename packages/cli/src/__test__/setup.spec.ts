@@ -178,6 +178,38 @@ describe("project detection and safe plans", () => {
     await writeFile(join(root, lock), "");
     expect(selectManager(await detectProject(root))).toBe(manager);
   });
+  it("ignores lockfiles in non-workspace ancestor directories and stops at the workspace boundary", async () => {
+    const ancestor = await temporary();
+    await writeFile(join(ancestor, "package-lock.json"), "");
+
+    const standalone = join(ancestor, "nested", "app");
+    await mkdir(standalone, { recursive: true });
+    await writeFile(
+      join(standalone, "package.json"),
+      JSON.stringify({ packageManager: "pnpm@12.16.1", type: "module" }),
+    );
+    await writeFile(join(standalone, "pnpm-lock.yaml"), "");
+    const standaloneProject = await detectProject(standalone);
+    expect(standaloneProject.managerConflict).toBe(false);
+    expect(selectManager(standaloneProject)).toBe("pnpm");
+
+    const monorepo = join(ancestor, "monorepo");
+    const workspaceApp = join(monorepo, "apps", "api");
+    await mkdir(workspaceApp, { recursive: true });
+    await writeFile(join(monorepo, "pnpm-workspace.yaml"), "packages:\n  - apps/*\n");
+    await writeFile(join(monorepo, "pnpm-lock.yaml"), "");
+    await writeFile(join(workspaceApp, "package.json"), '{"name":"api","type":"module"}');
+
+    const workspaceProject = await detectProject(workspaceApp);
+    expect(workspaceProject.workspace).toBe(monorepo);
+    expect(workspaceProject.managerConflict).toBe(false);
+    expect(selectManager(workspaceProject)).toBe("pnpm");
+
+    await writeFile(join(workspaceApp, "yarn.lock"), "");
+    const conflictingProject = await detectProject(workspaceApp);
+    expect(conflictingProject.managerConflict).toBe(true);
+    expect(() => selectManager(conflictingProject)).toThrow("Conflicting");
+  });
   it("selects the nearest workspace package and rejects ambiguous lockfiles", async () => {
     const root = await temporary();
     await writeFile(
