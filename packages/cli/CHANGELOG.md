@@ -2,6 +2,12 @@
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
 
+## 1.0.1
+
+### Patch Changes
+
+- 033d758: Ignore lockfiles in non-workspace ancestor directories and stop package-manager detection at the nearest workspace boundary, while preserving legitimate conflict detection inside a workspace.
+
 ## 1.0.0
 
 ### Major Changes
