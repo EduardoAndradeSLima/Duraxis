@@ -390,6 +390,7 @@ describe("generated applications", () => {
             if (language === "typescript") {
               const configuration = ts.readConfigFile(join(root, "tsconfig.json"), ts.sys.readFile);
               const parsed = ts.parseJsonConfigFileContent(configuration.config, ts.sys, root);
+              expect(parsed.options.types).toEqual(["node"]);
               const program = ts.createProgram(parsed.fileNames, parsed.options);
               const errors = ts.getPreEmitDiagnostics(program);
               expect(
@@ -478,6 +479,30 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
     ]);
     expect(duplicate.code).toBe(1);
     expect(duplicate.errors).toContain("distinct storage directories");
+  });
+  it("compiles Node built-ins in initialized projects under TypeScript 7", async () => {
+    const root = await temporary();
+    await linkPackages(root);
+    expect(
+      (
+        await invoke(root, [
+          "init",
+          "--driver",
+          "s3",
+          "--bucket",
+          "test-bucket",
+          "--no-migrations",
+          "--no-install",
+          "--yes",
+        ])
+      ).code,
+    ).toBe(0);
+    await writeFile(
+      join(root, "src/main.ts"),
+      'import { randomUUID } from "node:crypto";\nexport const id = randomUUID();\n',
+    );
+    const tsc = resolve(import.meta.dirname, "../../../../node_modules/typescript/bin/tsc");
+    await promisify(execFile)(process.execPath, [tsc, "-p", "tsconfig.json"], { cwd: root });
   });
 });
 

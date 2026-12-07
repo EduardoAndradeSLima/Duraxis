@@ -108,6 +108,7 @@ export async function planInitialization(
             target: "ES2023",
             module: "NodeNext",
             moduleResolution: "NodeNext",
+            types: ["node"],
             experimentalDecorators: true,
             emitDecoratorMetadata: true,
             useDefineForClassFields: false,
