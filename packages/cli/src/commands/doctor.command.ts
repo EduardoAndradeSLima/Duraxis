@@ -90,11 +90,13 @@ export async function diagnostics(project: ProjectContext): Promise<Diagnostic[]
       add(
         compiler.experimentalDecorators &&
           compiler.emitDecoratorMetadata &&
-          compiler.useDefineForClassFields === false
+          compiler.useDefineForClassFields === false &&
+          Array.isArray(compiler.types) &&
+          compiler.types.includes("node")
           ? "PASS"
           : "WARN",
         "typescript",
-        "ORM entities require experimentalDecorators:true, emitDecoratorMetadata:true, useDefineForClassFields:false; source configs follow package module semantics; NodeNext is supported",
+        'ORM entities require experimentalDecorators:true, emitDecoratorMetadata:true, useDefineForClassFields:false; Node.js projects require types:["node"]; source configs follow package module semantics; NodeNext is supported',
       );
     }
   } else

@@ -250,7 +250,7 @@ export async function planInitialization(
     );
   if (options.language === "typescript" && (await exists(join(context.root, "tsconfig.json"))))
     plan.warnings.push(
-      "Existing tsconfig preserved. Verify NodeNext, experimentalDecorators, emitDecoratorMetadata and useDefineForClassFields:false; see duraxis doctor.",
+      'Existing tsconfig preserved. Verify NodeNext, types:["node"], experimentalDecorators, emitDecoratorMetadata and useDefineForClassFields:false; see duraxis doctor.',
     );
   return plan;
 }

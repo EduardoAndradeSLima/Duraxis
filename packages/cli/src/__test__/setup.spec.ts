@@ -499,10 +499,38 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
     ).toBe(0);
     await writeFile(
       join(root, "src/main.ts"),
-      'import { randomUUID } from "node:crypto";\nexport const id = randomUUID();\n',
+      'import { randomUUID } from "node:crypto";\nexport const id = process.env.APP_ID ?? randomUUID();\n',
     );
-    const tsc = resolve(import.meta.dirname, "../../../../node_modules/typescript/bin/tsc");
+    const workspaceRoot = (await detectProject(import.meta.dirname)).workspace!;
+    const tsManifest = createRequire(join(workspaceRoot, "package.json")).resolve(
+      "typescript/package.json",
+    );
+    const tsPackage = JSON.parse(await readFile(tsManifest, "utf8")) as {
+      version: string;
+      bin: { tsc: string };
+    };
+    expect(satisfies(tsPackage.version, ">=7.0.0")).toBe(true);
+    const tsc = resolve(tsManifest, "..", tsPackage.bin.tsc);
     await promisify(execFile)(process.execPath, [tsc, "-p", "tsconfig.json"], { cwd: root });
+
+    const check = async () => {
+      const report = JSON.parse((await invoke(root, ["doctor", "--json"])).output) as {
+        diagnostics: { check: string; level: string }[];
+      };
+      return report.diagnostics.find((item) => item.check === "typescript")?.level;
+    };
+    expect(await check()).toBe("PASS");
+
+    const raw = JSON.parse(await readFile(join(root, "tsconfig.json"), "utf8")) as {
+      compilerOptions: Record<string, unknown>;
+    };
+    raw.compilerOptions.types = [];
+    await writeFile(join(root, "tsconfig.json"), JSON.stringify(raw, null, 2));
+    expect(await check()).toBe("WARN");
+
+    delete raw.compilerOptions.types;
+    await writeFile(join(root, "tsconfig.json"), JSON.stringify(raw, null, 2));
+    expect(await check()).toBe("WARN");
   });
 });
 
