@@ -30,6 +30,7 @@ For the complete examples, save this `tsconfig.json` and use a package with `"ty
     "types": ["node"],
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
+    "useDefineForClassFields": false,
     "outDir": "dist",
     "rootDir": "src"
   },
