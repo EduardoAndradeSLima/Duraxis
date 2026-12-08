@@ -16,15 +16,15 @@ type TypeScriptResolution =
   | { status: "error"; reason: string };
 type NodeTypesResolution =
   { status: "resolved" } | { status: "missing" } | { status: "error"; reason: string };
+function errorReason(error: unknown, fallback = "unreadable package metadata"): string {
+  return error instanceof Error ? error.message : fallback;
+}
 async function resolveConsumerTypeScript(root: string): Promise<TypeScriptResolution> {
   let manifest: Record<string, unknown> | undefined;
   try {
     manifest = await installedPackage(root, "typescript");
   } catch (error) {
-    return {
-      status: "error",
-      reason: error instanceof Error ? error.message : "unreadable package metadata",
-    };
+    return { status: "error", reason: errorReason(error) };
   }
   if (!manifest) return { status: "missing" };
   if (typeof manifest.version !== "string")
@@ -41,19 +41,17 @@ async function resolveNodeTypes(
 ): Promise<NodeTypesResolution> {
   if (Array.isArray(typeRoots)) {
     for (const typeRoot of typeRoots) {
-      const manifestPath = join(typeRoot, "node", "package.json");
+      const nodeDir = join(typeRoot, "node");
+      const manifestPath = join(nodeDir, "package.json");
       if (await exists(manifestPath)) {
         try {
           await readObject(manifestPath);
           return { status: "resolved" };
         } catch (error) {
-          return {
-            status: "error",
-            reason: error instanceof Error ? error.message : "unreadable package metadata",
-          };
+          return { status: "error", reason: errorReason(error) };
         }
       }
-      if (await exists(join(typeRoot, "node", "index.d.ts"))) return { status: "resolved" };
+      if (await exists(join(nodeDir, "index.d.ts"))) return { status: "resolved" };
     }
     return { status: "missing" };
   }
@@ -61,10 +59,7 @@ async function resolveNodeTypes(
     const manifest = await installedPackage(root, "@types/node");
     return manifest ? { status: "resolved" } : { status: "missing" };
   } catch (error) {
-    return {
-      status: "error",
-      reason: error instanceof Error ? error.message : "unreadable package metadata",
-    };
+    return { status: "error", reason: errorReason(error) };
   }
 }
 function diagnoseNodeTypes(
@@ -95,41 +90,30 @@ function diagnoseNodeTypes(
       message: `Cannot resolve consumer TypeScript version (${compiler.reason}); verify the installed typescript package`,
     };
 
-  const hasNode = Array.isArray(types) && (types.includes("node") || types.includes("@types/node"));
-  const hasWildcard = Array.isArray(types) && types.includes("*");
-
-  if (compiler.parsed.major >= 6) {
-    if (hasNode)
-      return {
-        level: "PASS",
-        message: `TypeScript ${compiler.version} includes @types/node via compilerOptions.types`,
-      };
-    if (hasWildcard)
-      return {
-        level: "PASS",
-        message: `TypeScript ${compiler.version} discovers @types/node via wildcard compilerOptions.types ["*"]`,
-      };
-    if (types === undefined)
-      return {
-        level: "WARN",
-        message: `TypeScript ${compiler.version} disables automatic @types discovery when compilerOptions.types is omitted; add "node" or "*" to compilerOptions.types`,
-      };
-    return {
-      level: "WARN",
-      message: `TypeScript ${compiler.version} requires "node" or "*" in compilerOptions.types to include @types/node`,
-    };
-  }
-
   if (types === undefined)
-    return {
-      level: "PASS",
-      message: `TypeScript ${compiler.version} automatically discovers @types/node when compilerOptions.types is omitted`,
-    };
+    return compiler.parsed.major >= 6
+      ? {
+          level: "WARN",
+          message: `TypeScript ${compiler.version} disables automatic @types discovery when compilerOptions.types is omitted; add "node" or "*" to compilerOptions.types`,
+        }
+      : {
+          level: "PASS",
+          message: `TypeScript ${compiler.version} automatically discovers @types/node when compilerOptions.types is omitted`,
+        };
+
+  const hasNode = types.includes("node") || types.includes("@types/node");
+  const hasWildcard = types.includes("*");
+
   if (hasWildcard)
-    return {
-      level: "WARN",
-      message: `TypeScript ${compiler.version} does not support wildcard "*" in compilerOptions.types; include "node" or omit compilerOptions.types`,
-    };
+    return compiler.parsed.major >= 6
+      ? {
+          level: "PASS",
+          message: `TypeScript ${compiler.version} discovers @types/node via wildcard compilerOptions.types ["*"]`,
+        }
+      : {
+          level: "WARN",
+          message: `TypeScript ${compiler.version} does not support wildcard "*" in compilerOptions.types; include "node" or omit compilerOptions.types`,
+        };
   if (hasNode)
     return {
       level: "PASS",
@@ -137,7 +121,10 @@ function diagnoseNodeTypes(
     };
   return {
     level: "WARN",
-    message: `TypeScript ${compiler.version} excludes @types/node because compilerOptions.types does not include "node"`,
+    message:
+      compiler.parsed.major >= 6
+        ? `TypeScript ${compiler.version} requires "node" or "*" in compilerOptions.types to include @types/node`
+        : `TypeScript ${compiler.version} excludes @types/node because compilerOptions.types does not include "node"`,
   };
 }
 export function available(project: ProjectContext, name: string): boolean {
@@ -211,8 +198,8 @@ export async function diagnostics(project: ProjectContext): Promise<Diagnostic[]
       : `Install ${manager} or add it to PATH`,
   );
   add("PASS", "module-format", project.moduleFormat);
-  if (await exists(join(project.root, "tsconfig.json"))) {
-    const tsconfigPath = join(project.root, "tsconfig.json");
+  const tsconfigPath = join(project.root, "tsconfig.json");
+  if (await exists(tsconfigPath)) {
     try {
       const ts = (await import("typescript")).default;
       const parsed = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
@@ -266,7 +253,7 @@ export async function diagnostics(project: ProjectContext): Promise<Diagnostic[]
       add(
         "WARN",
         "typescript",
-        `Cannot inspect tsconfig.json (${error instanceof Error ? error.message : "compiler unavailable"})`,
+        `Cannot inspect tsconfig.json (${errorReason(error, "compiler unavailable")})`,
       );
     }
   } else

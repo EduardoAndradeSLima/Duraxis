@@ -518,18 +518,39 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
     const tsc = resolve(tsManifest, "..", tsPackage.bin.tsc);
     await promisify(execFile)(process.execPath, [tsc, "-p", "tsconfig.json"], { cwd: root });
 
-    const diagnosed = await invoke(root, ["doctor", "--json"]);
-    expect(diagnosed.code, diagnosed.errors).toBe(0);
-    const report = JSON.parse(diagnosed.output) as {
+    const report = await runDoctor(root);
+    expect(report.code).toBe(0);
+    expect(report.failed).toBe(false);
+    expect(report.typescript?.level).toBe("PASS");
+    expect(report.nodeTypes?.level).toBe("PASS");
+    expect(report.nodeTypes?.message).toContain(tsPackage.version);
+  });
+  async function setInstalledPackage(
+    root: string,
+    name: string,
+    manifest: Record<string, unknown> | string,
+  ) {
+    const directory = join(root, "node_modules", name);
+    await rm(directory, { recursive: true, force: true });
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      join(directory, "package.json"),
+      typeof manifest === "string" ? manifest : JSON.stringify(manifest),
+    );
+  }
+  async function runDoctor(root: string) {
+    const result = await invoke(root, ["doctor", "--json"]);
+    const report = JSON.parse(result.output) as {
       failed: boolean;
       diagnostics: { check: string; level: string; message: string }[];
     };
-    expect(report.failed).toBe(false);
-    expect(report.diagnostics.find((item) => item.check === "typescript")?.level).toBe("PASS");
-    const nodeTypes = report.diagnostics.find((item) => item.check === "typescript-node-types");
-    expect(nodeTypes?.level).toBe("PASS");
-    expect(nodeTypes?.message).toContain(tsPackage.version);
-  });
+    return {
+      code: result.code,
+      failed: report.failed,
+      typescript: report.diagnostics.find((item) => item.check === "typescript"),
+      nodeTypes: report.diagnostics.find((item) => item.check === "typescript-node-types"),
+    };
+  }
   it("diagnoses Node.js type discovery across TypeScript 5.9.3, 6.0 and 7.0.2", async () => {
     const root = await temporary();
     await linkPackages(root);
@@ -546,15 +567,6 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
       ).code,
     ).toBe(0);
 
-    const setPackage = async (name: string, manifest: Record<string, unknown> | string) => {
-      const directory = join(root, "node_modules", name);
-      await rm(directory, { recursive: true, force: true });
-      await mkdir(directory, { recursive: true });
-      await writeFile(
-        join(directory, "package.json"),
-        typeof manifest === "string" ? manifest : JSON.stringify(manifest),
-      );
-    };
     const writeTsconfig = async (types: string[] | undefined) => {
       const compilerOptions: Record<string, unknown> = {
         target: "ES2023",
@@ -566,19 +578,6 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
       };
       if (types !== undefined) compilerOptions.types = types;
       await writeFile(join(root, "tsconfig.json"), JSON.stringify({ compilerOptions }, null, 2));
-    };
-    const runDoctor = async () => {
-      const result = await invoke(root, ["doctor", "--json"]);
-      const report = JSON.parse(result.output) as {
-        failed: boolean;
-        diagnostics: { check: string; level: string; message: string }[];
-      };
-      return {
-        code: result.code,
-        failed: report.failed,
-        typescript: report.diagnostics.find((item) => item.check === "typescript"),
-        nodeTypes: report.diagnostics.find((item) => item.check === "typescript-node-types"),
-      };
     };
 
     const matrix: {
@@ -607,9 +606,12 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
     ];
 
     for (const entry of matrix) {
-      await setPackage("typescript", { name: "typescript", version: entry.tsVersion });
+      await setInstalledPackage(root, "typescript", {
+        name: "typescript",
+        version: entry.tsVersion,
+      });
       await writeTsconfig(entry.types);
-      const result = await runDoctor();
+      const result = await runDoctor(root);
       expect(result.code).toBe(0);
       expect(result.failed).toBe(false);
       expect(result.typescript?.level).toBe("PASS");
@@ -633,30 +635,7 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
       ).code,
     ).toBe(0);
 
-    const setPackage = async (name: string, manifest: Record<string, unknown> | string) => {
-      const directory = join(root, "node_modules", name);
-      await rm(directory, { recursive: true, force: true });
-      await mkdir(directory, { recursive: true });
-      await writeFile(
-        join(directory, "package.json"),
-        typeof manifest === "string" ? manifest : JSON.stringify(manifest),
-      );
-    };
-    const runDoctor = async () => {
-      const result = await invoke(root, ["doctor", "--json"]);
-      const report = JSON.parse(result.output) as {
-        failed: boolean;
-        diagnostics: { check: string; level: string; message: string }[];
-      };
-      return {
-        code: result.code,
-        failed: report.failed,
-        typescript: report.diagnostics.find((item) => item.check === "typescript"),
-        nodeTypes: report.diagnostics.find((item) => item.check === "typescript-node-types"),
-      };
-    };
-
-    await setPackage("typescript", { name: "typescript", version: "7.0.2" });
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "7.0.2" });
     await writeFile(
       join(root, "tsconfig.base.json"),
       JSON.stringify({
@@ -672,7 +651,7 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
       join(root, "tsconfig.json"),
       JSON.stringify({ extends: "./tsconfig.base.json" }),
     );
-    const inheritedNode = await runDoctor();
+    const inheritedNode = await runDoctor(root);
     expect(inheritedNode.code).toBe(0);
     expect(inheritedNode.failed).toBe(false);
     expect(inheritedNode.typescript?.level).toBe("PASS");
@@ -689,17 +668,17 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
         },
       }),
     );
-    const inheritedWildcard7 = await runDoctor();
+    const inheritedWildcard7 = await runDoctor(root);
     expect(inheritedWildcard7.code).toBe(0);
     expect(inheritedWildcard7.nodeTypes?.level).toBe("PASS");
 
-    await setPackage("typescript", { name: "typescript", version: "5.9.3" });
-    const inheritedWildcard5 = await runDoctor();
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "5.9.3" });
+    const inheritedWildcard5 = await runDoctor(root);
     expect(inheritedWildcard5.code).toBe(0);
     expect(inheritedWildcard5.failed).toBe(false);
     expect(inheritedWildcard5.nodeTypes?.level).toBe("WARN");
 
-    await setPackage("typescript", { name: "typescript", version: "6.0.0" });
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "6.0.0" });
     await writeFile(
       join(root, "tsconfig.json"),
       JSON.stringify({
@@ -707,7 +686,7 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
         compilerOptions: { types: [] },
       }),
     );
-    const overriddenEmpty = await runDoctor();
+    const overriddenEmpty = await runDoctor(root);
     expect(overriddenEmpty.code).toBe(0);
     expect(overriddenEmpty.failed).toBe(false);
     expect(overriddenEmpty.nodeTypes?.level).toBe("WARN");
@@ -724,7 +703,7 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
       }),
     );
     await rm(join(root, "node_modules/@types/node"), { recursive: true, force: true });
-    const missingNodeTypes = await runDoctor();
+    const missingNodeTypes = await runDoctor(root);
     expect(missingNodeTypes.code).toBe(0);
     expect(missingNodeTypes.failed).toBe(false);
     expect(missingNodeTypes.typescript?.level).toBe("PASS");
@@ -732,38 +711,38 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
     expect(missingNodeTypes.nodeTypes?.message).toContain("Missing @types/node");
     expect(missingNodeTypes.nodeTypes?.message).not.toContain("compilerOptions.types");
 
-    await setPackage("@types/node", "{ broken");
-    const brokenNodeTypes = await runDoctor();
+    await setInstalledPackage(root, "@types/node", "{ broken");
+    const brokenNodeTypes = await runDoctor(root);
     expect(brokenNodeTypes.code).toBe(0);
     expect(brokenNodeTypes.failed).toBe(false);
     expect(brokenNodeTypes.nodeTypes?.level).toBe("WARN");
     expect(brokenNodeTypes.nodeTypes?.message).toContain("Cannot resolve @types/node");
 
-    await setPackage("@types/node", { name: "@types/node", version: "24.0.0" });
+    await setInstalledPackage(root, "@types/node", { name: "@types/node", version: "24.0.0" });
     await rm(join(root, "node_modules/typescript"), { recursive: true, force: true });
-    const missingCompiler = await runDoctor();
+    const missingCompiler = await runDoctor(root);
     expect(missingCompiler.code).toBe(0);
     expect(missingCompiler.failed).toBe(false);
     expect(missingCompiler.nodeTypes?.level).toBe("WARN");
     expect(missingCompiler.nodeTypes?.message).toContain("Cannot resolve consumer TypeScript");
 
-    await setPackage("typescript", "{ broken");
-    const corruptCompiler = await runDoctor();
+    await setInstalledPackage(root, "typescript", "{ broken");
+    const corruptCompiler = await runDoctor(root);
     expect(corruptCompiler.code).toBe(0);
     expect(corruptCompiler.failed).toBe(false);
     expect(corruptCompiler.nodeTypes?.level).toBe("WARN");
     expect(corruptCompiler.nodeTypes?.message).toContain("Cannot resolve consumer TypeScript");
 
-    await setPackage("typescript", { name: "typescript", version: "not-a-version" });
-    const invalidVersion = await runDoctor();
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "not-a-version" });
+    const invalidVersion = await runDoctor(root);
     expect(invalidVersion.code).toBe(0);
     expect(invalidVersion.failed).toBe(false);
     expect(invalidVersion.nodeTypes?.level).toBe("WARN");
     expect(invalidVersion.nodeTypes?.message).toContain("unsupported version");
 
-    await setPackage("typescript", { name: "typescript", version: "7.0.2" });
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "7.0.2" });
     await writeFile(join(root, "tsconfig.json"), JSON.stringify({ extends: "./missing.json" }));
-    const brokenExtends = await runDoctor();
+    const brokenExtends = await runDoctor(root);
     expect(brokenExtends.code).toBe(1);
     expect(brokenExtends.failed).toBe(true);
     expect(brokenExtends.typescript?.level).toBe("FAIL");
