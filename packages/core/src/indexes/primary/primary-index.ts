@@ -1,3 +1,5 @@
+import { parseRecordKey } from "../../catalog/collection-schema.js";
+import { isSegmentedRecord } from "../../catalog/segmented-record.js";
 import type { StorageDriver } from "@duraxis/storage";
 import type { Manifest } from "../../commit/manifest.js";
 import { StorageKeyManager } from "../../security/storage-key-manager.js";
@@ -71,7 +73,7 @@ export class PrimaryIndex {
 
   public async readObject(
     ref: string,
-    options?: { readonly maxBytes?: number },
+    options?: { readonly maxBytes?: number; readonly document?: boolean },
   ): Promise<Uint8Array> {
     this.keys.validateObjectKey(ref);
 
@@ -80,6 +82,12 @@ export class PrimaryIndex {
     if (object == null) throw new Error(`Missing committed object: ${ref}`);
 
     this.keys.verifyObject(ref, object.data);
+
+    if (
+      options?.document &&
+      Boolean(this.keys.segmentedReference(ref)) !== isSegmentedRecord(object.data)
+    )
+      throw new Error("Document encoding does not match immutable reference");
 
     return new Uint8Array(object.data);
   }
@@ -108,7 +116,10 @@ export class PrimaryIndex {
     metrics?: ScanMetrics,
   ): Promise<Uint8Array | null> {
     const ref = await this.getReference(manifest, logicalKey, metrics);
-    return ref == null ? null : this.readObject(ref);
+
+    return ref == null
+      ? null
+      : this.readObject(ref, { document: parseRecordKey(logicalKey) !== null });
   }
 
   public async *scanReferences(

@@ -1,6 +1,11 @@
 import { lstat } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { StorageError } from "@duraxis/storage";
+import {
+  StorageError,
+  verifyStorageRange,
+  type StorageRange,
+  type StorageRangeReadOptions,
+} from "@duraxis/storage";
 import type { FileHandle } from "node:fs/promises";
 
 const OBJECT_MAGIC = Buffer.from("DXSOBJ01", "ascii");
@@ -98,11 +103,11 @@ export function encodePhysicalObject(
   return result;
 }
 
-export function decodePhysicalObject(
+function decodePhysicalHeader(
   bytes: Uint8Array,
   expectedKey: string,
   expected: StoredMetadata,
-): Uint8Array {
+): number {
   if (
     bytes.byteLength < OBJECT_MAGIC.length + 4 ||
     !Buffer.from(bytes.subarray(0, OBJECT_MAGIC.length)).equals(OBJECT_MAGIC)
@@ -151,7 +156,15 @@ export function decodePhysicalObject(
     header.digest != expected.digest
   )
     throw corruption("Physical object does not match journal metadata");
-  const data = bytes.subarray(OBJECT_MAGIC.length + 4 + headerLength);
+  return OBJECT_MAGIC.length + 4 + headerLength;
+}
+
+export function decodePhysicalObject(
+  bytes: Uint8Array,
+  expectedKey: string,
+  expected: StoredMetadata,
+): Uint8Array {
+  const data = bytes.subarray(decodePhysicalHeader(bytes, expectedKey, expected));
   if (data.byteLength != expected.size || sha256(data) != expected.digest)
     throw corruption("Physical object payload integrity check failed");
   return data;
@@ -166,6 +179,7 @@ export async function readPhysicalObject(
   path?: string,
   openedWithoutFollowing = false,
   onRead?: (bytes: number) => void,
+  selection?: { readonly range: StorageRange; readonly options: StorageRangeReadOptions },
 ): Promise<Uint8Array> {
   signal?.throwIfAborted();
 
@@ -189,7 +203,7 @@ export async function readPhysicalObject(
 
   if (!openedWithoutFollowing) await checkPath();
 
-  if (expected.size > maximum)
+  if ((selection?.range.length ?? expected.size) > maximum)
     throw new StorageError("Storage read exceeds byte limit", "RESOURCE_LIMIT");
 
   if (info.size < 12n || info.size > BigInt(12 + MAX_HEADER_BYTES + expected.size))
@@ -212,6 +226,49 @@ export async function readPhysicalObject(
       offset += result.bytesRead;
     }
   };
+
+  if (selection) {
+    const prefix = new Uint8Array(12);
+
+    await read(prefix, 0);
+
+    const length = new DataView(prefix.buffer).getUint32(8, false);
+
+    if (
+      !OBJECT_MAGIC.equals(prefix.subarray(0, 8)) ||
+      length < 1 ||
+      length > MAX_HEADER_BYTES ||
+      info.size !== BigInt(12 + length + expected.size)
+    )
+      throw corruption("Invalid physical object envelope length");
+
+    const header = new Uint8Array(12 + length);
+
+    header.set(prefix);
+
+    await read(header.subarray(12), 12);
+
+    const payloadOffset = decodePhysicalHeader(header, key, expected);
+
+    if (selection.range.offset + selection.range.length > expected.size)
+      throw corruption("Range exceeds physical payload");
+
+    const data = new Uint8Array(selection.range.length);
+
+    await read(data, payloadOffset + selection.range.offset);
+
+    const after = (await checkPath()) ?? (await handle.stat({ bigint: true }));
+    if (
+      after.size !== info.size ||
+      after.mtimeNs !== info.mtimeNs ||
+      after.ctimeNs !== info.ctimeNs
+    )
+      throw corruption("Physical object changed during range read");
+
+    verifyStorageRange(data, selection.range, selection.options, expected.version, expected.size);
+
+    return data;
+  }
 
   let physical: Uint8Array;
 

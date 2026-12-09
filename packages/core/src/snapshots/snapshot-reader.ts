@@ -47,6 +47,8 @@ export class ImmutableSnapshotCache {
 
     this.storage = {
       capabilities: source.capabilities,
+      ...(source.getRange ? { getRange: source.getRange.bind(source) } : {}),
+      hasCached: (key) => this.entries.has(key) || source.hasCached?.(key) === true,
       put: source.put.bind(source),
       delete: source.delete.bind(source),
       list: source.list.bind(source),
@@ -120,7 +122,10 @@ export class ImmutableSnapshotCache {
 
       signal?.throwIfAborted();
 
-      return { data: new Uint8Array(value.data), version: value.version };
+      return Object.defineProperties(
+        { data: new Uint8Array(value.data), version: value.version },
+        { physicalBytesRead: { value: 0 }, physicalRequests: { value: 0 } },
+      );
     } finally {
       admission.release();
     }

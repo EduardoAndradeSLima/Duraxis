@@ -4,6 +4,7 @@ import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../model/que
 import type { AccessPolicy } from "../model/query.js";
 import type { LogicalJoin } from "../model/query.js";
 import { RelationalSelection } from "../model/relational.js";
+import type { OptimizerDiagnostics } from "./cost-based-planner.js";
 
 export interface PhysicalJoin extends LogicalJoin {
   readonly indexPredicate?: QueryPredicate;
@@ -60,6 +61,7 @@ export type PhysicalAccess =
   | (AccessBase & { readonly type: "intersection"; readonly inputs: readonly PhysicalAccess[] });
 
 export interface PhysicalPlan {
+  readonly optimizer?: OptimizerDiagnostics;
   readonly distinctStrategy?: "streaming" | "hash";
   readonly requiredFields?: readonly string[];
   readonly indexOnly?: boolean;
@@ -86,6 +88,8 @@ export interface PhysicalPlan {
 }
 
 export interface ExplainResult {
+  readonly planningDurationMs?: number;
+  readonly optimizer?: OptimizerDiagnostics;
   readonly distinctStrategy?: PhysicalPlan["distinctStrategy"];
   readonly aggregationStrategy?: PhysicalPlan["aggregationStrategy"];
   readonly indexOnly?: boolean;

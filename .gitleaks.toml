@@ -14,6 +14,8 @@ paths = [
     '''(?:^|[/\\])website-context[/\\]api-catalog\.json$'''
 ]
 regexes = [
+    '''^\s*"packages/core/src/query/planner/access-path-enumerator\.ts":\s*"acf39a6a6987efc09ce4b31b931849fa9c0d2862f1ec2856527281ac3d96e417",?\s*$''',
+    '''^\s*"packages/core/src/query/planner/access-path-enumerator\.ts":\s*"1e81b83e25712264632fb596e7092bd7761202ce4459cf9f30ccd462c87aa010",?\s*$''',
     '''^\s*"packages/core/src/query/planner/access-path-enumerator\.ts":\s*"bed640836bf3948a1324dc748bad3efb0c167857eddb66bc319e83d70c7435e9",?\s*$''',
     '''^\s*"packages/core/src/indexes/index-key\.ts":\s*"399e2f8ba707156ca787c9d8a6132461078530326bbc1ebf5f7ed8d731258590",?\s*$''',
     '''^\s*"packages/core/src/query/planner/access-policy\.ts":\s*"82193e9cb7f9cedb27bd3302a322a1b8cabb5a3bed8402614b7ff06e914ad13f",?\s*$''',

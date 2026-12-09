@@ -32,7 +32,7 @@ versions and migration sequence numbers are independent and are not reset.
 | Migration history               | `duraxis.stable.migrations`, `formatVersion: 1`, revision and ordered receipts                                                    |
 | Cursor                          | `duraxis.stable.cursor`, outer and encrypted payload `version: 1`; identity/version/key ID/namespace authenticated by AES-256-GCM |
 
-Application documents remain standard JSON. Scalar/index encodings and embedded catalog/metadata
+V1 application documents remain standard JSON. Scalar/index encodings and embedded catalog/metadata
 are governed by their enclosing stable V1 representations; JSON itself is not a Duraxis version.
 Configuration is executable TypeScript/JavaScript, not a separately persisted versioned database
 format. The beta raw-key cursor alias is removed; use `cursorEncryption` with a 32-byte keyring.
@@ -78,3 +78,42 @@ Starting at 1.0.0, public APIs follow semantic versioning. A future incompatible
 must increment the affected family's format version and have deliberate documented migration
 rules before deployment. Package and format versions remain independent. Unsupported formats
 must always reject safely. No speculative future migration framework is implemented.
+
+## Segmented records
+
+Core supports optional `recordFormat: "segmented"` within Duraxis V1. JSON remains the default.
+All manifests use `format: 1`; immutable references identify document encoding independently.
+Existing JSON references and segmented references coexist in snapshots. Each writer uses its
+configured encoding. Disk/S3 envelopes, control heads, B+Tree pages and commit records retain
+their existing format identities.
+
+A segmented document is one immutable object. Its 16-byte header contains `DXREC002`, a big
+endian directory length and total length. The bounded UTF-8 JSON directory declares format 2,
+logical JSON bytes, payload bytes and sorted top-level fields. Each field has an offset, length
+and SHA-256 digest. Payloads are independently encoded JSON values, preserving nested JSON,
+null, missing fields, scalar encoding and date strings. Fields do not become separate objects.
+
+The immutable reference retains its whole-object SHA-256 and adds directory byte count, total
+record byte count and directory SHA-256. Protected primary-index pages bind that reference.
+Selective reads authenticate the directory before trusting offsets, then verify selected field
+digests and a consistent opaque storage version. Complete reads verify the original whole hash
+and all segments. Bounds, overlap, field order, duplicate names, directory coverage and logical
+document limits are checked. Coalesced gaps remain opaque; their bytes are never interpreted.
+
+Directory metadata is limited to 256 KiB and 4096 fields. Normal document/storage/working-memory
+limits continue to apply independently. Segment metadata increases stored bytes, most visibly for
+small scalar documents; physical projection does not guarantee a net latency or request saving.
+
+`convertRecords()` rewrites a bounded transactional batch while preserving values and generated
+timestamps. Its continuation permits interruption between atomic batches. There is no automatic
+destructive conversion or in-place downgrade. Use logical export into a fresh JSON namespace
+or a verified backup without segmented records to return to older Core. Older runtimes may
+open and mutate the namespace before encountering an unsupported reference; see
+[compatibility](../reference/compatibility.md).
+
+Statistics use a separate optional `namespace/statistics/catalog-v1` advisory cache, with
+`duraxis.query-statistics`, format 1 and a SHA-256 checksum. It contains schema hashes and
+distribution/size summaries without scalar frequency values. It is outside primary roots,
+transaction history and the immutable-object GC sweep. Closed Disk backup includes it;
+reconstruction may omit it safely. Invalid or missing summaries never prevent record access.
+See [query optimization](../queries/optimization.md) for lifecycle and recovery behavior.

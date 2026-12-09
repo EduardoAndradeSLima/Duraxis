@@ -14,7 +14,7 @@ Application API. [Declaration](../../packages/storage-disk/src/async-disk-storag
 
 ```ts
 class AsyncDiskStorageDriver implements StorageDriver {
-  capabilities: Readonly<{ boundedReads: true }>;
+  capabilities: Readonly<{ boundedReads: true; costProfile: "disk"; authenticatedRanges: true }>;
   static open(options: AsyncDiskStorageOptions): Promise<AsyncDiskStorageDriver>;
   static recoverAbandonedOwnership(options: RecoverOwnershipOptions): Promise<void>;
   get durability(): DiskDurabilityCapabilities;
@@ -23,6 +23,11 @@ class AsyncDiskStorageDriver implements StorageDriver {
     key: string,
     options?: { readonly signal?: AbortSignal; readonly maxBytes?: number },
   ): Promise<StorageObject | null>;
+  getRange(
+    key: string,
+    range: StorageRange,
+    options: StorageRangeReadOptions,
+  ): Promise<StorageRangeObject | null>;
   put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;
   delete(key: string, options: DeleteOptions): Promise<DeleteResult>;
   verifyExclusiveOwnership(): Promise<void>;

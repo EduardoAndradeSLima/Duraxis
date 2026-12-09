@@ -506,7 +506,7 @@
     {
       "path": "docs/architecture/query-planner.md",
       "id": "architecture-query-planner",
-      "title": "Rule-based query planner",
+      "title": "Query planning",
       "description": "Select useful access without hiding the resulting work.",
       "category": "architecture",
       "audience": ["developers", "architects"],
@@ -3786,7 +3786,17 @@
   ],
   "legacyDocuments": [
     {
+      "path": "docs/engineering-reports/adaptive-materialization-2026-12-08.md",
+      "kind": "historical-evidence",
+      "policy": "Preserved dated evidence; do not treat as a universal current claim."
+    },
+    {
       "path": "docs/engineering-reports/join-benchmarks-2026-12-02.md",
+      "kind": "historical-evidence",
+      "policy": "Preserved dated evidence; do not treat as a universal current claim."
+    },
+    {
+      "path": "docs/engineering-reports/optimizer-rollout-2026-12-08.md",
       "kind": "historical-evidence",
       "policy": "Preserved dated evidence; do not treat as a universal current claim."
     },

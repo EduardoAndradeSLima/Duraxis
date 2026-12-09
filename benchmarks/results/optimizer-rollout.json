@@ -1,0 +1,4604 @@
+{
+  "recordedAt": "2026-12-08T12:38:56.566756+00:00",
+  "commit": "2208a92c7a337c86a3018b41bfcddc381f42ea90",
+  "workingTreeDirty": true,
+  "host": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+  "method": "Sequential processes, no test runner concurrent; one query warmup, query-local page caches; no OS cache flush; uncalibrated cost profiles; no monetary prices",
+  "preRefactorBaseline": {
+    "runtime": "v26.13.1",
+    "driver": "memory",
+    "cache": "query-local; one warmup",
+    "size": 1000,
+    "repeats": 20,
+    "documentBytes": 10000,
+    "strategy": "rule-based",
+    "results": [
+      {
+        "name": "primary",
+        "access": "primary-lookup",
+        "indexes": [],
+        "indexOnly": false,
+        "planningMs": {
+          "p50": 0.5681340000001001,
+          "p95": 0.8351540000001023,
+          "p99": 1.1810239999999794
+        },
+        "executionMs": {
+          "p50": 0.9976939999999104,
+          "p95": 1.3928480000001855,
+          "p99": 1.484222999999929
+        },
+        "cpuMicros": 43862,
+        "driverReads": 120,
+        "driverPayloadBytes": 437500
+      },
+      {
+        "name": "unselective-index",
+        "access": "secondary-index-range-scan",
+        "indexes": ["active"],
+        "indexOnly": false,
+        "planningMs": {
+          "p50": 0.5227780000000166,
+          "p95": 0.6549199999999473,
+          "p99": 0.7600509999997485
+        },
+        "executionMs": {
+          "p50": 76.54716000000008,
+          "p95": 83.85805299999993,
+          "p99": 85.86401099999989
+        },
+        "cpuMicros": 1840323,
+        "driverReads": 22460,
+        "driverPayloadBytes": 206263100
+      },
+      {
+        "name": "selective-index",
+        "access": "secondary-index-range-scan",
+        "indexes": ["category"],
+        "indexOnly": false,
+        "planningMs": {
+          "p50": 0.4300499999999374,
+          "p95": 0.583292999999685,
+          "p99": 0.6117079999999078
+        },
+        "executionMs": {
+          "p50": 2.2496439999999893,
+          "p95": 2.626843999999892,
+          "p99": 5.309111999999914
+        },
+        "cpuMicros": 66948,
+        "driverReads": 580,
+        "driverPayloadBytes": 3337340
+      },
+      {
+        "name": "covering-group",
+        "access": "secondary-index-scan",
+        "indexes": ["category"],
+        "indexOnly": true,
+        "planningMs": {
+          "p50": 0.5159349999998994,
+          "p95": 0.7890160000001742,
+          "p99": 1.0439429999996719
+        },
+        "executionMs": {
+          "p50": 31.637013000000024,
+          "p95": 33.917817000000014,
+          "p99": 35.49395299999969
+        },
+        "cpuMicros": 752452,
+        "driverReads": 1000,
+        "driverPayloadBytes": 2288660
+      }
+    ]
+  },
+  "runs": [
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "1000",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "20",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 1000,
+        "repeats": 20,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8742589999999382,
+              "p95": 1.285082999999986,
+              "p99": 1.8305940000000192
+            },
+            "executionMs": {
+              "p50": 1.4197099999998954,
+              "p95": 1.7207439999999679,
+              "p99": 1.9236420000002
+            },
+            "cpuMicros": 58911,
+            "driverReads": 120,
+            "driverPayloadBytes": 437500
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8147250000001804,
+              "p95": 1.1434429999999338,
+              "p99": 1.4331460000000789
+            },
+            "executionMs": {
+              "p50": 88.34855299999981,
+              "p95": 117.57189100000005,
+              "p99": 153.44301600000017
+            },
+            "cpuMicros": 2320677,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8307350000000042,
+              "p95": 1.135627999999997,
+              "p99": 3.3189110000002984
+            },
+            "executionMs": {
+              "p50": 3.002922000000126,
+              "p95": 4.697496000000228,
+              "p99": 5.232513000000381
+            },
+            "cpuMicros": 93618,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6815809999998237,
+              "p95": 1.3092890000002626,
+              "p99": 3.0558320000000094
+            },
+            "executionMs": {
+              "p50": 68.671558,
+              "p95": 86.27971600000001,
+              "p99": 97.70490599999994
+            },
+            "cpuMicros": 1617097,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.7255639999993946,
+              "p95": 1.0927959999999075,
+              "p99": 1.3699450000003708
+            },
+            "executionMs": {
+              "p50": 30.73126499999944,
+              "p95": 33.59793600000012,
+              "p99": 35.00557300000037
+            },
+            "cpuMicros": 759476,
+            "driverReads": 1000,
+            "driverPayloadBytes": 2288660
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "1000",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "20",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 1000,
+        "repeats": 20,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 211.661333,
+        "analysisReads": 1067,
+        "analysisBytes": 10323585,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6702400000001489,
+              "p95": 0.9141950000000634,
+              "p99": 1.5370840000000499
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.07660699999996723,
+              "p95": 0.16965400000003683,
+              "p99": 0.22627200000010816
+            },
+            "executionMs": {
+              "p50": 1.092555000000175,
+              "p95": 1.4615089999999782,
+              "p99": 2.3378419999999096
+            },
+            "cpuMicros": 53134,
+            "driverReads": 120,
+            "driverPayloadBytes": 437500
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9023320000001149,
+              "p95": 1.2353980000002593,
+              "p99": 1.3132770000001983
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2353089999999156,
+              "p95": 0.36402499999985594,
+              "p99": 0.4169059999999263
+            },
+            "executionMs": {
+              "p50": 75.70787700000005,
+              "p95": 84.10373299999992,
+              "p99": 88.55892500000027
+            },
+            "cpuMicros": 1927419,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7741169999999329,
+              "p95": 0.949833000000126,
+              "p99": 0.9933850000002167
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.21297599999979866,
+              "p95": 0.3398779999997714,
+              "p99": 0.36086900000009337
+            },
+            "executionMs": {
+              "p50": 2.47419200000013,
+              "p95": 3.1798899999998866,
+              "p99": 6.331073000000288
+            },
+            "cpuMicros": 82486,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7904279999997925,
+              "p95": 0.9261780000001636,
+              "p99": 1.0263390000000072
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.27825099999972736,
+              "p95": 0.3886019999999917,
+              "p99": 0.5375659999999698
+            },
+            "executionMs": {
+              "p50": 2.5362300000001596,
+              "p95": 3.403885999999602,
+              "p99": 5.282282000000123
+            },
+            "cpuMicros": 83282,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.8448929999999564,
+              "p95": 1.201332999999977,
+              "p99": 1.2373720000000503
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3075770000000375,
+              "p95": 0.4555289999998422,
+              "p99": 0.47277200000007724
+            },
+            "executionMs": {
+              "p50": 30.909354999999778,
+              "p95": 33.24946199999977,
+              "p99": 34.97571500000004
+            },
+            "cpuMicros": 742083,
+            "driverReads": 1000,
+            "driverPayloadBytes": 2288660
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "disk",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "disk",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.3225439999999935,
+              "p95": 2.0431800000000067,
+              "p99": 2.0431800000000067
+            },
+            "executionMs": {
+              "p50": 3.8021159999999554,
+              "p95": 5.174126000000001,
+              "p99": 5.174126000000001
+            },
+            "cpuMicros": 57984,
+            "driverReads": 50,
+            "driverPayloadBytes": 234340
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.275384000000031,
+              "p95": 1.673765000000003,
+              "p99": 1.673765000000003
+            },
+            "executionMs": {
+              "p50": 227.79483600000003,
+              "p95": 237.95635200000015,
+              "p99": 237.95635200000015
+            },
+            "cpuMicros": 2315344,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.123533999999836,
+              "p95": 1.3154810000000907,
+              "p99": 1.3154810000000907
+            },
+            "executionMs": {
+              "p50": 7.004457000000002,
+              "p95": 9.198214999999891,
+              "p99": 9.198214999999891
+            },
+            "cpuMicros": 91844,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.2619880000002013,
+              "p95": 1.5681320000003325,
+              "p99": 1.5681320000003325
+            },
+            "executionMs": {
+              "p50": 218.22840799999994,
+              "p95": 237.59860800000024,
+              "p99": 237.59860800000024
+            },
+            "cpuMicros": 2200271,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.5286269999996875,
+              "p95": 1.895889000000352,
+              "p99": 1.895889000000352
+            },
+            "executionMs": {
+              "p50": 23.51031299999977,
+              "p95": 27.17062799999985,
+              "p99": 27.17062799999985
+            },
+            "cpuMicros": 285992,
+            "driverReads": 160,
+            "driverPayloadBytes": 433430
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "disk",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "disk",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 292.575478,
+        "analysisReads": 320,
+        "analysisBytes": 3237747,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.377418999999918,
+              "p95": 2.342151000000058,
+              "p99": 2.342151000000058
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.13140999999995984,
+              "p95": 0.2060030000000097,
+              "p99": 0.2060030000000097
+            },
+            "executionMs": {
+              "p50": 3.859886999999844,
+              "p95": 4.901474000000007,
+              "p99": 4.901474000000007
+            },
+            "cpuMicros": 59523,
+            "driverReads": 50,
+            "driverPayloadBytes": 234340
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.4184369999998125,
+              "p95": 3.7682119999999486,
+              "p99": 3.7682119999999486
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.23439700000017183,
+              "p95": 0.3750249999998232,
+              "p99": 0.3750249999998232
+            },
+            "executionMs": {
+              "p50": 230.35917800000016,
+              "p95": 258.0146,
+              "p99": 258.0146
+            },
+            "cpuMicros": 2359938,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.3303390000000945,
+              "p95": 1.7325369999998657,
+              "p99": 1.7325369999998657
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2174049999998715,
+              "p95": 0.28711799999973664,
+              "p99": 0.28711799999973664
+            },
+            "executionMs": {
+              "p50": 7.6201240000000325,
+              "p95": 10.399759999999787,
+              "p99": 10.399759999999787
+            },
+            "cpuMicros": 103225,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.362431000000015,
+              "p95": 1.710794000000078,
+              "p99": 1.710794000000078
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.29221800000004805,
+              "p95": 0.4180670000000646,
+              "p99": 0.4180670000000646
+            },
+            "executionMs": {
+              "p50": 7.720205000000078,
+              "p95": 9.573785000000044,
+              "p99": 9.573785000000044
+            },
+            "cpuMicros": 93563,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.6490279999998165,
+              "p95": 2.465925999999854,
+              "p99": 2.465925999999854
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.31605300000046554,
+              "p95": 0.7563730000001669,
+              "p99": 0.7563730000001669
+            },
+            "executionMs": {
+              "p50": 24.43511699999999,
+              "p95": 26.321289000000434,
+              "p99": 26.321289000000434
+            },
+            "cpuMicros": 280187,
+            "driverReads": 160,
+            "driverPayloadBytes": 433430
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "s3-fixture",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "s3-fixture",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.0385119999999688,
+              "p95": 1.5314730000000054,
+              "p99": 1.5314730000000054
+            },
+            "executionMs": {
+              "p50": 2.3134860000000117,
+              "p95": 3.555205000000001,
+              "p99": 3.555205000000001
+            },
+            "cpuMicros": 44957,
+            "driverReads": 50,
+            "driverPayloadBytes": 214430,
+            "fixtureGetCommands": 51,
+            "fixturePhysicalBodyBytes": 223909
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8911110000001372,
+              "p95": 1.136739999999918,
+              "p99": 1.136739999999918
+            },
+            "executionMs": {
+              "p50": 56.629205999999954,
+              "p95": 80.46576200000004,
+              "p99": 80.46576200000004
+            },
+            "cpuMicros": 781336,
+            "driverReads": 3370,
+            "driverPayloadBytes": 30957500,
+            "fixtureGetCommands": 3371,
+            "fixturePhysicalBodyBytes": 31471619
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.5659800000000814,
+              "p95": 1.2515180000000328,
+              "p99": 1.2515180000000328
+            },
+            "executionMs": {
+              "p50": 2.0022919999998976,
+              "p95": 7.183420999999953,
+              "p99": 7.183420999999953
+            },
+            "cpuMicros": 50534,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 111,
+            "fixturePhysicalBodyBytes": 564319
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7014589999998861,
+              "p95": 1.1646729999999934,
+              "p99": 1.1646729999999934
+            },
+            "executionMs": {
+              "p50": 49.274959999999965,
+              "p95": 62.72386900000015,
+              "p99": 62.72386900000015
+            },
+            "cpuMicros": 708586,
+            "driverReads": 3370,
+            "driverPayloadBytes": 30957500,
+            "fixtureGetCommands": 3371,
+            "fixturePhysicalBodyBytes": 31471619
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.859079999999949,
+              "p95": 2.4804240000000846,
+              "p99": 2.4804240000000846
+            },
+            "executionMs": {
+              "p50": 14.983918999999787,
+              "p95": 19.37719500000003,
+              "p99": 19.37719500000003
+            },
+            "cpuMicros": 218019,
+            "driverReads": 160,
+            "driverPayloadBytes": 364850,
+            "fixtureGetCommands": 161,
+            "fixturePhysicalBodyBytes": 391049
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "s3-fixture",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "s3-fixture",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 153.18265500000007,
+        "analysisReads": 320,
+        "analysisBytes": 3097914,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.0333320000000867,
+              "p95": 1.7238499999999704,
+              "p99": 1.7238499999999704
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.13978599999995822,
+              "p95": 0.22427800000002662,
+              "p99": 0.22427800000002662
+            },
+            "executionMs": {
+              "p50": 1.9561540000000832,
+              "p95": 3.982811999999967,
+              "p99": 3.982811999999967
+            },
+            "cpuMicros": 48275,
+            "driverReads": 50,
+            "driverPayloadBytes": 214430,
+            "fixtureGetCommands": 51,
+            "fixturePhysicalBodyBytes": 223909
+          },
+          {
+            "name": "unselective-index",
+            "access": "collection-scan",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.06259799999998,
+              "p95": 1.6607099999999946,
+              "p99": 1.6607099999999946
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.25101900000004207,
+              "p95": 0.4727829999999358,
+              "p99": 0.4727829999999358
+            },
+            "executionMs": {
+              "p50": 52.03558800000019,
+              "p95": 67.241491,
+              "p99": 67.241491
+            },
+            "cpuMicros": 696574,
+            "driverReads": 3210,
+            "driverPayloadBytes": 30996410,
+            "fixtureGetCommands": 3211,
+            "fixturePhysicalBodyBytes": 31486209
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.079480999999987,
+              "p95": 2.1388530000001538,
+              "p99": 2.1388530000001538
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.27408300000001873,
+              "p95": 0.623211000000083,
+              "p99": 0.623211000000083
+            },
+            "executionMs": {
+              "p50": 3.801435000000083,
+              "p95": 13.725277000000006,
+              "p99": 13.725277000000006
+            },
+            "cpuMicros": 89790,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 111,
+            "fixturePhysicalBodyBytes": 564319
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9633590000000822,
+              "p95": 1.446040000000039,
+              "p99": 1.446040000000039
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.32520099999987906,
+              "p95": 0.5470139999999901,
+              "p99": 0.5470139999999901
+            },
+            "executionMs": {
+              "p50": 2.821034000000054,
+              "p95": 4.150912999999946,
+              "p99": 4.150912999999946
+            },
+            "cpuMicros": 47894,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 111,
+            "fixturePhysicalBodyBytes": 564319
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.2154599999998936,
+              "p95": 1.7039119999999457,
+              "p99": 1.7039119999999457
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3603180000000066,
+              "p95": 0.6694370000000163,
+              "p99": 0.6694370000000163
+            },
+            "executionMs": {
+              "p50": 18.73699099999999,
+              "p95": 22.85946200000012,
+              "p99": 22.85946200000012
+            },
+            "cpuMicros": 253366,
+            "driverReads": 160,
+            "driverPayloadBytes": 364850,
+            "fixtureGetCommands": 161,
+            "fixturePhysicalBodyBytes": 391049
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "1000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 1000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.888795999999985,
+              "p95": 2.9225179999999966,
+              "p99": 2.9225179999999966
+            },
+            "executionMs": {
+              "p50": 1.4746939999999995,
+              "p95": 2.53365500000001,
+              "p99": 2.53365500000001
+            },
+            "cpuMicros": 36870,
+            "driverReads": 50,
+            "driverPayloadBytes": 98750
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6461039999999798,
+              "p95": 1.657433000000026,
+              "p99": 1.657433000000026
+            },
+            "executionMs": {
+              "p50": 10.480354000000034,
+              "p95": 12.788690000000003,
+              "p99": 12.788690000000003
+            },
+            "cpuMicros": 148424,
+            "driverReads": 1150,
+            "driverPayloadBytes": 1432500
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.5075789999999643,
+              "p95": 1.73038200000002,
+              "p99": 1.73038200000002
+            },
+            "executionMs": {
+              "p50": 0.923893000000021,
+              "p95": 1.3318929999999796,
+              "p99": 1.3318929999999796
+            },
+            "cpuMicros": 24736,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.5990329999999631,
+              "p95": 0.7430480000000443,
+              "p99": 0.7430480000000443
+            },
+            "executionMs": {
+              "p50": 6.783717999999965,
+              "p95": 8.790257999999994,
+              "p99": 8.790257999999994
+            },
+            "cpuMicros": 103515,
+            "driverReads": 1150,
+            "driverPayloadBytes": 1432500
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.6767019999999775,
+              "p95": 1.8922709999999938,
+              "p99": 1.8922709999999938
+            },
+            "executionMs": {
+              "p50": 6.669590000000028,
+              "p95": 12.72362499999997,
+              "p99": 12.72362499999997
+            },
+            "cpuMicros": 128194,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "1000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 1000,
+        "strategy": "cost-based",
+        "analysisMs": 22.767536000000007,
+        "analysisReads": 108,
+        "analysisBytes": 133792,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8637379999999837,
+              "p95": 1.3781299999999987,
+              "p99": 1.3781299999999987
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.10239500000000135,
+              "p95": 0.23019899999999893,
+              "p99": 0.23019899999999893
+            },
+            "executionMs": {
+              "p50": 1.3249489999999753,
+              "p95": 2.052146999999991,
+              "p99": 2.052146999999991
+            },
+            "cpuMicros": 34914,
+            "driverReads": 50,
+            "driverPayloadBytes": 98750
+          },
+          {
+            "name": "unselective-index",
+            "access": "collection-scan",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.0609249999999975,
+              "p95": 2.1158029999999712,
+              "p99": 2.1158029999999712
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.25634900000000016,
+              "p95": 0.5734340000000202,
+              "p99": 0.5734340000000202
+            },
+            "executionMs": {
+              "p50": 9.336920999999961,
+              "p95": 11.513571000000013,
+              "p99": 11.513571000000013
+            },
+            "cpuMicros": 142185,
+            "driverReads": 1090,
+            "driverPayloadBytes": 1355190
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7087630000000331,
+              "p95": 0.9453040000000215,
+              "p99": 0.9453040000000215
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.23373700000001918,
+              "p95": 0.30536200000000235,
+              "p99": 0.30536200000000235
+            },
+            "executionMs": {
+              "p50": 1.2027049999999804,
+              "p95": 2.253300999999965,
+              "p99": 2.253300999999965
+            },
+            "cpuMicros": 26334,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8658730000000219,
+              "p95": 1.083898999999974,
+              "p99": 1.083898999999974
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3040200000000368,
+              "p95": 0.3911370000000147,
+              "p99": 0.3911370000000147
+            },
+            "executionMs": {
+              "p50": 1.3096089999999663,
+              "p95": 2.0154570000000263,
+              "p99": 2.0154570000000263
+            },
+            "cpuMicros": 31095,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.2388649999999757,
+              "p95": 2.840096000000017,
+              "p99": 2.840096000000017
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.4409919999999943,
+              "p95": 1.0786840000000097,
+              "p99": 1.0786840000000097
+            },
+            "executionMs": {
+              "p50": 7.826347999999996,
+              "p95": 13.374187000000006,
+              "p99": 13.374187000000006
+            },
+            "cpuMicros": 138844,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "100000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 1,
+      "stderr": "file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:191\n\t\t\t\tif (next > (scope.limits[key] ?? Number.MAX_SAFE_INTEGER)) throw new ResourceExhaustedError(key, scope.limits[key]);\n\t\t\t\t                                                                 ^\n\nResourceExhaustedError: Duraxis resource limit exceeded: workingBytes (limit 134217728); reduce the workload or explicitly configure a larger budget\n    at ResourceScope.change (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:191:70)\n    at Object.resize (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:210:9)\n    at SecondaryIndexManager.collectChanges (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3901:12)\n    at async SecondaryIndexManager.prepare (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3844:17)\n    at async CommitCoordinator.publish (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:5008:23)\n    at async file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4893:6\n    at async coordinateCommit (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3186:10)\n    at async CommitCoordinator.commit (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4882:11)\n    at async DuraxisDatabase.executeTransaction (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:10448:5)\n    at async file:///home/jojo/projects/ts/Duraxis/benchmarks/optimizer.mjs:77:5 {\n  resource: 'workingBytes',\n  limit: 134217728\n}\n\nNode.js v26.13.1\n",
+      "data": null,
+      "failedStdout": ""
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "100000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 1,
+      "stderr": "file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:191\n\t\t\t\tif (next > (scope.limits[key] ?? Number.MAX_SAFE_INTEGER)) throw new ResourceExhaustedError(key, scope.limits[key]);\n\t\t\t\t                                                                 ^\n\nResourceExhaustedError: Duraxis resource limit exceeded: workingBytes (limit 134217728); reduce the workload or explicitly configure a larger budget\n    at ResourceScope.change (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:191:70)\n    at Object.resize (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:210:9)\n    at SecondaryIndexManager.collectChanges (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3901:12)\n    at async SecondaryIndexManager.prepare (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3844:17)\n    at async CommitCoordinator.publish (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:5008:23)\n    at async file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4893:6\n    at async coordinateCommit (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3186:10)\n    at async CommitCoordinator.commit (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4882:11)\n    at async DuraxisDatabase.executeTransaction (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:10448:5)\n    at async file:///home/jojo/projects/ts/Duraxis/benchmarks/optimizer.mjs:77:5 {\n  resource: 'workingBytes',\n  limit: 134217728\n}\n\nNode.js v26.13.1\n",
+      "data": null,
+      "failedStdout": ""
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "40",
+        "BENCH_DOCUMENT_BYTES": "1000000",
+        "BENCH_REPEATS": "5",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 1,
+      "stderr": "file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:191\n\t\t\t\tif (next > (scope.limits[key] ?? Number.MAX_SAFE_INTEGER)) throw new ResourceExhaustedError(key, scope.limits[key]);\n\t\t\t\t                                                                 ^\n\nResourceExhaustedError: Duraxis resource limit exceeded: workingBytes (limit 134217728); reduce the workload or explicitly configure a larger budget\n    at ResourceScope.change (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:191:70)\n    at Object.resize (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:210:9)\n    at PreparedWrites.set (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3375:20)\n    at new PreparedWrites (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3363:43)\n    at CommitCoordinator.publish (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4931:19)\n    at file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4893:17\n    at async coordinateCommit (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3186:10)\n    at async CommitCoordinator.commit (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4882:11)\n    at async DuraxisDatabase.executeTransaction (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:10448:5)\n    at async file:///home/jojo/projects/ts/Duraxis/benchmarks/optimizer.mjs:77:5 {\n  resource: 'workingBytes',\n  limit: 134217728\n}\n\nNode.js v26.13.1\n",
+      "data": null,
+      "failedStdout": ""
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "40",
+        "BENCH_DOCUMENT_BYTES": "1000000",
+        "BENCH_REPEATS": "5",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 1,
+      "stderr": "file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:191\n\t\t\t\tif (next > (scope.limits[key] ?? Number.MAX_SAFE_INTEGER)) throw new ResourceExhaustedError(key, scope.limits[key]);\n\t\t\t\t                                                                 ^\n\nResourceExhaustedError: Duraxis resource limit exceeded: workingBytes (limit 134217728); reduce the workload or explicitly configure a larger budget\n    at ResourceScope.change (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:191:70)\n    at Object.resize (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:210:9)\n    at PreparedWrites.set (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3375:20)\n    at new PreparedWrites (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3363:43)\n    at CommitCoordinator.publish (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4931:19)\n    at file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4893:17\n    at async coordinateCommit (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:3186:10)\n    at async CommitCoordinator.commit (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:4882:11)\n    at async DuraxisDatabase.executeTransaction (file:///home/jojo/projects/ts/Duraxis/packages/core/dist/index.js:10448:5)\n    at async file:///home/jojo/projects/ts/Duraxis/benchmarks/optimizer.mjs:77:5 {\n  resource: 'workingBytes',\n  limit: 134217728\n}\n\nNode.js v26.13.1\n",
+      "data": null,
+      "failedStdout": ""
+    }
+  ],
+  "qualificationRuns": [
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "1000",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "20",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 1000,
+        "repeats": 20,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6287500000000819,
+              "p95": 0.860843000000159,
+              "p99": 1.5213229999999385
+            },
+            "executionMs": {
+              "p50": 0.9564159999999902,
+              "p95": 1.3305689999999686,
+              "p99": 1.5086200000000645
+            },
+            "cpuMicros": 45274,
+            "driverReads": 120,
+            "driverPayloadBytes": 437500
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6630650000001879,
+              "p95": 0.9699809999999616,
+              "p99": 2.79454399999986
+            },
+            "executionMs": {
+              "p50": 74.55450699999983,
+              "p95": 79.23540000000003,
+              "p99": 85.41369200000008
+            },
+            "cpuMicros": 1825913,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.5080599999996593,
+              "p95": 0.6919410000000425,
+              "p99": 0.7794279999998253
+            },
+            "executionMs": {
+              "p50": 2.2874360000000706,
+              "p95": 2.5904530000002524,
+              "p99": 6.854041999999936
+            },
+            "cpuMicros": 68527,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.616265999999996,
+              "p95": 0.7597999999998137,
+              "p99": 0.921458000000257
+            },
+            "executionMs": {
+              "p50": 65.15909500000043,
+              "p95": 69.38176299999986,
+              "p99": 82.82677599999988
+            },
+            "cpuMicros": 1538852,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.688654000000497,
+              "p95": 0.9638690000001588,
+              "p99": 1.1613569999999527
+            },
+            "executionMs": {
+              "p50": 32.80950099999973,
+              "p95": 38.82181700000001,
+              "p99": 40.287123999999494
+            },
+            "cpuMicros": 803761,
+            "driverReads": 1000,
+            "driverPayloadBytes": 2288660
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "1000",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "20",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 1000,
+        "repeats": 20,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 260.8487110000001,
+        "analysisReads": 1067,
+        "analysisBytes": 10323585,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.953610000000026,
+              "p95": 1.8716220000001158,
+              "p99": 3.1031530000000203
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.14264300000013463,
+              "p95": 0.27736000000004424,
+              "p99": 0.4031800000000203
+            },
+            "executionMs": {
+              "p50": 1.8693480000001728,
+              "p95": 3.0470739999998386,
+              "p99": 3.296135999999933
+            },
+            "cpuMicros": 83179,
+            "driverReads": 120,
+            "driverPayloadBytes": 437500
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9902000000001863,
+              "p95": 2.282604999999876,
+              "p99": 2.863416000000143
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3000120000001516,
+              "p95": 0.6306239999998979,
+              "p99": 0.9749409999999443
+            },
+            "executionMs": {
+              "p50": 80.00340700000015,
+              "p95": 129.83973700000024,
+              "p99": 133.56053699999984
+            },
+            "cpuMicros": 2156836,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8346729999998388,
+              "p95": 1.1705549999996947,
+              "p99": 1.2743419999997059
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2216430000003129,
+              "p95": 0.30322800000021743,
+              "p99": 0.40041400000018257
+            },
+            "executionMs": {
+              "p50": 2.6589050000002317,
+              "p95": 3.769474000000173,
+              "p99": 5.442751999999928
+            },
+            "cpuMicros": 90196,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7940959999996267,
+              "p95": 0.9619460000003528,
+              "p99": 1.0471679999996013
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.27447299999994357,
+              "p95": 0.4487269999999626,
+              "p99": 0.5268160000000535
+            },
+            "executionMs": {
+              "p50": 2.7284670000003644,
+              "p95": 5.266241000000264,
+              "p99": 6.2718409999997675
+            },
+            "cpuMicros": 97318,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.9470469999996567,
+              "p95": 1.7844049999998788,
+              "p99": 2.121487999999772
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.35327499999948486,
+              "p95": 0.6112459999999373,
+              "p99": 0.8070599999996375
+            },
+            "executionMs": {
+              "p50": 34.49256299999979,
+              "p95": 53.535219000000325,
+              "p99": 61.223723000000064
+            },
+            "cpuMicros": 869701,
+            "driverReads": 1000,
+            "driverPayloadBytes": 2288660
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "disk",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "disk",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.4127559999999448,
+              "p95": 2.295381000000134,
+              "p99": 2.295381000000134
+            },
+            "executionMs": {
+              "p50": 4.967520999999806,
+              "p95": 6.022404999999935,
+              "p99": 6.022404999999935
+            },
+            "cpuMicros": 70903,
+            "driverReads": 50,
+            "driverPayloadBytes": 234340
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.402206999999862,
+              "p95": 5.006915999999819,
+              "p99": 5.006915999999819
+            },
+            "executionMs": {
+              "p50": 251.3928860000001,
+              "p95": 344.03010500000005,
+              "p99": 344.03010500000005
+            },
+            "cpuMicros": 2593083,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.1213800000000447,
+              "p95": 1.2410279999999148,
+              "p99": 1.2410279999999148
+            },
+            "executionMs": {
+              "p50": 7.073730000000069,
+              "p95": 8.891490999999405,
+              "p99": 8.891490999999405
+            },
+            "cpuMicros": 91647,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.187687000000551,
+              "p95": 1.58007600000019,
+              "p99": 1.58007600000019
+            },
+            "executionMs": {
+              "p50": 212.91656799999964,
+              "p95": 252.18771300000026,
+              "p99": 252.18771300000026
+            },
+            "cpuMicros": 2185657,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.3277739999994083,
+              "p95": 3.380232000000433,
+              "p99": 3.380232000000433
+            },
+            "executionMs": {
+              "p50": 22.611417000000074,
+              "p95": 26.24294800000007,
+              "p99": 26.24294800000007
+            },
+            "cpuMicros": 283902,
+            "driverReads": 160,
+            "driverPayloadBytes": 433430
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "disk",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "disk",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 353.9554780000001,
+        "analysisReads": 320,
+        "analysisBytes": 3237747,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.5773910000000342,
+              "p95": 2.2821859999999106,
+              "p99": 2.2821859999999106
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.13429600000017672,
+              "p95": 0.24326399999995374,
+              "p99": 0.24326399999995374
+            },
+            "executionMs": {
+              "p50": 4.31918399999995,
+              "p95": 5.776395999999977,
+              "p99": 5.776395999999977
+            },
+            "cpuMicros": 66767,
+            "driverReads": 50,
+            "driverPayloadBytes": 234340
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.7312849999998434,
+              "p95": 4.538642999999865,
+              "p99": 4.538642999999865
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.28174799999987954,
+              "p95": 0.6484980000000178,
+              "p99": 0.6484980000000178
+            },
+            "executionMs": {
+              "p50": 264.559847,
+              "p95": 336.16227000000026,
+              "p99": 336.16227000000026
+            },
+            "cpuMicros": 2767772,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.3798340000003009,
+              "p95": 1.7726929999998902,
+              "p99": 1.7726929999998902
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.24306400000023132,
+              "p95": 0.3281669999996666,
+              "p99": 0.3281669999996666
+            },
+            "executionMs": {
+              "p50": 7.680239999999685,
+              "p95": 9.365265999999792,
+              "p99": 9.365265999999792
+            },
+            "cpuMicros": 102163,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.7613099999998667,
+              "p95": 2.533926999999494,
+              "p99": 2.533926999999494
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3322540000008303,
+              "p95": 0.5474139999996623,
+              "p99": 0.5474139999996623
+            },
+            "executionMs": {
+              "p50": 9.680657999999312,
+              "p95": 11.11747699999978,
+              "p99": 11.11747699999978
+            },
+            "cpuMicros": 116481,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.932198000000426,
+              "p95": 2.2659850000000006,
+              "p99": 2.2659850000000006
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3675810000004276,
+              "p95": 0.6150239999997211,
+              "p99": 0.6150239999997211
+            },
+            "executionMs": {
+              "p50": 26.82992000000013,
+              "p95": 28.237544999999955,
+              "p99": 28.237544999999955
+            },
+            "cpuMicros": 308332,
+            "driverReads": 160,
+            "driverPayloadBytes": 433430
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "s3-fixture",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "s3-fixture",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9830769999999802,
+              "p95": 1.4974369999999908,
+              "p99": 1.4974369999999908
+            },
+            "executionMs": {
+              "p50": 2.152398000000062,
+              "p95": 3.7071359999999913,
+              "p99": 3.7071359999999913
+            },
+            "cpuMicros": 44313,
+            "driverReads": 50,
+            "driverPayloadBytes": 214430,
+            "fixtureGetCommands": 50,
+            "fixturePhysicalBodyBytes": 222030
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8847289999998793,
+              "p95": 0.9854500000000144,
+              "p99": 0.9854500000000144
+            },
+            "executionMs": {
+              "p50": 52.63278700000001,
+              "p95": 74.54838799999993,
+              "p99": 74.54838799999993
+            },
+            "cpuMicros": 749097,
+            "driverReads": 3370,
+            "driverPayloadBytes": 30957500,
+            "fixtureGetCommands": 3370,
+            "fixturePhysicalBodyBytes": 31469740
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6322569999999814,
+              "p95": 6.711109999999962,
+              "p99": 6.711109999999962
+            },
+            "executionMs": {
+              "p50": 1.9833549999998468,
+              "p95": 2.6563999999998487,
+              "p99": 2.6563999999998487
+            },
+            "cpuMicros": 53535,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 110,
+            "fixturePhysicalBodyBytes": 562440
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7094850000000861,
+              "p95": 1.2099800000000869,
+              "p99": 1.2099800000000869
+            },
+            "executionMs": {
+              "p50": 48.065000000000055,
+              "p95": 71.42150100000003,
+              "p99": 71.42150100000003
+            },
+            "cpuMicros": 694966,
+            "driverReads": 3370,
+            "driverPayloadBytes": 30957500,
+            "fixtureGetCommands": 3370,
+            "fixturePhysicalBodyBytes": 31469740
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.7514639999999417,
+              "p95": 4.616631999999981,
+              "p99": 4.616631999999981
+            },
+            "executionMs": {
+              "p50": 12.63688000000002,
+              "p95": 15.944692999999916,
+              "p99": 15.944692999999916
+            },
+            "cpuMicros": 192270,
+            "driverReads": 160,
+            "driverPayloadBytes": 364850,
+            "fixtureGetCommands": 160,
+            "fixturePhysicalBodyBytes": 389170
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "s3-fixture",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "s3-fixture",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 142.41422899999998,
+        "analysisReads": 320,
+        "analysisBytes": 3097914,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9833269999999175,
+              "p95": 1.7085510000000568,
+              "p99": 1.7085510000000568
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.1067840000000615,
+              "p95": 0.24191099999995913,
+              "p99": 0.24191099999995913
+            },
+            "executionMs": {
+              "p50": 2.0194950000000063,
+              "p95": 3.310348999999974,
+              "p99": 3.310348999999974
+            },
+            "cpuMicros": 46907,
+            "driverReads": 50,
+            "driverPayloadBytes": 214430,
+            "fixtureGetCommands": 50,
+            "fixturePhysicalBodyBytes": 222030
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.960072000000082,
+              "p95": 1.5622419999999693,
+              "p99": 1.5622419999999693
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2432850000000144,
+              "p95": 0.4609289999999646,
+              "p99": 0.4609289999999646
+            },
+            "executionMs": {
+              "p50": 52.566834999999855,
+              "p95": 71.52089000000001,
+              "p99": 71.52089000000001
+            },
+            "cpuMicros": 711339,
+            "driverReads": 3370,
+            "driverPayloadBytes": 30957500,
+            "fixtureGetCommands": 3370,
+            "fixturePhysicalBodyBytes": 31469740
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8094550000000709,
+              "p95": 1.2054699999998775,
+              "p99": 1.2054699999998775
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.23382599999990816,
+              "p95": 0.3690449999999146,
+              "p99": 0.3690449999999146
+            },
+            "executionMs": {
+              "p50": 2.3110710000000836,
+              "p95": 2.8405519999998887,
+              "p99": 2.8405519999998887
+            },
+            "cpuMicros": 38583,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 110,
+            "fixturePhysicalBodyBytes": 562440
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9112789999999222,
+              "p95": 1.0913630000000012,
+              "p99": 1.0913630000000012
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.32345699999996214,
+              "p95": 0.43292699999983597,
+              "p99": 0.43292699999983597
+            },
+            "executionMs": {
+              "p50": 2.3597339999998894,
+              "p95": 5.707683999999972,
+              "p99": 5.707683999999972
+            },
+            "cpuMicros": 54456,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 110,
+            "fixturePhysicalBodyBytes": 562440
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.017041000000063,
+              "p95": 1.4350290000002133,
+              "p99": 1.4350290000002133
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3265729999998257,
+              "p95": 0.4876099999999042,
+              "p99": 0.4876099999999042
+            },
+            "executionMs": {
+              "p50": 13.59374600000001,
+              "p95": 16.373251999999866,
+              "p99": 16.373251999999866
+            },
+            "cpuMicros": 183603,
+            "driverReads": 160,
+            "driverPayloadBytes": 364850,
+            "fixtureGetCommands": 160,
+            "fixturePhysicalBodyBytes": 389170
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "1000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 1000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7949580000000083,
+              "p95": 1.4836919999999907,
+              "p99": 1.4836919999999907
+            },
+            "executionMs": {
+              "p50": 1.2526909999999987,
+              "p95": 2.5609879999999805,
+              "p99": 2.5609879999999805
+            },
+            "cpuMicros": 32753,
+            "driverReads": 50,
+            "driverPayloadBytes": 98750
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6466039999999964,
+              "p95": 1.5944830000000252,
+              "p99": 1.5944830000000252
+            },
+            "executionMs": {
+              "p50": 10.637372999999997,
+              "p95": 12.094853,
+              "p99": 12.094853
+            },
+            "cpuMicros": 151427,
+            "driverReads": 1150,
+            "driverPayloadBytes": 1432500
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.498862000000031,
+              "p95": 0.9299050000000193,
+              "p99": 0.9299050000000193
+            },
+            "executionMs": {
+              "p50": 1.0515669999999773,
+              "p95": 2.538004000000001,
+              "p99": 2.538004000000001
+            },
+            "cpuMicros": 23555,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6072389999999928,
+              "p95": 0.806178999999986,
+              "p99": 0.806178999999986
+            },
+            "executionMs": {
+              "p50": 7.079741000000013,
+              "p95": 8.216412000000048,
+              "p99": 8.216412000000048
+            },
+            "cpuMicros": 102840,
+            "driverReads": 1150,
+            "driverPayloadBytes": 1432500
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.6769319999999652,
+              "p95": 1.6550589999999943,
+              "p99": 1.6550589999999943
+            },
+            "executionMs": {
+              "p50": 6.511177999999973,
+              "p95": 11.988302000000033,
+              "p99": 11.988302000000033
+            },
+            "cpuMicros": 126515,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "1000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 1000,
+        "strategy": "cost-based",
+        "analysisMs": 22.41461000000001,
+        "analysisReads": 108,
+        "analysisBytes": 133792,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.81245100000001,
+              "p95": 1.5611200000000167,
+              "p99": 1.5611200000000167
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.11358699999999544,
+              "p95": 0.2923879999999883,
+              "p99": 0.2923879999999883
+            },
+            "executionMs": {
+              "p50": 1.2374320000000125,
+              "p95": 2.379794000000004,
+              "p99": 2.379794000000004
+            },
+            "cpuMicros": 33116,
+            "driverReads": 50,
+            "driverPayloadBytes": 98750
+          },
+          {
+            "name": "unselective-index",
+            "access": "collection-scan",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9350239999999985,
+              "p95": 1.7518759999999816,
+              "p99": 1.7518759999999816
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.260817999999972,
+              "p95": 1.0997910000000104,
+              "p99": 1.0997910000000104
+            },
+            "executionMs": {
+              "p50": 9.39610399999998,
+              "p95": 12.83193,
+              "p99": 12.83193
+            },
+            "cpuMicros": 140795,
+            "driverReads": 1090,
+            "driverPayloadBytes": 1355190
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6998859999999922,
+              "p95": 0.9032129999999938,
+              "p99": 0.9032129999999938
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.20578299999999672,
+              "p95": 0.39700799999997116,
+              "p99": 0.39700799999997116
+            },
+            "executionMs": {
+              "p50": 1.3124950000000126,
+              "p95": 2.293568999999991,
+              "p99": 2.293568999999991
+            },
+            "cpuMicros": 27588,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8944970000000012,
+              "p95": 1.2768270000000257,
+              "p99": 1.2768270000000257
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3134790000000294,
+              "p95": 0.45867599999996855,
+              "p99": 0.45867599999996855
+            },
+            "executionMs": {
+              "p50": 1.4159730000000081,
+              "p95": 2.6183070000000157,
+              "p99": 2.6183070000000157
+            },
+            "cpuMicros": 34160,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.9291939999999954,
+              "p95": 1.4736330000000066,
+              "p99": 1.4736330000000066
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3558689999999842,
+              "p95": 0.4519730000000095,
+              "p99": 0.4519730000000095
+            },
+            "executionMs": {
+              "p50": 6.770824000000005,
+              "p95": 7.862436000000002,
+              "p99": 7.862436000000002
+            },
+            "cpuMicros": 101166,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "100000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 100000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8793589999999654,
+              "p95": 1.2513790000000427,
+              "p99": 1.2513790000000427
+            },
+            "executionMs": {
+              "p50": 1.8518640000000346,
+              "p95": 2.445277000000033,
+              "p99": 2.445277000000033
+            },
+            "cpuMicros": 52673,
+            "driverReads": 50,
+            "driverPayloadBytes": 1088750
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6646789999999783,
+              "p95": 0.9740090000000237,
+              "p99": 0.9740090000000237
+            },
+            "executionMs": {
+              "p50": 22.54808700000001,
+              "p95": 29.423821000000032,
+              "p99": 29.423821000000032
+            },
+            "cpuMicros": 282045,
+            "driverReads": 1150,
+            "driverPayloadBytes": 99442500
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.5106949999999415,
+              "p95": 0.6669830000000729,
+              "p99": 0.6669830000000729
+            },
+            "executionMs": {
+              "p50": 1.0462770000000319,
+              "p95": 1.8035120000000688,
+              "p99": 1.8035120000000688
+            },
+            "cpuMicros": 19395,
+            "driverReads": 70,
+            "driverPayloadBytes": 1117460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.5834540000000743,
+              "p95": 0.7606910000000653,
+              "p99": 0.7606910000000653
+            },
+            "executionMs": {
+              "p50": 21.348418000000038,
+              "p95": 23.109750000000076,
+              "p99": 23.109750000000076
+            },
+            "cpuMicros": 259570,
+            "driverReads": 1150,
+            "driverPayloadBytes": 99442500
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.7880750000000489,
+              "p95": 1.1155189999999493,
+              "p99": 1.1155189999999493
+            },
+            "executionMs": {
+              "p50": 6.646916999999917,
+              "p95": 8.913122999999928,
+              "p99": 8.913122999999928
+            },
+            "cpuMicros": 103391,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "100000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 100000,
+        "strategy": "cost-based",
+        "analysisMs": 170.37154299999997,
+        "analysisReads": 108,
+        "analysisBytes": 10033792,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9647620000000074,
+              "p95": 1.1683100000000195,
+              "p99": 1.1683100000000195
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.09975000000002865,
+              "p95": 0.19636399999996001,
+              "p99": 0.19636399999996001
+            },
+            "executionMs": {
+              "p50": 1.719773000000032,
+              "p95": 2.180621999999971,
+              "p99": 2.180621999999971
+            },
+            "cpuMicros": 34847,
+            "driverReads": 50,
+            "driverPayloadBytes": 1088750
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.0047080000000506,
+              "p95": 1.3258100000000468,
+              "p99": 1.3258100000000468
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.32350700000006327,
+              "p95": 0.4153029999999944,
+              "p99": 0.4153029999999944
+            },
+            "executionMs": {
+              "p50": 25.220878999999968,
+              "p95": 34.13301799999999,
+              "p99": 34.13301799999999
+            },
+            "cpuMicros": 306823,
+            "driverReads": 1150,
+            "driverPayloadBytes": 99442500
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.766112000000021,
+              "p95": 1.1464680000000271,
+              "p99": 1.1464680000000271
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2317720000000918,
+              "p95": 0.3694150000000036,
+              "p99": 0.3694150000000036
+            },
+            "executionMs": {
+              "p50": 1.3618390000000318,
+              "p95": 1.7009070000000293,
+              "p99": 1.7009070000000293
+            },
+            "cpuMicros": 28575,
+            "driverReads": 70,
+            "driverPayloadBytes": 1117460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9781269999999722,
+              "p95": 1.2880290000000514,
+              "p99": 1.2880290000000514
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.4106339999999591,
+              "p95": 0.5496290000000954,
+              "p99": 0.5496290000000954
+            },
+            "executionMs": {
+              "p50": 1.4356899999999087,
+              "p95": 1.8871219999999767,
+              "p99": 1.8871219999999767
+            },
+            "cpuMicros": 31720,
+            "driverReads": 70,
+            "driverPayloadBytes": 1117460
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.9399439999999686,
+              "p95": 1.3477419999999256,
+              "p99": 1.3477419999999256
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3782420000000002,
+              "p95": 0.561392000000069,
+              "p99": 0.561392000000069
+            },
+            "executionMs": {
+              "p50": 6.2293699999999035,
+              "p95": 8.440639000000033,
+              "p99": 8.440639000000033
+            },
+            "cpuMicros": 100680,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "40",
+        "BENCH_DOCUMENT_BYTES": "1000000",
+        "BENCH_REPEATS": "5",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 40,
+        "repeats": 5,
+        "documentBytes": 1000000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.920065999999963,
+              "p95": 1.1167409999999904,
+              "p99": 1.1167409999999904
+            },
+            "executionMs": {
+              "p50": 3.0375980000000027,
+              "p95": 4.976197999999954,
+              "p99": 4.976197999999954
+            },
+            "cpuMicros": 26944,
+            "driverReads": 25,
+            "driverPayloadBytes": 5040095
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8926840000000311,
+              "p95": 1.1550849999999855,
+              "p99": 1.1550849999999855
+            },
+            "executionMs": {
+              "p50": 69.04700899999989,
+              "p95": 69.12305299999991,
+              "p99": 69.12305299999991
+            },
+            "cpuMicros": 363797,
+            "driverReads": 235,
+            "driverPayloadBytes": 195097710
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.5604090000000497,
+              "p95": 0.6485580000000937,
+              "p99": 0.6485580000000937
+            },
+            "executionMs": {
+              "p50": 2.470113999999967,
+              "p95": 2.5892920000000004,
+              "p99": 2.5892920000000004
+            },
+            "cpuMicros": 16597,
+            "driverReads": 35,
+            "driverPayloadBytes": 5050410
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7301939999999831,
+              "p95": 1.183569000000034,
+              "p99": 1.183569000000034
+            },
+            "executionMs": {
+              "p50": 68.4682449999998,
+              "p95": 74.77320800000007,
+              "p99": 74.77320800000007
+            },
+            "cpuMicros": 387932,
+            "driverReads": 235,
+            "driverPayloadBytes": 195097710
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.895127999999886,
+              "p95": 1.0476599999999507,
+              "p99": 1.0476599999999507
+            },
+            "executionMs": {
+              "p50": 4.3383000000001175,
+              "p95": 4.7960239999999885,
+              "p99": 4.7960239999999885
+            },
+            "cpuMicros": 35000,
+            "driverReads": 25,
+            "driverPayloadBytes": 39680
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "40",
+        "BENCH_DOCUMENT_BYTES": "1000000",
+        "BENCH_REPEATS": "5",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 40,
+        "repeats": 5,
+        "documentBytes": 1000000,
+        "strategy": "cost-based",
+        "analysisMs": 866.1983799999999,
+        "analysisReads": 44,
+        "analysisBytes": 40014432,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.047117999999955,
+              "p95": 1.1923859999999422,
+              "p99": 1.1923859999999422
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.12865499999998065,
+              "p95": 0.18757800000003044,
+              "p99": 0.18757800000003044
+            },
+            "executionMs": {
+              "p50": 4.645647000000054,
+              "p95": 5.256794000000127,
+              "p99": 5.256794000000127
+            },
+            "cpuMicros": 31227,
+            "driverReads": 25,
+            "driverPayloadBytes": 5040095
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9918930000001183,
+              "p95": 1.2124039999998786,
+              "p99": 1.2124039999998786
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3374739999999292,
+              "p95": 0.39143699999999626,
+              "p99": 0.39143699999999626
+            },
+            "executionMs": {
+              "p50": 98.49117799999999,
+              "p95": 99.15439300000003,
+              "p99": 99.15439300000003
+            },
+            "cpuMicros": 511232,
+            "driverReads": 235,
+            "driverPayloadBytes": 195097710
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8491509999998925,
+              "p95": 1.3609169999999722,
+              "p99": 1.3609169999999722
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2598960000000261,
+              "p95": 0.3999830000000202,
+              "p99": 0.3999830000000202
+            },
+            "executionMs": {
+              "p50": 3.5155899999999747,
+              "p95": 4.2543000000000575,
+              "p99": 4.2543000000000575
+            },
+            "cpuMicros": 28458,
+            "driverReads": 35,
+            "driverPayloadBytes": 5050410
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8264270000001943,
+              "p95": 1.3067540000001827,
+              "p99": 1.3067540000001827
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3090700000000197,
+              "p95": 0.5026389999998173,
+              "p99": 0.5026389999998173
+            },
+            "executionMs": {
+              "p50": 3.4794109999998,
+              "p95": 3.907607999999982,
+              "p99": 3.907607999999982
+            },
+            "cpuMicros": 24641,
+            "driverReads": 35,
+            "driverPayloadBytes": 5050410
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.8264979999999014,
+              "p95": 1.4134079999998903,
+              "p99": 1.4134079999998903
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3329060000000936,
+              "p95": 0.5327170000000478,
+              "p99": 0.5327170000000478
+            },
+            "executionMs": {
+              "p50": 4.010745999999926,
+              "p95": 5.66246799999999,
+              "p99": 5.66246799999999
+            },
+            "cpuMicros": 39435,
+            "driverReads": 25,
+            "driverPayloadBytes": 39680
+          }
+        ]
+      },
+      "failedStdout": null
+    }
+  ],
+  "qualificationMethod": "Sequential benchmark processes after build and tests completed. Machine not exclusively reserved. No test runner concurrent. Bounded write batches reduced for documents larger than 64 KiB. Each request/byte total covers repeated explain plus execution. Initial attempts and failures above are preserved.",
+  "qualificationFinishedAt": "2026-12-08T12:44:56.862462+00:00",
+  "finalRuns": [
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "1000",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "20",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 1000,
+        "repeats": 20,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9207680000001801,
+              "p95": 1.5661199999999553,
+              "p99": 2.9731050000000323
+            },
+            "executionMs": {
+              "p50": 1.6881120000000465,
+              "p95": 2.30261500000006,
+              "p99": 2.7090189999998984
+            },
+            "cpuMicros": 68846,
+            "driverReads": 120,
+            "driverPayloadBytes": 437500
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7183419999998932,
+              "p95": 1.0022229999999581,
+              "p99": 1.0531499999999596
+            },
+            "executionMs": {
+              "p50": 76.66884500000015,
+              "p95": 91.52060699999993,
+              "p99": 93.68917699999997
+            },
+            "cpuMicros": 1903767,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9948179999996682,
+              "p95": 2.3475100000000566,
+              "p99": 2.643605000000207
+            },
+            "executionMs": {
+              "p50": 4.6151669999999285,
+              "p95": 12.308952000000318,
+              "p99": 12.405103999999938
+            },
+            "cpuMicros": 149257,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7417759999998452,
+              "p95": 0.8991359999999986,
+              "p99": 1.9040549999999712
+            },
+            "executionMs": {
+              "p50": 71.16657199999918,
+              "p95": 95.52050099999997,
+              "p99": 96.20769500000006
+            },
+            "cpuMicros": 1729117,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.7471860000005108,
+              "p95": 1.9823930000002292,
+              "p99": 2.247750000000451
+            },
+            "executionMs": {
+              "p50": 33.22739399999955,
+              "p95": 41.40343899999971,
+              "p99": 44.59172300000046
+            },
+            "cpuMicros": 848382,
+            "driverReads": 1000,
+            "driverPayloadBytes": 2288660
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "1000",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "20",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 1000,
+        "repeats": 20,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 117.417283,
+        "analysisReads": 1067,
+        "analysisBytes": 10323585,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6224579999998241,
+              "p95": 1.1050780000000486,
+              "p99": 1.4025070000000142
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.07794899999998961,
+              "p95": 0.18017399999985173,
+              "p99": 0.1968850000000657
+            },
+            "executionMs": {
+              "p50": 0.9941369999999097,
+              "p95": 1.4350079999999252,
+              "p99": 1.8948060000000169
+            },
+            "cpuMicros": 48783,
+            "driverReads": 120,
+            "driverPayloadBytes": 437500
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9188529999996717,
+              "p95": 1.14081699999997,
+              "p99": 1.2474110000000564
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.24674099999992904,
+              "p95": 0.378481999999849,
+              "p99": 0.43747499999994943
+            },
+            "executionMs": {
+              "p50": 76.48395900000014,
+              "p95": 87.47667000000001,
+              "p99": 87.50317199999972
+            },
+            "cpuMicros": 1944991,
+            "driverReads": 22460,
+            "driverPayloadBytes": 206263100
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7967310000003636,
+              "p95": 1.076184000000012,
+              "p99": 4.435095000000274
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.23078000000032262,
+              "p95": 0.36405500000000757,
+              "p99": 0.3981499999999869
+            },
+            "executionMs": {
+              "p50": 2.568600999999944,
+              "p95": 3.5373609999996916,
+              "p99": 5.5181500000003325
+            },
+            "cpuMicros": 96155,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8023119999998016,
+              "p95": 0.9607540000001791,
+              "p99": 1.0670159999999669
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.28413199999977223,
+              "p95": 0.4008650000000671,
+              "p99": 0.5352809999999408
+            },
+            "executionMs": {
+              "p50": 2.7496180000002823,
+              "p95": 3.257176999999956,
+              "p99": 6.145549000000301
+            },
+            "cpuMicros": 89853,
+            "driverReads": 580,
+            "driverPayloadBytes": 3337340
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.0083049999998366,
+              "p95": 2.1201179999998203,
+              "p99": 2.376318000000083
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.32978000000002794,
+              "p95": 0.5648280000000341,
+              "p99": 0.6734459999997853
+            },
+            "executionMs": {
+              "p50": 31.564888999999766,
+              "p95": 56.127966000000015,
+              "p99": 63.24219800000037
+            },
+            "cpuMicros": 835751,
+            "driverReads": 1000,
+            "driverPayloadBytes": 2288660
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "disk",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "disk",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.7072500000001583,
+              "p95": 1.9955219999999372,
+              "p99": 1.9955219999999372
+            },
+            "executionMs": {
+              "p50": 4.39720699999998,
+              "p95": 6.513419000000113,
+              "p99": 6.513419000000113
+            },
+            "cpuMicros": 66170,
+            "driverReads": 50,
+            "driverPayloadBytes": 234340
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.4610560000000987,
+              "p95": 2.8993020000002616,
+              "p99": 2.8993020000002616
+            },
+            "executionMs": {
+              "p50": 282.6429700000001,
+              "p95": 370.5237340000001,
+              "p99": 370.5237340000001
+            },
+            "cpuMicros": 2881389,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.1605769999996483,
+              "p95": 1.6921259999999165,
+              "p99": 1.6921259999999165
+            },
+            "executionMs": {
+              "p50": 8.053074000000379,
+              "p95": 9.895127000000684,
+              "p99": 9.895127000000684
+            },
+            "cpuMicros": 103637,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.169181999999637,
+              "p95": 3.2543359999999666,
+              "p99": 3.2543359999999666
+            },
+            "executionMs": {
+              "p50": 248.15430800000013,
+              "p95": 312.34336900000017,
+              "p99": 312.34336900000017
+            },
+            "cpuMicros": 2473035,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.412637000000359,
+              "p95": 2.010377999999946,
+              "p99": 2.010377999999946
+            },
+            "executionMs": {
+              "p50": 23.051306000000295,
+              "p95": 27.138554999999542,
+              "p99": 27.138554999999542
+            },
+            "cpuMicros": 286464,
+            "driverReads": 160,
+            "driverPayloadBytes": 433430
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "disk",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "disk",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 312.1929889999999,
+        "analysisReads": 320,
+        "analysisBytes": 3237747,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.3254799999999705,
+              "p95": 2.3929480000001604,
+              "p99": 2.3929480000001604
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.12891599999989012,
+              "p95": 0.2366819999999734,
+              "p99": 0.2366819999999734
+            },
+            "executionMs": {
+              "p50": 3.650590000000193,
+              "p95": 5.399124000000029,
+              "p99": 5.399124000000029
+            },
+            "cpuMicros": 61705,
+            "driverReads": 50,
+            "driverPayloadBytes": 234340
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.59713899999997,
+              "p95": 3.98070000000007,
+              "p99": 3.98070000000007
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.26216100000010556,
+              "p95": 0.5251720000001114,
+              "p99": 0.5251720000001114
+            },
+            "executionMs": {
+              "p50": 248.3072830000001,
+              "p95": 285.952548,
+              "p99": 285.952548
+            },
+            "cpuMicros": 2566742,
+            "driverReads": 3370,
+            "driverPayloadBytes": 32430050
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.2929379999995945,
+              "p95": 1.853769000000284,
+              "p99": 1.853769000000284
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2262510000000475,
+              "p95": 0.3634940000001734,
+              "p99": 0.3634940000001734
+            },
+            "executionMs": {
+              "p50": 7.1681250000001455,
+              "p95": 9.632958999999573,
+              "p99": 9.632958999999573
+            },
+            "cpuMicros": 98701,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.316333000000668,
+              "p95": 1.5475340000002689,
+              "p99": 1.5475340000002689
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2948630000000776,
+              "p95": 0.43499100000008184,
+              "p99": 0.43499100000008184
+            },
+            "executionMs": {
+              "p50": 7.640425999999934,
+              "p95": 9.518860000000132,
+              "p99": 9.518860000000132
+            },
+            "cpuMicros": 92935,
+            "driverReads": 110,
+            "driverPayloadBytes": 592050
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.7295109999995475,
+              "p95": 2.9528769999997166,
+              "p99": 2.9528769999997166
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.34894600000006903,
+              "p95": 0.5094419999995807,
+              "p99": 0.5094419999995807
+            },
+            "executionMs": {
+              "p50": 25.50590000000011,
+              "p95": 36.90683600000011,
+              "p99": 36.90683600000011
+            },
+            "cpuMicros": 325766,
+            "driverReads": 160,
+            "driverPayloadBytes": 433430
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "s3-fixture",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "s3-fixture",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.044234000000074,
+              "p95": 1.516243999999915,
+              "p99": 1.516243999999915
+            },
+            "executionMs": {
+              "p50": 2.299660000000017,
+              "p95": 4.463149999999928,
+              "p99": 4.463149999999928
+            },
+            "cpuMicros": 46272,
+            "driverReads": 50,
+            "driverPayloadBytes": 214430,
+            "fixtureGetCommands": 50,
+            "fixturePhysicalBodyBytes": 222030
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.1103089999999156,
+              "p95": 3.5272130000000743,
+              "p99": 3.5272130000000743
+            },
+            "executionMs": {
+              "p50": 82.64263399999993,
+              "p95": 130.26315,
+              "p99": 130.26315
+            },
+            "cpuMicros": 1102851,
+            "driverReads": 3370,
+            "driverPayloadBytes": 30957500,
+            "fixtureGetCommands": 3370,
+            "fixturePhysicalBodyBytes": 31469740
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8106970000001184,
+              "p95": 1.4142300000000887,
+              "p99": 1.4142300000000887
+            },
+            "executionMs": {
+              "p50": 2.950693000000001,
+              "p95": 10.14820399999985,
+              "p99": 10.14820399999985
+            },
+            "cpuMicros": 63463,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 110,
+            "fixturePhysicalBodyBytes": 562440
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8181719999997767,
+              "p95": 6.107956999999942,
+              "p99": 6.107956999999942
+            },
+            "executionMs": {
+              "p50": 54.88878099999988,
+              "p95": 77.21981000000005,
+              "p99": 77.21981000000005
+            },
+            "cpuMicros": 802130,
+            "driverReads": 3370,
+            "driverPayloadBytes": 30957500,
+            "fixtureGetCommands": 3370,
+            "fixturePhysicalBodyBytes": 31469740
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.8259560000001329,
+              "p95": 2.0134939999998096,
+              "p99": 2.0134939999998096
+            },
+            "executionMs": {
+              "p50": 16.165169999999762,
+              "p95": 27.112346000000343,
+              "p99": 27.112346000000343
+            },
+            "cpuMicros": 260614,
+            "driverReads": 160,
+            "driverPayloadBytes": 364850,
+            "fixtureGetCommands": 160,
+            "fixturePhysicalBodyBytes": 389170
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "s3-fixture",
+        "BENCH_SIZE": "300",
+        "BENCH_DOCUMENT_BYTES": "10000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "s3-fixture",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 300,
+        "repeats": 10,
+        "documentBytes": 10000,
+        "strategy": "cost-based",
+        "analysisMs": 99.69023000000004,
+        "analysisReads": 320,
+        "analysisBytes": 3097914,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9453849999999875,
+              "p95": 3.435167999999976,
+              "p99": 3.435167999999976
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.12979699999993954,
+              "p95": 0.31708499999990636,
+              "p99": 0.31708499999990636
+            },
+            "executionMs": {
+              "p50": 2.0275100000000066,
+              "p95": 3.528927000000067,
+              "p99": 3.528927000000067
+            },
+            "cpuMicros": 53578,
+            "driverReads": 50,
+            "driverPayloadBytes": 214430,
+            "fixtureGetCommands": 50,
+            "fixturePhysicalBodyBytes": 222030
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.2294469999999365,
+              "p95": 1.5988820000000032,
+              "p99": 1.5988820000000032
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.27991500000007363,
+              "p95": 0.4426749999998947,
+              "p99": 0.4426749999998947
+            },
+            "executionMs": {
+              "p50": 63.73315400000001,
+              "p95": 93.05560300000013,
+              "p99": 93.05560300000013
+            },
+            "cpuMicros": 862873,
+            "driverReads": 3370,
+            "driverPayloadBytes": 30957500,
+            "fixtureGetCommands": 3370,
+            "fixturePhysicalBodyBytes": 31469740
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9172110000001794,
+              "p95": 1.2508680000000822,
+              "p99": 1.2508680000000822
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.23392699999999422,
+              "p95": 0.3757270000000972,
+              "p99": 0.3757270000000972
+            },
+            "executionMs": {
+              "p50": 2.518868999999995,
+              "p95": 4.163814000000002,
+              "p99": 4.163814000000002
+            },
+            "cpuMicros": 42139,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 110,
+            "fixturePhysicalBodyBytes": 562440
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9874949999998535,
+              "p95": 1.493199999999888,
+              "p99": 1.493199999999888
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.32258600000000115,
+              "p95": 0.533779000000095,
+              "p99": 0.533779000000095
+            },
+            "executionMs": {
+              "p50": 2.4521210000000337,
+              "p95": 7.288109000000077,
+              "p99": 7.288109000000077
+            },
+            "cpuMicros": 56737,
+            "driverReads": 110,
+            "driverPayloadBytes": 545720,
+            "fixtureGetCommands": 110,
+            "fixturePhysicalBodyBytes": 562440
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.289792000000034,
+              "p95": 2.057828999999856,
+              "p99": 2.057828999999856
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3924789999998666,
+              "p95": 0.7156669999999394,
+              "p99": 0.7156669999999394
+            },
+            "executionMs": {
+              "p50": 17.411500999999816,
+              "p95": 20.598385000000007,
+              "p99": 20.598385000000007
+            },
+            "cpuMicros": 228592,
+            "driverReads": 160,
+            "driverPayloadBytes": 364850,
+            "fixtureGetCommands": 160,
+            "fixturePhysicalBodyBytes": 389170
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "1000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 1000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8574460000000101,
+              "p95": 1.5401809999999898,
+              "p99": 1.5401809999999898
+            },
+            "executionMs": {
+              "p50": 1.3536339999999996,
+              "p95": 2.6670420000000092,
+              "p99": 2.6670420000000092
+            },
+            "cpuMicros": 35501,
+            "driverReads": 50,
+            "driverPayloadBytes": 98750
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8204759999999851,
+              "p95": 1.741044000000045,
+              "p99": 1.741044000000045
+            },
+            "executionMs": {
+              "p50": 11.028605000000027,
+              "p95": 13.676288999999997,
+              "p99": 13.676288999999997
+            },
+            "cpuMicros": 160318,
+            "driverReads": 1150,
+            "driverPayloadBytes": 1432500
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.653176999999971,
+              "p95": 1.7220869999999877,
+              "p99": 1.7220869999999877
+            },
+            "executionMs": {
+              "p50": 1.0839489999999614,
+              "p95": 1.9769239999999968,
+              "p99": 1.9769239999999968
+            },
+            "cpuMicros": 30388,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6406129999999735,
+              "p95": 1.0557760000000371,
+              "p99": 1.0557760000000371
+            },
+            "executionMs": {
+              "p50": 7.2121290000000045,
+              "p95": 8.836928999999998,
+              "p99": 8.836928999999998
+            },
+            "cpuMicros": 105352,
+            "driverReads": 1150,
+            "driverPayloadBytes": 1432500
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.6588169999999991,
+              "p95": 1.6627240000000256,
+              "p99": 1.6627240000000256
+            },
+            "executionMs": {
+              "p50": 6.459441999999967,
+              "p95": 12.272680999999977,
+              "p99": 12.272680999999977
+            },
+            "cpuMicros": 128691,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "1000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 1000,
+        "strategy": "cost-based",
+        "analysisMs": 19.334632,
+        "analysisReads": 108,
+        "analysisBytes": 133792,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8894479999999874,
+              "p95": 2.065462999999994,
+              "p99": 2.065462999999994
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.10853800000001002,
+              "p95": 0.23936700000001565,
+              "p99": 0.23936700000001565
+            },
+            "executionMs": {
+              "p50": 1.392928999999981,
+              "p95": 2.0985359999999957,
+              "p99": 2.0985359999999957
+            },
+            "cpuMicros": 36401,
+            "driverReads": 50,
+            "driverPayloadBytes": 98750
+          },
+          {
+            "name": "unselective-index",
+            "access": "collection-scan",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.2257000000000176,
+              "p95": 2.266868000000045,
+              "p99": 2.266868000000045
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3589049999999929,
+              "p95": 1.1136869999999703,
+              "p99": 1.1136869999999703
+            },
+            "executionMs": {
+              "p50": 10.647127000000012,
+              "p95": 13.031789000000003,
+              "p99": 13.031789000000003
+            },
+            "cpuMicros": 160890,
+            "driverReads": 1090,
+            "driverPayloadBytes": 1355190
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.3932399999999916,
+              "p95": 2.4789729999999963,
+              "p99": 2.4789729999999963
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.4033900000000017,
+              "p95": 0.8383709999999951,
+              "p99": 0.8383709999999951
+            },
+            "executionMs": {
+              "p50": 2.0354960000000233,
+              "p95": 4.576286999999979,
+              "p99": 4.576286999999979
+            },
+            "cpuMicros": 47089,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.4185980000000313,
+              "p95": 2.9337810000000104,
+              "p99": 2.9337810000000104
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.503330999999946,
+              "p95": 1.2555570000000102,
+              "p99": 1.2555570000000102
+            },
+            "executionMs": {
+              "p50": 2.60709700000001,
+              "p95": 4.5021959999999694,
+              "p99": 4.5021959999999694
+            },
+            "cpuMicros": 54372,
+            "driverReads": 70,
+            "driverPayloadBytes": 127460
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.9184139999999843,
+              "p95": 2.4132569999999873,
+              "p99": 2.4132569999999873
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3288280000000441,
+              "p95": 0.8529879999999821,
+              "p99": 0.8529879999999821
+            },
+            "executionMs": {
+              "p50": 7.3965010000000575,
+              "p95": 8.921351999999956,
+              "p99": 8.921351999999956
+            },
+            "cpuMicros": 112902,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "100000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 100000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8353650000000243,
+              "p95": 1.5760379999999827,
+              "p99": 1.5760379999999827
+            },
+            "executionMs": {
+              "p50": 1.3073459999999955,
+              "p95": 2.0596719999999777,
+              "p99": 2.0596719999999777
+            },
+            "cpuMicros": 47773,
+            "driverReads": 50,
+            "driverPayloadBytes": 1088750
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.7281500000000278,
+              "p95": 1.1632099999999355,
+              "p99": 1.1632099999999355
+            },
+            "executionMs": {
+              "p50": 31.244661000000065,
+              "p95": 37.146537999999964,
+              "p99": 37.146537999999964
+            },
+            "cpuMicros": 378310,
+            "driverReads": 1150,
+            "driverPayloadBytes": 99442500
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8373289999999542,
+              "p95": 1.6660399999999527,
+              "p99": 1.6660399999999527
+            },
+            "executionMs": {
+              "p50": 1.5551289999999653,
+              "p95": 2.5566010000000006,
+              "p99": 2.5566010000000006
+            },
+            "cpuMicros": 29476,
+            "driverReads": 70,
+            "driverPayloadBytes": 1117460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8989970000000085,
+              "p95": 1.3296290000000681,
+              "p99": 1.3296290000000681
+            },
+            "executionMs": {
+              "p50": 26.241647000000057,
+              "p95": 32.171929999999975,
+              "p99": 32.171929999999975
+            },
+            "cpuMicros": 314539,
+            "driverReads": 1150,
+            "driverPayloadBytes": 99442500
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.9783780000000206,
+              "p95": 1.6272770000000492,
+              "p99": 1.6272770000000492
+            },
+            "executionMs": {
+              "p50": 8.290126999999984,
+              "p95": 9.890481999999793,
+              "p99": 9.890481999999793
+            },
+            "cpuMicros": 125673,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "100",
+        "BENCH_DOCUMENT_BYTES": "100000",
+        "BENCH_REPEATS": "10",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 100,
+        "repeats": 10,
+        "documentBytes": 100000,
+        "strategy": "cost-based",
+        "analysisMs": 73.54346199999998,
+        "analysisReads": 108,
+        "analysisBytes": 10033792,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.3682430000000068,
+              "p95": 2.288328999999976,
+              "p99": 2.288328999999976
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.19111499999996795,
+              "p95": 0.3774609999999825,
+              "p99": 0.3774609999999825
+            },
+            "executionMs": {
+              "p50": 2.5984510000000114,
+              "p95": 3.6826509999999644,
+              "p99": 3.6826509999999644
+            },
+            "cpuMicros": 55351,
+            "driverReads": 50,
+            "driverPayloadBytes": 1088750
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.1668079999999463,
+              "p95": 1.747936999999979,
+              "p99": 1.747936999999979
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3552980000000616,
+              "p95": 0.7437300000000278,
+              "p99": 0.7437300000000278
+            },
+            "executionMs": {
+              "p50": 28.065850999999952,
+              "p95": 36.55433499999998,
+              "p99": 36.55433499999998
+            },
+            "cpuMicros": 346089,
+            "driverReads": 1150,
+            "driverPayloadBytes": 99442500
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8028120000000172,
+              "p95": 1.0435019999999895,
+              "p99": 1.0435019999999895
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.23457799999994222,
+              "p95": 0.4213039999999637,
+              "p99": 0.4213039999999637
+            },
+            "executionMs": {
+              "p50": 1.5546079999999165,
+              "p95": 2.2647040000000516,
+              "p99": 2.2647040000000516
+            },
+            "cpuMicros": 31761,
+            "driverReads": 70,
+            "driverPayloadBytes": 1117460
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9158980000000838,
+              "p95": 1.2212019999999484,
+              "p99": 1.2212019999999484
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.34988799999996445,
+              "p95": 0.47708000000000084,
+              "p99": 0.47708000000000084
+            },
+            "executionMs": {
+              "p50": 1.4800760000000537,
+              "p95": 2.5038099999999304,
+              "p99": 2.5038099999999304
+            },
+            "cpuMicros": 36775,
+            "driverReads": 70,
+            "driverPayloadBytes": 1117460
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.8791879999999992,
+              "p95": 2.547533000000044,
+              "p99": 2.547533000000044
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.33703300000001946,
+              "p95": 0.8040550000000621,
+              "p99": 0.8040550000000621
+            },
+            "executionMs": {
+              "p50": 6.672819000000004,
+              "p95": 8.594708000000082,
+              "p99": 8.594708000000082
+            },
+            "cpuMicros": 107794,
+            "driverReads": 90,
+            "driverPayloadBytes": 149480
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "40",
+        "BENCH_DOCUMENT_BYTES": "1000000",
+        "BENCH_REPEATS": "5",
+        "BENCH_OPTIMIZER": "rule-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 40,
+        "repeats": 5,
+        "documentBytes": 1000000,
+        "strategy": "rule-based",
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8688989999999421,
+              "p95": 1.3737929999999778,
+              "p99": 1.3737929999999778
+            },
+            "executionMs": {
+              "p50": 3.4723900000000185,
+              "p95": 4.8899849999999105,
+              "p99": 4.8899849999999105
+            },
+            "cpuMicros": 28376,
+            "driverReads": 25,
+            "driverPayloadBytes": 5040095
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8347340000000258,
+              "p95": 1.046538000000055,
+              "p99": 1.046538000000055
+            },
+            "executionMs": {
+              "p50": 70.83472100000006,
+              "p95": 84.48445100000004,
+              "p99": 84.48445100000004
+            },
+            "cpuMicros": 398287,
+            "driverReads": 235,
+            "driverPayloadBytes": 195097710
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.6987840000001597,
+              "p95": 0.7798789999999372,
+              "p99": 0.7798789999999372
+            },
+            "executionMs": {
+              "p50": 2.67145000000005,
+              "p95": 2.9480080000000726,
+              "p99": 2.9480080000000726
+            },
+            "cpuMicros": 17677,
+            "driverReads": 35,
+            "driverPayloadBytes": 5050410
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.8633689999999206,
+              "p95": 1.832488000000012,
+              "p99": 1.832488000000012
+            },
+            "executionMs": {
+              "p50": 72.7321149999998,
+              "p95": 76.00818800000002,
+              "p99": 76.00818800000002
+            },
+            "cpuMicros": 402112,
+            "driverReads": 235,
+            "driverPayloadBytes": 195097710
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 0.9903309999999692,
+              "p95": 1.276927999999998,
+              "p99": 1.276927999999998
+            },
+            "executionMs": {
+              "p50": 4.857764000000088,
+              "p95": 5.45669799999996,
+              "p99": 5.45669799999996
+            },
+            "cpuMicros": 37062,
+            "driverReads": 25,
+            "driverPayloadBytes": 39680
+          }
+        ]
+      },
+      "failedStdout": null
+    },
+    {
+      "configuration": {
+        "BENCH_DRIVER": "memory",
+        "BENCH_SIZE": "40",
+        "BENCH_DOCUMENT_BYTES": "1000000",
+        "BENCH_REPEATS": "5",
+        "BENCH_OPTIMIZER": "cost-based"
+      },
+      "command": ["node", "benchmarks/optimizer.mjs"],
+      "exitCode": 0,
+      "stderr": "",
+      "data": {
+        "runtime": "v26.13.1",
+        "driver": "memory",
+        "environment": {
+          "platform": "linux",
+          "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+        },
+        "cache": "query-local; one warmup",
+        "size": 40,
+        "repeats": 5,
+        "documentBytes": 1000000,
+        "strategy": "cost-based",
+        "analysisMs": 132.67568400000005,
+        "analysisReads": 44,
+        "analysisBytes": 40014432,
+        "results": [
+          {
+            "name": "primary",
+            "access": "primary-lookup",
+            "indexes": [],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9341530000000375,
+              "p95": 1.3196890000000394,
+              "p99": 1.3196890000000394
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.12820399999998244,
+              "p95": 0.21446900000000824,
+              "p99": 0.21446900000000824
+            },
+            "executionMs": {
+              "p50": 3.202764000000002,
+              "p95": 4.846222000000012,
+              "p99": 4.846222000000012
+            },
+            "cpuMicros": 26096,
+            "driverReads": 25,
+            "driverPayloadBytes": 5040095
+          },
+          {
+            "name": "unselective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["active"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.1879979999999932,
+              "p95": 1.2669179999999187,
+              "p99": 1.2669179999999187
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.3957550000000083,
+              "p95": 0.43866700000000947,
+              "p99": 0.43866700000000947
+            },
+            "executionMs": {
+              "p50": 72.29168300000003,
+              "p95": 76.26273399999991,
+              "p99": 76.26273399999991
+            },
+            "cpuMicros": 384620,
+            "driverReads": 235,
+            "driverPayloadBytes": 195097710
+          },
+          {
+            "name": "selective-index",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 0.9305759999999736,
+              "p95": 1.1345850000000155,
+              "p99": 1.1345850000000155
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.2333960000000843,
+              "p95": 0.30230699999992794,
+              "p99": 0.30230699999992794
+            },
+            "executionMs": {
+              "p50": 2.9636269999998603,
+              "p95": 3.966812000000118,
+              "p99": 3.966812000000118
+            },
+            "cpuMicros": 25794,
+            "driverReads": 35,
+            "driverPayloadBytes": 5050410
+          },
+          {
+            "name": "skewed-and",
+            "access": "secondary-index-range-scan",
+            "indexes": ["category"],
+            "indexOnly": false,
+            "planningMs": {
+              "p50": 1.1670979999998963,
+              "p95": 1.3620589999998174,
+              "p99": 1.3620589999998174
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.43884699999989607,
+              "p95": 0.507329000000027,
+              "p99": 0.507329000000027
+            },
+            "executionMs": {
+              "p50": 3.1696900000001733,
+              "p95": 3.686817000000019,
+              "p99": 3.686817000000019
+            },
+            "cpuMicros": 26621,
+            "driverReads": 35,
+            "driverPayloadBytes": 5050410
+          },
+          {
+            "name": "covering-group",
+            "access": "secondary-index-scan",
+            "indexes": ["category"],
+            "indexOnly": true,
+            "planningMs": {
+              "p50": 1.3082980000001498,
+              "p95": 2.076483000000053,
+              "p99": 2.076483000000053
+            },
+            "optimizerPlanningMs": {
+              "p50": 0.5016380000001845,
+              "p95": 0.8544710000001032,
+              "p99": 0.8544710000001032
+            },
+            "executionMs": {
+              "p50": 5.898599999999988,
+              "p95": 6.634773999999879,
+              "p99": 6.634773999999879
+            },
+            "cpuMicros": 50279,
+            "driverReads": 25,
+            "driverPayloadBytes": 39680
+          }
+        ]
+      },
+      "failedStdout": null
+    }
+  ],
+  "finalRevision": "After excluding oversized frequency keys before encoding; same queries, bounded write batches and final estimator.",
+  "finalFinishedAt": "2026-12-08T12:49:24.164904+00:00"
+}

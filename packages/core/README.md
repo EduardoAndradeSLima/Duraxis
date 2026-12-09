@@ -8,6 +8,8 @@
 
 Run a transactional document engine inside Node.js. Part of Duraxis, the embedded database framework for TypeScript. DuraxisDatabase, Transaction, createDatabase, defineDuraxisConfig, native query/aggregate APIs and maintenance.
 
+Optional query optimization and adaptive retrieval are described in the [query optimization guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/queries/optimization.md).
+
 ## Installation
 
 ```bash

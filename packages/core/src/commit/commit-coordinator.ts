@@ -1,4 +1,5 @@
 import { publishControlHead } from "./publish-control-head.js";
+import { encodeSegmentedRecord, MAX_RECORD_DIRECTORY_BYTES } from "../catalog/segmented-record.js";
 import { OutcomeTable } from "../recovery/outcome-table.js";
 import { normalizeColumnValue, jsonValuesEqual } from "../generation/generated-value.js";
 import type { BPlusTreeNodeIO } from "../indexes/bptree/bptree-node.js";
@@ -12,6 +13,7 @@ import type { PendingWrite } from "../transactions/transaction.js";
 import { randomUUID } from "node:crypto";
 import { RecordLockManager } from "../concurrency/record-lock-manager.js";
 import { parseRecordKey } from "../catalog/collection-schema.js";
+import type { CollectionDefinition } from "../catalog/collection-schema.js";
 import { decodeControlHead, type AtomicControlHead } from "./manifest.js";
 import { primaryColumn, primaryType } from "../catalog/collection-schema.js";
 import { PreparedWrites } from "../resources/prepared-writes.js";
@@ -35,7 +37,12 @@ import { ForeignKeyManager } from "../relations/foreign-key-manager.js";
 class PublicationContention extends Error {}
 interface PreparationCache {
   scope?: ResourceScope;
-  candidate?: { generation: string; manifest: Manifest; writes: ReadonlyMap<string, PendingWrite> };
+  candidate?: {
+    generation: string;
+    manifest: Manifest;
+    writes: ReadonlyMap<string, PendingWrite>;
+    changedCollections: readonly string[];
+  };
   objects: Map<string, { digest: string; reference: string }>;
   reservation: ResourceReservation;
   objectBytes: number;
@@ -51,13 +58,23 @@ export class CommitCoordinator {
     private readonly keys = new StorageKeyManager(),
     private readonly coordinationStorage = storage,
     nodes?: BPlusTreeNodeIO,
+    private readonly recordFormat: "json" | "segmented" = "json",
   ) {
     this.primary = new PrimaryIndex(storage, keys, nodes);
     this.secondary = new SecondaryIndexManager(storage, keys, nodes);
     this.foreignKeys = new ForeignKeyManager(storage, keys, nodes);
   }
 
-  public async commit(transaction: Transaction): Promise<void> {
+  public async commit(transaction: Transaction): Promise<
+    | {
+        baseGeneration: string;
+        generation: string;
+        writes: ReadonlyMap<string, PendingWrite>;
+        catalog: ReadonlyMap<string, CollectionDefinition>;
+        changedCollections: readonly string[];
+      }
+    | undefined
+  > {
     await transaction.prepareSequencesForCommit();
     const admission = transaction.resources.reserve({ queuedOperations: 1 });
     const cache: PreparationCache = {
@@ -86,7 +103,15 @@ export class CommitCoordinator {
 
               await this.publish(transaction, control, cache);
 
-              return;
+              return cache.candidate
+                ? {
+                    baseGeneration: cache.candidate.generation,
+                    generation: cache.candidate.manifest.transactionId,
+                    writes: cache.candidate.writes,
+                    catalog: cache.candidate.manifest.catalog,
+                    changedCollections: cache.candidate.changedCollections,
+                  }
+                : undefined;
             } catch (error) {
               if (!(error instanceof PublicationContention)) throw error;
               if (attempt === 7) throw new TransactionConflictError();
@@ -282,19 +307,33 @@ export class CommitCoordinator {
           continue;
         }
 
-        const digest = sha256(operation.data);
+        const segmented = this.recordFormat === "segmented" && parseRecordKey(key) !== null;
+
+        const digest = `${segmented ? "segmented" : "json"}:${sha256(operation.data)}`;
         const cached = cache.objects.get(key);
 
         let ref = cached?.digest === digest ? cached.reference : undefined;
 
         if (!ref) {
-          ref = this.keys.objectKey(operation.data);
+          const buffer = segmented
+            ? transaction.resources.reserve({
+                workingBytes: operation.data.byteLength * 8 + MAX_RECORD_DIRECTORY_BYTES * 4,
+              })
+            : undefined;
 
-          const written = await this.storage.put(ref, operation.data, {
-            condition: { type: "if-absent" },
-          });
+          try {
+            const data = segmented ? encodeSegmentedRecord(operation.data) : operation.data;
+            buffer?.resize({ workingBytes: data.byteLength * 2 });
+            ref = this.keys.objectKey(data, segmented);
 
-          if (!written.success) throw new Error("Unexpected immutable object key collision");
+            const written = await this.storage.put(ref, data, {
+              condition: { type: "if-absent" },
+            });
+
+            if (!written.success) throw new Error("Unexpected immutable object key collision");
+          } finally {
+            buffer?.release();
+          }
           if (!cache.objects.has(key)) {
             cache.reservation.resize({ workingBytes: cache.objectBytes + key.length * 2 + 512 });
             cache.objectBytes += key.length * 2 + 512;
@@ -347,7 +386,12 @@ export class CommitCoordinator {
         catalog,
       };
 
-      cache.candidate = { generation: prepared.snapshot.manifest.transactionId, manifest, writes };
+      cache.candidate = {
+        generation: prepared.snapshot.manifest.transactionId,
+        manifest,
+        writes,
+        changedCollections: [...prepared.schemaChanges.keys()],
+      };
 
       await this.publishManifest(
         transaction,

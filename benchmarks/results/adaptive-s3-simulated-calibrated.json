@@ -1,0 +1,4078 @@
+{
+  "coreBundleSha256": "deddfc98c1e390678d41a694b7b4486372dde076c0ac4e8d70a5a9ccd5d4a6df",
+  "benchmarkSha256": "11d11a2b817a307d743a5b766aed18979b4e07ce92bd037d724d03ff2822dc66",
+  "runtime": "v26.13.1",
+  "environment": {
+    "platform": "linux",
+    "cpu": "AMD Ryzen 5 4600G with Radeon Graphics"
+  },
+  "driver": "s3-fixture",
+  "costProfile": {
+    "readEnvelopeBytes": 152,
+    "requestCost": 2,
+    "sequentialReadCost": 1,
+    "randomReadCost": 0,
+    "readByteCost": 0.0001,
+    "cpuUnitCost": 0.0003,
+    "effectiveReadConcurrency": 8,
+    "pageBytes": 16384,
+    "entriesPerPage": 64
+  },
+  "simulatedLatencyMs": 2,
+  "simulatedBytesPerMs": 10000,
+  "configuredIllustrativePrices": null,
+  "repeats": 20,
+  "warmup": 10,
+  "initialWarmup": 30,
+  "control": "selective-control sets request coefficients to zero to measure the eligible range alternative; it is not production calibration",
+  "physicalBytes": "Official native driver bytes including envelopes; query snapshots/manifests excluded equally from QueryMetrics; fixture transport includes them",
+  "memory": "Query resource peak and before/after process samples, not a hard process peak",
+  "writes": [
+    {
+      "size": 1024,
+      "elapsedMs": 251.60600099999994,
+      "requests": 80,
+      "physicalPayloadBytesWritten": 124910
+    },
+    {
+      "size": 102400,
+      "elapsedMs": 246.9832639999986,
+      "requests": 80,
+      "physicalPayloadBytesWritten": 1747811
+    }
+  ],
+  "results": [
+    {
+      "size": 1024,
+      "ratio": 0.001,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.829411999999934,
+        "p95": 9.27124399999991,
+        "p99": 10.345446999999922
+      },
+      "plannerMs": {
+        "p50": 0.08580400000005284,
+        "p95": 0.15780100000006314,
+        "p99": 0.17843999999990956
+      },
+      "throughputPerSecond": 112.05151151410232,
+      "physicalBytesPerQuery": 7442,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 67928,
+      "heapDelta": 5067320,
+      "rssAfter": 123097088,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 14.251899000000094,
+        "physicalBytes": 7442,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178200,
+      "samplesMs": [
+        10.345446999999922, 8.519631000000004, 8.72812799999997, 9.27124399999991,
+        8.827869999999962, 8.946034999999938, 9.215980000000059, 8.971362, 8.897701000000097,
+        8.829411999999934, 8.412968000000092, 9.09873600000003, 9.129583999999909,
+        8.625311999999894, 9.198617999999897, 8.771642000000156, 8.959491000000071,
+        8.36295999999993, 8.81728800000019, 8.559928000000127
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.001,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.71244999999999,
+        "p95": 9.558565000000044,
+        "p99": 10.97062700000015
+      },
+      "plannerMs": {
+        "p50": 0.08955100000002858,
+        "p95": 0.21570199999996476,
+        "p99": 0.2178360000000339
+      },
+      "throughputPerSecond": 113.26099866798283,
+      "physicalBytesPerQuery": 7445,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 71023,
+      "heapDelta": 4976272,
+      "rssAfter": 124014592,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.908955000000105,
+        "physicalBytes": 7445,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178260,
+      "samplesMs": [
+        10.97062700000015, 8.820535000000064, 8.535110999999915, 8.67424600000004,
+        9.104348000000073, 8.424025999999913, 8.425882000000001, 8.772514000000001,
+        8.861254000000145, 8.851334999999835, 8.95925800000009, 8.480716999999913,
+        9.272497999999814, 8.507687999999916, 8.71244999999999, 7.905856999999969,
+        8.229876999999988, 8.50020399999994, 9.016300000000001, 9.558565000000044
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.01,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.788532000000032,
+        "p95": 11.233492999999953,
+        "p99": 13.828404000000091
+      },
+      "plannerMs": {
+        "p50": 0.09980999999993401,
+        "p95": 0.23887600000011844,
+        "p99": 0.4278070000000298
+      },
+      "throughputPerSecond": 108.96407273096845,
+      "physicalBytesPerQuery": 7443,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 82445,
+      "heapDelta": 4746904,
+      "rssAfter": 124276736,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 11.031472000000122,
+        "physicalBytes": 7443,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178220,
+      "samplesMs": [
+        10.90306899999996, 11.233492999999953, 9.529696000000058, 9.913289000000077,
+        7.979118999999855, 8.776180999999951, 8.786450000000059, 9.322755000000143,
+        9.069587000000183, 8.504492999999911, 9.560067000000117, 9.029814999999871,
+        8.81463400000007, 8.788532000000032, 6.994320000000016, 13.828404000000091,
+        8.19589300000007, 7.998315000000048, 8.334526000000096, 7.984099000000015
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.01,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.721004999999877,
+        "p95": 10.104747000000089,
+        "p99": 12.152100999999902
+      },
+      "plannerMs": {
+        "p50": 0.09946999999988293,
+        "p95": 0.14588800000001356,
+        "p99": 0.30302800000004027
+      },
+      "throughputPerSecond": 111.88300501573205,
+      "physicalBytesPerQuery": 7445,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 97080,
+      "heapDelta": 4047784,
+      "rssAfter": 125063168,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.708311000000094,
+        "physicalBytes": 7445,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178260,
+      "samplesMs": [
+        9.298318000000108, 8.24411299999997, 8.974198000000115, 8.162629999999808,
+        8.161887999999863, 8.276047000000062, 9.172135000000026, 9.287555999999995,
+        10.104747000000089, 9.759727999999996, 9.325590000000147, 12.152100999999902,
+        8.029135000000224, 8.721004999999877, 8.9585790000001, 8.97295599999984, 8.403696999999966,
+        8.54161299999987, 8.242661999999882, 7.96946099999991
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.05,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 9.067867999999635,
+        "p95": 9.789294000000154,
+        "p99": 13.93932599999971
+      },
+      "plannerMs": {
+        "p50": 0.13184099999989485,
+        "p95": 0.20477100000016435,
+        "p99": 0.26471500000025117
+      },
+      "throughputPerSecond": 109.13928557532829,
+      "physicalBytesPerQuery": 7445,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 68542,
+      "heapDelta": 10537640,
+      "rssAfter": 131092480,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 7.855764000000136,
+        "physicalBytes": 7445,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178260,
+      "samplesMs": [
+        8.345730000000003, 9.067867999999635, 8.12637100000029, 8.91501500000004, 9.189225999999962,
+        9.292737000000216, 9.789294000000154, 13.93932599999971, 8.78706800000009,
+        8.161266999999953, 7.8791290000003755, 8.252841999999873, 9.26754899999969,
+        8.353212999999869, 8.62550199999987, 9.170384000000013, 9.50403099999994, 9.443355000000338,
+        9.768732999999884, 9.373429999999644
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.05,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 9.008772000000135,
+        "p95": 10.888192000000345,
+        "p99": 11.200338000000102
+      },
+      "plannerMs": {
+        "p50": 0.09082300000000032,
+        "p95": 0.14732099999991988,
+        "p99": 0.1795720000000074
+      },
+      "throughputPerSecond": 109.68944329931064,
+      "physicalBytesPerQuery": 7447,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 64773,
+      "heapDelta": 10518704,
+      "rssAfter": 134500352,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 10.154121000000032,
+        "physicalBytes": 7447,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178300,
+      "samplesMs": [
+        10.225355000000036, 10.888192000000345, 11.200338000000102, 9.047197999999753,
+        8.66329399999995, 8.247989999999845, 7.7823749999997744, 8.037680999999793,
+        7.886563000000024, 8.680358999999953, 9.80037399999992, 8.613540000000285, 8.8955890000002,
+        9.008772000000135, 8.74611300000015, 9.469834999999875, 9.018403000000035,
+        9.469162000000324, 9.367780000000039, 9.28403900000012
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.1,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.631595000000289,
+        "p95": 9.194258999999875,
+        "p99": 9.213584999999966
+      },
+      "plannerMs": {
+        "p50": 0.09722499999998035,
+        "p95": 0.13200199999982942,
+        "p99": 0.2156910000003336
+      },
+      "throughputPerSecond": 116.67219196999777,
+      "physicalBytesPerQuery": 7446,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 56220,
+      "heapDelta": 10525936,
+      "rssAfter": 134893568,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.729331999999886,
+        "physicalBytes": 7446,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178280,
+      "samplesMs": [
+        7.736425999999938, 8.061353999999938, 8.641603999999916, 9.213584999999966,
+        8.481006999999863, 8.631595000000289, 8.786537000000408, 9.04386199999999,
+        8.725484999999935, 9.194258999999875, 8.64590199999975, 8.635999999999967,
+        8.046248000000105, 8.548495999999886, 8.026749999999993, 8.519510999999966,
+        8.038452000000234, 8.340978000000177, 9.046517000000222, 9.055884999999762
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.1,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.742455999999947,
+        "p95": 9.21429599999965,
+        "p99": 9.881348999999773
+      },
+      "plannerMs": {
+        "p50": 0.08435099999996964,
+        "p95": 0.13295400000015434,
+        "p99": 0.13720199999988836
+      },
+      "throughputPerSecond": 115.96004884098248,
+      "physicalBytesPerQuery": 7446,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 54430,
+      "heapDelta": 10476544,
+      "rssAfter": 135286784,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.889146999999866,
+        "physicalBytes": 7446,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178280,
+      "samplesMs": [
+        9.881348999999773, 8.019467000000077, 9.044852999999875, 8.838549999999941,
+        9.07584100000031, 8.576628999999684, 7.395534999999654, 8.819162999999662,
+        8.932499000000007, 8.783212999999705, 8.456449000000248, 8.749720000000252,
+        8.446872999999869, 8.398290000000088, 9.21429599999965, 8.88290199999983, 8.288198999999622,
+        8.742455999999947, 7.40973299999996, 8.51717699999972
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.25,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.979346999999962,
+        "p95": 9.4820279999999,
+        "p99": 9.610032000000047
+      },
+      "plannerMs": {
+        "p50": 0.09054299999979776,
+        "p95": 0.14472599999999147,
+        "p99": 0.17219899999963673
+      },
+      "throughputPerSecond": 112.88804291091311,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 52301,
+      "heapDelta": 10468552,
+      "rssAfter": 135811072,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.24676700000009,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        8.762143999999807, 8.388610999999855, 8.015580000000227, 9.4820279999999, 9.28470900000002,
+        9.610032000000047, 9.032470000000103, 9.026278000000275, 9.238832000000002,
+        8.315999999999804, 8.418368999999984, 9.211210999999821, 8.57745100000011,
+        7.955355000000054, 8.67432400000007, 9.220238999999765, 8.979346999999962,
+        8.632877999999891, 9.091752999999699, 9.24907099999973
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.25,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.436080999999831,
+        "p95": 9.683833999999933,
+        "p99": 11.71536100000003
+      },
+      "plannerMs": {
+        "p50": 0.0835399999996298,
+        "p95": 0.15219000000024607,
+        "p99": 0.15634899999986374
+      },
+      "throughputPerSecond": 116.08173082503941,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 53003,
+      "heapDelta": 10478136,
+      "rssAfter": 136204288,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 12.406460000000152,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        9.683833999999933, 8.392108000000007, 8.478310999999849, 8.735371000000214,
+        7.963218999999754, 8.726646999999957, 8.499393000000055, 8.436080999999831,
+        8.105747999999949, 8.682412999999997, 8.686770000000251, 8.10211500000014,
+        8.275233999999728, 8.152708000000075, 8.232894000000215, 8.455879000000095,
+        8.24891499999967, 11.71536100000003, 8.619598999999653, 8.099800000000414
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.5,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.318748000000141,
+        "p95": 9.878944000000047,
+        "p99": 12.202269999999771
+      },
+      "plannerMs": {
+        "p50": 0.08777799999961644,
+        "p95": 0.2086490000001504,
+        "p99": 0.4413920000001781
+      },
+      "throughputPerSecond": 114.48866343272475,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 56210,
+      "heapDelta": 10468248,
+      "rssAfter": 136728576,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.06192800000008,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        8.878196000000116, 7.087667999999667, 8.923009000000093, 8.9932960000001, 8.667774000000009,
+        8.021630999999616, 8.318748000000141, 7.984527000000071, 8.279463000000305,
+        8.267950999999812, 9.274821999999858, 9.333694999999807, 9.455605000000105,
+        9.878944000000047, 12.202269999999771, 8.131800000000112, 8.777352000000064,
+        8.278189000000111, 7.7744189999998525, 8.160425999999916
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.5,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 9.206339000000298,
+        "p95": 9.944699000000583,
+        "p99": 10.361875999999938
+      },
+      "plannerMs": {
+        "p50": 0.10095199999977922,
+        "p95": 0.1956639999998515,
+        "p99": 0.20945000000028813
+      },
+      "throughputPerSecond": 110.08602006017085,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 57035,
+      "heapDelta": 10415600,
+      "rssAfter": 137252864,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.36526700000013,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        9.206339000000298, 8.184732000000167, 9.774717000000237, 9.80288100000007,
+        8.830083999999715, 9.59286800000018, 9.502927999999883, 8.886332000000039,
+        9.873836000000665, 9.944699000000583, 10.361875999999938, 7.944072999999662,
+        7.976024000000507, 7.955605000000105, 8.161266000000069, 8.918932000000495, 9.3673289999997,
+        9.21750399999928, 8.598360999999386, 9.575725000000602
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.9,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.726555999999619,
+        "p95": 9.868554000000586,
+        "p99": 12.166772999999921
+      },
+      "plannerMs": {
+        "p50": 0.08134599999993952,
+        "p95": 0.1689120000000912,
+        "p99": 0.2137379999994664
+      },
+      "throughputPerSecond": 111.62233084426948,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 58156,
+      "heapDelta": 10465720,
+      "rssAfter": 138039296,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.116379000000052,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        9.204438999999184, 8.428807999999663, 9.350494000000253, 8.726555999999619,
+        8.945694000000003, 12.166772999999921, 8.310731999999916, 8.166002999999364,
+        8.351058999999623, 8.410303000000567, 8.09835699999985, 8.023705000000518,
+        8.053611000000274, 9.868554000000586, 9.227702999999565, 9.159482000000025,
+        8.676720999999816, 9.150373999999829, 9.356918000000405, 9.499330999999984
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.9,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.523449000000255,
+        "p95": 10.018479999999727,
+        "p99": 10.445826999999554
+      },
+      "plannerMs": {
+        "p50": 0.09001100000023143,
+        "p95": 0.14723099999991973,
+        "p99": 0.14732100000037462
+      },
+      "throughputPerSecond": 113.00930901187138,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 57510,
+      "heapDelta": 10413800,
+      "rssAfter": 138563584,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.153573000000506,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        10.018479999999727, 10.445826999999554, 9.191633999999794, 8.257211000000098,
+        7.157521000000088, 7.997292000000016, 8.270955999999387, 8.288821000000098,
+        8.023072999999386, 9.681618999999955, 9.330579000000398, 9.209275000000162,
+        9.157187999999223, 9.81998399999975, 9.666299999999865, 8.752724999999373,
+        8.219966999999997, 8.508890999999494, 8.523449000000255, 8.455778999999893
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 1,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 9.184981000000334,
+        "p95": 9.513758999999482,
+        "p99": 9.53056099999958
+      },
+      "plannerMs": {
+        "p50": 0.08111499999995431,
+        "p95": 0.10421900000073947,
+        "p99": 0.11205400000017107
+      },
+      "throughputPerSecond": 111.97522892943667,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 60556,
+      "heapDelta": 10433760,
+      "rssAfter": 138956800,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.295952000000398,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        8.147240000000238, 7.433689000000413, 8.628029000000424, 8.55609099999947,
+        7.924453999999969, 7.927178999999342, 9.316703000000416, 9.53056099999958,
+        9.185492000000522, 9.03500299999996, 9.513436999999612, 9.370866000000206,
+        9.416919999999664, 9.184981000000334, 9.15093700000034, 9.513758999999482,
+        9.209146999999575, 9.35294900000008, 9.255777000000307, 8.957717999999659
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 1,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.84860899999967,
+        "p95": 9.325219000000288,
+        "p99": 9.852616000000125
+      },
+      "plannerMs": {
+        "p50": 0.10410800000045128,
+        "p95": 0.13820399999985966,
+        "p99": 0.1974369999998089
+      },
+      "throughputPerSecond": 112.82323567912519,
+      "physicalBytesPerQuery": 7448,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 68699,
+      "heapDelta": 10476648,
+      "rssAfter": 139743232,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.944663000000219,
+        "physicalBytes": 7448,
+        "requests": 2,
+        "reason": "directory and extra requests outweigh estimated field savings"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178320,
+      "samplesMs": [
+        8.291292999999314, 9.019815000000563, 8.88413700000001, 9.325219000000288,
+        9.852616000000125, 8.878493000000162, 8.830375000000458, 8.964740999999776,
+        8.82055599999967, 9.114276000000245, 7.862573999999768, 9.103055000000495,
+        8.651734000000033, 8.964630999999827, 8.679716999999982, 8.831844000000274,
+        8.84860899999967, 8.87669300000016, 8.698672999999872, 8.769397999999455
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.001,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.481147999999848,
+        "p95": 10.30853500000012,
+        "p99": 12.702973999999813
+      },
+      "plannerMs": {
+        "p50": 0.07862999999997555,
+        "p95": 0.1275129999994533,
+        "p99": 0.46772299999975075
+      },
+      "throughputPerSecond": 112.24325771867849,
+      "physicalBytesPerQuery": 5839,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 64993,
+      "heapDelta": 10183216,
+      "rssAfter": 144592896,
+      "accountedPeakWorkingBytes": 1098592,
+      "cold": {
+        "elapsedMs": 12.335720999999467,
+        "physicalBytes": 6257,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 146140,
+      "samplesMs": [
+        10.30853500000012, 8.819804000000659, 8.706344000000172, 9.288860000000568,
+        9.059433000000354, 9.286563999999998, 9.719009999999798, 9.534375000000182,
+        8.481147999999848, 8.24102000000039, 8.0796220000002, 10.063467999999375, 8.325357000000622,
+        8.34671999999955, 7.924073999999564, 7.995770999999877, 7.755772999999863,
+        7.266919000000598, 12.702973999999813, 8.278651000000536
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.001,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 10.898011000000224,
+        "p95": 12.08748100000048,
+        "p99": 13.53154799999993
+      },
+      "plannerMs": {
+        "p50": 0.08269800000016403,
+        "p95": 0.13514800000029936,
+        "p99": 0.16982499999994616
+      },
+      "throughputPerSecond": 88.91798838736347,
+      "physicalBytesPerQuery": 5839,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 64979,
+      "heapDelta": 10919456,
+      "rssAfter": 145248256,
+      "accountedPeakWorkingBytes": 1101144,
+      "cold": {
+        "elapsedMs": 13.235311999999794,
+        "physicalBytes": 6260,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 146140,
+      "samplesMs": [
+        10.898011000000224, 10.642381999999998, 10.62659000000076, 11.431268999999702,
+        11.798539000000346, 10.30148199999985, 10.74573700000019, 11.434665000000678,
+        13.53154799999993, 10.381803999999647, 10.840087999999923, 12.08748100000048,
+        11.972561999999925, 10.612825000000157, 10.813597999999729, 12.020343000000139,
+        10.717507000000296, 11.615186999999423, 11.341035999999804, 11.113712000000305
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.01,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.102865999999267,
+        "p95": 9.0043169999999,
+        "p99": 13.77619500000037
+      },
+      "plannerMs": {
+        "p50": 0.09207499999956781,
+        "p95": 0.16083700000035606,
+        "p99": 0.5106540000006135
+      },
+      "throughputPerSecond": 119.37098438619702,
+      "physicalBytesPerQuery": 5847,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 55508,
+      "heapDelta": 10123792,
+      "rssAfter": 148787200,
+      "accountedPeakWorkingBytes": 1103696,
+      "cold": {
+        "elapsedMs": 11.59756600000037,
+        "physicalBytes": 6266,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 146300,
+      "samplesMs": [
+        13.77619500000037, 7.087347000000591, 7.520394000000124, 8.22085000000061,
+        8.031578000000081, 8.383551999999327, 9.0043169999999, 8.20433899999989, 7.9456359999994675,
+        7.883614000000307, 8.371057000000292, 7.869359999999688, 8.18995200000063, 8.09734600000047,
+        8.178017000000182, 8.395593999999619, 8.102865999999267, 8.064582999999402,
+        8.232253000000128, 7.986053000000538
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.01,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 11.338608999999451,
+        "p95": 13.443568000000596,
+        "p99": 13.58271699999932
+      },
+      "plannerMs": {
+        "p50": 0.09749599999940983,
+        "p95": 0.19824900000003254,
+        "p99": 0.3044710000003761
+      },
+      "throughputPerSecond": 86.68068946409828,
+      "physicalBytesPerQuery": 5847,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 75301,
+      "heapDelta": 10869544,
+      "rssAfter": 151408640,
+      "accountedPeakWorkingBytes": 1106248,
+      "cold": {
+        "elapsedMs": 13.240748999999596,
+        "physicalBytes": 6268,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 146300,
+      "samplesMs": [
+        12.654282000000421, 11.404237000000649, 11.42487699999947, 11.469888999999966,
+        11.173978000000716, 11.177204000000529, 11.251745999999912, 11.10985299999993,
+        11.38348599999972, 10.928479000000152, 11.11261099999956, 11.047053000000233,
+        11.590280999999777, 11.567388000000392, 10.33194099999946, 11.545603999999912,
+        11.194094999999834, 13.58271699999932, 13.443568000000596, 11.338608999999451
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.05,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.818161000000146,
+        "p95": 10.30018100000052,
+        "p99": 11.328881999999794
+      },
+      "plannerMs": {
+        "p50": 0.0970259999994596,
+        "p95": 0.3048720000006142,
+        "p99": 0.4518019999995886
+      },
+      "throughputPerSecond": 109.12552251619026,
+      "physicalBytesPerQuery": 5887,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 72489,
+      "heapDelta": 10009080,
+      "rssAfter": 151932928,
+      "accountedPeakWorkingBytes": 1108800,
+      "cold": {
+        "elapsedMs": 11.70545200000015,
+        "physicalBytes": 6308,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 147100,
+      "samplesMs": [
+        9.763355000000047, 8.733288000000357, 8.93297800000073, 8.80120899999929, 8.794455999999627,
+        8.938630999999987, 9.019844000000376, 8.75427800000034, 8.65929799999958, 8.712039000000004,
+        8.818161000000146, 8.518277000000126, 11.328881999999794, 8.350518000000193,
+        8.597539999999753, 9.093181000000186, 9.689236000000164, 10.30018100000052,
+        9.928200000000288, 9.541629999999714
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.05,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 11.153819000000112,
+        "p95": 13.730483999999706,
+        "p99": 14.146952000000056
+      },
+      "plannerMs": {
+        "p50": 0.07609599999977945,
+        "p95": 0.112264000000323,
+        "p99": 0.19627499999933207
+      },
+      "throughputPerSecond": 86.98873782907916,
+      "physicalBytesPerQuery": 5887,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 76248,
+      "heapDelta": 10732432,
+      "rssAfter": 152195072,
+      "accountedPeakWorkingBytes": 1111352,
+      "cold": {
+        "elapsedMs": 12.887077000000318,
+        "physicalBytes": 6310,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 147100,
+      "samplesMs": [
+        11.724756999999954, 11.820241000000351, 11.80539300000055, 11.724648999999772,
+        13.730483999999706, 11.36640400000033, 9.691017000000102, 11.099325999999564,
+        10.887988999999834, 11.118822000000364, 14.146952000000056, 11.474099999999453,
+        11.05008799999996, 11.153819000000112, 11.330536000000393, 11.143809999999576,
+        11.399374000000535, 11.105407000000014, 11.000777000000198, 11.140875000000051
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.1,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.668235000000095,
+        "p95": 9.216417999999976,
+        "p99": 9.311212000000523
+      },
+      "plannerMs": {
+        "p50": 0.0798319999994419,
+        "p95": 0.11951800000042567,
+        "p99": 0.13987699999961478
+      },
+      "throughputPerSecond": 115.18311316043015,
+      "physicalBytesPerQuery": 5939,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 62627,
+      "heapDelta": 9996680,
+      "rssAfter": 153112576,
+      "accountedPeakWorkingBytes": 1113904,
+      "cold": {
+        "elapsedMs": 10.192309999999452,
+        "physicalBytes": 6361,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 148140,
+      "samplesMs": [
+        8.935174999999617, 8.792102000000341, 9.311212000000523, 8.459052999999585,
+        8.306472999999642, 8.686550000000352, 9.144422999999733, 8.668224999999438,
+        9.216417999999976, 8.63739600000008, 8.909074999999575, 8.497919000000365,
+        8.668235000000095, 8.710594999999557, 8.525008999999955, 8.785268999999971,
+        7.497229999999945, 8.74086299999999, 8.498901999999362, 8.64643999999953
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.1,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 10.994324999999662,
+        "p95": 11.402740999999878,
+        "p99": 11.709726999999475
+      },
+      "plannerMs": {
+        "p50": 0.08481200000005629,
+        "p95": 0.11948799999936455,
+        "p99": 0.1878790000000663
+      },
+      "throughputPerSecond": 91.29714402493825,
+      "physicalBytesPerQuery": 5939,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 72403,
+      "heapDelta": 10675880,
+      "rssAfter": 153636864,
+      "accountedPeakWorkingBytes": 1116456,
+      "cold": {
+        "elapsedMs": 13.591763000000356,
+        "physicalBytes": 6361,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 148140,
+      "samplesMs": [
+        11.250052999999753, 10.787339999999858, 11.241955999999846, 10.961350000000493,
+        10.902419000000009, 11.102131000000554, 10.927236999999877, 11.028285999999753,
+        11.03867900000023, 10.66671899999983, 10.987502000000859, 11.402740999999878,
+        10.828088000000207, 11.383939000000282, 10.994324999999662, 11.709726999999475,
+        9.69901199999913, 11.0110969999987, 10.079810000001089, 11.06249199999911
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.25,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 9.153551999999763,
+        "p95": 12.214743999998973,
+        "p99": 12.574359000000186
+      },
+      "plannerMs": {
+        "p50": 0.08671499999945809,
+        "p95": 0.19939100000010512,
+        "p99": 0.2393869999996241
+      },
+      "throughputPerSecond": 106.53790864359925,
+      "physicalBytesPerQuery": 6093,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 79941,
+      "heapDelta": 9959976,
+      "rssAfter": 154161152,
+      "accountedPeakWorkingBytes": 1119008,
+      "cold": {
+        "elapsedMs": 11.29335600000013,
+        "physicalBytes": 6518,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 151220,
+      "samplesMs": [
+        9.247040000000197, 8.901028999998744, 9.501603000000614, 9.153551999999763,
+        8.69475600000078, 9.132661999999982, 9.881577999998626, 12.214743999998973,
+        12.574359000000186, 9.836620000000039, 9.31945099999939, 9.399047999999311,
+        9.309628999999404, 9.085331000000224, 8.581247999998595, 10.217247999999017,
+        7.511837000000014, 8.307866999999533, 8.131579999999303, 8.725423999998384
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.25,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 11.573607000000266,
+        "p95": 13.07856300000094,
+        "p99": 14.06513300000006
+      },
+      "plannerMs": {
+        "p50": 0.08907999999973981,
+        "p95": 0.21300700000028883,
+        "p99": 0.966816000000108
+      },
+      "throughputPerSecond": 85.01783455247948,
+      "physicalBytesPerQuery": 6093,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 90115,
+      "heapDelta": 10627840,
+      "rssAfter": 154554368,
+      "accountedPeakWorkingBytes": 1121560,
+      "cold": {
+        "elapsedMs": 13.655951000000641,
+        "physicalBytes": 6518,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 151220,
+      "samplesMs": [
+        14.06513300000006, 12.828284999999596, 13.07856300000094, 11.035149000001184,
+        11.52078900000015, 11.154529999999795, 11.671988000000056, 11.573607000000266,
+        12.138178000001062, 11.282083999998576, 10.249472999999853, 12.451632999998765,
+        11.289348000000246, 11.640908999999738, 12.398925999999847, 11.2133589999994,
+        10.447952000000441, 11.972372000000178, 11.994252000000415, 11.238229000000501
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.5,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.826977999999144,
+        "p95": 10.684622999999192,
+        "p99": 12.102246000000378
+      },
+      "plannerMs": {
+        "p50": 0.08513200000015786,
+        "p95": 0.1845819999998639,
+        "p99": 0.21314699999857112
+      },
+      "throughputPerSecond": 109.19297037058978,
+      "physicalBytesPerQuery": 6349,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 87206,
+      "heapDelta": 9928120,
+      "rssAfter": 155078656,
+      "accountedPeakWorkingBytes": 1124112,
+      "cold": {
+        "elapsedMs": 10.938828000000285,
+        "physicalBytes": 6774,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 156340,
+      "samplesMs": [
+        12.102246000000378, 9.80506400000013, 8.545400000000882, 9.03244099999938,
+        8.447323000000324, 8.934799999999086, 8.798483000000488, 9.800896999999168,
+        8.729581999999937, 10.684622999999192, 8.640519000000495, 8.83105599999908,
+        9.260825999999724, 8.826977999999144, 10.060751999999411, 8.392886999999973,
+        8.266587999998592, 8.41777699999875, 8.930736000000252, 8.652995999998893
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.5,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 11.72163300000102,
+        "p95": 13.38992700000017,
+        "p99": 13.78274600000077
+      },
+      "plannerMs": {
+        "p50": 0.0842110000012326,
+        "p95": 0.16892200000074808,
+        "p99": 0.21671400000013818
+      },
+      "throughputPerSecond": 83.49405765485992,
+      "physicalBytesPerQuery": 6349,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 91069,
+      "heapDelta": 10640056,
+      "rssAfter": 155602944,
+      "accountedPeakWorkingBytes": 1126664,
+      "cold": {
+        "elapsedMs": 14.565317000000505,
+        "physicalBytes": 6774,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 156340,
+      "samplesMs": [
+        13.015933000000587, 13.38992700000017, 12.628971999998612, 11.860276999999769,
+        11.187243000000308, 11.192913999999291, 11.679089999999633, 10.636811000000307,
+        10.572990999999092, 11.72163300000102, 11.108932000001005, 11.374528000000282,
+        12.100617000000057, 13.78274600000077, 11.680211000000781, 12.569711000000098,
+        12.825919999999314, 11.838184999998703, 11.54726699999992, 12.824096999998801
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.9,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.774438000000373,
+        "p95": 9.726300999998784,
+        "p99": 10.343682999999146
+      },
+      "plannerMs": {
+        "p50": 0.07529400000021269,
+        "p95": 0.1258400000006077,
+        "p99": 0.14998600000035367
+      },
+      "throughputPerSecond": 112.86055314029407,
+      "physicalBytesPerQuery": 6757,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 71997,
+      "heapDelta": 9949176,
+      "rssAfter": 156127232,
+      "accountedPeakWorkingBytes": 1129216,
+      "cold": {
+        "elapsedMs": 11.499679999998989,
+        "physicalBytes": 7182,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 164500,
+      "samplesMs": [
+        9.60672599999998, 7.419501000000309, 9.572530999999799, 8.617057999999815,
+        9.726300999998784, 8.774438000000373, 8.944321999999374, 8.581879999999728,
+        8.413368999999875, 9.449603000000934, 8.038191999999981, 8.72697700000026,
+        8.170485000000554, 8.286376000000018, 8.170421999999235, 9.13393299999916,
+        9.280883999999787, 10.343682999999146, 9.159082000000126, 8.794072000000597
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.9,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.575928999998723,
+        "p95": 10.129703999999037,
+        "p99": 10.274400999998761
+      },
+      "plannerMs": {
+        "p50": 0.07552399999985937,
+        "p95": 0.11353700000108802,
+        "p99": 0.13102000000071712
+      },
+      "throughputPerSecond": 113.39244167599303,
+      "physicalBytesPerQuery": 6872,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 2300,
+      "cpuMicros": 68304,
+      "heapDelta": 9919656,
+      "rssAfter": 156782592,
+      "accountedPeakWorkingBytes": 1131768,
+      "cold": {
+        "elapsedMs": 12.461816000000908,
+        "physicalBytes": 7297,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 166800,
+      "samplesMs": [
+        9.833788999998433, 9.050963000001502, 10.129703999999037, 8.289773000000423,
+        8.352112000000488, 8.151006999998572, 9.46162700000059, 8.234715999999025,
+        7.258784999999989, 8.575928999998723, 8.020808999999645, 7.907180999998673,
+        9.269220000000132, 9.003525000000081, 10.274400999998761, 9.129826000000321,
+        9.970140000001265, 7.871290999999474, 9.105588999998872, 8.488211999998384
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 1,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.704464000000371,
+        "p95": 10.635708000001614,
+        "p99": 13.987810000000536
+      },
+      "plannerMs": {
+        "p50": 0.09083300000020245,
+        "p95": 0.11660200000005716,
+        "p99": 0.23524900000120397
+      },
+      "throughputPerSecond": 109.72656545875985,
+      "physicalBytesPerQuery": 6861,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 85959,
+      "heapDelta": 9922528,
+      "rssAfter": 157306880,
+      "accountedPeakWorkingBytes": 1134320,
+      "cold": {
+        "elapsedMs": 11.622894000000088,
+        "physicalBytes": 7286,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 166580,
+      "samplesMs": [
+        13.987810000000536, 9.650627999999415, 10.635708000001614, 8.704464000000371,
+        8.397478000000774, 7.876954999999725, 8.646382999999332, 8.010587999999188,
+        9.06183400000009, 8.19013300000006, 8.477461000000403, 7.960834999999861, 8.762574000000313,
+        9.183144999999058, 9.753625999999713, 9.239496000000145, 8.706136999999217,
+        10.492345999999088, 8.327933000000485, 8.205732000000353
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 1,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 9.173075999999128,
+        "p95": 9.970089000000371,
+        "p99": 11.077350000001388
+      },
+      "plannerMs": {
+        "p50": 0.07719799999904353,
+        "p95": 0.10943899999983842,
+        "p99": 0.14543700000103854
+      },
+      "throughputPerSecond": 109.92934439793358,
+      "physicalBytesPerQuery": 6872,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 220,
+      "cpuMicros": 71478,
+      "heapDelta": 9933336,
+      "rssAfter": 157437952,
+      "accountedPeakWorkingBytes": 1136872,
+      "cold": {
+        "elapsedMs": 11.265141000001677,
+        "physicalBytes": 7296,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 166800,
+      "samplesMs": [
+        11.077350000001388, 7.452404999999999, 8.943891000000804, 8.324027999999089,
+        9.181464999999662, 9.278786999999284, 9.636763000000428, 9.236679999999978,
+        8.418297999998686, 9.26113599999917, 9.173075999999128, 9.735592000000906,
+        9.367378999999346, 9.970089000000371, 9.144834000000628, 8.586456000000908,
+        8.420763000000079, 8.352222000001348, 9.36876200000006, 9.005067000000054
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.001,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.92081700000017,
+        "p95": 10.0166590000008,
+        "p99": 10.975737999999183
+      },
+      "plannerMs": {
+        "p50": 0.09116399999948044,
+        "p95": 0.2002119999997376,
+        "p99": 0.24997699999948964
+      },
+      "throughputPerSecond": 111.54557492848032,
+      "physicalBytesPerQuery": 7442,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 68322,
+      "heapDelta": 10037360,
+      "rssAfter": 168841216,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.556177000000389,
+        "physicalBytes": 7442,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178200,
+      "samplesMs": [
+        9.847396000001027, 8.636231999998927, 7.775378999998793, 8.964160000001357,
+        8.465667999998914, 8.1533819999986, 8.39191800000117, 7.867904000000635, 8.995038000000932,
+        8.92081700000017, 10.0166590000008, 10.975737999999183, 9.376474000000599,
+        8.922049000000698, 8.739851000000272, 8.283970999998928, 8.857044000000315,
+        9.297474000000875, 9.065232999999353, 9.746522999999797
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.001,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.409691000000748,
+        "p95": 9.307405000001381,
+        "p99": 9.356719000001249
+      },
+      "plannerMs": {
+        "p50": 0.07868100000086997,
+        "p95": 0.12252400000033958,
+        "p99": 0.13346400000045833
+      },
+      "throughputPerSecond": 119.26361468253685,
+      "physicalBytesPerQuery": 7445,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 73298,
+      "heapDelta": 10054168,
+      "rssAfter": 169496576,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 7.936689000000115,
+        "physicalBytes": 7445,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178260,
+      "samplesMs": [
+        8.833480000001146, 9.307405000001381, 8.320201000000452, 8.960221999999703,
+        8.243941999999151, 9.163469000000987, 8.125930000000153, 8.801790000001347,
+        9.356719000001249, 7.107764999998835, 7.16510500000004, 8.495144999998956,
+        8.076375000000553, 8.409691000000748, 7.90143100000023, 8.333764000000883,
+        8.515242999999828, 9.086554000001343, 6.940397000000303, 8.551110999998855
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.01,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.466640000000552,
+        "p95": 11.590852999999697,
+        "p99": 11.755877999999939
+      },
+      "plannerMs": {
+        "p50": 0.07817900000009104,
+        "p95": 0.2811070000007021,
+        "p99": 0.28403199999956996
+      },
+      "throughputPerSecond": 110.99093690740285,
+      "physicalBytesPerQuery": 7443,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 72885,
+      "heapDelta": 10036840,
+      "rssAfter": 169627648,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 7.920196000000942,
+        "physicalBytes": 7443,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178220,
+      "samplesMs": [
+        11.755877999999939, 9.932468000000881, 8.284052000000884, 8.448242000000391,
+        9.09563100000014, 9.984968000000663, 7.998798000000534, 9.013594000000012,
+        8.260443000001032, 8.20646300000044, 7.98968000000059, 8.722479000000021, 8.380635999999868,
+        10.191399000001184, 8.166798000000199, 11.590852999999697, 8.882854999999836,
+        8.466640000000552, 8.331508000001122, 8.491507999999158
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.01,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.544096999999965,
+        "p95": 9.774036000000706,
+        "p99": 10.185370000001058
+      },
+      "plannerMs": {
+        "p50": 0.08210699999835924,
+        "p95": 0.12833500000124332,
+        "p99": 0.18563499999982014
+      },
+      "throughputPerSecond": 114.00858872302366,
+      "physicalBytesPerQuery": 7445,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 69523,
+      "heapDelta": 9999672,
+      "rssAfter": 170414080,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.639891000000716,
+        "physicalBytes": 7445,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178260,
+      "samplesMs": [
+        9.774036000000706, 8.956841999999597, 8.544096999999965, 8.515965000000506,
+        8.330339999998614, 8.384002999999211, 8.634157000000414, 8.659827999999834,
+        8.577651999999944, 10.185370000001058, 8.239166000001205, 8.87364400000115,
+        8.509380999999848, 9.076043999999456, 9.600284000000102, 8.498661999999968,
+        8.334745999998631, 8.159703999999692, 9.114947999998549, 8.456511000000319
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.05,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.592540999999983,
+        "p95": 10.01928399999997,
+        "p99": 10.427442000000156
+      },
+      "plannerMs": {
+        "p50": 0.07667600000058883,
+        "p95": 0.11922799999956624,
+        "p99": 0.23063100000035774
+      },
+      "throughputPerSecond": 113.04678099630057,
+      "physicalBytesPerQuery": 7445,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 72704,
+      "heapDelta": 10005600,
+      "rssAfter": 170807296,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.105759999998554,
+        "physicalBytes": 7445,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178260,
+      "samplesMs": [
+        9.689774000000398, 10.427442000000156, 8.592540999999983, 10.01928399999997,
+        8.348761999999624, 8.57234199999948, 8.203537999999753, 8.86334700000043, 7.75804700000117,
+        8.270305000000008, 7.721354999999676, 9.762944000000061, 7.919386000001396,
+        8.216513000001214, 8.29208699999981, 9.110034999999698, 9.812253000000055,
+        8.883900999999241, 9.565708000000086, 8.88834400000087
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.05,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.930174999999508,
+        "p95": 9.964156000000003,
+        "p99": 10.128561999999874
+      },
+      "plannerMs": {
+        "p50": 0.08132499999919673,
+        "p95": 0.19003300000076706,
+        "p99": 0.8654809999989084
+      },
+      "throughputPerSecond": 112.86560697148164,
+      "physicalBytesPerQuery": 7447,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 66115,
+      "heapDelta": 10003368,
+      "rssAfter": 171200512,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.985649000000194,
+        "physicalBytes": 7447,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178300,
+      "samplesMs": [
+        10.128561999999874, 9.260607000000164, 8.264000999999553, 7.582902000000104,
+        7.855023000000074, 8.261549000000741, 9.264071999999942, 8.431973000000653,
+        8.16770600000018, 9.228745000000345, 9.49707699999999, 8.373953000000256, 8.640171000000919,
+        9.216427999999723, 9.548985999999786, 8.930174999999508, 8.529781000001094,
+        9.009366000000227, 9.964156000000003, 9.046666999998706
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.1,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.44238199999927,
+        "p95": 9.61468799999966,
+        "p99": 9.807828999999401
+      },
+      "plannerMs": {
+        "p50": 0.08040400000027148,
+        "p95": 0.09558300000026065,
+        "p99": 0.18812900000011723
+      },
+      "throughputPerSecond": 116.03758139318555,
+      "physicalBytesPerQuery": 7446,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 70155,
+      "heapDelta": 9998552,
+      "rssAfter": 171593728,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.949232000000848,
+        "physicalBytes": 7446,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178280,
+      "samplesMs": [
+        9.61468799999966, 8.874918999999863, 9.613439000000653, 8.413798999999926,
+        8.718049999999494, 8.44238199999927, 9.186342999999397, 8.313908000000083,
+        8.006821999999374, 8.4813979999999, 7.586319000000003, 7.844129999999495, 8.933731999999509,
+        7.776672999998482, 8.262099999999919, 9.807828999999401, 9.210297000001447,
+        8.979168000001664, 7.998616999999285, 8.293340000000171
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.1,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.732615000000806,
+        "p95": 9.919660999999905,
+        "p99": 10.152368000000934
+      },
+      "plannerMs": {
+        "p50": 0.08334900000045309,
+        "p95": 0.13876499999969383,
+        "p99": 0.22158300000046438
+      },
+      "throughputPerSecond": 112.7860471974961,
+      "physicalBytesPerQuery": 7446,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 78841,
+      "heapDelta": 9998536,
+      "rssAfter": 171986944,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.070481999999174,
+        "physicalBytes": 7446,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178280,
+      "samplesMs": [
+        9.384231, 9.876150000000052, 8.765771000000314, 8.732615000000806, 8.407196999998632,
+        9.435309000000416, 8.421564000000217, 8.820856000000276, 8.510622000001604,
+        8.518819999999323, 8.360426999999618, 7.977034999999887, 8.002652999999555,
+        8.364174000000276, 8.30147500000021, 9.261908000000403, 9.218534000001455,
+        9.919660999999905, 10.152368000000934, 8.895528999999442
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.25,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 9.080900000000838,
+        "p95": 9.801658999998835,
+        "p99": 10.14799900000071
+      },
+      "plannerMs": {
+        "p50": 0.0900419999998121,
+        "p95": 0.13130099999943923,
+        "p99": 0.17232900000090012
+      },
+      "throughputPerSecond": 110.67949612473174,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 71910,
+      "heapDelta": 10042472,
+      "rssAfter": 172642304,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.909316000001127,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        9.501485000000685, 9.604842999999164, 8.640542999999525, 9.801658999998835,
+        8.005075999999463, 8.789245999998457, 9.225359000000026, 9.46791099999973, 8.98515000000043,
+        7.940343000000212, 9.039163000001281, 9.685385999999198, 9.114846999998917,
+        9.393449000001056, 7.910776000000624, 8.140296999999919, 8.752506000000722,
+        9.475005000000237, 10.14799900000071, 9.080900000000838
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.25,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.64315600000009,
+        "p95": 9.69516300000032,
+        "p99": 9.735632000001715
+      },
+      "plannerMs": {
+        "p50": 0.07559399999991001,
+        "p95": 0.13456699999915145,
+        "p99": 1.052468999998382
+      },
+      "throughputPerSecond": 114.46172698880478,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 68345,
+      "heapDelta": 10044672,
+      "rssAfter": 172904448,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.126981000001251,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        9.735632000001715, 9.149139000001014, 8.510243999999147, 8.42522099999951,
+        8.467572000001383, 8.707410000000891, 9.028921999999511, 9.69516300000032, 8.07012399999985,
+        9.045975999999428, 8.275144999999611, 8.64315600000009, 8.162467000000106, 9.07531199999903,
+        9.016851000000315, 9.562221000000136, 8.292428000000655, 9.291580999999496,
+        8.218356000001222, 7.357975000000806
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.5,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 9.149531999999454,
+        "p95": 10.274389999998675,
+        "p99": 11.120711999999912
+      },
+      "plannerMs": {
+        "p50": 0.08203700000012759,
+        "p95": 0.1897320000007312,
+        "p99": 0.23893599999973958
+      },
+      "throughputPerSecond": 109.19852980122846,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 79576,
+      "heapDelta": 10004368,
+      "rssAfter": 173428736,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.116581999998743,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        11.120711999999912, 7.6024010000001, 9.680135999999038, 9.678724000001239,
+        9.149531999999454, 8.728907999999137, 8.729041999999026, 9.421994000000268,
+        7.93026700000155, 9.135596999998597, 8.49661500000002, 8.55141200000071, 9.167477999999392,
+        10.047307000000728, 8.865381999999954, 9.65219999999863, 8.207235000001674,
+        9.25516499999867, 9.458151999999245, 10.274389999998675
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.5,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 9.490012999998726,
+        "p95": 11.101329000000987,
+        "p99": 11.63933999999972
+      },
+      "plannerMs": {
+        "p50": 0.0942399999985355,
+        "p95": 0.18573399999877438,
+        "p99": 0.2410700000000361
+      },
+      "throughputPerSecond": 102.83178900380938,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 96289,
+      "heapDelta": 10020352,
+      "rssAfter": 173821952,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 10.449703000000227,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        11.63933999999972, 10.289378999999826, 9.298066999999719, 9.490012999998726,
+        8.762812999999369, 9.051776000000245, 8.75286700000106, 11.101329000000987,
+        9.805936000000656, 8.772601000000577, 9.465597000000344, 9.935373000000254,
+        9.927048000001378, 9.225688000000446, 9.57030499999928, 10.332393000000593,
+        9.135165000001507, 10.41454800000065, 9.43461600000046, 10.087531999999555
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.9,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 9.060072000000218,
+        "p95": 10.82578900000044,
+        "p99": 11.09136000000035
+      },
+      "plannerMs": {
+        "p50": 0.09021200000097451,
+        "p95": 0.1564989999988029,
+        "p99": 0.19100500000058673
+      },
+      "throughputPerSecond": 107.15977537510607,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 85243,
+      "heapDelta": 9992864,
+      "rssAfter": 174084096,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.329928000001019,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        10.82578900000044, 10.068907999999283, 9.060072000000218, 8.504312000000937,
+        8.672001999999338, 8.618889000001218, 9.259391000001415, 8.105510999999751,
+        8.514627000000473, 8.918367000000217, 9.477457999999388, 8.974507999999332,
+        11.09136000000035, 10.238502000000153, 9.296549000000596, 10.131729999999152,
+        9.04009700000097, 9.453643000000739, 8.850823999999193, 9.534657000000152
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 0.9,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.858158000000913,
+        "p95": 10.037347999999838,
+        "p99": 10.065801000000647
+      },
+      "plannerMs": {
+        "p50": 0.08317799999895215,
+        "p95": 0.17660699999942153,
+        "p99": 0.19735700000092038
+      },
+      "throughputPerSecond": 110.69170944831797,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 78151,
+      "heapDelta": 9985408,
+      "rssAfter": 174608384,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.642081999998481,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        9.720563000000766, 8.991008999999394, 10.065801000000647, 8.40809900000022,
+        8.726226000000679, 8.588433000000805, 9.556196999999884, 8.95430000000124,
+        8.858158000000913, 8.83281899999929, 9.129316000000472, 9.29116299999987, 8.72144500000104,
+        8.64785800000027, 8.578622999999425, 10.037347999999838, 8.82893999999942,
+        9.107781999999133, 8.42370800000026, 9.214217000000644
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 1,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.921948999999586,
+        "p95": 10.523504999999204,
+        "p99": 10.695460000000821
+      },
+      "plannerMs": {
+        "p50": 0.09400900000036927,
+        "p95": 0.1597750000000815,
+        "p99": 0.25342300000011164
+      },
+      "throughputPerSecond": 108.74612101227115,
+      "physicalBytesPerQuery": 7449,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 82664,
+      "heapDelta": 10022840,
+      "rssAfter": 175001600,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 9.290743000001385,
+        "physicalBytes": 7449,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178340,
+      "samplesMs": [
+        10.695460000000821, 9.32791399999951, 10.326272000000245, 8.971773999999641,
+        10.295045999999274, 8.918209999999817, 8.537245000001349, 9.235872999999629,
+        8.549460000000181, 8.846675000000687, 8.334797999999864, 9.36391299999923,
+        8.746472999999241, 8.841583999999784, 8.497068000000581, 9.189071000000695,
+        8.675135999999839, 10.523504999999204, 9.11717999999928, 8.921948999999586
+      ]
+    },
+    {
+      "size": 1024,
+      "ratio": 1,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 8.42238399999951,
+        "p95": 9.205587999998897,
+        "p99": 9.435225000001083
+      },
+      "plannerMs": {
+        "p50": 0.07772900000054506,
+        "p95": 0.1278839999995398,
+        "p99": 0.14805299999898125
+      },
+      "throughputPerSecond": 117.16944995469235,
+      "physicalBytesPerQuery": 7448,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 64939,
+      "heapDelta": 10022456,
+      "rssAfter": 175525888,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 8.825684999999794,
+        "physicalBytes": 7448,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 178320,
+      "samplesMs": [
+        9.435225000001083, 8.912311000000045, 8.962046000000555, 8.205141000000367,
+        8.208658000001378, 8.422704000000522, 8.448334000000614, 8.040296999999555,
+        7.9917440000008355, 8.307896999998775, 8.139364000000569, 8.42238399999951,
+        8.305802999999287, 9.000560000000405, 8.87043100000119, 8.78887500000019, 9.205587999998897,
+        8.15856200000053, 8.384463000000324, 8.482571000000462
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.001,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.09182900000087,
+        "p95": 20.50967600000149,
+        "p99": 20.684987999999066
+      },
+      "plannerMs": {
+        "p50": 0.08567299999776878,
+        "p95": 0.11223400000017136,
+        "p99": 0.12492800000109128
+      },
+      "throughputPerSecond": 51.72879842821008,
+      "physicalBytesPerQuery": 108893,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 80561,
+      "heapDelta": 18443248,
+      "rssAfter": 194400256,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 19.862881999999445,
+        "physicalBytes": 108893,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207340,
+      "samplesMs": [
+        20.50967600000149, 20.684987999999066, 18.729167999999845, 18.922672999999122,
+        18.789993999998842, 18.63899599999968, 19.100186000001486, 19.91774400000031,
+        19.06813499999953, 19.593833999999333, 19.295860000001994, 18.752472999996826,
+        18.972664000000805, 19.93840099999943, 20.49544699999751, 19.09182900000087,
+        18.782219000000623, 19.514846000001853, 18.67391200000202, 19.158784999999625
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.001,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.133208999999624,
+        "p95": 20.607664000002842,
+        "p99": 21.014736000000994
+      },
+      "plannerMs": {
+        "p50": 0.09010200000193436,
+        "p95": 0.1262910000004922,
+        "p99": 0.12947699999858742
+      },
+      "throughputPerSecond": 51.56002632314591,
+      "physicalBytesPerQuery": 108896,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 81005,
+      "heapDelta": 18444712,
+      "rssAfter": 198070272,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 20.110194000000774,
+        "physicalBytes": 108896,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207400,
+      "samplesMs": [
+        21.014736000000994, 20.607664000002842, 19.311139000001276, 18.39783499999976,
+        18.86092700000154, 19.469380999998975, 20.26845300000059, 20.062684000000445,
+        18.702932000000146, 18.58573400000023, 19.133208999999624, 18.914441000000807,
+        19.279497999999876, 18.86196800000107, 20.60653199999797, 19.00060200000007,
+        19.442079000000376, 19.118510999996943, 19.27334400000109, 18.985727999999654
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.01,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.224208999999973,
+        "p95": 21.043775000001915,
+        "p99": 21.233596000001853
+      },
+      "plannerMs": {
+        "p50": 0.08468200000061188,
+        "p95": 0.11645299999872805,
+        "p99": 0.16467399999964982
+      },
+      "throughputPerSecond": 51.41852342639694,
+      "physicalBytesPerQuery": 108897,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 82389,
+      "heapDelta": 18445336,
+      "rssAfter": 199118848,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 21.239537999997992,
+        "physicalBytes": 108897,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207420,
+      "samplesMs": [
+        21.043775000001915, 19.102771999998367, 18.84546599999885, 18.872310999999172,
+        19.14672000000064, 19.320307000001776, 19.12767900000108, 19.564548999998806,
+        19.515048000001116, 19.06155299999955, 19.126028999999107, 19.29199299999891,
+        19.335736000000907, 20.29685000000245, 19.224208999999973, 19.62774300000092,
+        18.996156000001065, 19.22514299999966, 19.00724899999841, 21.233596000001853
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.01,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.20227100000193,
+        "p95": 20.015338000001066,
+        "p99": 21.15525499999785
+      },
+      "plannerMs": {
+        "p50": 0.0805739999996149,
+        "p95": 0.13143099999797414,
+        "p99": 0.18119599999772618
+      },
+      "throughputPerSecond": 51.64429802781014,
+      "physicalBytesPerQuery": 108899,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 85247,
+      "heapDelta": 18498528,
+      "rssAfter": 199643136,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 19.32235799999762,
+        "physicalBytes": 108899,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207460,
+      "samplesMs": [
+        21.15525499999785, 19.861197999998694, 18.814746000000014, 19.20227100000193,
+        19.122097999999824, 19.96287200000006, 18.799370999997336, 19.23145300000033,
+        19.104144000000815, 19.478158000001713, 19.481250000000728, 19.3257270000031,
+        20.015338000001066, 18.555836999999883, 18.532863999997062, 19.152814000000944,
+        19.077893000001495, 19.726761999998416, 19.756095999997342, 18.908289999999397
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.05,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.113650999999663,
+        "p95": 20.476403000000573,
+        "p99": 20.585998999998992
+      },
+      "plannerMs": {
+        "p50": 0.0842400000001362,
+        "p95": 0.15577699999994365,
+        "p99": 0.17790899999818066
+      },
+      "throughputPerSecond": 51.99794377251398,
+      "physicalBytesPerQuery": 108899,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 80839,
+      "heapDelta": 18482592,
+      "rssAfter": 200298496,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 19.112246000000596,
+        "physicalBytes": 108899,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207460,
+      "samplesMs": [
+        20.476403000000573, 20.585998999998992, 19.304425999998784, 18.89429999999993,
+        18.980577999998786, 19.156012999999803, 18.82896299999993, 19.28854599999977,
+        19.146875999998883, 19.113650999999663, 18.583796999999322, 18.666447999999946,
+        18.85827099999733, 18.90921199999866, 19.469507000001613, 19.88879199999792,
+        19.101228999999876, 19.428649999998015, 18.832847000001493, 19.116085999998177
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.05,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.305073999999877,
+        "p95": 20.705096999998204,
+        "p99": 20.951750000000175
+      },
+      "plannerMs": {
+        "p50": 0.09369900000092457,
+        "p95": 0.17727799999920535,
+        "p99": 0.18455299999914132
+      },
+      "throughputPerSecond": 51.75523894799831,
+      "physicalBytesPerQuery": 108900,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 83350,
+      "heapDelta": 18485336,
+      "rssAfter": 200691712,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 19.525926999998774,
+        "physicalBytes": 108900,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207480,
+      "samplesMs": [
+        19.685543999999936, 19.224271999999473, 19.74077699999907, 20.951750000000175,
+        19.368696999998065, 19.642891999999847, 18.112380000002304, 18.6967930000028,
+        19.39351600000009, 18.82056999999986, 19.627173000000766, 19.29401400000279,
+        18.554152000000613, 18.857082000002265, 19.305073999999877, 19.34996300000057,
+        20.705096999998204, 18.73834600000191, 18.718737999999576, 19.647478999999294
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.1,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.31891000000178,
+        "p95": 20.811680999999226,
+        "p99": 21.077077999998437
+      },
+      "plannerMs": {
+        "p50": 0.09084299999813084,
+        "p95": 0.14091900000130408,
+        "p99": 0.15525700000216602
+      },
+      "throughputPerSecond": 51.40374648855484,
+      "physicalBytesPerQuery": 108900,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 86285,
+      "heapDelta": 18484032,
+      "rssAfter": 201084928,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 19.27839600000152,
+        "physicalBytes": 108900,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207480,
+      "samplesMs": [
+        20.394798000001174, 21.077077999998437, 20.811680999999226, 18.720550999998522,
+        19.277924999998504, 19.394114999999147, 18.909620000002178, 19.47590399999899,
+        19.523207999998704, 19.8396270000012, 18.644115999999485, 18.578309999997145,
+        19.618826000001718, 19.505988000000798, 20.669662000000244, 18.259250000002794,
+        18.95064900000216, 18.82776500000182, 19.278716000000713, 19.31891000000178
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.1,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.121656999999686,
+        "p95": 20.681863999998313,
+        "p99": 21.081006999997044
+      },
+      "plannerMs": {
+        "p50": 0.08417100000224309,
+        "p95": 0.1096899999974994,
+        "p99": 0.14668999999776133
+      },
+      "throughputPerSecond": 51.55324607552887,
+      "physicalBytesPerQuery": 108900,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 84217,
+      "heapDelta": 18495968,
+      "rssAfter": 201347072,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 18.213002999997116,
+        "physicalBytes": 108900,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207480,
+      "samplesMs": [
+        20.681863999998313, 19.851918000000296, 19.64399499999854, 18.888186000000132,
+        18.859016000002157, 18.702658000001975, 19.26958899999954, 20.402818999999,
+        21.081006999997044, 18.628072000003158, 18.97718199999872, 19.461694000001444,
+        18.76691800000117, 19.284037000001263, 19.819614, 19.121656999999686, 18.905493999998725,
+        19.55614599999899, 18.963173000000097, 19.08337400000164
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.25,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.073123000001942,
+        "p95": 20.222388000001956,
+        "p99": 20.61025299999892
+      },
+      "plannerMs": {
+        "p50": 0.08297800000218558,
+        "p95": 0.10756599999876926,
+        "p99": 0.10913799999980256
+      },
+      "throughputPerSecond": 52.32249112863669,
+      "physicalBytesPerQuery": 108903,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 85007,
+      "heapDelta": 17710656,
+      "rssAfter": 202264576,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 19.001334999997198,
+        "physicalBytes": 108903,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207540,
+      "samplesMs": [
+        20.1255029999993, 20.222388000001956, 19.073123000001942, 18.894413000001805,
+        18.920720999998593, 18.531981000000087, 18.81384799999796, 19.219332999997278,
+        19.19029700000101, 19.254219999998895, 18.7142359999998, 17.82742700000017,
+        18.55855800000063, 19.496792999998434, 19.20957500000077, 20.61025299999892,
+        19.320105999999214, 19.608696999999665, 18.14202800000203, 18.511297000000923
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.25,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.22039500000028,
+        "p95": 20.262259999999515,
+        "p99": 20.937980999999127
+      },
+      "plannerMs": {
+        "p50": 0.09211599999980535,
+        "p95": 0.13808400000198162,
+        "p99": 0.17432199999893783
+      },
+      "throughputPerSecond": 51.704336774667524,
+      "physicalBytesPerQuery": 108903,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 86387,
+      "heapDelta": 18547456,
+      "rssAfter": 202919936,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 18.711043999999674,
+        "physicalBytes": 108903,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207540,
+      "samplesMs": [
+        20.262259999999515, 19.24754699999903, 18.608949000001303, 19.724795000001905,
+        19.53890400000091, 18.99422400000185, 18.677536999999575, 18.85642899999948,
+        19.22039500000028, 19.138677000002644, 19.336526999999478, 20.937980999999127,
+        18.71674399999756, 19.431715999999142, 19.725178999997297, 19.893049000002065,
+        19.940687999998772, 19.127447999999276, 18.579678999998578, 18.856019999999262
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.5,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 18.884182999998302,
+        "p95": 20.076771000000008,
+        "p99": 20.514005000000907
+      },
+      "plannerMs": {
+        "p50": 0.08077399999820045,
+        "p95": 0.0975060000018857,
+        "p99": 0.13363500000195927
+      },
+      "throughputPerSecond": 52.315429647057194,
+      "physicalBytesPerQuery": 108903,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 80547,
+      "heapDelta": 18709992,
+      "rssAfter": 203575296,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 18.907486999996763,
+        "physicalBytes": 108903,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207540,
+      "samplesMs": [
+        20.076771000000008, 19.814179000000877, 19.39194199999838, 19.26937900000121,
+        19.655062999998336, 18.896316999998817, 18.748743000000104, 18.816855000000942,
+        18.766616000000795, 18.86724200000026, 19.19881400000304, 18.0763700000025,
+        19.861609000003227, 18.87153699999908, 18.621652999998332, 18.801081999998132,
+        18.127619999999297, 18.884182999998302, 19.03641200000129, 20.514005000000907
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.5,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.252957000000606,
+        "p95": 20.656182999999146,
+        "p99": 21.13913500000126
+      },
+      "plannerMs": {
+        "p50": 0.09000200000082259,
+        "p95": 0.12133199999880162,
+        "p99": 0.23498800000015763
+      },
+      "throughputPerSecond": 51.39958803795558,
+      "physicalBytesPerQuery": 108903,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 81910,
+      "heapDelta": 18608720,
+      "rssAfter": 203968512,
+      "accountedPeakWorkingBytes": 1096040,
+      "cold": {
+        "elapsedMs": 19.70010899999761,
+        "physicalBytes": 108903,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207540,
+      "samplesMs": [
+        19.81821399999899, 18.952314999998634, 19.492042999998375, 18.84868500000084,
+        19.252957000000606, 21.13913500000126, 19.400338999999803, 19.43697699999757,
+        19.141725000001315, 19.7826759999989, 19.54412300000331, 20.656182999999146,
+        18.98409399999946, 18.764200000001438, 19.128841000001557, 18.600523000000976,
+        19.717344000000594, 20.33339799999885, 19.155350000000908, 18.959054999999353
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.9,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.370608999997785,
+        "p95": 20.706842999999935,
+        "p99": 20.938242000000173
+      },
+      "plannerMs": {
+        "p50": 0.08538299999781884,
+        "p95": 0.17936199999894598,
+        "p99": 0.20033200000034412
+      },
+      "throughputPerSecond": 51.44400386541992,
+      "physicalBytesPerQuery": 108903,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 95275,
+      "heapDelta": 21247992,
+      "rssAfter": 204361728,
+      "accountedPeakWorkingBytes": 1493084,
+      "cold": {
+        "elapsedMs": 19.586042999999336,
+        "physicalBytes": 108903,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207540,
+      "samplesMs": [
+        19.43771100000231, 19.370608999997785, 18.748124000001553, 20.307909000002837,
+        20.3999960000001, 18.900644999997894, 18.538791000002675, 18.364842999999382,
+        19.446474000000308, 20.706842999999935, 20.938242000000173, 18.70286699999997,
+        19.612844999999652, 19.596386000001075, 19.93853599999784, 19.86383399999977,
+        19.27742500000022, 19.141664999999193, 18.65927300000112, 18.819209999997838
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.9,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.18699900000138,
+        "p95": 21.05932599999869,
+        "p99": 21.411866999998892
+      },
+      "plannerMs": {
+        "p50": 0.09315799999967567,
+        "p95": 0.14093899999716086,
+        "p99": 0.1861860000026354
+      },
+      "throughputPerSecond": 50.93477718757429,
+      "physicalBytesPerQuery": 108903,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 88480,
+      "heapDelta": 21244264,
+      "rssAfter": 205279232,
+      "accountedPeakWorkingBytes": 1493084,
+      "cold": {
+        "elapsedMs": 19.501438999999664,
+        "physicalBytes": 108903,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207540,
+      "samplesMs": [
+        21.411866999998892, 20.75005400000009, 20.087751000002754, 19.18699900000138,
+        18.93816700000025, 18.985916999998153, 19.93069100000139, 19.625145999998495,
+        19.06349599999885, 18.531689000003098, 19.074907999998686, 18.994881999999052,
+        20.441487000000052, 20.236551999998483, 18.77342199999839, 18.596956000001228,
+        18.827472000000853, 19.204416000000492, 20.9378280000019, 21.05932599999869
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 1,
+      "fragmented": false,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 19.25931000000128,
+        "p95": 20.584967999999208,
+        "p99": 21.492911999997887
+      },
+      "plannerMs": {
+        "p50": 0.09259700000256998,
+        "p95": 0.11260500000207685,
+        "p99": 0.15970499999821186
+      },
+      "throughputPerSecond": 51.3155386183509,
+      "physicalBytesPerQuery": 108901,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 82205,
+      "heapDelta": 21326144,
+      "rssAfter": 205672448,
+      "accountedPeakWorkingBytes": 1656924,
+      "cold": {
+        "elapsedMs": 19.337258999999904,
+        "physicalBytes": 108901,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207500,
+      "samplesMs": [
+        19.848845000000438, 19.044064999998227, 19.68693699999858, 19.196728999999323,
+        21.492911999997887, 18.95955799999865, 18.993055999999342, 19.326026999999158,
+        19.320066000000224, 19.102090000000317, 20.18016400000124, 19.145432999997865,
+        19.522840999998152, 18.845508999998856, 18.827915999998368, 20.584967999999208,
+        19.25931000000128, 19.945103999998537, 19.572376999996777, 18.89158800000223
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 1,
+      "fragmented": true,
+      "mode": "full-document",
+      "latencyMs": {
+        "p50": 18.990097000001697,
+        "p95": 20.396827000000485,
+        "p99": 20.9595330000011
+      },
+      "plannerMs": {
+        "p50": 0.09385900000052061,
+        "p95": 0.14009699999951408,
+        "p99": 0.14171999999962281
+      },
+      "throughputPerSecond": 51.73151270413039,
+      "physicalBytesPerQuery": 108900,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 0,
+      "gapBytes": 0,
+      "cpuMicros": 81031,
+      "heapDelta": 21329208,
+      "rssAfter": 206196736,
+      "accountedPeakWorkingBytes": 1656924,
+      "cold": {
+        "elapsedMs": 19.43498499999987,
+        "physicalBytes": 108900,
+        "requests": 2,
+        "reason": "complete-read policy or driver capability"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207480,
+      "samplesMs": [
+        19.911401000001206, 19.383347000002686, 20.396827000000485, 18.990097000001697,
+        18.851471999998466, 19.63101900000038, 19.423741999999038, 19.641176000000996,
+        20.332039000000805, 19.03638299999875, 18.86635699999897, 18.73612200000207,
+        18.474730999998428, 20.9595330000011, 20.22530100000222, 18.806475000001228,
+        18.671367999999347, 18.61022800000137, 18.85109100000045, 18.812835000000632
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.001,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.97709500000201,
+        "p95": 10.093050999999832,
+        "p99": 10.426220000001194
+      },
+      "plannerMs": {
+        "p50": 0.08437099999719067,
+        "p95": 0.16031599999769242,
+        "p99": 0.1767470000013418
+      },
+      "throughputPerSecond": 111.52919378417691,
+      "physicalBytesPerQuery": 6003,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 71897,
+      "heapDelta": 9745088,
+      "rssAfter": 206721024,
+      "accountedPeakWorkingBytes": 1098600,
+      "cold": {
+        "elapsedMs": 12.266883999996935,
+        "physicalBytes": 6432,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 149540,
+      "samplesMs": [
+        10.426220000001194, 8.405822999997326, 8.927899000002071, 7.8586599999980535,
+        9.323244999999588, 7.835345999999845, 8.856282000000647, 8.992021000001841,
+        9.022400999998354, 9.448505000000296, 8.566870999999082, 9.676690000000235,
+        9.143378999997367, 9.221432000002096, 8.068971000000602, 8.648656999997911,
+        8.97709500000201, 10.093050999999832, 9.601676000002044, 8.2310209999996
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.001,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 10.947604999997566,
+        "p95": 12.37162299999909,
+        "p99": 12.701881000000867
+      },
+      "plannerMs": {
+        "p50": 0.09411900000122841,
+        "p95": 0.17217800000071293,
+        "p99": 0.2969069999999192
+      },
+      "throughputPerSecond": 89.39098494062175,
+      "physicalBytesPerQuery": 6003,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 77583,
+      "heapDelta": 10411272,
+      "rssAfter": 207376384,
+      "accountedPeakWorkingBytes": 1101160,
+      "cold": {
+        "elapsedMs": 13.304745000001276,
+        "physicalBytes": 6435,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 149540,
+      "samplesMs": [
+        12.22780000000057, 11.723934000001464, 10.947604999997566, 11.238030000000435,
+        9.694875000001048, 11.059838000001037, 10.452398999997968, 10.66740099999879,
+        10.76259299999947, 10.835821999997279, 12.701881000000867, 10.935052000000724,
+        10.140515000002779, 10.866470000000845, 11.810440000001108, 10.24877099999867,
+        12.37162299999909, 12.030102000000625, 12.01621200000227, 11.004844999999477
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.01,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.563614999999118,
+        "p95": 10.078116000000591,
+        "p99": 10.294799999999668
+      },
+      "plannerMs": {
+        "p50": 0.08446100000219303,
+        "p95": 0.1784399999996822,
+        "p99": 0.18852999999944586
+      },
+      "throughputPerSecond": 115.02638958435053,
+      "physicalBytesPerQuery": 6925,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 74062,
+      "heapDelta": 9822016,
+      "rssAfter": 207900672,
+      "accountedPeakWorkingBytes": 1103720,
+      "cold": {
+        "elapsedMs": 11.234643000003416,
+        "physicalBytes": 7358,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 167980,
+      "samplesMs": [
+        8.696133000001282, 8.928211000002193, 9.158751999999367, 8.868365999998787,
+        7.681248000000778, 7.55633300000045, 7.644389999997657, 8.124997999999323,
+        7.732990000000427, 8.50491300000067, 8.397245000000112, 10.294799999999668,
+        9.880789000002551, 10.078116000000591, 8.935229000002437, 8.15992699999697,
+        8.633498999999574, 8.302245999999286, 9.731343999999808, 8.563614999999118
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.01,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 12.018800999998348,
+        "p95": 15.124664999999368,
+        "p99": 20.364230000002863
+      },
+      "plannerMs": {
+        "p50": 0.10705400000006193,
+        "p95": 0.2682119999990391,
+        "p99": 0.29265899999882095
+      },
+      "throughputPerSecond": 76.91450746364573,
+      "physicalBytesPerQuery": 6925,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 127882,
+      "heapDelta": 10489632,
+      "rssAfter": 208556032,
+      "accountedPeakWorkingBytes": 1106280,
+      "cold": {
+        "elapsedMs": 15.842264999999315,
+        "physicalBytes": 7360,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 167980,
+      "samplesMs": [
+        20.364230000002863, 15.124664999999368, 11.809129999997822, 11.707705999997415,
+        13.176170000002458, 12.41569200000231, 14.2591680000005, 13.559270999998262,
+        12.018800999998348, 13.251273999998375, 11.745694000001095, 11.42152999999962,
+        12.008550000002288, 11.96283399999811, 11.33715900000243, 11.803485000000364,
+        14.582102000000305, 11.51816499999768, 12.736779999999271, 13.22656199999983
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.05,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 8.845013000001927,
+        "p95": 10.513177000000724,
+        "p99": 12.145533000002615
+      },
+      "plannerMs": {
+        "p50": 0.08579399999871384,
+        "p95": 0.14767199999914737,
+        "p99": 0.15367300000070827
+      },
+      "throughputPerSecond": 108.7480882561858,
+      "physicalBytesPerQuery": 11021,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 85358,
+      "heapDelta": 10147448,
+      "rssAfter": 209211392,
+      "accountedPeakWorkingBytes": 1108840,
+      "cold": {
+        "elapsedMs": 11.703879000000597,
+        "physicalBytes": 11456,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 249900,
+      "samplesMs": [
+        12.145533000002615, 9.558320000000094, 10.513177000000724, 8.342341999999917,
+        9.034644999999728, 8.845013000001927, 8.648355999997875, 8.75346399999762,
+        8.345929999999498, 9.949791999999434, 8.553605999997671, 9.59255900000062,
+        8.730263000001287, 8.97390599999926, 8.788473000000522, 8.888546000001952,
+        7.949444000001677, 10.442450999998982, 9.727065999999468, 8.12839299999905
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.05,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 10.944367000000057,
+        "p95": 12.245732999999746,
+        "p99": 12.245743999999831
+      },
+      "plannerMs": {
+        "p50": 0.08326900000247406,
+        "p95": 0.13623000000006869,
+        "p99": 0.19286899999860907
+      },
+      "throughputPerSecond": 90.22542212696416,
+      "physicalBytesPerQuery": 11021,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 83987,
+      "heapDelta": 10826496,
+      "rssAfter": 209997824,
+      "accountedPeakWorkingBytes": 1111400,
+      "cold": {
+        "elapsedMs": 12.811592000001838,
+        "physicalBytes": 11457,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 249900,
+      "samplesMs": [
+        12.17821499999991, 11.184766000002128, 10.909953000002133, 10.640530000000581,
+        10.535209000001487, 12.245743999999831, 10.723906999999599, 11.895893999997497,
+        11.539957000000868, 11.233091000001878, 10.777321000001393, 10.944367000000057,
+        11.089445000001433, 10.793963000000076, 11.472147000000405, 12.245732999999746,
+        11.402511000000231, 9.814892999998847, 10.617956000001868, 9.42141300000003
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.1,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 9.836694999998144,
+        "p95": 10.486414999999397,
+        "p99": 12.56601099999898
+      },
+      "plannerMs": {
+        "p50": 0.09309799999755342,
+        "p95": 0.1740219999992405,
+        "p99": 0.19442100000014761
+      },
+      "throughputPerSecond": 99.8996777466221,
+      "physicalBytesPerQuery": 16141,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 73698,
+      "heapDelta": 10655936,
+      "rssAfter": 210259968,
+      "accountedPeakWorkingBytes": 1113960,
+      "cold": {
+        "elapsedMs": 12.211288000002241,
+        "physicalBytes": 16577,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 352300,
+      "samplesMs": [
+        12.56601099999898, 9.83210599999802, 10.015145999997912, 9.17384999999922, 9.92114600000059,
+        9.603805000002467, 10.196525000003021, 10.17784599999868, 9.821184999997058,
+        10.486414999999397, 10.143950999998196, 10.228219000000536, 9.754187999998976,
+        10.479291999999987, 10.047317000000476, 9.454004999999597, 9.441710999999486,
+        9.793329000000085, 9.228103999997984, 9.836694999998144
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.1,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 11.243179999997665,
+        "p95": 12.335042000002431,
+        "p99": 13.120963999997912
+      },
+      "plannerMs": {
+        "p50": 0.08084400000007008,
+        "p95": 0.13583000000289758,
+        "p99": 0.16233999999894877
+      },
+      "throughputPerSecond": 88.42344242869228,
+      "physicalBytesPerQuery": 16141,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 86460,
+      "heapDelta": 11239008,
+      "rssAfter": 210784256,
+      "accountedPeakWorkingBytes": 1116520,
+      "cold": {
+        "elapsedMs": 13.75260999999955,
+        "physicalBytes": 16577,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 352300,
+      "samplesMs": [
+        13.120963999997912, 11.383998000001156, 10.346647999998822, 10.303945999999996,
+        11.284085999999661, 11.243179999997665, 11.70556199999919, 11.830580999998347,
+        12.335042000002431, 11.686063999997714, 10.652663000000757, 12.149649999999383,
+        10.328859999997803, 10.723089999999502, 11.154219000000012, 11.87724999999773,
+        10.63730299999952, 12.26118199999837, 10.89630500000203, 10.263770000001387
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.25,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 10.730769000001601,
+        "p95": 12.2405030000009,
+        "p99": 12.241871999998693
+      },
+      "plannerMs": {
+        "p50": 0.08743600000161678,
+        "p95": 0.1704360000003362,
+        "p99": 0.2876490000016929
+      },
+      "throughputPerSecond": 91.43237794132907,
+      "physicalBytesPerQuery": 31501,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 73551,
+      "heapDelta": 11838600,
+      "rssAfter": 211308544,
+      "accountedPeakWorkingBytes": 1119080,
+      "cold": {
+        "elapsedMs": 13.389996999998402,
+        "physicalBytes": 31940,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 659500,
+      "samplesMs": [
+        12.241871999998693, 11.25912999999855, 11.261845000000903, 10.244763999999122,
+        10.487357000001793, 10.730769000001601, 10.267046000000846, 11.523505000001023,
+        12.2405030000009, 10.393367999997281, 10.326497999998537, 11.836060000001453,
+        11.090549000000465, 10.980949999997392, 10.745089000000007, 10.564142999999603,
+        11.253446000002441, 10.340817000000243, 10.387907000000268, 10.565275000000838
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.25,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 13.300686999999016,
+        "p95": 14.484626999998,
+        "p99": 14.940615000003163
+      },
+      "plannerMs": {
+        "p50": 0.08466100000077859,
+        "p95": 0.15783099999680417,
+        "p99": 0.2110529999990831
+      },
+      "throughputPerSecond": 74.0187012319682,
+      "physicalBytesPerQuery": 31501,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 85727,
+      "heapDelta": 12497520,
+      "rssAfter": 211963904,
+      "accountedPeakWorkingBytes": 1121640,
+      "cold": {
+        "elapsedMs": 18.04850599999918,
+        "physicalBytes": 31940,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 659500,
+      "samplesMs": [
+        13.501385999999911, 14.484626999998, 14.02340600000025, 14.098861000002216,
+        14.015447999998287, 13.472223999997368, 12.996707000002061, 14.267723000000842,
+        13.567242000000988, 12.770926000001054, 14.157361999998102, 12.969465000001946,
+        13.181906999998318, 12.494257999998808, 13.300686999999016, 12.803989000000001,
+        13.16092800000115, 14.940615000003163, 13.128017000002728, 12.866206999999122
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.5,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 14.227145000000746,
+        "p95": 15.69626000000062,
+        "p99": 15.88851699999941
+      },
+      "plannerMs": {
+        "p50": 0.09522199999992154,
+        "p95": 0.1512590000020282,
+        "p99": 0.15145900000061374
+      },
+      "throughputPerSecond": 69.43374875406491,
+      "physicalBytesPerQuery": 57101,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 87048,
+      "heapDelta": 14102264,
+      "rssAfter": 212357120,
+      "accountedPeakWorkingBytes": 1124200,
+      "cold": {
+        "elapsedMs": 15.956733999999415,
+        "physicalBytes": 57540,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 1171500,
+      "samplesMs": [
+        15.69626000000062, 14.39529599999878, 15.189260999999533, 14.214928000001237,
+        14.513552000000345, 14.002947000000859, 14.863761000000522, 14.06279799999902,
+        13.762197999996715, 15.88851699999941, 14.227145000000746, 13.975431999999273,
+        14.33264699999927, 14.535303999997268, 13.830106000001251, 13.860693999999057,
+        14.065646999999444, 14.325162000001, 13.184744999998657, 15.117964000000939
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.5,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 15.465886999998474,
+        "p95": 17.92268899999908,
+        "p99": 18.943554000001313
+      },
+      "plannerMs": {
+        "p50": 0.09238600000026054,
+        "p95": 0.19572300000072573,
+        "p99": 0.31082299999980023
+      },
+      "throughputPerSecond": 62.39375279804761,
+      "physicalBytesPerQuery": 57101,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 105285,
+      "heapDelta": 14660088,
+      "rssAfter": 213536768,
+      "accountedPeakWorkingBytes": 1126760,
+      "cold": {
+        "elapsedMs": 19.35706599999685,
+        "physicalBytes": 57540,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 1171500,
+      "samplesMs": [
+        18.943554000001313, 17.92268899999908, 17.42339599999832, 15.56199999999808,
+        16.157288999998855, 14.974492000001192, 15.465886999998474, 15.931046999998216,
+        17.034884000000602, 15.376578999999765, 15.241769000000204, 16.40397099999973,
+        16.332093000000896, 15.277718000001187, 15.006502000000182, 15.267932000002475,
+        15.161438000002818, 14.830422999999428, 15.438417000001209, 16.79283199999918
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.9,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 19.684141000001546,
+        "p95": 21.47098200000255,
+        "p99": 21.80876100000023
+      },
+      "plannerMs": {
+        "p50": 0.08585300000049756,
+        "p95": 0.1269030000003113,
+        "p99": 0.18631599999935133
+      },
+      "throughputPerSecond": 50.59636006952277,
+      "physicalBytesPerQuery": 108903,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 88540,
+      "heapDelta": 21214560,
+      "rssAfter": 218255360,
+      "accountedPeakWorkingBytes": 1526364,
+      "cold": {
+        "elapsedMs": 22.399790999999823,
+        "physicalBytes": 109342,
+        "requests": 3,
+        "reason": "complete read has lower total estimated cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207540,
+      "samplesMs": [
+        20.89947100000063, 21.47098200000255, 19.226394000001164, 19.54488499999934,
+        19.928146999998717, 19.658628999997745, 19.16449900000225, 19.744724000000133,
+        19.24304900000061, 19.18710999999894, 19.72865499999898, 19.305253999998968,
+        19.886626999999862, 19.684141000001546, 19.926698999999644, 20.374127999999473,
+        18.155783999998675, 19.844256000000314, 21.80876100000023, 18.50315699999919
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.9,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 19.79826399999729,
+        "p95": 20.987194999997882,
+        "p99": 21.59543399999893
+      },
+      "plannerMs": {
+        "p50": 0.09920000000056461,
+        "p95": 0.20870800000193412,
+        "p99": 0.28572499999791034
+      },
+      "throughputPerSecond": 50.10214901294008,
+      "physicalBytesPerQuery": 108903,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 96218,
+      "heapDelta": 21223488,
+      "rssAfter": 220221440,
+      "accountedPeakWorkingBytes": 1528924,
+      "cold": {
+        "elapsedMs": 21.39938500000062,
+        "physicalBytes": 109342,
+        "requests": 3,
+        "reason": "complete read has lower total estimated cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207540,
+      "samplesMs": [
+        20.236394999999902, 19.734694999999192, 20.72976700000072, 19.78935900000215,
+        19.34043400000155, 19.328120999998646, 21.59543399999893, 20.60160100000212,
+        20.0984669999998, 19.68037899999763, 19.79826399999729, 20.452257000000827,
+        20.978601999999228, 19.712815999999293, 19.880154999998922, 20.987194999997882,
+        19.86829200000284, 18.623955000002752, 18.895103999999264, 18.853181999998924
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 1,
+      "fragmented": false,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 19.29666999999972,
+        "p95": 20.41917000000103,
+        "p99": 21.74184999999852
+      },
+      "plannerMs": {
+        "p50": 0.0862249999991036,
+        "p95": 0.11234500000136904,
+        "p99": 0.13425599999754922
+      },
+      "throughputPerSecond": 51.22186860721478,
+      "physicalBytesPerQuery": 108901,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 85119,
+      "heapDelta": 21338040,
+      "rssAfter": 220876800,
+      "accountedPeakWorkingBytes": 1695324,
+      "cold": {
+        "elapsedMs": 22.57995799999844,
+        "physicalBytes": 109338,
+        "requests": 3,
+        "reason": "complete read has lower total estimated cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207500,
+      "samplesMs": [
+        19.983118000000104, 21.74184999999852, 19.578927999998996, 19.091848000000027,
+        18.83210500000132, 18.72049799999877, 19.26621299999897, 20.350161000002117,
+        19.023848000000726, 19.256484999998065, 19.340753999997105, 19.29666999999972,
+        19.50446799999918, 20.068793000002188, 19.190929000000324, 19.44818999999916,
+        18.71873499999856, 18.812477000003128, 19.812987000001158, 20.41917000000103
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 1,
+      "fragmented": true,
+      "mode": "adaptive",
+      "latencyMs": {
+        "p50": 19.34812999999849,
+        "p95": 20.164928999998665,
+        "p99": 20.594576000003144
+      },
+      "plannerMs": {
+        "p50": 0.08928100000048289,
+        "p95": 0.1450170000025537,
+        "p99": 0.1599050000004354
+      },
+      "throughputPerSecond": 51.78433302185351,
+      "physicalBytesPerQuery": 108900,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 83709,
+      "heapDelta": 21335312,
+      "rssAfter": 221138944,
+      "accountedPeakWorkingBytes": 1697884,
+      "cold": {
+        "elapsedMs": 22.010260999999446,
+        "physicalBytes": 109336,
+        "requests": 3,
+        "reason": "complete read has lower total estimated cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207480,
+      "samplesMs": [
+        18.86706199999753, 19.498426000001928, 19.435222000000067, 20.164928999998665,
+        18.568631999998615, 18.874072999999044, 19.486172000000806, 19.40021600000182,
+        18.667982000006305, 19.470251999999164, 20.594576000003144, 18.7857640000002,
+        18.707134999996924, 19.590603000004194, 19.091245000003255, 19.621320999998716,
+        19.81973000000289, 19.34812999999849, 19.299072000001615, 18.926656000003277
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.001,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.453953999996884,
+        "p95": 9.810976000000664,
+        "p99": 10.033671000004688
+      },
+      "plannerMs": {
+        "p50": 0.0853930000012042,
+        "p95": 0.11332599999877857,
+        "p99": 0.13391499999852385
+      },
+      "throughputPerSecond": 114.79793545785643,
+      "physicalBytesPerQuery": 6003,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 74994,
+      "heapDelta": 9755952,
+      "rssAfter": 222187520,
+      "accountedPeakWorkingBytes": 1098600,
+      "cold": {
+        "elapsedMs": 11.786968000000343,
+        "physicalBytes": 6432,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 149540,
+      "samplesMs": [
+        9.810976000000664, 9.3230309999999, 9.108815999999933, 8.03081899999961, 8.26289099999849,
+        7.9861130000062985, 8.75402899999608, 8.023251999999047, 8.913631999996142,
+        7.913023000000976, 8.37433400000009, 7.876393999998982, 8.172499000000244,
+        8.281436999997823, 8.453953999996884, 8.710274000004574, 9.624681000001146,
+        9.251969000004465, 10.033671000004688, 9.313365999994858
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.001,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 11.18270499999926,
+        "p95": 12.151514000004681,
+        "p99": 12.669670000002952
+      },
+      "plannerMs": {
+        "p50": 0.0773780000017723,
+        "p95": 0.1076050000046962,
+        "p99": 0.12661200000002282
+      },
+      "throughputPerSecond": 88.3529286360629,
+      "physicalBytesPerQuery": 6003,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 83172,
+      "heapDelta": 10409184,
+      "rssAfter": 222580736,
+      "accountedPeakWorkingBytes": 1101160,
+      "cold": {
+        "elapsedMs": 14.855170000002545,
+        "physicalBytes": 6435,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 149540,
+      "samplesMs": [
+        12.151514000004681, 11.923996999998053, 11.090808000000834, 11.59047300000384,
+        10.97783299999719, 11.18270499999926, 12.669670000002952, 11.462276999998721,
+        10.390502000002016, 11.060881999997946, 10.622354999999516, 11.410527000000002,
+        11.58281800000259, 10.748185000004014, 12.088201999999, 11.237559000001056,
+        10.690351000004739, 10.814371000000392, 11.742187000003469, 10.927663000002212
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.01,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.604894000003696,
+        "p95": 9.062046999999438,
+        "p99": 11.420375000001513
+      },
+      "plannerMs": {
+        "p50": 0.08352900000318186,
+        "p95": 0.14821300000039628,
+        "p99": 0.1589730000050622
+      },
+      "throughputPerSecond": 115.32678964514793,
+      "physicalBytesPerQuery": 6925,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 74502,
+      "heapDelta": 9817320,
+      "rssAfter": 222973952,
+      "accountedPeakWorkingBytes": 1103720,
+      "cold": {
+        "elapsedMs": 10.719621000003826,
+        "physicalBytes": 7358,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 167980,
+      "samplesMs": [
+        11.420375000001513, 8.837837999999465, 8.676510000004782, 8.18880899999931,
+        7.20127599999978, 8.936015999999654, 8.49141700000473, 8.881559000001289, 8.706799000006868,
+        8.67048000000068, 8.345908999996027, 8.604894000003696, 8.371330000001763,
+        8.941052000001946, 8.585034999996424, 8.900448000000324, 8.06869999999617,
+        9.062046999999438, 8.212305000000924, 8.317445000000589
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.01,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 11.007590000001073,
+        "p95": 12.627071000002616,
+        "p99": 12.72758199999953
+      },
+      "plannerMs": {
+        "p50": 0.08556300000054762,
+        "p95": 0.18992299999808893,
+        "p99": 0.2631020000044373
+      },
+      "throughputPerSecond": 88.62497592114325,
+      "physicalBytesPerQuery": 6925,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 86958,
+      "heapDelta": 10490776,
+      "rssAfter": 223629312,
+      "accountedPeakWorkingBytes": 1106280,
+      "cold": {
+        "elapsedMs": 13.034375999995973,
+        "physicalBytes": 7360,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 167980,
+      "samplesMs": [
+        12.494237000006251, 11.781033999999636, 12.72758199999953, 9.923000000002503,
+        11.090608999998949, 10.805504999996629, 10.992849000002025, 12.1620630000034,
+        11.143969999997353, 10.65028799999709, 11.955459000004339, 11.039337000001979,
+        10.7883509999956, 12.627071000002616, 10.677189000001817, 11.007590000001073,
+        10.558460000000196, 10.547601999998733, 10.597818000002007, 12.100005000000237
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.05,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 8.464595999997982,
+        "p95": 9.892480999995314,
+        "p99": 9.975610000001325
+      },
+      "plannerMs": {
+        "p50": 0.09253700000408571,
+        "p95": 0.10331699999369448,
+        "p99": 0.2130570000008447
+      },
+      "throughputPerSecond": 115.14588364547225,
+      "physicalBytesPerQuery": 11021,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 70580,
+      "heapDelta": 10144640,
+      "rssAfter": 224153600,
+      "accountedPeakWorkingBytes": 1108840,
+      "cold": {
+        "elapsedMs": 11.094344999997702,
+        "physicalBytes": 11456,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 249900,
+      "samplesMs": [
+        9.975610000001325, 8.690894999999728, 9.425068999997166, 8.061506999998528,
+        9.892480999995314, 8.094881000004534, 8.319459000005736, 8.55394399999932,
+        8.386918000003789, 8.05497500000638, 9.741674000004423, 8.418078000002424,
+        7.810749000003852, 8.679002999997465, 8.907228999996732, 8.989970000002359,
+        8.415843000002496, 8.499873000000662, 8.309951000002911, 8.464595999997982
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.05,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 11.118822999997064,
+        "p95": 12.465563000005204,
+        "p99": 12.490972000006877
+      },
+      "plannerMs": {
+        "p50": 0.08686600000510225,
+        "p95": 0.16161900000588503,
+        "p99": 0.16408299999602605
+      },
+      "throughputPerSecond": 89.25717908433967,
+      "physicalBytesPerQuery": 11021,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 79740,
+      "heapDelta": 10807808,
+      "rssAfter": 224808960,
+      "accountedPeakWorkingBytes": 1111400,
+      "cold": {
+        "elapsedMs": 13.836957999999868,
+        "physicalBytes": 11457,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 249900,
+      "samplesMs": [
+        12.490972000006877, 11.736437999999907, 11.118822999997064, 11.52804499999911,
+        10.545496999999159, 11.400480000003881, 10.528151999998954, 11.146215000000666,
+        10.664114999999583, 10.620159999998577, 10.594978000000992, 11.857383999995363,
+        11.286160999996355, 12.465563000005204, 11.95265400000062, 11.527452000002086,
+        10.898879000000306, 10.487046999995073, 10.515590999995766, 10.707005999996909
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.1,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 9.59864099999686,
+        "p95": 11.812716000000364,
+        "p99": 13.411705999998958
+      },
+      "plannerMs": {
+        "p50": 0.08482199999707518,
+        "p95": 0.17889100000320468,
+        "p99": 0.23658099999738624
+      },
+      "throughputPerSecond": 100.24994315828121,
+      "physicalBytesPerQuery": 16141,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 91585,
+      "heapDelta": 10655696,
+      "rssAfter": 225333248,
+      "accountedPeakWorkingBytes": 1113960,
+      "cold": {
+        "elapsedMs": 12.062772999997833,
+        "physicalBytes": 16577,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 352300,
+      "samplesMs": [
+        13.411705999998958, 11.1027929999982, 11.812716000000364, 9.51086299999588,
+        9.636152000006405, 11.718737000002875, 9.341888000002655, 8.969570000001113,
+        9.600078999996185, 8.698407000003499, 9.787040999995952, 9.177907999997842,
+        9.364544000003661, 9.339694000002055, 9.718509999998787, 9.130368000005546,
+        10.44655000000057, 9.59864099999686, 9.119326000000001, 10.015866999994614
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.1,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 11.147447000003012,
+        "p95": 12.989089999995485,
+        "p99": 13.523493999993661
+      },
+      "plannerMs": {
+        "p50": 0.07499400000233436,
+        "p95": 0.14578899999469286,
+        "p99": 0.17048600000271108
+      },
+      "throughputPerSecond": 87.78549890744418,
+      "physicalBytesPerQuery": 16141,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 83770,
+      "heapDelta": 11236736,
+      "rssAfter": 225726464,
+      "accountedPeakWorkingBytes": 1116520,
+      "cold": {
+        "elapsedMs": 13.579646000005596,
+        "physicalBytes": 16577,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 352300,
+      "samplesMs": [
+        12.401969999998983, 11.735139000003983, 13.523493999993661, 12.989089999995485,
+        12.310175999999046, 12.063983000000007, 11.572668000000704, 10.528254999997444,
+        10.694823999998334, 10.7007289999965, 10.484365999996953, 10.371873000003689,
+        11.147447000003012, 10.410109999997076, 11.302543000005244, 10.947015000005194,
+        10.61978999999701, 10.848654000001261, 11.344171999997343, 11.831763000001956
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.25,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 10.43235100000311,
+        "p95": 11.847673999996914,
+        "p99": 12.11338099999557
+      },
+      "plannerMs": {
+        "p50": 0.0780079999967711,
+        "p95": 0.11801500000001397,
+        "p99": 0.14051800000015646
+      },
+      "throughputPerSecond": 93.34849630298751,
+      "physicalBytesPerQuery": 31501,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 86361,
+      "heapDelta": 11834712,
+      "rssAfter": 226250752,
+      "accountedPeakWorkingBytes": 1119080,
+      "cold": {
+        "elapsedMs": 14.665531999999075,
+        "physicalBytes": 31940,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 659500,
+      "samplesMs": [
+        11.728723000000173, 12.11338099999557, 11.304296000002068, 10.155463999995845,
+        10.345506999998179, 9.256007000003592, 10.367364999998244, 10.251104999995732,
+        10.250715999995009, 11.847673999996914, 10.777020000001357, 10.420931000000564,
+        10.43235100000311, 10.847902999994403, 10.786698000003526, 11.374831000000995,
+        10.429728000002797, 10.65977600000042, 10.575685999996495, 10.325745000001916
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.25,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 13.233437000002596,
+        "p95": 14.538728999999876,
+        "p99": 15.505501999999979
+      },
+      "plannerMs": {
+        "p50": 0.09173500000179047,
+        "p95": 0.16163899999810383,
+        "p99": 0.17311999999947147
+      },
+      "throughputPerSecond": 75.00424083353585,
+      "physicalBytesPerQuery": 31501,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 87894,
+      "heapDelta": 12496904,
+      "rssAfter": 226775040,
+      "accountedPeakWorkingBytes": 1121640,
+      "cold": {
+        "elapsedMs": 14.820929000001343,
+        "physicalBytes": 31940,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 659500,
+      "samplesMs": [
+        13.691873000003397, 15.505501999999979, 13.469980999994732, 13.233437000002596,
+        12.870736000004399, 13.455482999997912, 13.637705999994068, 13.003338999995322,
+        12.748232999998436, 14.469366999997874, 12.713405999995302, 13.368212000001222,
+        13.172262000000046, 11.980758000005153, 12.88689699999668, 13.264647999996669,
+        12.062651000000187, 12.988619999996445, 13.589749000006123, 14.538728999999876
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.5,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 13.836458999998285,
+        "p95": 15.153393000000506,
+        "p99": 15.163050999995903
+      },
+      "plannerMs": {
+        "p50": 0.09061300000030315,
+        "p95": 0.19924999999784632,
+        "p99": 0.21922900000208756
+      },
+      "throughputPerSecond": 71.65170045355788,
+      "physicalBytesPerQuery": 57101,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 76519,
+      "heapDelta": 14101128,
+      "rssAfter": 227168256,
+      "accountedPeakWorkingBytes": 1124200,
+      "cold": {
+        "elapsedMs": 16.328416000003926,
+        "physicalBytes": 57540,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 1171500,
+      "samplesMs": [
+        14.001344000003883, 14.47768399999768, 13.688035999999556, 13.940194999995583,
+        13.955806999998458, 13.541206000001694, 13.465761999999813, 13.703093000003719,
+        13.579468000003544, 15.153393000000506, 14.188201000004483, 13.735477000001993,
+        12.775154000002658, 13.611137999992934, 13.836458999998285, 15.163050999995903,
+        14.179561999997532, 13.53985300000204, 14.362854000006337, 14.230321000002732
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.5,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 15.680006000002322,
+        "p95": 17.33660200000304,
+        "p99": 18.25815600000351
+      },
+      "plannerMs": {
+        "p50": 0.08287800000107381,
+        "p95": 0.19600399999762885,
+        "p99": 0.21300699999846984
+      },
+      "throughputPerSecond": 63.14811934149273,
+      "physicalBytesPerQuery": 57101,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 97750,
+      "heapDelta": 14655448,
+      "rssAfter": 228085760,
+      "accountedPeakWorkingBytes": 1126760,
+      "cold": {
+        "elapsedMs": 17.358298999999533,
+        "physicalBytes": 57540,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 1171500,
+      "samplesMs": [
+        18.25815600000351, 17.33660200000304, 15.348785000001953, 15.514311999999336,
+        16.2704819999999, 15.272831000002043, 15.323318000002473, 16.236599999996542,
+        15.777010000005248, 15.536684999999125, 15.69484700000612, 16.24137999999948,
+        15.680006000002322, 15.696858999996039, 15.36605899999995, 15.001923999996507,
+        15.993226999999024, 15.245464999999967, 14.891754000003857, 16.02938500000164
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.9,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 18.064708999998402,
+        "p95": 19.3159169999999,
+        "p99": 19.455714999996417
+      },
+      "plannerMs": {
+        "p50": 0.08430999999836786,
+        "p95": 0.1529919999957201,
+        "p99": 0.16861199999402743
+      },
+      "throughputPerSecond": 55.11387996385433,
+      "physicalBytesPerQuery": 98061,
+      "requestsPerQuery": 2,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 78453,
+      "heapDelta": 18430216,
+      "rssAfter": 234770432,
+      "accountedPeakWorkingBytes": 1526364,
+      "cold": {
+        "elapsedMs": 22.09302800000296,
+        "physicalBytes": 98500,
+        "requests": 3,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 1990700,
+      "samplesMs": [
+        19.113932999993267, 18.188967000001867, 19.3159169999999, 17.647381000002497,
+        18.160734000004595, 17.911746999998286, 17.52464499999769, 17.457240000003367,
+        18.169158999997308, 18.187433999999485, 17.1928740000003, 18.021177000002353,
+        18.61994699999923, 18.598869000001287, 19.455714999996417, 18.064708999998402,
+        17.556196999998065, 17.784685000005993, 18.124103000001924, 17.789560999997775
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 0.9,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 19.499154000004637,
+        "p95": 20.6976530000029,
+        "p99": 20.89176199999929
+      },
+      "plannerMs": {
+        "p50": 0.07999299999937648,
+        "p95": 0.1144990000029793,
+        "p99": 0.12024899999960326
+      },
+      "throughputPerSecond": 50.868042285709684,
+      "physicalBytesPerQuery": 98061,
+      "requestsPerQuery": 3,
+      "projectedReads": 20,
+      "fullReads": 0,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 88482,
+      "heapDelta": 18513496,
+      "rssAfter": 238309376,
+      "accountedPeakWorkingBytes": 1528924,
+      "cold": {
+        "elapsedMs": 22.21140600000217,
+        "physicalBytes": 98500,
+        "requests": 4,
+        "reason": "selected fields have lower estimated total cost"
+      },
+      "actualTransportGets": 80,
+      "actualTransportBytes": 1990700,
+      "samplesMs": [
+        20.89176199999929, 20.39176199999929, 18.716974999995728, 20.6976530000029,
+        19.8061830000006, 19.21762999999919, 18.825913000000583, 19.21825899999385,
+        19.516961000001174, 20.523973999996088, 19.453006999996433, 19.207699999999022,
+        19.269309000002977, 19.812174999999115, 20.489573999999266, 19.58888800000568,
+        18.82183499999519, 19.091890999996394, 19.499154000004637, 20.133559000001696
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 1,
+      "fragmented": false,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 19.030773999998928,
+        "p95": 20.88391799999954,
+        "p99": 21.132691999999224
+      },
+      "plannerMs": {
+        "p50": 0.08033300000533927,
+        "p95": 0.11807599999883678,
+        "p99": 0.19284799999877578
+      },
+      "throughputPerSecond": 51.629677341570265,
+      "physicalBytesPerQuery": 108901,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 86359,
+      "heapDelta": 21593896,
+      "rssAfter": 241717248,
+      "accountedPeakWorkingBytes": 1695324,
+      "cold": {
+        "elapsedMs": 23.466585000001942,
+        "physicalBytes": 109338,
+        "requests": 3,
+        "reason": "complete read has lower total estimated cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207500,
+      "samplesMs": [
+        20.084224000005634, 20.10885099999723, 20.88391799999954, 18.80395100000169,
+        18.656819999996515, 19.362656999997853, 19.649941999996372, 19.949296999999206,
+        19.23552500000369, 18.74794799999654, 18.73654200000601, 18.641710999996576,
+        19.03033300000243, 18.920412999999826, 19.030773999998928, 21.132691999999224,
+        19.27441800000088, 19.339844000001904, 18.82882800000516, 18.955415999997058
+      ]
+    },
+    {
+      "size": 102400,
+      "ratio": 1,
+      "fragmented": true,
+      "mode": "selective-control",
+      "latencyMs": {
+        "p50": 19.332259000002523,
+        "p95": 20.356164000004355,
+        "p99": 20.56021299999702
+      },
+      "plannerMs": {
+        "p50": 0.09761599999910686,
+        "p95": 0.14052799999626586,
+        "p99": 0.20359900000039488
+      },
+      "throughputPerSecond": 51.299712326091274,
+      "physicalBytesPerQuery": 108900,
+      "requestsPerQuery": 2,
+      "projectedReads": 0,
+      "fullReads": 20,
+      "directoryHits": 20,
+      "gapBytes": 0,
+      "cpuMicros": 92542,
+      "heapDelta": 21331120,
+      "rssAfter": 243552256,
+      "accountedPeakWorkingBytes": 1697884,
+      "cold": {
+        "elapsedMs": 23.004960000005667,
+        "physicalBytes": 109336,
+        "requests": 3,
+        "reason": "complete read has lower total estimated cost"
+      },
+      "actualTransportGets": 60,
+      "actualTransportBytes": 2207480,
+      "samplesMs": [
+        20.56021299999702, 19.94080699999904, 19.85502699999779, 20.356164000004355,
+        20.10726099999738, 19.66017599999759, 19.288615999998, 18.79834000000119,
+        19.332259000002523, 19.891187000001082, 19.775386000001163, 18.860203999996884,
+        18.667350000003353, 18.771448999999848, 18.996485999996366, 19.552841000004264,
+        20.317466000000422, 19.113080999995873, 18.79910199999722, 19.222319000000425
+      ]
+    }
+  ]
+}

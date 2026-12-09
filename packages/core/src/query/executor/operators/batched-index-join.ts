@@ -101,7 +101,10 @@ export class BatchedIndexJoin implements QueryOperator {
 
       if (binding)
         for (const [field, value] of Object.entries(binding.document))
-          document[`${this.join.alias}.${field}`] = value;
+          document[`${this.join.alias}.${field}`] =
+            fieldDefinition(targetSchema, field)?.type === "date" && typeof value === "string"
+              ? new Date(value)
+              : value;
 
       document[`${this.join.alias}.$id`] = binding?.id ?? null;
 
@@ -141,6 +144,7 @@ export class BatchedIndexJoin implements QueryOperator {
         operator.join.indexOnly,
         operator.join.scanFallback,
         operator.join.indexPredicate,
+        operator.join.alias,
       )) {
         context.assertActive();
 

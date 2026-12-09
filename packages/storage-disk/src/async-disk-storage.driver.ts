@@ -21,6 +21,10 @@ import {
   assertStorageData,
   storageDataView,
   StorageError,
+  captureStorageRange,
+  type StorageRange,
+  type StorageRangeReadOptions,
+  type StorageRangeObject,
   type DeleteOptions,
   type DeleteResult,
   type StorageDriver,
@@ -179,7 +183,11 @@ async function syncAndClose(
 }
 
 export class AsyncDiskStorageDriver implements StorageDriver {
-  public readonly capabilities = Object.freeze({ boundedReads: true });
+  public readonly capabilities = Object.freeze({
+    boundedReads: true,
+    costProfile: "disk" as const,
+    authenticatedRanges: true,
+  });
   private static readonly activeDirectories = new Set<string>();
 
   private readonly entries = new Map<string, StoredMetadata>();
@@ -519,6 +527,7 @@ export class AsyncDiskStorageDriver implements StorageDriver {
       }
 
       try {
+        const before = this.metrics.bytesRead;
         const data = await readPhysicalObject(
           handle,
           key,
@@ -530,7 +539,67 @@ export class AsyncDiskStorageDriver implements StorageDriver {
           this.countReadBytes,
         );
 
-        return { data, version: metadata.version };
+        return Object.defineProperty({ data, version: metadata.version }, "physicalBytesRead", {
+          value: this.metrics.bytesRead - before,
+        });
+      } finally {
+        await handle.close();
+      }
+    });
+  }
+
+  public getRange(
+    key: string,
+    range: StorageRange,
+    options: StorageRangeReadOptions,
+  ): Promise<StorageRangeObject | null> {
+    ({ range, options } = captureStorageRange(range, options));
+    return this.exclusive(async () => {
+      this.validateKey(key);
+
+      options.signal?.throwIfAborted();
+      this.metrics.reads++;
+
+      const metadata = this.entries.get(key);
+
+      if (!metadata) return null;
+      if (options.expectedVersion !== undefined && options.expectedVersion !== metadata.version)
+        throw new StorageError("Storage range version mismatch", "CORRUPTION");
+
+      const path = this.objectPath(key, metadata.version);
+
+      const before = this.metrics.bytesRead;
+
+      let handle: FileHandle;
+
+      try {
+        handle = await open(
+          path,
+          constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+        );
+      } catch (cause) {
+        throw new StorageError("Missing or unsafe physical range object", "CORRUPTION", { cause });
+      }
+      try {
+        const data = await readPhysicalObject(
+          handle,
+          key,
+          metadata,
+          Math.min(options.maxBytes ?? this.options.maxObjectBytes, this.options.maxObjectBytes),
+          options.signal,
+          path,
+          process.platform !== "win32" && !!constants.O_NOFOLLOW,
+          this.countReadBytes,
+          { range, options },
+        );
+
+        return {
+          data,
+          version: metadata.version,
+          offset: range.offset,
+          objectSize: metadata.size,
+          physicalBytesRead: this.metrics.bytesRead - before,
+        };
       } finally {
         await handle.close();
       }

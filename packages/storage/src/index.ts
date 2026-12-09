@@ -4,7 +4,12 @@ export type {
   StorageIterationOptions,
   StorageReadOptions,
   StorageInventoryObjectInfo,
+  StorageRange,
+  StorageRangeReadOptions,
+  StorageRangeObject,
 } from "./contracts/storage-driver.interface.js";
+
+export { captureStorageRange, verifyStorageRange } from "./utils/storage-range.js";
 
 export type { StorageObject, StorageObjectInfo } from "./types/storage-object.js";
 

@@ -264,7 +264,7 @@
     },
     "docs/architecture/query-planner.md": {
       "id": "architecture-query-planner",
-      "title": "Rule-based query planner",
+      "title": "Query planning",
       "description": "Select useful access without hiding the resulting work.",
       "category": "architecture",
       "audience": ["developers", "architects"],
@@ -2761,6 +2761,8 @@
     "docs/contributing/testing.md": "contributor-reference",
     "docs/decisions/0001-conditional-publication.md": "architectural-decision",
     "docs/engineering-reports/join-benchmarks-2026-12-02.md": "historical-evidence",
+    "docs/engineering-reports/adaptive-materialization-2026-12-08.md": "historical-evidence",
+    "docs/engineering-reports/optimizer-rollout-2026-12-08.md": "historical-evidence",
     "docs/engineering-reports/security-hardening-1.0.0.md": "historical-evidence",
     "docs/engineering-reports/security-review-2026-12-01.md": "historical-evidence",
     "docs/engineering-reports/write-path-review-2026-12-01.md": "historical-evidence",

@@ -1,0 +1,613 @@
+{
+  "scope": "100 us CPU sampling during warmed primary loops; profiler post boundary samples excluded from query totals and listed separately. Three captures of 400 queries per case after 800 warmups. Timing qualification is uninstrumented.",
+  "cases": [
+    {
+      "implementation": "reference",
+      "strategy": "rule-based",
+      "sampledQueryMs": 1278.833,
+      "profilerBoundaryMs": 194.901,
+      "topSelfSamples": [
+        {
+          "function": "update",
+          "module": "runtime",
+          "sampledMs": 75.242,
+          "share": 0.0588
+        },
+        {
+          "function": "decodeDocument",
+          "module": "core",
+          "sampledMs": 62.421,
+          "share": 0.0488
+        },
+        {
+          "function": "serializeJson",
+          "module": "core",
+          "sampledMs": 61.389,
+          "share": 0.048
+        },
+        {
+          "function": "(anonymous)",
+          "module": "core",
+          "sampledMs": 57.426,
+          "share": 0.0449
+        },
+        {
+          "function": "(garbage collector)",
+          "module": "runtime",
+          "sampledMs": 50.465,
+          "share": 0.0395
+        },
+        {
+          "function": "close",
+          "module": "core",
+          "sampledMs": 40.773,
+          "share": 0.0319
+        },
+        {
+          "function": "get",
+          "module": "storage-memory",
+          "sampledMs": 40.595,
+          "share": 0.0317
+        },
+        {
+          "function": "estimateBytes",
+          "module": "core",
+          "sampledMs": 39.799,
+          "share": 0.0311
+        },
+        {
+          "function": "isShallowJson",
+          "module": "core",
+          "sampledMs": 33.386,
+          "share": 0.0261
+        },
+        {
+          "function": "(program)",
+          "module": "runtime",
+          "sampledMs": 31.676,
+          "share": 0.0248
+        },
+        {
+          "function": "serializeDocumentJson",
+          "module": "core",
+          "sampledMs": 30.166,
+          "share": 0.0236
+        },
+        {
+          "function": "change",
+          "module": "core",
+          "sampledMs": 27.498,
+          "share": 0.0215
+        },
+        {
+          "function": "decodeControlHead",
+          "module": "core",
+          "sampledMs": 27.404,
+          "share": 0.0214
+        },
+        {
+          "function": "decodeNode",
+          "module": "core",
+          "sampledMs": 26.653,
+          "share": 0.0208
+        },
+        {
+          "function": "decodeDataManifest",
+          "module": "core",
+          "sampledMs": 26.385,
+          "share": 0.0206
+        },
+        {
+          "function": "normalizeCollection",
+          "module": "core",
+          "sampledMs": 23.991,
+          "share": 0.0188
+        },
+        {
+          "function": "resize",
+          "module": "core",
+          "sampledMs": 20.936,
+          "share": 0.0164
+        },
+        {
+          "function": "inspectJsonValue",
+          "module": "core",
+          "sampledMs": 19.1,
+          "share": 0.0149
+        },
+        {
+          "function": "queryAll",
+          "module": "core",
+          "sampledMs": 18.521,
+          "share": 0.0145
+        },
+        {
+          "function": "readObject",
+          "module": "core",
+          "sampledMs": 18.201,
+          "share": 0.0142
+        },
+        {
+          "function": "read",
+          "module": "core",
+          "sampledMs": 16.733,
+          "share": 0.0131
+        },
+        {
+          "function": "decodeIndexValue",
+          "module": "core",
+          "sampledMs": 16.705,
+          "share": 0.0131
+        },
+        {
+          "function": "Hash",
+          "module": "runtime",
+          "sampledMs": 16.014,
+          "share": 0.0125
+        },
+        {
+          "function": "decode",
+          "module": "encoding",
+          "sampledMs": 15.259,
+          "share": 0.0119
+        }
+      ]
+    },
+    {
+      "implementation": "reference",
+      "strategy": "cost-based",
+      "sampledQueryMs": 1320.724,
+      "profilerBoundaryMs": 188.249,
+      "topSelfSamples": [
+        {
+          "function": "update",
+          "module": "runtime",
+          "sampledMs": 80.458,
+          "share": 0.0609
+        },
+        {
+          "function": "serializeJson",
+          "module": "core",
+          "sampledMs": 59.907,
+          "share": 0.0454
+        },
+        {
+          "function": "(anonymous)",
+          "module": "core",
+          "sampledMs": 58.903,
+          "share": 0.0446
+        },
+        {
+          "function": "decodeDocument",
+          "module": "core",
+          "sampledMs": 58.202,
+          "share": 0.0441
+        },
+        {
+          "function": "(garbage collector)",
+          "module": "runtime",
+          "sampledMs": 45.759,
+          "share": 0.0346
+        },
+        {
+          "function": "get",
+          "module": "storage-memory",
+          "sampledMs": 38.152,
+          "share": 0.0289
+        },
+        {
+          "function": "estimateBytes",
+          "module": "core",
+          "sampledMs": 35.495,
+          "share": 0.0269
+        },
+        {
+          "function": "isShallowJson",
+          "module": "core",
+          "sampledMs": 35.414,
+          "share": 0.0268
+        },
+        {
+          "function": "close",
+          "module": "core",
+          "sampledMs": 35.316,
+          "share": 0.0267
+        },
+        {
+          "function": "serializeDocumentJson",
+          "module": "core",
+          "sampledMs": 32.98,
+          "share": 0.025
+        },
+        {
+          "function": "resize",
+          "module": "core",
+          "sampledMs": 30.873,
+          "share": 0.0234
+        },
+        {
+          "function": "(program)",
+          "module": "runtime",
+          "sampledMs": 30.61,
+          "share": 0.0232
+        },
+        {
+          "function": "change",
+          "module": "core",
+          "sampledMs": 30.126,
+          "share": 0.0228
+        },
+        {
+          "function": "decodeControlHead",
+          "module": "core",
+          "sampledMs": 29.751,
+          "share": 0.0225
+        },
+        {
+          "function": "decodeDataManifest",
+          "module": "core",
+          "sampledMs": 28.616,
+          "share": 0.0217
+        },
+        {
+          "function": "decodeNode",
+          "module": "core",
+          "sampledMs": 26.133,
+          "share": 0.0198
+        },
+        {
+          "function": "inspectJsonValue",
+          "module": "core",
+          "sampledMs": 22.96,
+          "share": 0.0174
+        },
+        {
+          "function": "normalizeCollection",
+          "module": "core",
+          "sampledMs": 22.24,
+          "share": 0.0168
+        },
+        {
+          "function": "queryAll",
+          "module": "core",
+          "sampledMs": 17.29,
+          "share": 0.0131
+        },
+        {
+          "function": "read",
+          "module": "core",
+          "sampledMs": 17.215,
+          "share": 0.013
+        },
+        {
+          "function": "Hash",
+          "module": "hash",
+          "sampledMs": 16.994,
+          "share": 0.0129
+        },
+        {
+          "function": "decodeIndexKey",
+          "module": "core",
+          "sampledMs": 16.436,
+          "share": 0.0124
+        },
+        {
+          "function": "decode",
+          "module": "encoding",
+          "sampledMs": 15.636,
+          "share": 0.0118
+        },
+        {
+          "function": "readObject",
+          "module": "core",
+          "sampledMs": 14.421,
+          "share": 0.0109
+        }
+      ]
+    },
+    {
+      "implementation": "current",
+      "strategy": "rule-based",
+      "sampledQueryMs": 1505.031,
+      "profilerBoundaryMs": 198.238,
+      "topSelfSamples": [
+        {
+          "function": "(anonymous)",
+          "module": "core",
+          "sampledMs": 88.123,
+          "share": 0.0586
+        },
+        {
+          "function": "update",
+          "module": "runtime",
+          "sampledMs": 81.966,
+          "share": 0.0545
+        },
+        {
+          "function": "decodeDocument",
+          "module": "core",
+          "sampledMs": 60.539,
+          "share": 0.0402
+        },
+        {
+          "function": "get",
+          "module": "storage-memory",
+          "sampledMs": 59.083,
+          "share": 0.0393
+        },
+        {
+          "function": "serializeJson",
+          "module": "core",
+          "sampledMs": 57.118,
+          "share": 0.038
+        },
+        {
+          "function": "(garbage collector)",
+          "module": "runtime",
+          "sampledMs": 53.673,
+          "share": 0.0357
+        },
+        {
+          "function": "close",
+          "module": "core",
+          "sampledMs": 49.745,
+          "share": 0.0331
+        },
+        {
+          "function": "estimateBytes",
+          "module": "core",
+          "sampledMs": 45.571,
+          "share": 0.0303
+        },
+        {
+          "function": "decodeControlHead",
+          "module": "core",
+          "sampledMs": 41.947,
+          "share": 0.0279
+        },
+        {
+          "function": "isShallowJson",
+          "module": "core",
+          "sampledMs": 37.162,
+          "share": 0.0247
+        },
+        {
+          "function": "serializeDocumentJson",
+          "module": "core",
+          "sampledMs": 34.908,
+          "share": 0.0232
+        },
+        {
+          "function": "(program)",
+          "module": "runtime",
+          "sampledMs": 34.753,
+          "share": 0.0231
+        },
+        {
+          "function": "resize",
+          "module": "core",
+          "sampledMs": 34.622,
+          "share": 0.023
+        },
+        {
+          "function": "decodeDataManifest",
+          "module": "core",
+          "sampledMs": 34.504,
+          "share": 0.0229
+        },
+        {
+          "function": "change",
+          "module": "core",
+          "sampledMs": 30.099,
+          "share": 0.02
+        },
+        {
+          "function": "decodeNode",
+          "module": "core",
+          "sampledMs": 27.397,
+          "share": 0.0182
+        },
+        {
+          "function": "normalizeCollection",
+          "module": "core",
+          "sampledMs": 24.059,
+          "share": 0.016
+        },
+        {
+          "function": "decodeIndexValue",
+          "module": "core",
+          "sampledMs": 19.669,
+          "share": 0.0131
+        },
+        {
+          "function": "readObject",
+          "module": "core",
+          "sampledMs": 18.083,
+          "share": 0.012
+        },
+        {
+          "function": "inspectJsonValue",
+          "module": "core",
+          "sampledMs": 17.901,
+          "share": 0.0119
+        },
+        {
+          "function": "read",
+          "module": "core",
+          "sampledMs": 17.59,
+          "share": 0.0117
+        },
+        {
+          "function": "decodeIndexKey",
+          "module": "core",
+          "sampledMs": 17.368,
+          "share": 0.0115
+        },
+        {
+          "function": "Hash",
+          "module": "runtime",
+          "sampledMs": 17.213,
+          "share": 0.0114
+        },
+        {
+          "function": "Hash",
+          "module": "hash",
+          "sampledMs": 16.533,
+          "share": 0.011
+        }
+      ]
+    },
+    {
+      "implementation": "current",
+      "strategy": "cost-based",
+      "sampledQueryMs": 1414.432,
+      "profilerBoundaryMs": 200.464,
+      "topSelfSamples": [
+        {
+          "function": "(anonymous)",
+          "module": "core",
+          "sampledMs": 91.371,
+          "share": 0.0646
+        },
+        {
+          "function": "update",
+          "module": "runtime",
+          "sampledMs": 76.429,
+          "share": 0.054
+        },
+        {
+          "function": "(garbage collector)",
+          "module": "runtime",
+          "sampledMs": 61.199,
+          "share": 0.0433
+        },
+        {
+          "function": "serializeJson",
+          "module": "core",
+          "sampledMs": 56.809,
+          "share": 0.0402
+        },
+        {
+          "function": "decodeDocument",
+          "module": "core",
+          "sampledMs": 54.259,
+          "share": 0.0384
+        },
+        {
+          "function": "get",
+          "module": "storage-memory",
+          "sampledMs": 46.727,
+          "share": 0.033
+        },
+        {
+          "function": "estimateBytes",
+          "module": "core",
+          "sampledMs": 46.538,
+          "share": 0.0329
+        },
+        {
+          "function": "close",
+          "module": "core",
+          "sampledMs": 42.176,
+          "share": 0.0298
+        },
+        {
+          "function": "(program)",
+          "module": "runtime",
+          "sampledMs": 38.323,
+          "share": 0.0271
+        },
+        {
+          "function": "isShallowJson",
+          "module": "core",
+          "sampledMs": 34.727,
+          "share": 0.0246
+        },
+        {
+          "function": "decodeControlHead",
+          "module": "core",
+          "sampledMs": 33.226,
+          "share": 0.0235
+        },
+        {
+          "function": "serializeDocumentJson",
+          "module": "core",
+          "sampledMs": 33.2,
+          "share": 0.0235
+        },
+        {
+          "function": "decodeNode",
+          "module": "core",
+          "sampledMs": 30.422,
+          "share": 0.0215
+        },
+        {
+          "function": "resize",
+          "module": "core",
+          "sampledMs": 29.706,
+          "share": 0.021
+        },
+        {
+          "function": "change",
+          "module": "core",
+          "sampledMs": 27.709,
+          "share": 0.0196
+        },
+        {
+          "function": "normalizeCollection",
+          "module": "core",
+          "sampledMs": 20.57,
+          "share": 0.0145
+        },
+        {
+          "function": "decodeDataManifest",
+          "module": "core",
+          "sampledMs": 20.149,
+          "share": 0.0142
+        },
+        {
+          "function": "decode",
+          "module": "encoding",
+          "sampledMs": 19.49,
+          "share": 0.0138
+        },
+        {
+          "function": "read",
+          "module": "core",
+          "sampledMs": 19.292,
+          "share": 0.0136
+        },
+        {
+          "function": "Hash",
+          "module": "runtime",
+          "sampledMs": 19.019,
+          "share": 0.0134
+        },
+        {
+          "function": "inspectJsonValue",
+          "module": "core",
+          "sampledMs": 16.573,
+          "share": 0.0117
+        },
+        {
+          "function": "Hash",
+          "module": "hash",
+          "sampledMs": 15.771,
+          "share": 0.0112
+        },
+        {
+          "function": "validateCollection",
+          "module": "core",
+          "sampledMs": 15.666,
+          "share": 0.0111
+        },
+        {
+          "function": "decodeIndexKey",
+          "module": "core",
+          "sampledMs": 15.369,
+          "share": 0.0109
+        }
+      ]
+    }
+  ]
+}

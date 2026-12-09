@@ -1,0 +1,28 @@
+{
+  "closedDiskBackupRestored": true,
+  "compactedJournalReplayed": true,
+  "mixedSnapshotVerified": true,
+  "conversionResumed": true,
+  "statisticsReused": true,
+  "defaultWriterReopenedV1": true,
+  "projectedPhysicalBytes": 3335,
+  "projectedRangeRequests": 2,
+  "integrity": {
+    "objects": 5,
+    "nodes": 2,
+    "indexes": 0,
+    "commits": 4
+  },
+  "gc": {
+    "scanned": 10,
+    "nodesScanned": 8,
+    "reachable": 8,
+    "candidates": 15,
+    "deleted": 15,
+    "failed": 0,
+    "commitsScanned": 5,
+    "durationMs": 74.13727000000006,
+    "dryRun": false,
+    "physicalInventory": false
+  }
+}

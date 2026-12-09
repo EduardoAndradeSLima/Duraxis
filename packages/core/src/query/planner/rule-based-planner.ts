@@ -49,6 +49,24 @@ export class RuleBasedPlanner {
     catalog: ReadonlyMap<string, CollectionDefinition>,
     limits?: { readonly maxPredicateDepth: number; readonly maxPredicateNodes: number },
   ): PhysicalPlan {
+    return this.buildPlan(query, catalog, limits);
+  }
+
+  public planCandidate(
+    query: LogicalQuery,
+    catalog: ReadonlyMap<string, CollectionDefinition>,
+    candidate: AccessCandidate,
+    limits?: { readonly maxPredicateDepth: number; readonly maxPredicateNodes: number },
+  ): PhysicalPlan {
+    return this.buildPlan(query, catalog, limits, candidate);
+  }
+
+  private buildPlan(
+    query: LogicalQuery,
+    catalog: ReadonlyMap<string, CollectionDefinition>,
+    limits?: { readonly maxPredicateDepth: number; readonly maxPredicateNodes: number },
+    candidate?: AccessCandidate,
+  ): PhysicalPlan {
     validateQuery(query, catalog, limits);
 
     const schema = catalog.get(query.collection)!;
@@ -71,64 +89,68 @@ export class RuleBasedPlanner {
 
     const coverageQuery = joins.length ? { ...query, where: pushed } : query;
 
-    let selected = this.choose(
-      query.relational ? { ...accessQuery, orderBy: undefined } : accessQuery,
-      schema,
-      pushed,
-    );
-
-    if (query.relational) {
-      const candidates = this.enumerator.enumerate(
-        { ...accessQuery, orderBy: undefined },
+    let selected =
+      candidate ??
+      this.choose(
+        query.relational ? { ...accessQuery, orderBy: undefined } : accessQuery,
         schema,
         pushed,
       );
 
-      if (selected.access.type === "collection-scan") {
-        const scans = schema.indexes
-          .filter((index) => covering(coverageQuery, schema, index.name))
-          .map((index) => ({
-            access: {
-              type: "secondary-index-scan" as const,
-              collection: schema.name,
-              index: index.name,
-              direction: "ASC" as const,
-              producedOrdering: [],
-              deterministicOrdering: true,
-            },
-            rulePriority: 80,
-            constrainedFields: 0,
-            reason: "complete covering index",
-          }));
-
-        if (!covering(coverageQuery, schema) && scans.length)
-          selected = scans.sort((a, b) => {
-            const wanted = rootField(
-              query.relational!.groupBy?.[0] ?? query.relational!.select[0]?.field ?? "",
-            );
-
-            return (
-              Number(aggregateOrdering(b.access, schema)[0]?.field === wanted) -
-                Number(aggregateOrdering(a.access, schema)[0]?.field === wanted) ||
-              (a.access.index < b.access.index ? -1 : a.access.index > b.access.index ? 1 : 0)
-            );
-          })[0]!;
-      } else {
-        const alternatives = candidates.filter(
-          (c) =>
-            c.constrainedFields >= selected.constrainedFields &&
-            covering(coverageQuery, schema, "index" in c.access ? c.access.index : undefined),
+    if (query.relational) {
+      if (!candidate) {
+        const candidates = this.enumerator.enumerate(
+          { ...accessQuery, orderBy: undefined },
+          schema,
+          pushed,
         );
 
-        if (
-          alternatives.length &&
-          !covering(
-            coverageQuery,
-            schema,
-            "index" in selected.access ? selected.access.index : undefined,
+        if (selected.access.type === "collection-scan") {
+          const scans = schema.indexes
+            .filter((index) => covering(coverageQuery, schema, index.name))
+            .map((index) => ({
+              access: {
+                type: "secondary-index-scan" as const,
+                collection: schema.name,
+                index: index.name,
+                direction: "ASC" as const,
+                producedOrdering: [],
+                deterministicOrdering: true,
+              },
+              rulePriority: 80,
+              constrainedFields: 0,
+              reason: "complete covering index",
+            }));
+
+          if (!covering(coverageQuery, schema) && scans.length)
+            selected = scans.sort((a, b) => {
+              const wanted = rootField(
+                query.relational!.groupBy?.[0] ?? query.relational!.select[0]?.field ?? "",
+              );
+
+              return (
+                Number(aggregateOrdering(b.access, schema)[0]?.field === wanted) -
+                  Number(aggregateOrdering(a.access, schema)[0]?.field === wanted) ||
+                (a.access.index < b.access.index ? -1 : a.access.index > b.access.index ? 1 : 0)
+              );
+            })[0]!;
+        } else {
+          const alternatives = candidates.filter(
+            (c) =>
+              c.constrainedFields >= selected.constrainedFields &&
+              covering(coverageQuery, schema, "index" in c.access ? c.access.index : undefined),
+          );
+
+          if (
+            alternatives.length &&
+            !covering(
+              coverageQuery,
+              schema,
+              "index" in selected.access ? selected.access.index : undefined,
+            )
           )
-        )
-          selected = best(alternatives);
+            selected = best(alternatives);
+        }
       }
 
       const complete = (access: PhysicalAccess): boolean => {

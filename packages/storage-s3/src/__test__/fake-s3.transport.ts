@@ -24,6 +24,7 @@ export class FakeS3Transport {
   readonly bodies: Readable[] = [];
   before?: (command: object) => Promise<void> | void;
   after?: (command: object) => Promise<void> | void;
+  mutateResponse?: (command: object, response: object) => void;
 
   public async send(command: unknown): Promise<never> {
     // The SDK send overloads cover unrelated commands. The fake only implements commands
@@ -79,10 +80,25 @@ export class FakeS3Transport {
     } else {
       if (!current)
         throw serviceError(command instanceof HeadObjectCommand ? "NotFound" : "NoSuchKey", 404);
+      if (
+        command instanceof GetObjectCommand &&
+        command.input.IfMatch &&
+        command.input.IfMatch !== current.etag
+      )
+        throw serviceError("PreconditionFailed", 412);
+      const range =
+        command instanceof GetObjectCommand && command.input.Range
+          ? /^bytes=(\d+)-(\d+)$/.exec(command.input.Range)
+          : undefined;
+      const start = range ? Number(range[1]) : 0;
+      const end = range ? Number(range[2]) : current.body.byteLength - 1;
+      if (range && (start > end || end >= current.body.byteLength))
+        throw serviceError("InvalidRange", 416);
+      const payload = range ? current.body.slice(start, end + 1) : current.body;
       const body =
         command instanceof GetObjectCommand
-          ? Object.assign(Readable.from([current.body]), {
-              transformToByteArray: async () => new Uint8Array(current.body),
+          ? Object.assign(Readable.from([payload]), {
+              transformToByteArray: async () => new Uint8Array(payload),
             })
           : undefined;
       if (body) this.bodies.push(body);
@@ -90,11 +106,18 @@ export class FakeS3Transport {
         ETag: current.etag,
         Metadata: { ...current.metadata },
         LastModified: current.modified,
-        ContentLength: current.body.byteLength,
+        ContentLength: payload.byteLength,
+        ...(range
+          ? {
+              ContentRange: `bytes ${start}-${end}/${current.body.byteLength}`,
+              $metadata: { httpStatusCode: 206 },
+            }
+          : {}),
         VersionId: "deliberately-not-an-etag",
         ...(body ? { Body: body } : {}),
       };
     }
+    this.mutateResponse?.(command, response);
     await this.after?.(command);
     return response;
   }

@@ -20,6 +20,29 @@ export interface StorageReadOptions {
   readonly maxBytes?: number;
 }
 
+export interface StorageRange {
+  readonly offset: number;
+  readonly length: number;
+}
+
+/** The digest must originate from an authenticated immutable reference/directory. */
+export interface StorageRangeReadOptions extends StorageReadOptions {
+  readonly expectedDigest?: string;
+  /** Authenticated selected subranges; intervening coalesced gap bytes are opaque. */
+  readonly segments?: readonly {
+    readonly offset: number;
+    readonly length: number;
+    readonly digest: string;
+  }[];
+  readonly expectedVersion?: string;
+}
+
+export interface StorageRangeObject extends StorageObject {
+  readonly offset: number;
+  readonly objectSize: number;
+  readonly physicalBytesRead: number;
+}
+
 export interface StorageIterationOptions {
   readonly pageSize?: number;
   readonly signal?: AbortSignal;
@@ -30,7 +53,21 @@ export interface StorageInventoryObjectInfo extends StorageObjectInfo {
 }
 
 export interface StorageDriver {
-  readonly capabilities?: { readonly boundedReads: boolean; readonly singleRuntime?: boolean };
+  readonly capabilities?: {
+    readonly boundedReads: boolean;
+    readonly singleRuntime?: boolean;
+    readonly costProfile?: "memory" | "disk" | "s3";
+    readonly authenticatedRanges?: boolean;
+    readonly maxReadAttempts?: number;
+  };
+
+  getRange?(
+    key: string,
+    range: StorageRange,
+    options: StorageRangeReadOptions,
+  ): Promise<StorageRangeObject | null>;
+  /** Synchronous cache observation only; never initiates I/O. */
+  hasCached?(key: string): boolean;
 
   iterate?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageObjectInfo>;
 

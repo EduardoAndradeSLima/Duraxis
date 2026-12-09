@@ -14,7 +14,13 @@ Application API. [Declaration](../../packages/storage-s3/src/s3-storage.driver.t
 
 ```ts
 class S3StorageDriver implements StorageDriver {
-  capabilities: { readonly boundedReads: true; readonly singleRuntime: boolean };
+  capabilities: {
+    readonly boundedReads: true;
+    readonly singleRuntime: boolean;
+    readonly maxReadAttempts: number;
+    readonly costProfile: "s3";
+    readonly authenticatedRanges: true;
+  };
   #ownership: RuntimeOwnership;
   #recoveryReadOnly: boolean;
   #maxObjectBytes: number;
@@ -36,6 +42,11 @@ class S3StorageDriver implements StorageDriver {
     key: string,
     options?: { readonly signal?: AbortSignal; readonly maxBytes?: number },
   ): Promise<StorageObject | null>;
+  getRange(
+    key: string,
+    range: StorageRange,
+    options: StorageRangeReadOptions,
+  ): Promise<StorageRangeObject | null>;
   put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;
   delete(key: string, options: DeleteOptions): Promise<DeleteResult>;
   iterateInventory(

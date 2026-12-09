@@ -81,7 +81,9 @@ export class IndexConsistencyChecker {
 
           if (!parsed || parsed.collection != collection) continue;
 
-          const document = decodeDocument(await this.primary.readObject(record.ref));
+          const document = decodeDocument(
+            await this.primary.readObject(record.ref, { document: true }),
+          );
 
           const values = [];
           let missing = false;

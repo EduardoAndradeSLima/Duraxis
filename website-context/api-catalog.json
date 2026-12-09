@@ -2,28 +2,30 @@
   "schemaVersion": 1,
   "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
   "sourceFingerprints": {
-    "packages/core/src/index.ts": "0587d8b1277de0dad0710e0fb0d2ffeb74d1173770cf8a1954c589bc02ecdabe",
+    "packages/core/src/index.ts": "9c477a5d9f130c2c9cec812fe5f26c29e26b092ce19bb16513a27756f89bf761",
     "packages/orm/src/index.ts": "e9577a913fa662d0df699e7645e3fc93b3b60f2fd79ed2a147ba643abd8b272a",
     "packages/nestjs/src/index.ts": "88e98633deab902a4860ad9661e6bba02cdef25dbc6a63555008596e146388c9",
     "packages/migrations/src/index.ts": "dc0aba9767572268315a0ca6c31c17b76c370669182c163a8ccee7685a27dc3e",
     "packages/cli/src/index.ts": "22c3c2f29676604cb36cb04b5b31f31e77842124dae22e020e434e82317de10a",
-    "packages/storage/src/index.ts": "f2234d2334bc6bab97160318883aa743e78eeefbabd1a7f84d20f32fc66b335b",
+    "packages/storage/src/index.ts": "ddb4de92778f707fd510f4a779fb77fbdb5f510e3a71d834d389888c0a434098",
     "packages/storage-memory/src/index.ts": "31c3d44a148701cca86dfe6b83f2484b8cfb36adbf3de8bc09e04990aec11618",
     "packages/storage-disk/src/index.ts": "db36d96d19c6405bd9d85f3699900057f67cbd8a6ff0a7db0aab3c8848f7a730",
     "packages/storage-s3/src/index.ts": "13a31af2eae2d8277fad0efdc3c9721d46b659624bfea33aefcd5b22af9bb361",
-    "packages/core/src/query/planner/access-path-enumerator.ts": "bed640836bf3948a1324dc748bad3efb0c167857eddb66bc319e83d70c7435e9",
+    "packages/core/src/query/planner/access-path-enumerator.ts": "1e81b83e25712264632fb596e7092bd7761202ce4459cf9f30ccd462c87aa010",
     "packages/core/src/query/model/query.ts": "67e84ef7e8324920fe86e1d608b7e1a3b14f4ff505c7ae61cb74165cab529305",
     "packages/core/src/query/model/relational.ts": "1c4b113b40be4723562be02775400bc606543728a1eaca99fcf7b99b4fab53f1",
+    "packages/core/src/query/statistics/statistics.types.ts": "04d32b5c277772be051ad1e71dbf08937f2108a7bd6c4d37a6294382d8246830",
     "packages/core/src/mutations/mutation.types.ts": "7114e08d91b4fab1db8c38f860a90598dcef7a2af4cb567a850fe9c374b07ddc",
-    "packages/core/src/query/executor/operators/batched-index-join.ts": "4563fd02b18b6a913146a4d528873f4bae304ec6e97ef75ee9e5b65dcab7b4b1",
+    "packages/core/src/query/executor/operators/batched-index-join.ts": "95a4422f458beed06e5303aa15b5609c6b93c7fd232bf21e9e6fad2640c5e55d",
     "packages/core/src/indexes/bptree/bptree-node.ts": "591988bb30569d29476e93032d16eeaabf56aebb94cdbb1cea75046e6d2a2089",
-    "packages/core/src/indexes/bptree/bptree.ts": "94e43fe3aa873c2561a73ba6876d15ec58991bbe47ec90c92e80311c9da791d8",
+    "packages/core/src/indexes/bptree/bptree.ts": "a746bc14a59b5a11c40269c35222d93016baa9981c010b80b6ba58e5e5f43699",
     "packages/core/src/indexes/bptree/bptree-node-cache.ts": "84c48dbc01ce035c8b0ecf33ea981a5a95865d7aa576d082075ee6b017625fb3",
     "packages/core/src/indexes/bptree/bptree-node-store.ts": "2471ec62c6f45718229d85e76b3286b146d804c72c592fe6726f1b3ac76cb611",
     "packages/core/src/indexes/bptree/bptree-validator.ts": "1fe54cad2b933fbdc59c3e8b5dce325f04ee9b3d68b41efa3ee70bb6d419e004",
+    "packages/core/src/query/planner/cost-based-planner.ts": "af4fc72d2a31033cdeb2fafdf8cf65541e999c82d728273618f0b825b1ce8fbc",
     "packages/core/src/generation/generated-value.ts": "2748ac8c939837bf24a086ca4f0b79a1f445ac5b351410fd50257cc55b49a103",
-    "packages/core/src/catalog/collection-schema.ts": "aafad867fd75f9d5f586d90af2ea0b736abb9a1db548eddd7805c89cdc32f1bb",
-    "packages/core/src/database/duraxis-database.ts": "00af1a02982f381602e6984dcbf08006e6aa728d0fd842b6372c80624186d7be",
+    "packages/core/src/catalog/collection-schema.ts": "052327bc3a4137789c9a968c50e8f886e2826daac35cfe6fe24ddb189544cb33",
+    "packages/core/src/database/duraxis-database.ts": "b54d22d045453854d82463b5d963e6e8b5b12dd95c41693d7095ce4ea897045c",
     "packages/core/src/query/executor/operators/operators.ts": "1e1f8704a62869af303b5168d7f3f0c715971cf4649ca92ecec83376380a1f8a",
     "packages/core/src/errors/commit-outcome-unknown.error.ts": "197338055b4362bc758ccac9b18c92944c17dbbfec0354fd0a012d1e65504d85",
     "packages/core/src/recovery/recovery-manager.ts": "9e5674c3658c1ad5a2bca7fdb07b66f8920941cefb1eb33abe9c983922c4f46c",
@@ -34,26 +36,31 @@
     "packages/core/src/query/model/cursor.ts": "13cad59b9fbeb4dfde544e9375de872f9321a17feee33bf836b97509733d927b",
     "packages/core/src/generation/primary-key.ts": "77647741ed1759678d7217bc5013b9276c6750042c2158b31ad252a292919201",
     "packages/core/src/resources/resource-manager.ts": "e5eb871efeabb778669d8d4b2c8344a275b943f4d11425f54aba9572114ea354",
-    "packages/core/src/transactions/transaction.ts": "178ef0f12616fce01ce34a100eb6cebbf937c6dca061052dbbe03f533d101751",
-    "packages/core/src/query/planner/physical-plan.ts": "fc5521e2fb40d58e96472c61138adac1f6e8669f70474ebe383998b02fdc8dba",
+    "packages/core/src/transactions/transaction.ts": "7114374f26540bcdcfd9c4215f7e06548ce94b4af23f7338a89037bfe1586cc2",
+    "packages/core/src/query/planner/cost-model.ts": "4dd1e4e7eda6afc7c616a7c2b672a5d627a0aa1d485058749d206460f19deca5",
+    "packages/core/src/query/statistics/selectivity-estimator.ts": "873d24986ef3a56f9de04296fa748d55d312d1766a6dfa341982b07f2a982689",
+    "packages/core/src/query/planner/physical-plan.ts": "3a65658fd35826558d084bb5c2217213d87a04ef1107a702c6ff0682a44ba1a7",
     "packages/core/src/mutations/mutation-explain.ts": "52535b58f2d948cfece4e7d785153c6c6f479d04a18b55c3ac4c3ed79f58cf77",
-    "packages/core/src/query/planner/explain.ts": "0d9eb3b58a296a53ac583371fa096f3ad6f2eec95cca5605ceb2b07ab0c99270",
+    "packages/core/src/query/planner/explain.ts": "3dd9f50180b7c9af1cc5c2fc7cec2691e92f9cc10128c52e89c4ce53a534b5c6",
     "packages/core/src/query/planner/predicate-analyzer.ts": "95303b92b1bea042097b26a7e11490abfd0bdd8f76110dbd6f5ec0728a53b41d",
-    "packages/core/src/relations/foreign-key-manager.ts": "6ab200072febe692da8c3b77203187d6256980e9ed074e65788f992d3ebd038e",
+    "packages/core/src/relations/foreign-key-manager.ts": "e1d4e88c8883381c1a1f1f771af4a782906e04215823cbc49482a85b05965b85",
     "packages/core/src/errors/foreign-key.error.ts": "71902f51087f976b30d822f8ff9d0e0f898022469f696a69f1b6a4bf7d2699ec",
     "packages/core/src/gc/garbage-collector.ts": "3c2becda622ecf3a974e1de17cec87ac35872d6109c0d3c45271096055475d09",
     "packages/core/src/query/planner/access-policy.ts": "82193e9cb7f9cedb27bd3302a322a1b8cabb5a3bed8402614b7ff06e914ad13f",
     "packages/core/src/mutations/mutation-batch.ts": "51c8eadf9330da0f47b4ed622a6a43e6627a98b2f6dad12223228eba5c3ea142",
     "packages/core/src/gc/reachability-scanner.ts": "a255e50edf55363586e60bda0ec973ded071a1649a4271eff6eee104f2dcfde6",
-    "packages/core/src/snapshots/snapshot-reader.ts": "da86b38f7a41c3a3bb15e44b1cb333fb7698c5caea8eaebad9edecc5ffbb6560",
+    "packages/core/src/snapshots/snapshot-reader.ts": "006b45ab63484f474ecf4ffaad436f5d2af4aa0b458f282db38d7ac34cbf037f",
     "packages/core/src/mutations/mutation-metrics.ts": "eadfb8a1b57d3c94b0c39dbdf8d2bdaa2ef70ede3aa90e46a2ad0fc13b2ff703",
-    "packages/core/src/query/planner/plan-compiler.ts": "1eb5dbce9153d2bf6e7ca1dccc27a0323d231f83426f2f7ba8771b2773e598ad",
-    "packages/core/src/indexes/primary/primary-index.ts": "dba50666d1f804e1558d82e149a62486362ccd5bf116e767815c380cbe91c767",
-    "packages/core/src/query/context/query-context.ts": "c35d89478a2585ba980d34cb990523629e884a3766ef3fcd56ac1cd4e84c3fd6",
-    "packages/core/src/query/executor/query-executor.ts": "35894c3325dc3f2e3f620e282b9b14ab49918c755ff0e25dc8db908535a9dd34",
+    "packages/core/src/query/planner/optimizer-options.ts": "69dd6b6dbe9b11c0f4c27ff9ffe84c865a44700157338651022cce868bbc51ee",
+    "packages/core/src/query/planner/plan-compiler.ts": "f6846fae9cccf4ff022123dc3405794a4a4788a175c0899ff8d54f29986f2696",
+    "packages/core/src/query/planner/query-planner.ts": "217843d9b84ca3740f9e89cef6417bf06cf31f61795a758e435706d05dc22ef8",
+    "packages/core/src/indexes/primary/primary-index.ts": "ea4725e1aabc7f766c95da8936c5e30a60d6245c5571a868ec400559f59ac30d",
+    "packages/core/src/query/context/query-context.ts": "be25273fca97b5db7ce043b2f9eb67ddc232fef74e81a1ffdfcda133becb55b0",
+    "packages/core/src/query/executor/query-executor.ts": "00c0d376ee872b3404434dd4852db3ddb431c9d4957ec2527544544717099a25",
     "packages/core/src/query/testing/reference-query-executor.ts": "3de5795e1843bae36835563454441f4ec3bcff3cce8d300567cb0ef6b8f138ee",
-    "packages/core/src/query/planner/rule-based-planner.ts": "97e33b1a0958adfc80b6bba283fb003b93993ab2d87d5836e61d0324296124f6",
-    "packages/core/src/indexes/secondary/secondary-index-manager.ts": "79dc58bb6876e8ed6a4d5c0adbd92455e264daa647f44fb6a6b6e26b429ee0c1",
+    "packages/core/src/query/planner/rule-based-planner.ts": "44e0d9e813cb134d58646f5d5176fd3460f7e6fe9011bc3a8fe056363381080a",
+    "packages/core/src/indexes/secondary/secondary-index-manager.ts": "3a9ea6e8eba88332510b13780801b7d882c1633d1a053bbe1cfb300aa1cf58c5",
+    "packages/core/src/query/statistics/statistics-catalog.ts": "29613b139d387d0a89d2147ad6cfba8733172fcfd00918982c969e9e435029dd",
     "packages/core/src/errors/transaction-conflict.error.ts": "577fb40c837fa68463a30a444ac2c9738a6f42ad7953000293d62b6273ead259",
     "packages/core/src/errors/transaction-state.error.ts": "2c7e208a618b6c43613f4f4132d6d4c98dcac75a2f9175a8ce4a886a1690397f",
     "packages/core/src/resources/traversal-budget.ts": "41cb469ec445430c48a838ecfbba945c3246ae6dd2a42a8b6e9fedda06d0b670",
@@ -103,14 +110,15 @@
     "packages/cli/src/config.ts": "50c10235ae1c911e5cedfbbe63f70fb70fe64da4936494b07152df1fc30b3013",
     "packages/storage/src/types/storage-options.ts": "18aa4ca7a40bcb36c9a8ff65c7f64d8db954cff315b5948568c34364459e24ef",
     "packages/storage/src/utils/assert-storage-key.ts": "6a7cb34fc3348a43f74e1472167cb39272d89e5972f9018a2f6ade15183a8acd",
+    "packages/storage/src/utils/storage-range.ts": "b50e0cc7575f5b083f54db57a81d7b81901f02b82727c334868e2ead0d16579a",
     "packages/storage/src/types/storage-result.ts": "0274d6d73680b751de1e5f9515cf6806e0f2e901277ec00a57f3089530aeae40",
-    "packages/storage/src/contracts/storage-driver.interface.ts": "36219cee6bef351f1505fedb0a549891ef88880fbfe2ddc48dd274e9bc6e52d5",
+    "packages/storage/src/contracts/storage-driver.interface.ts": "4d0f55370bbec5d54a38c763499167b6ab888a589c6a3e7e5d970a3156856f64",
     "packages/storage/src/errors/storage.error.ts": "b25eac2b68a77abe07e27ff747901b2c4504e1a311ae19aea80481b308241148",
-    "packages/storage/src/types/storage-object.ts": "7cacfbaef1c71101f767ac5c6c1cbda4faddf22131f478a1765a39e800995515",
-    "packages/storage-memory/src/memory-storage.driver.ts": "3dae99c9be41dcac53e1434227bde68724e0aa307fc360ff5cd322761bde00d0",
-    "packages/storage-disk/src/async-disk-storage.driver.ts": "d0ffb27f2639eec8888a522df6afc125809ce06808e09af5c3fe7b6ac0bb49e1",
+    "packages/storage/src/types/storage-object.ts": "dba8a72dee16e8f95ae9bf86ecad0c5a06db9c5c0144f476926dff13c31fe6b4",
+    "packages/storage-memory/src/memory-storage.driver.ts": "7f733bc055b0847a76ee3ddf95fe9e14e1ae2272eb29ce8a0c56e9fedd6b3437",
+    "packages/storage-disk/src/async-disk-storage.driver.ts": "2a420fe4861d0625d37f14d572a8f75074a43150b6d418f9c113c2d40b0013f9",
     "packages/storage-disk/src/ownership.ts": "6953249078922a8784432ab5c83f97605626a665420e297148f84964f7ce067c",
-    "packages/storage-s3/src/s3-storage.driver.ts": "bd7cdd38169cac95b708d191e52f371d548a0e0b01541fa61ed97074e33c4ec4",
+    "packages/storage-s3/src/s3-storage.driver.ts": "4e647835bdd89444458e5a96dd36a13fa6e1c85db64bffb3237f72e9bfcda680",
     "packages/storage-s3/src/s3-storage.options.ts": "ed8ae3540512d3c591967fce88725ff26d7c7c1306735e7352e6aaa386d44820"
   },
   "exports": [
@@ -164,6 +172,15 @@
       "sources": ["packages/core/src/query/model/relational.ts"],
       "signatures": [
         "export interface AggregateQuery extends LogicalQuery {\n    readonly relational: RelationalSelection;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "AnalyzeOptions",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/statistics/statistics.types.ts"],
+      "signatures": [
+        "export interface AnalyzeOptions {\n    readonly persist?: boolean;\n    readonly mode?: \"full\" | \"sample\";\n    readonly maxDurationMs?: number;\n    readonly maxStorageRequests?: number;\n    readonly maxWorkingBytes?: number;\n    readonly seed?: number;\n    readonly maxRecords?: number;\n    readonly maxBytes?: number;\n    readonly maxDistinctValues?: number;\n    readonly signal?: AbortSignal;\n}"
       ]
     },
     {
@@ -222,7 +239,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/indexes/bptree/bptree.ts"],
       "signatures": [
-        "class BPlusTree {\n  constructor(nodes: BPlusTreeNodeIO, options?: BPlusTreeOptions);\n  get(root: NodeId | null, key: Uint8Array, metrics?: ScanMetrics): Promise<Uint8Array | null>;\n  scanMany(root: NodeId | null, ranges: readonly Pick<ScanOptions, \"gte\" | \"lt\" | \"lte\">[], options?: Pick<ScanOptions, \"signal\" | \"metrics\">): AsyncIterable<IndexEntry>;\n  put(root: NodeId | null, key: Uint8Array, value: Uint8Array): Promise<NodeId>;\n  delete(root: NodeId | null, key: Uint8Array): Promise<NodeId | null>;\n  batch(root: NodeId | null, operations: readonly BatchOperation[]): Promise<NodeId | null>;\n  scan(root: NodeId | null, options?: ScanOptions): AsyncIterable<IndexEntry>;\n}"
+        "class BPlusTree {\n  constructor(nodes: BPlusTreeNodeIO, options?: BPlusTreeOptions);\n  get(root: NodeId | null, key: Uint8Array, metrics?: ScanMetrics): Promise<Uint8Array | null>;\n  sampleLeaf(root: NodeId | null, lower: Uint8Array, upper: Uint8Array | undefined, random: () => number, options?: Pick<ScanOptions, \"signal\" | \"metrics\">): Promise<{ entries: readonly IndexEntry[]; probability: number; }>;\n  scanMany(root: NodeId | null, ranges: readonly Pick<ScanOptions, \"gte\" | \"lt\" | \"lte\">[], options?: Pick<ScanOptions, \"signal\" | \"metrics\">): AsyncIterable<IndexEntry>;\n  put(root: NodeId | null, key: Uint8Array, value: Uint8Array): Promise<NodeId>;\n  delete(root: NodeId | null, key: Uint8Array): Promise<NodeId | null>;\n  batch(root: NodeId | null, operations: readonly BatchOperation[]): Promise<NodeId | null>;\n  scan(root: NodeId | null, options?: ScanOptions): AsyncIterable<IndexEntry>;\n}"
       ]
     },
     {
@@ -281,6 +298,15 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "CandidateDiagnostic",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/cost-based-planner.ts"],
+      "signatures": [
+        "export interface CandidateDiagnostic {\n    readonly id: string;\n    readonly access: PhysicalAccess[\"type\"];\n    readonly index?: string;\n    readonly cost?: PlanCost;\n    readonly rejected?: string;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "captureDocumentInput",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/generation/generated-value.ts"],
@@ -327,6 +353,15 @@
       "sources": ["packages/core/src/query/executor/operators/operators.ts"],
       "signatures": [
         "class CollectionScan implements QueryOperator {\n  name: \"CollectionScan\";\n  constructor(collection: string, direction?: \"ASC\" | \"DESC\");\n  execute(context: QueryContext): AsyncIterable<QueryRow>;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "CollectionStatistics",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/statistics/statistics.types.ts"],
+      "signatures": [
+        "export interface CollectionStatistics {\n    readonly samplingStopped?: string;\n    readonly analyzedGeneration?: string;\n    readonly distributionRecordCount?: number;\n    readonly recordCountLowerBound?: number;\n    readonly recordCountUpperBound?: number;\n    readonly analyzedAt?: number;\n    readonly recordCountExact?: boolean;\n    readonly mutationCount?: number;\n    readonly revision?: number;\n    readonly collection: string;\n    readonly schemaSignature: string;\n    readonly generation: string;\n    readonly recordCount: number;\n    readonly totalRecordBytes: number;\n    readonly averageRecordBytes: number;\n    readonly sampleSize: number;\n    readonly confidence: number;\n    readonly fields: readonly FieldStatistics[];\n    readonly indexes: readonly IndexStatistics[];\n}"
       ]
     },
     {
@@ -404,6 +439,15 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "CostBasedPlanner",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/cost-based-planner.ts"],
+      "signatures": [
+        "class CostBasedPlanner implements QueryPlanner {\n  plan(query: LogicalQuery, context: PlanningContext): PhysicalPlan;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "createDatabase",
       "role": "Application API",
       "sources": ["packages/core/src/config.ts"],
@@ -432,7 +476,9 @@
       "name": "decodeDocument",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/catalog/collection-schema.ts"],
-      "signatures": ["function decodeDocument(bytes: Uint8Array): DocumentRecord;"]
+      "signatures": [
+        "function decodeDocument(bytes: Uint8Array, maxBytes?: number): DocumentRecord;"
+      ]
     },
     {
       "package": "@duraxis/core",
@@ -554,7 +600,7 @@
       "role": "Application API",
       "sources": ["packages/core/src/database/duraxis-database.ts"],
       "signatures": [
-        "class DuraxisDatabase {\n  resourceLimits: Readonly<ResourceLimits>;\n  resources: ResourceScope;\n  constructor(options: DuraxisDatabaseOptions);\n  get namespace(): string;\n  static forTenant(options: Omit<DuraxisDatabaseOptions, \"namespace\" | \"accessScope\"> & { readonly tenant: string; readonly currentTenant: () => string | undefined; }): DuraxisDatabase;\n  transaction<T>(callback: (tx: Transaction) => Promise<T> | T, options?: LockOptions & { concurrency?: TransactionConcurrency; }): Promise<T>;\n  resolveCommitOutcome(id: string): Promise<\"COMMITTED\" | \"NOT_COMMITTED\" | \"UNKNOWN\">;\n  transactionOnce<T>(operationId: string, callback: (tx: Transaction) => Promise<T> | T): Promise<{ readonly applied: boolean; readonly transactionId: string; readonly result?: T; }>;\n  snapshot<T>(callback: (reader: SnapshotReader) => Promise<T> | T): Promise<T>;\n  defineCollection(schema: CollectionDefinition): Promise<void>;\n  defineCollections(schemas: readonly CollectionDefinition[]): Promise<void>;\n  getCollectionDefinitions(): Promise<readonly CollectionDefinition[]>;\n  addIndex(collection: string, index: SecondaryIndexDefinition): Promise<void>;\n  removeIndex(collection: string, indexName: string): Promise<void>;\n  query(query: LogicalQuery, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  aggregate(query: AggregateQuery, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  aggregateAll(query: AggregateQuery, options?: QueryExecutorOptions): Promise<readonly RelationalRow[]>;\n  queryPage(query: LogicalQuery, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): Promise<QueryPage>;\n  queryAll(query: LogicalQuery, options?: QueryExecutorOptions): Promise<readonly QueryRow[]>;\n  createMaterializationBudget<T>(): { add(value: T): void; close(): void; };\n  explain(query: LogicalQuery): Promise<ExplainResult>;\n  executePlan(query: AggregateQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  executePlan(query: LogicalQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  executePlan(query: LogicalQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<QueryRow | RelationalRow>;\n  getDocument(collection: string, id: PrimaryKeyValue): Promise<DocumentRecord | null>;\n  findByIndex(collection: string, indexName: string, value: IndexScalar | readonly IndexScalar[], limit?: number): Promise<CollectionRow[]>;\n  scanCollection(collection: string, limit?: number): Promise<CollectionRow[]>;\n  cleanupOwnership(options?: Parameters<RecordLockManager[\"cleanup\"]>[0]): Promise<{ removedLocks: number; removedLeases: number; nextLock?: string; nextLease?: string; }>;\n  getCommitStatus(transactionId: string, options?: TraversalOptions): Promise<import(\"/home/jojo/projects/ts/Duraxis/packages/core/src/recovery/recovery-manager\").CommitStatus>;\n  verifyHistory(options?: TraversalOptions): Promise<number>;\n  verifyHistoryPage(options?: HistoryPageOptions): Promise<HistoryPage>;\n  checkpointHistory(): Promise<string>;\n  verifyIntegrity(options?: TraversalOptions): Promise<{ objects: number; nodes: number; indexes: number; commits: number; }>;\n  collectGarbage(storage: StorageDriver, options?: GarbageCollectionOptions): Promise<GarbageCollectionReport>;\n  getMetrics(): DuraxisMetrics;\n  close(options?: { readonly closeStorage?: boolean; readonly timeoutMs?: number; }): Promise<void>;\n}"
+        "class DuraxisDatabase {\n  resourceLimits: Readonly<ResourceLimits>;\n  resources: ResourceScope;\n  constructor(options: DuraxisDatabaseOptions);\n  get namespace(): string;\n  static forTenant(options: Omit<DuraxisDatabaseOptions, \"namespace\" | \"accessScope\"> & { readonly tenant: string; readonly currentTenant: () => string | undefined; }): DuraxisDatabase;\n  transaction<T>(callback: (tx: Transaction) => Promise<T> | T, options?: LockOptions & { concurrency?: TransactionConcurrency; }): Promise<T>;\n  resolveCommitOutcome(id: string): Promise<\"COMMITTED\" | \"NOT_COMMITTED\" | \"UNKNOWN\">;\n  transactionOnce<T>(operationId: string, callback: (tx: Transaction) => Promise<T> | T): Promise<{ readonly applied: boolean; readonly transactionId: string; readonly result?: T; }>;\n  snapshot<T>(callback: (reader: SnapshotReader) => Promise<T> | T): Promise<T>;\n  defineCollection(schema: CollectionDefinition): Promise<void>;\n  defineCollections(schemas: readonly CollectionDefinition[]): Promise<void>;\n  getCollectionDefinitions(): Promise<readonly CollectionDefinition[]>;\n  addIndex(collection: string, index: SecondaryIndexDefinition): Promise<void>;\n  removeIndex(collection: string, indexName: string): Promise<void>;\n  query(query: LogicalQuery, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  aggregate(query: AggregateQuery, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  aggregateAll(query: AggregateQuery, options?: QueryExecutorOptions): Promise<readonly RelationalRow[]>;\n  queryPage(query: LogicalQuery, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): Promise<QueryPage>;\n  queryAll(query: LogicalQuery, options?: QueryExecutorOptions): Promise<readonly QueryRow[]>;\n  createMaterializationBudget<T>(): { add(value: T): void; close(): void; };\n  explain(query: LogicalQuery): Promise<ExplainResult>;\n  setQueryStatistics(statistics: CollectionStatistics): void;\n  convertRecords(collection: string, options?: { readonly after?: PrimaryKeyValue; readonly maxRecords?: number; readonly maxBytes?: number; readonly signal?: AbortSignal; }): Promise<{ readonly converted: number; readonly bytes: number; readonly continuation: PrimaryKeyValue | null; }>;\n  analyze(collection: string, options?: AnalyzeOptions): Promise<CollectionStatistics>;\n  getOptimizerMaintenanceStatus(): Readonly<{ queuedCollections: number; analyzingCollections: number; persistencePending: boolean; lastFailure: string; }>;\n  executePlan(query: AggregateQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  executePlan(query: LogicalQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  executePlan(query: LogicalQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<QueryRow | RelationalRow>;\n  getDocument(collection: string, id: PrimaryKeyValue): Promise<DocumentRecord | null>;\n  findByIndex(collection: string, indexName: string, value: IndexScalar | readonly IndexScalar[], limit?: number): Promise<CollectionRow[]>;\n  scanCollection(collection: string, limit?: number): Promise<CollectionRow[]>;\n  cleanupOwnership(options?: Parameters<RecordLockManager[\"cleanup\"]>[0]): Promise<{ removedLocks: number; removedLeases: number; nextLock?: string; nextLease?: string; }>;\n  getCommitStatus(transactionId: string, options?: TraversalOptions): Promise<import(\"/home/jojo/projects/ts/Duraxis/packages/core/src/recovery/recovery-manager\").CommitStatus>;\n  verifyHistory(options?: TraversalOptions): Promise<number>;\n  verifyHistoryPage(options?: HistoryPageOptions): Promise<HistoryPage>;\n  checkpointHistory(): Promise<string>;\n  verifyIntegrity(options?: TraversalOptions): Promise<{ objects: number; nodes: number; indexes: number; commits: number; }>;\n  collectGarbage(storage: StorageDriver, options?: GarbageCollectionOptions): Promise<GarbageCollectionReport>;\n  getMetrics(): DuraxisMetrics;\n  close(options?: { readonly closeStorage?: boolean; readonly timeoutMs?: number; }): Promise<void>;\n}"
       ]
     },
     {
@@ -563,7 +609,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/database/duraxis-database.ts"],
       "signatures": [
-        "export interface DuraxisDatabaseOptions {\n    readonly transactions?: LockOptions & {\n        concurrency?: TransactionConcurrency;\n    };\n    readonly storage: StorageDriver;\n    readonly clock?: () => Date;\n    readonly namespace?: string;\n    readonly resources?: Partial<ResourceLimits>;\n    readonly cursorEncryption?: CursorKeyring;\n    readonly accessScope?: {\n        readonly tenant: string;\n        readonly currentTenant: () => string | undefined;\n    };\n}"
+        "export interface DuraxisDatabaseOptions {\n    /** Explicitly admits segmented records; existing JSON records remain readable. */\n    readonly recordFormat?: \"json\" | \"segmented\";\n    readonly optimizer?: OptimizerOptions;\n    readonly transactions?: LockOptions & {\n        concurrency?: TransactionConcurrency;\n    };\n    readonly storage: StorageDriver;\n    readonly clock?: () => Date;\n    readonly namespace?: string;\n    readonly resources?: Partial<ResourceLimits>;\n    readonly cursorEncryption?: CursorKeyring;\n    readonly accessScope?: {\n        readonly tenant: string;\n        readonly currentTenant: () => string | undefined;\n    };\n}"
       ]
     },
     {
@@ -590,7 +636,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/database/duraxis-database.ts"],
       "signatures": [
-        "export interface DuraxisMetrics {\n    readonly mutations: Readonly<MutationMetrics>;\n    readonly concurrency: Readonly<ConcurrencyMetrics>;\n    readonly transactionsStarted: number;\n    readonly transactionsCommitted: number;\n    readonly transactionConflicts: number;\n    readonly commitOutcomesUnknown: number;\n    readonly commitDurationMs: number;\n    readonly queries: number;\n    readonly queryDurationMs: number;\n    readonly garbageCollections: number;\n    readonly garbageCollectionDurationMs: number;\n    readonly resources: ReturnType<ResourceScope[\"metrics\"]>;\n    readonly storage?: ReturnType<NonNullable<StorageDriver[\"getMetrics\"]>>;\n}"
+        "export interface DuraxisMetrics {\n    readonly statisticsRefreshes: number;\n    readonly statisticsRefreshFailures: number;\n    readonly statisticsMaintenanceMs: number;\n    readonly mutations: Readonly<MutationMetrics>;\n    readonly concurrency: Readonly<ConcurrencyMetrics>;\n    readonly transactionsStarted: number;\n    readonly transactionsCommitted: number;\n    readonly transactionConflicts: number;\n    readonly commitOutcomesUnknown: number;\n    readonly commitDurationMs: number;\n    readonly queries: number;\n    readonly queryDurationMs: number;\n    readonly garbageCollections: number;\n    readonly garbageCollectionDurationMs: number;\n    readonly resources: ReturnType<ResourceScope[\"metrics\"]>;\n    readonly storage?: ReturnType<NonNullable<StorageDriver[\"getMetrics\"]>>;\n}"
       ]
     },
     {
@@ -679,6 +725,24 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "estimatePlanCost",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/cost-model.ts"],
+      "signatures": [
+        "function estimatePlanCost(plan: PhysicalPlan, query: LogicalQuery, statistics: CollectionStatistics, schema: CollectionDefinition, profile: StorageCostProfile, objective: OptimizationObjective, materialization?: MaterializationEstimate, joins?: { readonly requests: number; readonly bytes: number; readonly rows: number; readonly cpu: number; readonly memory: number; readonly details?: readonly JoinCostEstimate[]; }): PlanCost;"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "estimateSelectivity",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/statistics/selectivity-estimator.ts"],
+      "signatures": [
+        "function estimateSelectivity(predicate: QueryPredicate | undefined, statistics: CollectionStatistics): SelectivityEstimate;"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "evaluatePredicate",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/executor/predicate.ts"],
@@ -717,7 +781,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/planner/physical-plan.ts"],
       "signatures": [
-        "export interface ExplainResult {\n    readonly distinctStrategy?: PhysicalPlan[\"distinctStrategy\"];\n    readonly aggregationStrategy?: PhysicalPlan[\"aggregationStrategy\"];\n    readonly indexOnly?: boolean;\n    readonly documentFetchRequired?: boolean;\n    readonly requiredFields?: readonly string[];\n    readonly groupingOrder?: readonly string[];\n    readonly boundaryOptimization?: \"min\" | \"max\";\n    readonly topK?: boolean;\n    readonly lateMaterialization?: boolean;\n    readonly operatorTree: ExecutionOperatorDescription;\n    readonly materialization: readonly string[];\n    readonly plan: PhysicalPlan;\n    readonly selectedIndexes: readonly string[];\n    readonly operators: readonly string[];\n    readonly residualFilter: QueryPredicate | null;\n}"
+        "export interface ExplainResult {\n    readonly planningDurationMs?: number;\n    readonly optimizer?: OptimizerDiagnostics;\n    readonly distinctStrategy?: PhysicalPlan[\"distinctStrategy\"];\n    readonly aggregationStrategy?: PhysicalPlan[\"aggregationStrategy\"];\n    readonly indexOnly?: boolean;\n    readonly documentFetchRequired?: boolean;\n    readonly requiredFields?: readonly string[];\n    readonly groupingOrder?: readonly string[];\n    readonly boundaryOptimization?: \"min\" | \"max\";\n    readonly topK?: boolean;\n    readonly lateMaterialization?: boolean;\n    readonly operatorTree: ExecutionOperatorDescription;\n    readonly materialization: readonly string[];\n    readonly plan: PhysicalPlan;\n    readonly selectedIndexes: readonly string[];\n    readonly operators: readonly string[];\n    readonly residualFilter: QueryPredicate | null;\n}"
       ]
     },
     {
@@ -745,6 +809,15 @@
       "sources": ["packages/core/src/catalog/collection-schema.ts"],
       "signatures": [
         "export interface FieldDefinition extends GenerationRule {\n    readonly unique?: boolean;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "FieldStatistics",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/statistics/statistics.types.ts"],
+      "signatures": [
+        "export interface FieldStatistics {\n    readonly field: string;\n    readonly averageBytes: number;\n    readonly nullFraction: number;\n    readonly missingFraction: number;\n    readonly distinctValues: number;\n    readonly distinctValuesExact: boolean;\n    readonly valueCounts: readonly {\n        readonly value: IndexScalar;\n        readonly count: number;\n    }[];\n}"
       ]
     },
     {
@@ -930,6 +1003,15 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "IndexStatistics",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/statistics/statistics.types.ts"],
+      "signatures": [
+        "export interface IndexStatistics {\n    readonly index: string;\n    readonly entryCount: number;\n    readonly distinctPrefixes: readonly number[];\n    readonly distinctPrefixesExact: readonly boolean[];\n    readonly averageEntryBytes: number;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "Intersection",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/executor/operators/operators.ts"],
@@ -1061,6 +1143,13 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "MaterializationStrategy",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/cost-model.ts"],
+      "signatures": ["export type MaterializationStrategy = MaterializationEstimate[\"strategy\"];"]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "materialize",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/resources/resource-manager.ts"],
@@ -1144,7 +1233,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/config.ts"],
       "signatures": [
-        "function normalizeDuraxisConnection(options: DuraxisConnectionOptions): { context: DuraxisDriverContext; database: { namespace?: string; transactions?: import(\"packages/core/src/index\").LockOptions & { concurrency?: import(\"packages/core/src/index\").TransactionConcurrency; }; accessScope?: { readonly tenant: string; readonly currentTenant: () => string | undefined; }; clock?: () => Date; resources?: Partial<import(\"packages/core/src/index\").ResourceLimits>; cursorEncryption?: import(\"packages/core/src/index\").CursorKeyring; }; schema: { readonly mode: \"create\" | \"validate\" | \"validate-managed\"; }; migrations: { directory: string; snapshots: string; format: \"ts\" | \"js\" | \"mts\" | \"mjs\"; }; name?: string; driver: StorageDriver | ((context: DuraxisDriverContext) => StorageDriver | Promise<StorageDriver>); location?: string | URL; baseDirectory?: string; cursorKeyEnv?: string; closeStorage?: boolean; entities?: readonly ConfigEntity[] | (() => readonly ConfigEntity[] | Promise<readonly ConfigEntity[]>); autoLoadEntities?: boolean | EntityDiscoveryOptions; };"
+        "function normalizeDuraxisConnection(options: DuraxisConnectionOptions): { context: DuraxisDriverContext; database: { namespace?: string; transactions?: import(\"packages/core/src/index\").LockOptions & { concurrency?: import(\"packages/core/src/index\").TransactionConcurrency; }; accessScope?: { readonly tenant: string; readonly currentTenant: () => string | undefined; }; recordFormat?: \"json\" | \"segmented\"; optimizer?: import(\"packages/core/src/index\").OptimizerOptions; clock?: () => Date; resources?: Partial<import(\"packages/core/src/index\").ResourceLimits>; cursorEncryption?: import(\"packages/core/src/index\").CursorKeyring; }; schema: { readonly mode: \"create\" | \"validate\" | \"validate-managed\"; }; migrations: { directory: string; snapshots: string; format: \"ts\" | \"js\" | \"mts\" | \"mjs\"; }; name?: string; driver: StorageDriver | ((context: DuraxisDriverContext) => StorageDriver | Promise<StorageDriver>); location?: string | URL; baseDirectory?: string; cursorKeyEnv?: string; closeStorage?: boolean; entities?: readonly ConfigEntity[] | (() => readonly ConfigEntity[] | Promise<readonly ConfigEntity[]>); autoLoadEntities?: boolean | EntityDiscoveryOptions; };"
       ]
     },
     {
@@ -1163,6 +1252,42 @@
       "sources": ["packages/core/src/query/executor/operators/operators.ts"],
       "signatures": [
         "export interface OperatorOrdering {\n    readonly fields: readonly QueryOrder[];\n    readonly deterministic: boolean;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "OptimizationObjective",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
+      "signatures": [
+        "export type OptimizationObjective = \"balanced\" | \"latency\" | \"throughput\" | \"memory\" | \"monetary-cost\";"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "OptimizerDiagnostics",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/cost-based-planner.ts"],
+      "signatures": [
+        "export interface OptimizerDiagnostics {\n    readonly materializationEstimate?: MaterializationEstimate;\n    readonly requestedStrategy: OptimizerStrategy;\n    readonly effectiveStrategy: \"rule-based\" | \"cost-based\";\n    readonly objective: OptimizationObjective;\n    readonly statistics: \"available\" | \"missing\" | \"stale\" | \"incompatible\";\n    readonly statisticsConfidence: number;\n    readonly candidates: readonly CandidateDiagnostic[];\n    readonly selectedCandidate: string;\n    readonly shadowCandidate?: string;\n    readonly fallbackReason?: string;\n    readonly estimatedSavings?: number;\n    readonly planningWork: number;\n    readonly materialization: MaterializationStrategy;\n    readonly materializationReason: string;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "OptimizerOptions",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
+      "signatures": [
+        "export interface OptimizerOptions {\n    readonly statistics?: {\n        readonly autoAnalyze?: boolean;\n        readonly persist?: boolean;\n        readonly sampleRecords?: number;\n        readonly maxBytes?: number;\n        readonly maxRequests?: number;\n        readonly maxDurationMs?: number;\n        readonly maxWorkingBytes?: number;\n        readonly maxAgeMs?: number;\n        readonly minRefreshIntervalMs?: number;\n        readonly mutationFraction?: number;\n    };\n    readonly strategy?: OptimizerStrategy;\n    readonly objective?: OptimizationObjective;\n    readonly storageProfile?: \"auto\" | \"memory\" | \"disk\" | \"s3\" | StorageCostProfile;\n    readonly minimumImprovement?: number;\n    readonly materialization?: {\n        readonly strategy?: \"adaptive\" | \"full-document\";\n        readonly maxRanges?: number;\n        readonly directoryCacheBytes?: number;\n    };\n    readonly maxCandidates?: number;\n    readonly maxPlanningWork?: number;\n    readonly maxPlanningBytes?: number;\n    readonly maxStatisticsBytes?: number;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "OptimizerStrategy",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
+      "signatures": [
+        "export type OptimizerStrategy = \"rule-based\" | \"cost-based\" | \"shadow\";"
       ]
     },
     {
@@ -1198,7 +1323,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/planner/physical-plan.ts"],
       "signatures": [
-        "export interface PhysicalPlan {\n    readonly distinctStrategy?: \"streaming\" | \"hash\";\n    readonly requiredFields?: readonly string[];\n    readonly indexOnly?: boolean;\n    readonly aggregationStrategy?: \"global\" | \"streaming\" | \"hash\" | \"projection\";\n    readonly boundary?: \"min\" | \"max\";\n    readonly lateMaterialization?: boolean;\n    readonly relational?: RelationalSelection;\n    readonly resultMode?: \"rows\" | \"roots\" | \"root-ids\";\n    readonly alias?: string;\n    readonly joins?: readonly PhysicalJoin[];\n    readonly drivingPredicate?: QueryPredicate;\n    readonly format: 1;\n    readonly accessPolicy?: AccessPolicy;\n    readonly collection: string;\n    readonly access: PhysicalAccess;\n    readonly appliedPredicates: readonly QueryPredicate[];\n    readonly residualPredicate?: QueryPredicate;\n    readonly producedOrdering: readonly QueryOrder[];\n    readonly requiredOrdering: readonly QueryOrder[];\n    readonly requiresSort: boolean;\n    readonly limit?: number;\n    readonly projection?: readonly string[];\n    readonly metadata: Readonly<DocumentRecord>;\n}"
+        "export interface PhysicalPlan {\n    readonly optimizer?: OptimizerDiagnostics;\n    readonly distinctStrategy?: \"streaming\" | \"hash\";\n    readonly requiredFields?: readonly string[];\n    readonly indexOnly?: boolean;\n    readonly aggregationStrategy?: \"global\" | \"streaming\" | \"hash\" | \"projection\";\n    readonly boundary?: \"min\" | \"max\";\n    readonly lateMaterialization?: boolean;\n    readonly relational?: RelationalSelection;\n    readonly resultMode?: \"rows\" | \"roots\" | \"root-ids\";\n    readonly alias?: string;\n    readonly joins?: readonly PhysicalJoin[];\n    readonly drivingPredicate?: QueryPredicate;\n    readonly format: 1;\n    readonly accessPolicy?: AccessPolicy;\n    readonly collection: string;\n    readonly access: PhysicalAccess;\n    readonly appliedPredicates: readonly QueryPredicate[];\n    readonly residualPredicate?: QueryPredicate;\n    readonly producedOrdering: readonly QueryOrder[];\n    readonly requiredOrdering: readonly QueryOrder[];\n    readonly requiresSort: boolean;\n    readonly limit?: number;\n    readonly projection?: readonly string[];\n    readonly metadata: Readonly<DocumentRecord>;\n}"
       ]
     },
     {
@@ -1208,6 +1333,33 @@
       "sources": ["packages/core/src/query/planner/plan-compiler.ts"],
       "signatures": [
         "class PlanCompiler {\n  compile(plan: PhysicalPlan, catalog: ReadonlyMap<string, CollectionDefinition>): QueryOperator;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "PlanCost",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/cost-model.ts"],
+      "signatures": [
+        "export interface PlanCost {\n    readonly joinEstimates?: readonly JoinCostEstimate[];\n    readonly estimatedRows: number;\n    readonly entriesExamined: number;\n    readonly storageRequests: number;\n    readonly physicalBytesRead: number;\n    readonly documentRetrievals: number;\n    readonly cpuWork: number;\n    readonly peakMemoryBytes: number;\n    readonly startupCost: number;\n    readonly totalCost: number;\n    readonly monetaryCostUsd?: number;\n    readonly confidence: number;\n    readonly materialization: MaterializationStrategy;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "planningContext",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/query-planner.ts"],
+      "signatures": [
+        "function planningContext(query: LogicalQuery, input: Omit<PlanningContext, \"schemaSignature\">): PlanningContext;"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "PlanningContext",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/query-planner.ts"],
+      "signatures": [
+        "export interface PlanningContext {\n    readonly authenticatedRanges?: boolean;\n    readonly collectionStatistics?: ReadonlyMap<string, CollectionStatistics>;\n    readonly catalog: ReadonlyMap<string, CollectionDefinition>;\n    readonly generation: string;\n    readonly schemaSignature: string;\n    readonly statistics?: CollectionStatistics;\n    readonly options: ResolvedOptimizerOptions;\n    readonly limits: Readonly<ResourceLimits>;\n    readonly resources: ResourceScope;\n    readonly hasPendingWrites: boolean;\n    readonly hasSchemaChanges: boolean;\n    readonly protectedSelection: boolean;\n    readonly signal?: AbortSignal;\n}"
       ]
     },
     {
@@ -1264,7 +1416,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/indexes/primary/primary-index.ts"],
       "signatures": [
-        "class PrimaryIndex {\n  tree: BPlusTree;\n  constructor(storage: StorageDriver, keys: StorageKeyManager, nodes?: BPlusTreeNodeIO);\n  getReference(manifest: Manifest, logicalKey: string, metrics?: ScanMetrics): Promise<string | null>;\n  prepare(root: string | null, changes: ReadonlyMap<string, string | null>): Promise<string | null>;\n  readObject(ref: string, options?: { readonly maxBytes?: number; }): Promise<Uint8Array>;\n  referencesMany(manifest: Manifest, logicalKeys: readonly string[], options?: { signal?: AbortSignal; metrics?: ScanMetrics; }): AsyncIterable<{ key: string; ref: string; }>;\n  read(manifest: Manifest, logicalKey: string, metrics?: ScanMetrics): Promise<Uint8Array | null>;\n  scanReferences(root: string | null, options?: ScanOptions): AsyncIterable<{ key: string; ref: string; }>;\n}"
+        "class PrimaryIndex {\n  tree: BPlusTree;\n  constructor(storage: StorageDriver, keys: StorageKeyManager, nodes?: BPlusTreeNodeIO);\n  getReference(manifest: Manifest, logicalKey: string, metrics?: ScanMetrics): Promise<string | null>;\n  prepare(root: string | null, changes: ReadonlyMap<string, string | null>): Promise<string | null>;\n  readObject(ref: string, options?: { readonly maxBytes?: number; readonly document?: boolean; }): Promise<Uint8Array>;\n  referencesMany(manifest: Manifest, logicalKeys: readonly string[], options?: { signal?: AbortSignal; metrics?: ScanMetrics; }): AsyncIterable<{ key: string; ref: string; }>;\n  read(manifest: Manifest, logicalKey: string, metrics?: ScanMetrics): Promise<Uint8Array | null>;\n  scanReferences(root: string | null, options?: ScanOptions): AsyncIterable<{ key: string; ref: string; }>;\n}"
       ]
     },
     {
@@ -1339,7 +1491,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/context/query-context.ts"],
       "signatures": [
-        "class QueryContext {\n  resources: ResourceScope;\n  limits: Readonly<ResourceLimits>;\n  metrics: QueryMetrics;\n  get snapshot(): Snapshot;\n  get catalog(): ReadonlyMap<string, CollectionDefinition>;\n  constructor(storage: StorageDriver, snapshot: Snapshot, keys: StorageKeyManager, options?: QueryContextOptions);\n  get generation(): string;\n  get signal(): AbortSignal;\n  get isActive(): boolean;\n  bindCancellation(close: () => Promise<unknown>): () => void;\n  scanCollection(collection: string, options?: { readonly direction?: \"ASC\" | \"DESC\"; readonly limit?: number; readonly signal?: AbortSignal; }): AsyncIterable<QueryRow>;\n  normalizeId(collection: string, id: PrimaryKeyValue): PrimaryKeyValue;\n  scanPrimaryRange(collection: string, range: LogicalIndexRange): AsyncIterable<QueryRow>;\n  scanIndex(collection: string, index: string, options?: SecondaryIndexScanOptions): AsyncIterable<QueryRow>;\n  scanPrimaryKeys(collection: string, range?: LogicalIndexRange, direction?: \"ASC\" | \"DESC\"): AsyncIterable<QueryRow>;\n  scanIndexOnly(collection: string, index: string, options?: SecondaryIndexScanOptions): AsyncIterable<QueryRow>;\n  close(reason?: unknown, cleanup?: () => Promise<unknown>): void;\n  cancel(reason?: unknown): void;\n  assertActive(): void;\n  getDocument(collection: string, id: PrimaryKeyValue): Promise<DocumentRecord | null>;\n  getDocumentsMany(collection: string, ids: readonly PrimaryKeyValue[], keysOnly?: boolean): AsyncIterable<QueryRow>;\n  lookupMany(collection: string, indexName: string, prefixes: readonly (readonly IndexScalar[])[], indexOnly?: boolean, scanFallback?: boolean, indexPredicate?: QueryPredicate): AsyncIterable<QueryRow>;\n}"
+        "class QueryContext {\n  resources: ResourceScope;\n  limits: Readonly<ResourceLimits>;\n  metrics: QueryMetrics;\n  get snapshot(): Snapshot;\n  get catalog(): ReadonlyMap<string, CollectionDefinition>;\n  constructor(storage: StorageDriver, snapshot: Snapshot, keys: StorageKeyManager, options?: QueryContextOptions);\n  get generation(): string;\n  get signal(): AbortSignal;\n  get isActive(): boolean;\n  bindCancellation(close: () => Promise<unknown>): () => void;\n  scanCollection(collection: string, options?: { readonly alias?: string; readonly direction?: \"ASC\" | \"DESC\"; readonly limit?: number; readonly signal?: AbortSignal; }): AsyncIterable<QueryRow>;\n  normalizeId(collection: string, id: PrimaryKeyValue): PrimaryKeyValue;\n  scanPrimaryRange(collection: string, range: LogicalIndexRange): AsyncIterable<QueryRow>;\n  scanIndex(collection: string, index: string, options?: SecondaryIndexScanOptions): AsyncIterable<QueryRow>;\n  scanPrimaryKeys(collection: string, range?: LogicalIndexRange, direction?: \"ASC\" | \"DESC\"): AsyncIterable<QueryRow>;\n  scanIndexOnly(collection: string, index: string, options?: SecondaryIndexScanOptions): AsyncIterable<QueryRow>;\n  close(reason?: unknown, cleanup?: () => Promise<unknown>): void;\n  cancel(reason?: unknown): void;\n  assertActive(): void;\n  setAnalysisBudget(requests: number, bytes: number, durationMs: number): void;\n  get supportsAuthenticatedRanges(): boolean;\n  prepareMaterialization(query: LogicalQuery, materializer: RecordMaterializer, statistics?: CollectionStatistics, collections?: ReadonlyMap<string, CollectionStatistics>): void;\n  sampleCollection(collection: string, count: number, seed: number): AsyncIterable<{ row?: QueryRow; weight: number; }>;\n  getDocument(collection: string, id: PrimaryKeyValue, alias?: string): Promise<DocumentRecord | null>;\n  getDocumentsMany(collection: string, ids: readonly PrimaryKeyValue[], keysOnly?: boolean, available?: ReadonlyMap<string, DocumentRecord>, alias?: string): AsyncIterable<QueryRow>;\n  lookupMany(collection: string, indexName: string, prefixes: readonly (readonly IndexScalar[])[], indexOnly?: boolean, scanFallback?: boolean, indexPredicate?: QueryPredicate, alias?: string): AsyncIterable<QueryRow>;\n}"
       ]
     },
     {
@@ -1384,7 +1536,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/context/query-context.ts"],
       "signatures": [
-        "export interface QueryMetrics {\n    aggregateInputRows: number;\n    aggregateOutputRows: number;\n    groupsCreated: number;\n    indexOnlyExecutions: number;\n    storageBytes: number;\n    documentsRetrieved: number;\n    peakWorkingBytes: number;\n    lateMaterializationFetches: number;\n    pendingWritesExamined: number;\n    primaryLookups: number;\n    secondaryIndexLookups: number;\n    storageReads: number;\n    storageWrites: number;\n    nodesVisited: number;\n    entriesExamined: number;\n    recordsExamined: number;\n    recordsReturned: number;\n    cacheHits: number;\n    cacheMisses: number;\n    durationMs: number;\n}"
+        "export interface QueryMetrics {\n    physicalStorageRequests: number;\n    outputRows: number;\n    estimatedRows?: number;\n    estimatedPhysicalBytesRead?: number;\n    estimatedStorageRequests?: number;\n    physicalBytesRead: number;\n    fullDocumentReads: number;\n    projectedDocumentReads: number;\n    directoryReads: number;\n    directoryCacheHits: number;\n    rangeRequests: number;\n    projectedPhysicalBytesRead: number;\n    coalescedBytes: number;\n    fieldsDecoded: number;\n    materializationFallbacks: number;\n    combinedMaterializations: number;\n    lastMaterializationReason: string;\n    planningDurationMs: number;\n    aggregateInputRows: number;\n    aggregateOutputRows: number;\n    groupsCreated: number;\n    indexOnlyExecutions: number;\n    storageBytes: number;\n    documentsRetrieved: number;\n    peakWorkingBytes: number;\n    lateMaterializationFetches: number;\n    pendingWritesExamined: number;\n    primaryLookups: number;\n    secondaryIndexLookups: number;\n    storageReads: number;\n    storageWrites: number;\n    nodesVisited: number;\n    entriesExamined: number;\n    recordsExamined: number;\n    recordsReturned: number;\n    cacheHits: number;\n    cacheMisses: number;\n    durationMs: number;\n}"
       ]
     },
     {
@@ -1412,6 +1564,15 @@
       "sources": ["packages/core/src/query/executor/query-executor.ts"],
       "signatures": [
         "export interface QueryPage {\n    readonly rows: readonly QueryRow[];\n    readonly nextCursor: string | null;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "QueryPlanner",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/query-planner.ts"],
+      "signatures": [
+        "export interface QueryPlanner {\n    plan(query: LogicalQuery, context: PlanningContext): PhysicalPlan;\n}"
       ]
     },
     {
@@ -1536,6 +1697,24 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "ResolvedOptimizerOptions",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
+      "signatures": [
+        "export interface ResolvedOptimizerOptions {\n    readonly statistics: {\n        readonly autoAnalyze: boolean;\n        readonly persist: boolean;\n        readonly sampleRecords: number;\n        readonly maxBytes: number;\n        readonly maxRequests: number;\n        readonly maxDurationMs: number;\n        readonly maxWorkingBytes: number;\n        readonly maxAgeMs: number;\n        readonly minRefreshIntervalMs: number;\n        readonly mutationFraction: number;\n    };\n    readonly minimumImprovement: number;\n    readonly materialization: {\n        readonly strategy: \"adaptive\" | \"full-document\";\n        readonly maxRanges: number;\n        readonly directoryCacheBytes: number;\n    };\n    readonly strategy: OptimizerStrategy;\n    readonly objective: OptimizationObjective;\n    readonly storageProfile: Readonly<StorageCostProfile>;\n    readonly maxCandidates: number;\n    readonly maxPlanningWork: number;\n    readonly maxPlanningBytes: number;\n    readonly maxStatisticsBytes: number;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "resolveOptimizerOptions",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
+      "signatures": [
+        "function resolveOptimizerOptions(options?: OptimizerOptions, automatic?: \"memory\" | \"disk\" | \"s3\"): ResolvedOptimizerOptions;"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "Resource",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/resources/resource-manager.ts"],
@@ -1601,7 +1780,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/planner/rule-based-planner.ts"],
       "signatures": [
-        "class RuleBasedPlanner {\n  constructor(enumerator?: AccessPathEnumerator);\n  plan(query: LogicalQuery, catalog: ReadonlyMap<string, CollectionDefinition>, limits?: { readonly maxPredicateDepth: number; readonly maxPredicateNodes: number; }): PhysicalPlan;\n}"
+        "class RuleBasedPlanner {\n  constructor(enumerator?: AccessPathEnumerator);\n  plan(query: LogicalQuery, catalog: ReadonlyMap<string, CollectionDefinition>, limits?: { readonly maxPredicateDepth: number; readonly maxPredicateNodes: number; }): PhysicalPlan;\n  planCandidate(query: LogicalQuery, catalog: ReadonlyMap<string, CollectionDefinition>, candidate: AccessCandidate, limits?: { readonly maxPredicateDepth: number; readonly maxPredicateNodes: number; }): PhysicalPlan;\n}"
       ]
     },
     {
@@ -1757,11 +1936,38 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "StatisticsCatalog",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/statistics/statistics-catalog.ts"],
+      "signatures": [
+        "class StatisticsCatalog {\n  constructor(resources: ResourceScope, maximumBytes?: number);\n  set(statistics: CollectionStatistics): void;\n  get(collection: string): CollectionStatistics | undefined;\n  values(): readonly CollectionStatistics[];\n  delete(collection: string): boolean;\n  clear(): void;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "STORAGE_COST_PROFILES",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
+      "signatures": [
+        "const STORAGE_COST_PROFILES: Readonly<Record<\"memory\" | \"disk\" | \"s3\", Readonly<StorageCostProfile>>>;"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "StorageCostProfile",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
+      "signatures": [
+        "export interface StorageCostProfile {\n    readonly readEnvelopeBytes?: number;\n    readonly requestCost: number;\n    readonly sequentialReadCost: number;\n    readonly randomReadCost: number;\n    readonly readByteCost: number;\n    readonly cpuUnitCost: number;\n    readonly effectiveReadConcurrency: number;\n    readonly pageBytes: number;\n    readonly entriesPerPage: number;\n    readonly requestPriceUsd?: number;\n    readonly transferPricePerGbUsd?: number;\n    readonly monetaryUnitUsd?: number;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "Transaction",
       "role": "Application API",
       "sources": ["packages/core/src/transactions/transaction.ts"],
       "signatures": [
-        "class Transaction {\n  [TRANSACTION_COMMIT_STORAGE](): StorageDriver;\n  get requiresIndexedMutations(): boolean;\n  get ownership(): TransactionOwnership | undefined;\n  id: string;\n  concurrency: TransactionConcurrency;\n  signal: AbortSignal;\n  resources: ResourceScope;\n  limits: Readonly<ResourceLimits>;\n  constructor(storage: StorageDriver, snapshot: Snapshot, keys?: StorageKeyManager, cursorKeyring?: CursorKeyring, parentResources?: ResourceScope, limits?: ResourceLimits, operationSignal?: AbortSignal, onPublication?: () => void, assertAccessScope?: () => void, runtimeHooks?: { readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void; readonly observeConcurrency?: ConcurrencyObserver; readonly onPublicationRejected?: () => void; readonly onLock?: (collection: string, ids: readonly PrimaryKeyValue[], options: LockOptions) => Promise<{ identity: TransactionOwnership; snapshot: Snapshot; ids: readonly PrimaryKeyValue[]; }>; readonly concurrency?: TransactionConcurrency; readonly transactionId?: string; readonly ownership?: TransactionOwnership; readonly cursorEncryption?: CursorKeyring; readonly clock?: () => Date; readonly onPendingCleanup?: (promise: Promise<unknown>) => void; readonly onCleanupFailure?: (error: unknown) => void; });\n  get expectedStorageVersion(): string | null;\n  get hasChanges(): boolean;\n  get state(): TransactionState;\n  get hasPendingReads(): boolean;\n  get(key: string): Promise<Uint8Array | null>;\n  put(key: string, data: Uint8Array): void;\n  delete(key: string): void;\n  defineCollection(definition: CollectionDefinition): void;\n  defineCollections(definitions: readonly CollectionDefinition[]): void;\n  getCollectionDefinitions(): readonly CollectionDefinition[];\n  alterCollection(name: string, definition: CollectionDefinition): void;\n  dropCollection(name: string): void;\n  getMetadata(namespace: string): Promise<Uint8Array | null>;\n  putMetadata(namespace: string, data: Uint8Array): void;\n  scanCollection(collection: string): AsyncIterable<QueryRow>;\n  addIndex(collection: string, index: SecondaryIndexDefinition): void;\n  removeIndex(collection: string, indexName: string): void;\n  getDocument(collection: string, id: PrimaryKeyValue): Promise<DocumentRecord | null>;\n  static selectProtected(input: LogicalQuery, queryOptions: QueryExecutorOptions, page: boolean, runtime: { options: LockOptions; limits: ResourceLimits; signal: AbortSignal; discover: (query: LogicalQuery, options: QueryExecutorOptions) => AsyncIterable<QueryRow>; acquire: (collection: string, id: PrimaryKeyValue, options: LockOptions) => Promise<void>; acquireBatch?: (collection: string, ids: readonly PrimaryKeyValue[], options: LockOptions) => Promise<readonly PrimaryKeyValue[]>; initialize: (options: LockOptions) => Promise<void>; active: () => Transaction; resource: (collection: string, id: PrimaryKeyValue) => string; owns: (collection: string, id: PrimaryKeyValue) => boolean; }): Promise<QueryPage>;\n  lockRecord(collection: string, id: PrimaryKeyValue, options?: LockOptions): Promise<void>;\n  createQueryContext(accessPolicy?: AccessPolicy, observePredicate?: boolean): QueryContext;\n  query(query: LogicalQuery, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  explain(query: LogicalQuery): Promise<ExplainResult>;\n  aggregate(query: AggregateQuery, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  aggregateAll(query: AggregateQuery, options?: QueryExecutorOptions): Promise<readonly RelationalRow[]>;\n  queryPage(query: LogicalQuery, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): Promise<QueryPage>;\n  explainMutation(collection: string, predicate: QueryPredicate, operation?: \"update\" | \"delete\", lock?: LockOptions): import(\"/home/jojo/projects/ts/Duraxis/packages/core/src/mutations/mutation-explain\").MutationExplainResult;\n  updateOne(collection: string, predicate: QueryPredicate, changes: DocumentRecord, options?: MutationOptions): Promise<MutationResult>;\n  updateMany(collection: string, predicate: QueryPredicate, changes: DocumentRecord, options?: MutationOptions): Promise<MutationResult>;\n  deleteOne(collection: string, predicate: QueryPredicate, options?: MutationOptions): Promise<MutationResult>;\n  deleteMany(collection: string, predicate: QueryPredicate, options?: MutationOptions): Promise<MutationResult>;\n  updateBatch(collection: string, operations: BatchInput<BatchUpdate>, options?: BatchMutationOptions): Promise<MutationResult>;\n  deleteBatch(collection: string, operations: BatchInput<BatchDelete>, options?: BatchMutationOptions): Promise<MutationResult>;\n  updateByIds(collection: string, ids: BatchInput<PrimaryKeyValue>, changes: DocumentRecord, options?: BatchMutationOptions): Promise<MutationResult>;\n  deleteByIds(collection: string, ids: BatchInput<PrimaryKeyValue>, options?: BatchMutationOptions): Promise<MutationResult>;\n  insertDocument(collection: string, data: DocumentRecord): Promise<DocumentWriteResult>;\n  updateDocument(collection: string, id: PrimaryKeyValue, changes: DocumentRecord): Promise<DocumentWriteResult>;\n  upsertDocument(collection: string, data: DocumentRecord): Promise<DocumentWriteResult>;\n  deleteDocument(collection: string, id: PrimaryKeyValue): Promise<void>;\n  [SCHEMA_TRANSFORMATION](collection: string, id: PrimaryKeyValue, document: DocumentRecord): Promise<void>;\n  prepareSequencesForCommit(): Promise<void>;\n  captureTimestamp(): Date;\n  get dataGeneration(): string;\n  validateRebase(snapshot: Snapshot, advance?: boolean, additionalKey?: string | readonly string[]): Promise<void>;\n  recordConcurrencyEvent(metric: keyof ConcurrencyMetrics, amount?: number): void;\n  drainLocks(): Promise<void>;\n  prepareForCommit(): PreparedTransaction;\n  waitForReads(): Promise<void>;\n  beginPublication(): void;\n  markCommitted(): void;\n  markUnknown(): void;\n  abort(): void;\n  rejectPublication(retry?: boolean): void;\n  close(): void;\n  createMaterializationBudget<T>(): { add(value: T): void; close(): void; };\n}"
+        "class Transaction {\n  [TRANSACTION_COMMIT_STORAGE](): StorageDriver;\n  get requiresIndexedMutations(): boolean;\n  get ownership(): TransactionOwnership | undefined;\n  id: string;\n  concurrency: TransactionConcurrency;\n  signal: AbortSignal;\n  resources: ResourceScope;\n  limits: Readonly<ResourceLimits>;\n  constructor(storage: StorageDriver, snapshot: Snapshot, keys?: StorageKeyManager, cursorKeyring?: CursorKeyring, parentResources?: ResourceScope, limits?: ResourceLimits, operationSignal?: AbortSignal, onPublication?: () => void, assertAccessScope?: () => void, runtimeHooks?: { readonly queryPlanning?: QueryPlanningService; readonly requestStatistics?: (collection: string) => void; readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void; readonly observeConcurrency?: ConcurrencyObserver; readonly onPublicationRejected?: () => void; readonly onLock?: (collection: string, ids: readonly PrimaryKeyValue[], options: LockOptions) => Promise<{ identity: TransactionOwnership; snapshot: Snapshot; ids: readonly PrimaryKeyValue[]; }>; readonly concurrency?: TransactionConcurrency; readonly transactionId?: string; readonly ownership?: TransactionOwnership; readonly cursorEncryption?: CursorKeyring; readonly clock?: () => Date; readonly onPendingCleanup?: (promise: Promise<unknown>) => void; readonly onCleanupFailure?: (error: unknown) => void; });\n  get expectedStorageVersion(): string | null;\n  get hasChanges(): boolean;\n  get state(): TransactionState;\n  get hasPendingReads(): boolean;\n  get(key: string): Promise<Uint8Array | null>;\n  put(key: string, data: Uint8Array): void;\n  delete(key: string): void;\n  defineCollection(definition: CollectionDefinition): void;\n  defineCollections(definitions: readonly CollectionDefinition[]): void;\n  getCollectionDefinitions(): readonly CollectionDefinition[];\n  alterCollection(name: string, definition: CollectionDefinition): void;\n  dropCollection(name: string): void;\n  getMetadata(namespace: string): Promise<Uint8Array | null>;\n  putMetadata(namespace: string, data: Uint8Array): void;\n  scanCollection(collection: string): AsyncIterable<QueryRow>;\n  addIndex(collection: string, index: SecondaryIndexDefinition): void;\n  removeIndex(collection: string, indexName: string): void;\n  getDocument(collection: string, id: PrimaryKeyValue): Promise<DocumentRecord | null>;\n  static selectProtected(input: LogicalQuery, queryOptions: QueryExecutorOptions, page: boolean, runtime: { options: LockOptions; limits: ResourceLimits; signal: AbortSignal; discover: (query: LogicalQuery, options: QueryExecutorOptions) => AsyncIterable<QueryRow>; acquire: (collection: string, id: PrimaryKeyValue, options: LockOptions) => Promise<void>; acquireBatch?: (collection: string, ids: readonly PrimaryKeyValue[], options: LockOptions) => Promise<readonly PrimaryKeyValue[]>; initialize: (options: LockOptions) => Promise<void>; active: () => Transaction; resource: (collection: string, id: PrimaryKeyValue) => string; owns: (collection: string, id: PrimaryKeyValue) => boolean; }): Promise<QueryPage>;\n  lockRecord(collection: string, id: PrimaryKeyValue, options?: LockOptions): Promise<void>;\n  createQueryContext(accessPolicy?: AccessPolicy, observePredicate?: boolean): QueryContext;\n  query(query: LogicalQuery, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  explain(query: LogicalQuery): Promise<ExplainResult>;\n  aggregate(query: AggregateQuery, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  aggregateAll(query: AggregateQuery, options?: QueryExecutorOptions): Promise<readonly RelationalRow[]>;\n  queryPage(query: LogicalQuery, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): Promise<QueryPage>;\n  explainMutation(collection: string, predicate: QueryPredicate, operation?: \"update\" | \"delete\", lock?: LockOptions): import(\"/home/jojo/projects/ts/Duraxis/packages/core/src/mutations/mutation-explain\").MutationExplainResult;\n  updateOne(collection: string, predicate: QueryPredicate, changes: DocumentRecord, options?: MutationOptions): Promise<MutationResult>;\n  updateMany(collection: string, predicate: QueryPredicate, changes: DocumentRecord, options?: MutationOptions): Promise<MutationResult>;\n  deleteOne(collection: string, predicate: QueryPredicate, options?: MutationOptions): Promise<MutationResult>;\n  deleteMany(collection: string, predicate: QueryPredicate, options?: MutationOptions): Promise<MutationResult>;\n  updateBatch(collection: string, operations: BatchInput<BatchUpdate>, options?: BatchMutationOptions): Promise<MutationResult>;\n  deleteBatch(collection: string, operations: BatchInput<BatchDelete>, options?: BatchMutationOptions): Promise<MutationResult>;\n  updateByIds(collection: string, ids: BatchInput<PrimaryKeyValue>, changes: DocumentRecord, options?: BatchMutationOptions): Promise<MutationResult>;\n  deleteByIds(collection: string, ids: BatchInput<PrimaryKeyValue>, options?: BatchMutationOptions): Promise<MutationResult>;\n  insertDocument(collection: string, data: DocumentRecord): Promise<DocumentWriteResult>;\n  updateDocument(collection: string, id: PrimaryKeyValue, changes: DocumentRecord): Promise<DocumentWriteResult>;\n  upsertDocument(collection: string, data: DocumentRecord): Promise<DocumentWriteResult>;\n  deleteDocument(collection: string, id: PrimaryKeyValue): Promise<void>;\n  [SCHEMA_TRANSFORMATION](collection: string, id: PrimaryKeyValue, document: DocumentRecord): Promise<void>;\n  prepareSequencesForCommit(): Promise<void>;\n  captureTimestamp(): Date;\n  get dataGeneration(): string;\n  validateRebase(snapshot: Snapshot, advance?: boolean, additionalKey?: string | readonly string[]): Promise<void>;\n  recordConcurrencyEvent(metric: keyof ConcurrencyMetrics, amount?: number): void;\n  drainLocks(): Promise<void>;\n  prepareForCommit(): PreparedTransaction;\n  waitForReads(): Promise<void>;\n  beginPublication(): void;\n  markCommitted(): void;\n  markUnknown(): void;\n  abort(): void;\n  rejectPublication(retry?: boolean): void;\n  close(): void;\n  createMaterializationBudget<T>(): { add(value: T): void; close(): void; };\n}"
       ]
     },
     {
@@ -3220,6 +3426,15 @@
     },
     {
       "package": "@duraxis/storage",
+      "name": "captureStorageRange",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/storage/src/utils/storage-range.ts"],
+      "signatures": [
+        "function captureStorageRange(range: StorageRange, options: StorageRangeReadOptions): { range: StorageRange; options: StorageRangeReadOptions; };"
+      ]
+    },
+    {
+      "package": "@duraxis/storage",
       "name": "captureWriteCondition",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/storage/src/types/storage-options.ts"],
@@ -3254,7 +3469,7 @@
       "role": "Application API",
       "sources": ["packages/storage/src/contracts/storage-driver.interface.ts"],
       "signatures": [
-        "export interface StorageDriver {\n    readonly capabilities?: {\n        readonly boundedReads: boolean;\n        readonly singleRuntime?: boolean;\n    };\n    iterate?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageObjectInfo>;\n    iterateInventory?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageInventoryObjectInfo>;\n    verifyExclusiveOwnership?(): Promise<void>;\n    get(key: string, options?: StorageReadOptions): Promise<StorageObject | null>;\n    put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n    delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n    list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n    close?(): Promise<void>;\n    getMetrics?(): Readonly<StorageDriverMetrics>;\n}"
+        "export interface StorageDriver {\n    readonly capabilities?: {\n        readonly boundedReads: boolean;\n        readonly singleRuntime?: boolean;\n        readonly costProfile?: \"memory\" | \"disk\" | \"s3\";\n        readonly authenticatedRanges?: boolean;\n        readonly maxReadAttempts?: number;\n    };\n    getRange?(key: string, range: StorageRange, options: StorageRangeReadOptions): Promise<StorageRangeObject | null>;\n    /** Synchronous cache observation only; never initiates I/O. */\n    hasCached?(key: string): boolean;\n    iterate?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageObjectInfo>;\n    iterateInventory?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageInventoryObjectInfo>;\n    verifyExclusiveOwnership?(): Promise<void>;\n    get(key: string, options?: StorageReadOptions): Promise<StorageObject | null>;\n    put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n    delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n    list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n    close?(): Promise<void>;\n    getMetrics?(): Readonly<StorageDriverMetrics>;\n}"
       ]
     },
     {
@@ -3308,7 +3523,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/storage/src/types/storage-object.ts"],
       "signatures": [
-        "export interface StorageObject {\n    readonly data: Uint8Array;\n    readonly version: string;\n}"
+        "export interface StorageObject {\n    readonly physicalRequests?: number;\n    readonly physicalBytesRead?: number;\n    readonly data: Uint8Array;\n    readonly version: string;\n}"
       ]
     },
     {
@@ -3322,11 +3537,47 @@
     },
     {
       "package": "@duraxis/storage",
+      "name": "StorageRange",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/storage/src/contracts/storage-driver.interface.ts"],
+      "signatures": [
+        "export interface StorageRange {\n    readonly offset: number;\n    readonly length: number;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/storage",
+      "name": "StorageRangeObject",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/storage/src/contracts/storage-driver.interface.ts"],
+      "signatures": [
+        "export interface StorageRangeObject extends StorageObject {\n    readonly offset: number;\n    readonly objectSize: number;\n    readonly physicalBytesRead: number;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/storage",
+      "name": "StorageRangeReadOptions",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/storage/src/contracts/storage-driver.interface.ts"],
+      "signatures": [
+        "/** The digest must originate from an authenticated immutable reference/directory. */\nexport interface StorageRangeReadOptions extends StorageReadOptions {\n    readonly expectedDigest?: string;\n    /** Authenticated selected subranges; intervening coalesced gap bytes are opaque. */\n    readonly segments?: readonly {\n        readonly offset: number;\n        readonly length: number;\n        readonly digest: string;\n    }[];\n    readonly expectedVersion?: string;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/storage",
       "name": "StorageReadOptions",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/storage/src/contracts/storage-driver.interface.ts"],
       "signatures": [
         "export interface StorageReadOptions {\n    readonly signal?: AbortSignal;\n    readonly maxBytes?: number;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/storage",
+      "name": "verifyStorageRange",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/storage/src/utils/storage-range.ts"],
+      "signatures": [
+        "function verifyStorageRange(data: Uint8Array, range: StorageRange, options: StorageRangeReadOptions, version: string, size: number): void;"
       ]
     },
     {
@@ -3360,7 +3611,7 @@
       "role": "Application API",
       "sources": ["packages/storage-memory/src/memory-storage.driver.ts"],
       "signatures": [
-        "class MemoryStorageDriver implements StorageDriver {\n  capabilities: Readonly<{ boundedReads: true; }>;\n  constructor(options?: MemoryStorageOptions);\n  getResourceUsage(): { storedBytes: number; entries: number; };\n  get(key: string, options?: { readonly signal?: AbortSignal; readonly maxBytes?: number; }): Promise<StorageObject | null>;\n  put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n  delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n  verifyExclusiveOwnership(): Promise<void>;\n  iterate(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageObjectInfo>;\n  list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n  getMetrics(): Readonly<StorageDriverMetrics>;\n}"
+        "class MemoryStorageDriver implements StorageDriver {\n  capabilities: Readonly<{ boundedReads: true; costProfile: \"memory\"; authenticatedRanges: true; }>;\n  constructor(options?: MemoryStorageOptions);\n  getResourceUsage(): { storedBytes: number; entries: number; };\n  get(key: string, options?: { readonly signal?: AbortSignal; readonly maxBytes?: number; }): Promise<StorageObject | null>;\n  getRange(key: string, range: StorageRange, options: StorageRangeReadOptions): Promise<StorageRangeObject | null>;\n  put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n  delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n  verifyExclusiveOwnership(): Promise<void>;\n  iterate(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageObjectInfo>;\n  list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n  getMetrics(): Readonly<StorageDriverMetrics>;\n}"
       ]
     },
     {
@@ -3378,7 +3629,7 @@
       "role": "Application API",
       "sources": ["packages/storage-disk/src/async-disk-storage.driver.ts"],
       "signatures": [
-        "class AsyncDiskStorageDriver implements StorageDriver {\n  capabilities: Readonly<{ boundedReads: true; }>;\n  static open(options: AsyncDiskStorageOptions): Promise<AsyncDiskStorageDriver>;\n  static recoverAbandonedOwnership(options: RecoverOwnershipOptions): Promise<void>;\n  get durability(): DiskDurabilityCapabilities;\n  getMetrics(): Readonly<StorageDriverMetrics>;\n  get(key: string, options?: { readonly signal?: AbortSignal; readonly maxBytes?: number; }): Promise<StorageObject | null>;\n  put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n  delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n  verifyExclusiveOwnership(): Promise<void>;\n  iterate(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageObjectInfo>;\n  list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n  compact(): Promise<void>;\n  close(): Promise<void>;\n}"
+        "class AsyncDiskStorageDriver implements StorageDriver {\n  capabilities: Readonly<{ boundedReads: true; costProfile: \"disk\"; authenticatedRanges: true; }>;\n  static open(options: AsyncDiskStorageOptions): Promise<AsyncDiskStorageDriver>;\n  static recoverAbandonedOwnership(options: RecoverOwnershipOptions): Promise<void>;\n  get durability(): DiskDurabilityCapabilities;\n  getMetrics(): Readonly<StorageDriverMetrics>;\n  get(key: string, options?: { readonly signal?: AbortSignal; readonly maxBytes?: number; }): Promise<StorageObject | null>;\n  getRange(key: string, range: StorageRange, options: StorageRangeReadOptions): Promise<StorageRangeObject | null>;\n  put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n  delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n  verifyExclusiveOwnership(): Promise<void>;\n  iterate(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageObjectInfo>;\n  list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n  compact(): Promise<void>;\n  close(): Promise<void>;\n}"
       ]
     },
     {
@@ -3441,7 +3692,7 @@
       "role": "Application API",
       "sources": ["packages/storage-s3/src/s3-storage.driver.ts"],
       "signatures": [
-        "class S3StorageDriver implements StorageDriver {\n  capabilities: { readonly boundedReads: true; readonly singleRuntime: boolean; };\n  #ownership: RuntimeOwnership;\n  #recoveryReadOnly: boolean;\n  #maxObjectBytes: number;\n  #maxPendingOperations: number;\n  #client: S3Client;\n  #bucket: string;\n  #prefix: string;\n  #readAttempts: number;\n  #requestTimeoutMs: number;\n  #metrics: MutableMetrics;\n  #bufferBytes: number;\n  #closing: boolean;\n  #active: number;\n  #drain: () => void;\n  #closePromise: Promise<void>;\n  constructor(options: S3StorageDriverOptions);\n  getMetrics(): Readonly<StorageDriverMetrics>;\n  get(key: string, options?: { readonly signal?: AbortSignal; readonly maxBytes?: number; }): Promise<StorageObject | null>;\n  put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n  delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n  iterateInventory(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageInventoryObjectInfo>;\n  iterate(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageObjectInfo>;\n  list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n  close(): Promise<void>;\n}"
+        "class S3StorageDriver implements StorageDriver {\n  capabilities: { readonly boundedReads: true; readonly singleRuntime: boolean; readonly maxReadAttempts: number; readonly costProfile: \"s3\"; readonly authenticatedRanges: true; };\n  #ownership: RuntimeOwnership;\n  #recoveryReadOnly: boolean;\n  #maxObjectBytes: number;\n  #maxPendingOperations: number;\n  #client: S3Client;\n  #bucket: string;\n  #prefix: string;\n  #readAttempts: number;\n  #requestTimeoutMs: number;\n  #metrics: MutableMetrics;\n  #bufferBytes: number;\n  #closing: boolean;\n  #active: number;\n  #drain: () => void;\n  #closePromise: Promise<void>;\n  constructor(options: S3StorageDriverOptions);\n  getMetrics(): Readonly<StorageDriverMetrics>;\n  get(key: string, options?: { readonly signal?: AbortSignal; readonly maxBytes?: number; }): Promise<StorageObject | null>;\n  getRange(key: string, range: StorageRange, options: StorageRangeReadOptions): Promise<StorageRangeObject | null>;\n  put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n  delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n  iterateInventory(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageInventoryObjectInfo>;\n  iterate(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageObjectInfo>;\n  list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n  close(): Promise<void>;\n}"
       ]
     },
     {

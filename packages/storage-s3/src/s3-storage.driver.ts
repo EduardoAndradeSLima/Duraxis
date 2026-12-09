@@ -13,6 +13,11 @@ import {
   storageDataView,
   captureWriteCondition,
   StorageError,
+  captureStorageRange,
+  verifyStorageRange,
+  type StorageRange,
+  type StorageRangeReadOptions,
+  type StorageRangeObject,
   type StorageDriver,
   type StorageDriverMetrics,
   type StorageObject,
@@ -52,7 +57,13 @@ const MAX_OBJECT_BYTES = 16 * 1024 * 1024;
 const MAX_PENDING_OPERATIONS = 4096;
 
 export class S3StorageDriver implements StorageDriver {
-  public readonly capabilities: { readonly boundedReads: true; readonly singleRuntime: boolean };
+  public readonly capabilities: {
+    readonly boundedReads: true;
+    readonly singleRuntime: boolean;
+    readonly maxReadAttempts: number;
+    readonly costProfile: "s3";
+    readonly authenticatedRanges: true;
+  };
 
   readonly #ownership?: RuntimeOwnership;
   readonly #recoveryReadOnly: boolean;
@@ -86,7 +97,13 @@ export class S3StorageDriver implements StorageDriver {
     this.#recoveryReadOnly = options.recoveryReadOnly === true;
     this.#prefix = `${OWNED_PREFIX}${Buffer.from(prefix).toString("base64url") || "_"}/data/`;
 
-    this.capabilities = Object.freeze({ boundedReads: true, singleRuntime: !experimental });
+    this.capabilities = Object.freeze({
+      boundedReads: true,
+      singleRuntime: !experimental,
+      costProfile: "s3",
+      authenticatedRanges: true,
+      maxReadAttempts: options.client?.maxAttempts ?? 3,
+    });
 
     this.#maxObjectBytes = options.maxObjectBytes ?? MAX_OBJECT_BYTES;
     this.#maxPendingOperations = options.maxPendingOperations ?? MAX_PENDING_OPERATIONS;
@@ -94,6 +111,10 @@ export class S3StorageDriver implements StorageDriver {
     this.#bucket = options.bucket;
 
     this.#readAttempts = options.client?.maxAttempts ?? 3;
+
+    if (!Number.isSafeInteger(this.#readAttempts) || this.#readAttempts < 1)
+      throw new RangeError("Invalid S3 read attempt limit");
+
     this.#requestTimeoutMs = options.requestTimeoutMs ?? 10000;
 
     this.#client = new S3Client({
@@ -136,9 +157,14 @@ export class S3StorageDriver implements StorageDriver {
 
       this.#metrics.reads++;
 
+      let physicalBytesRead = 0,
+        physicalRequests = 0;
+
       const result = await this.request(
         (signal) =>
           this.read(async () => {
+            physicalRequests++;
+
             let response;
 
             try {
@@ -215,6 +241,8 @@ export class S3StorageDriver implements StorageDriver {
 
                 total += chunk.byteLength;
 
+                physicalBytesRead += chunk.byteLength;
+
                 chunks.push(chunk);
               }
 
@@ -234,7 +262,15 @@ export class S3StorageDriver implements StorageDriver {
 
               const data = decodeObject(bytes, `${this.#bucket}/${physicalKey}`, state);
 
-              return state == "deleted" ? null : { data, version };
+              return state == "deleted"
+                ? null
+                : Object.defineProperties(
+                    { data, version },
+                    {
+                      physicalBytesRead: { value: physicalBytesRead },
+                      physicalRequests: { value: physicalRequests },
+                    },
+                  );
             } finally {
               releaseAbort();
               releaseBuffer();
@@ -253,6 +289,134 @@ export class S3StorageDriver implements StorageDriver {
       if (result) this.#metrics.bytesRead += result.data.byteLength;
 
       return result;
+    });
+  }
+
+  public getRange(
+    key: string,
+    range: StorageRange,
+    options: StorageRangeReadOptions,
+  ): Promise<StorageRangeObject | null> {
+    ({ range, options } = captureStorageRange(range, options));
+
+    return this.operate(async () => {
+      const physicalKey = this.key(key);
+
+      const start = HEADER_BYTES + range.offset,
+        end = start + range.length - 1;
+
+      let physicalBytesRead = 0,
+        physicalRequests = 0;
+
+      return this.request(
+        (signal) =>
+          this.read(async () => {
+            this.#metrics.reads++;
+
+            physicalRequests++;
+
+            let response;
+
+            try {
+              response = await this.#client.send(
+                new GetObjectCommand({
+                  Bucket: this.#bucket,
+                  Key: physicalKey,
+                  Range: `bytes=${start}-${end}`,
+                  ...(options.expectedVersion ? { IfMatch: options.expectedVersion } : {}),
+                }),
+                { abortSignal: signal },
+              );
+            } catch (error) {
+              if (isMissingKey(error)) return null;
+
+              if (isConditionalConflict(error))
+                throw new StorageError("S3 range version mismatch", "CORRUPTION");
+
+              throw error;
+            }
+
+            let release = () => {};
+
+            const body = response.Body;
+
+            const abort = () => {
+              if (body && "destroy" in body && typeof body.destroy === "function") body.destroy();
+            };
+
+            try {
+              const state = objectState(response.Metadata, `${this.#bucket}/${physicalKey}`);
+
+              if (state === "deleted")
+                throw new StorageError("Range references deleted object", "CORRUPTION");
+
+              const version = requireVersion(response.ETag);
+
+              const header = Buffer.from(response.Metadata!["duraxis-header"]!, "base64");
+
+              const sizeBig = header.readBigUInt64BE(16);
+
+              if (sizeBig > BigInt(this.#maxObjectBytes))
+                throw new StorageError("S3 range object exceeds limit", "RESOURCE_LIMIT");
+
+              const size = Number(sizeBig);
+
+              if (
+                response.$metadata.httpStatusCode !== 206 ||
+                response.ContentRange !== `bytes ${start}-${end}/${size + HEADER_BYTES}` ||
+                response.ContentLength !== range.length ||
+                !body ||
+                !(Symbol.asyncIterator in body)
+              )
+                throw new StorageError("Invalid S3 range response", "CORRUPTION");
+
+              release = this.reserveBuffer(range.length * 3);
+
+              signal.addEventListener("abort", abort, { once: true });
+              signal.throwIfAborted();
+
+              const chunks: Uint8Array[] = [];
+
+              let total = 0;
+
+              for await (const chunk of body as AsyncIterable<unknown>) {
+                signal.throwIfAborted();
+
+                if (
+                  !(chunk instanceof Uint8Array) ||
+                  total + chunk.byteLength > range.length ||
+                  chunks.length >= 4096
+                )
+                  throw new StorageError("Invalid or oversized S3 range body", "CORRUPTION");
+
+                total += chunk.byteLength;
+                physicalBytesRead += chunk.byteLength;
+
+                this.#metrics.bytesRead += chunk.byteLength;
+
+                chunks.push(chunk);
+              }
+
+              const data = new Uint8Array(Buffer.concat(chunks, total));
+
+              verifyStorageRange(data, range, options, version, size);
+
+              return {
+                data,
+                version,
+                offset: range.offset,
+                objectSize: size,
+                physicalBytesRead,
+                physicalRequests,
+              };
+            } finally {
+              signal.removeEventListener("abort", abort);
+              abort();
+              release();
+            }
+          }),
+        options.signal,
+      );
     });
   }
 

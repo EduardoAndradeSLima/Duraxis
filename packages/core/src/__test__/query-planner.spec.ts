@@ -251,4 +251,20 @@ describe("RuleBasedPlanner", () => {
     };
     expect(planner.plan(query, catalog)).toEqual(planner.plan(query, catalog));
   });
+
+  it("does not use sparse ordering or compound prefixes that omit matching records", async () => {
+    const { db } = await fixture(30);
+    try {
+      const query: LogicalQuery = {
+        collection: "items",
+        where: { type: "isMissing", field: "note" },
+        orderBy: [{ field: "note", direction: "ASC" }],
+      };
+      expect((await db.explain(query)).plan.access.type).toBe("collection-scan");
+      const rows = await differential(db, query);
+      expect(rows.length).toBeGreaterThan(0);
+    } finally {
+      await db.close();
+    }
+  });
 });

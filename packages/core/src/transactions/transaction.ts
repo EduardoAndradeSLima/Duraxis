@@ -91,6 +91,7 @@ import type { QueryOperator } from "../query/executor/operators/operators.js";
 import type { LogicalQuery } from "../query/model/query.js";
 import type { QueryRow } from "../query/executor/predicate.js";
 import { RuleBasedPlanner } from "../query/planner/rule-based-planner.js";
+import { QueryPlanningService } from "../query/planner/query-planning-service.js";
 import { PlanCompiler } from "../query/planner/plan-compiler.js";
 
 export const SCHEMA_TRANSFORMATION = Symbol("Duraxis administrative schema transformation");
@@ -149,7 +150,7 @@ function cloneSnapshot(snapshot: Snapshot): Snapshot {
   return {
     storageVersion: snapshot.storageVersion,
     manifest: {
-      format: 1,
+      format: source.format,
       transactionId: source.transactionId,
       commitHead: source.commitHead,
       primaryRoot: source.primaryRoot,
@@ -233,6 +234,7 @@ export class Transaction {
   private readonly readWaiters: Array<() => void> = [];
   private readonly queryContexts = new Set<QueryContext>();
   private readonly planner = new RuleBasedPlanner();
+  private readonly queryPlanning: QueryPlanningService;
   private readonly planCompiler = new PlanCompiler();
 
   public constructor(
@@ -250,6 +252,8 @@ export class Transaction {
     private readonly assertAccessScope?: () => void,
 
     private readonly runtimeHooks: {
+      readonly queryPlanning?: QueryPlanningService;
+      readonly requestStatistics?: (collection: string) => void;
       readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;
       readonly observeConcurrency?: ConcurrencyObserver;
       readonly onPublicationRejected?: () => void;
@@ -292,6 +296,8 @@ export class Transaction {
     });
 
     this.resources.reserve({ transactions: 1 });
+    this.queryPlanning =
+      runtimeHooks.queryPlanning ?? new QueryPlanningService(undefined, this.resources);
     this.resources.reserve({
       workingBytes: estimateBytes(
         [...snapshot.manifest.catalog],
@@ -552,7 +558,7 @@ export class Transaction {
 
     const value = await this.get(recordKey(collection, id));
 
-    return value == null ? null : decodeDocument(value);
+    return value == null ? null : decodeDocument(value, this.limits.maxDocumentBytes);
   }
 
   public static async selectProtected(
@@ -934,11 +940,7 @@ export class Transaction {
 
     try {
       source =
-        explicit ??
-        this.planCompiler.compile(
-          this.planner.plan(query, context.catalog, context.limits),
-          context.catalog,
-        );
+        explicit ?? this.planCompiler.compile(this.planQuery(query, context), context.catalog);
     } catch (error) {
       context.close();
       throw error;
@@ -956,6 +958,7 @@ export class Transaction {
       } finally {
         unbindSignal();
         context.close();
+        options?.onMetrics?.(Object.freeze({ ...context.metrics }));
       }
     })();
 
@@ -968,7 +971,12 @@ export class Transaction {
     const context = this.createQueryContext(query.accessPolicy, false);
 
     try {
-      return explainPhysicalPlan(this.planner.plan(query, context.catalog, context.limits));
+      const plan = this.planQuery(query, context, true);
+
+      return {
+        ...explainPhysicalPlan(plan),
+        ...(plan.optimizer ? { planningDurationMs: context.metrics.planningDurationMs } : {}),
+      };
     } finally {
       context.close();
     }
@@ -989,10 +997,7 @@ export class Transaction {
     let source: QueryOperator;
 
     try {
-      source = this.planCompiler.compile(
-        this.planner.plan(query, context.catalog, context.limits),
-        context.catalog,
-      );
+      source = this.planCompiler.compile(this.planQuery(query, context), context.catalog);
     } catch (error) {
       context.close();
       throw error;
@@ -1117,17 +1122,26 @@ export class Transaction {
       unbindSignal = this.bindSignal(context, options?.signal);
 
       const source =
-        explicit ??
-        this.planCompiler.compile(
-          this.planner.plan(query, context.catalog, context.limits),
-          context.catalog,
-        );
+        explicit ?? this.planCompiler.compile(this.planQuery(query, context), context.catalog);
 
       return await new QueryExecutor(this.queryOptions(options)).page(context, query, source);
     } finally {
       unbindSignal();
       context.close();
     }
+  }
+
+  private planQuery(query: LogicalQuery, context: QueryContext, diagnostics = false) {
+    const plan = this.queryPlanning.plan(query, context, {
+      hasPendingWrites: this.writes.size > 0,
+      hasSchemaChanges: this.schemas.size > 0,
+      protectedSelection: this.concurrency === TransactionConcurrency.PESSIMISTIC_WRITE,
+      diagnostics,
+    });
+
+    if (!diagnostics) this.runtimeHooks.requestStatistics?.(query.collection);
+
+    return plan;
   }
 
   private async prepareMutationRelations(options: MutationOptions): Promise<void> {
@@ -1569,7 +1583,7 @@ export class Transaction {
             workingBytes: inputBytes * 4 + raw.byteLength * 16 + this.limits.maxDocumentDepth * 128,
           });
 
-          previous = decodeDocument(raw);
+          previous = decodeDocument(raw, this.limits.maxDocumentBytes);
         }
       }
 

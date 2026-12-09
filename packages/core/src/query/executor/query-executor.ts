@@ -239,9 +239,17 @@ export class QueryExecutor {
     source: QueryOperator,
   ): AsyncIterable<QueryRow> {
     if (query.relational) throw new Error("Use aggregate() for relational queries");
+
     let operator = this.semanticPipeline(context, query, source);
+
     if (query.projection) operator = new Projection(operator, query.projection);
-    return operator.execute(context);
+
+    return (async function* () {
+      for await (const row of operator.execute(context)) {
+        context.metrics.outputRows++;
+        yield row;
+      }
+    })();
   }
 
   public async *aggregate(
@@ -305,9 +313,11 @@ export class QueryExecutor {
     if (query.orderBy?.length) operator = new RelationalSort(operator, query);
     if (query.limit === 0) return;
     let count = 0;
+
     for await (const row of operator.execute(context)) {
       context.assertActive();
       context.metrics.aggregateOutputRows++;
+      context.metrics.outputRows++;
       yield row;
       if (++count === query.limit) break;
     }
@@ -368,6 +378,8 @@ export class QueryExecutor {
         }))
       : raw;
 
+    context.metrics.outputRows += rows.length;
+    this.options.onMetrics?.(Object.freeze({ ...context.metrics }));
     return { rows, nextCursor };
   }
 }

@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 process.chdir(root);
 const suites = {
+  optimizer: ["benchmarks/optimizer.mjs"],
   aggregates: ["--expose-gc", "benchmarks/aggregates.mjs"],
   validation: ["benchmarks/document-validation.mjs"],
   paths: ["--expose-gc", "benchmarks/document-paths.mjs"],
@@ -43,6 +44,7 @@ const configKeys = [
   "BENCH_WORKLOAD",
   "BENCH_LABEL",
   "BENCH_CORE_PATH",
+  "BENCH_OPTIMIZER",
   "BASELINE_CORE_PATH",
 ];
 const configuration = Object.fromEntries(
