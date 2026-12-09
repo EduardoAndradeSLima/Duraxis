@@ -30,15 +30,16 @@ function comparePrerelease(a: string, b: string): number {
   }
   return 0;
 }
-export function compare(a: string, b: string): number {
-  const x = version(a),
-    y = version(b);
+function compareVersions(x: Version, y: Version): number {
   return (
     x.major - y.major ||
     x.minor - y.minor ||
     x.patch - y.patch ||
     comparePrerelease(x.prerelease, y.prerelease)
   );
+}
+export function compare(a: string, b: string): number {
+  return compareVersions(version(a), version(b));
 }
 export function satisfies(actual: string, range: string): boolean {
   const target = version(actual);
@@ -54,17 +55,23 @@ export function satisfies(actual: string, range: string): boolean {
         .map((part) => {
           if (part === "*" || part === "latest") return true;
           const m =
-            /^(\^|~|>=|<=|>|<|=)?(\d+)(?:\.(\d+|x|\*))?(?:\.(\d+|x|\*))?(?:-([0-9A-Za-z.-]+))?$/.exec(
+            /^(\^|~|>=|<=|>|<|=)?(\d+)(?:\.(\d+|x|\*))?(?:\.(\d+|x|\*))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(
               part,
             );
-          if (!m)
+          const anyMinor = m?.[3] === undefined || /^(x|\*)$/.test(m[3]);
+          const anyPatch = m?.[4] === undefined || /^(x|\*)$/.test(m[4]);
+          if (
+            !m ||
+            ((anyMinor || anyPatch) && m[5]) ||
+            (anyMinor && m[4] !== undefined && !anyPatch)
+          )
             throw new Error(
               "Unsupported version range syntax. Use exact, caret, tilde, wildcard or comparator ranges.",
             );
           const op = m[1] ?? "";
           const major = Number(m[2]);
-          const minor = /^\d+$/.test(m[3] ?? "") ? Number(m[3]) : 0;
-          const patch = /^\d+$/.test(m[4] ?? "") ? Number(m[4]) : 0;
+          const minor = anyMinor ? 0 : Number(m[3]);
+          const patch = anyMinor || anyPatch ? 0 : Number(m[4]);
           const prerelease = m[5] ?? "";
           if (
             prerelease &&
@@ -73,38 +80,38 @@ export function satisfies(actual: string, range: string): boolean {
             target.patch === patch
           )
             prereleaseAllowed = true;
-          const base = `${major}.${minor}.${patch}${prerelease ? `-${prerelease}` : ""}`;
-          const delta = compare(actual, base);
-          const anyMinor = m[3] === undefined || /^(x|\*)$/.test(m[3]);
-          const anyPatch = m[4] === undefined || /^(x|\*)$/.test(m[4]);
-          const partialUpper = anyMinor
-            ? `${major + 1}.0.0`
+          const base: Version = { major, minor, patch, prerelease };
+          const delta = compareVersions(target, base);
+          const partialUpper: Version | undefined = anyMinor
+            ? { major: major + 1, minor: 0, patch: 0, prerelease: "" }
             : anyPatch
-              ? `${major}.${minor + 1}.0`
+              ? { major, minor: minor + 1, patch: 0, prerelease: "" }
               : undefined;
-          if (op === ">" && partialUpper) return compare(actual, partialUpper) >= 0;
-          if (op === "<=" && partialUpper) return compare(actual, `${partialUpper}-0`) < 0;
-          if (op === "<" && partialUpper && !prerelease) return compare(actual, `${base}-0`) < 0;
+          if (op === ">" && partialUpper) return compareVersions(target, partialUpper) >= 0;
+          if (op === "<=" && partialUpper)
+            return compareVersions(target, { ...partialUpper, prerelease: "0" }) < 0;
+          if (op === "<" && partialUpper)
+            return compareVersions(target, { ...base, prerelease: "0" }) < 0;
           if (op === ">=") return delta >= 0;
           if (op === ">") return delta > 0;
           if (op === "<=") return delta <= 0;
           if (op === "<") return delta < 0;
-          if (op === "=")
-            return (
-              delta >= 0 && (partialUpper ? compare(actual, `${partialUpper}-0`) < 0 : delta === 0)
-            );
-          let upper: string | undefined;
+          let upper = partialUpper;
           if (op === "^")
-            upper = anyMinor
-              ? `${major + 1}.0.0`
-              : major
-                ? `${major + 1}.0.0`
+            upper =
+              anyMinor || major
+                ? { major: major + 1, minor: 0, patch: 0, prerelease: "" }
                 : minor || anyPatch
-                  ? `0.${minor + 1}.0`
-                  : `0.0.${patch + 1}`;
-          else if (op === "~") upper = anyMinor ? `${major + 1}.0.0` : `${major}.${minor + 1}.0`;
-          else upper = partialUpper;
-          return delta >= 0 && (upper ? compare(actual, `${upper}-0`) < 0 : delta === 0);
+                  ? { major: 0, minor: minor + 1, patch: 0, prerelease: "" }
+                  : { major: 0, minor: 0, patch: patch + 1, prerelease: "" };
+          else if (op === "~")
+            upper = anyMinor
+              ? { major: major + 1, minor: 0, patch: 0, prerelease: "" }
+              : { major, minor: minor + 1, patch: 0, prerelease: "" };
+          return (
+            delta >= 0 &&
+            (upper ? compareVersions(target, { ...upper, prerelease: "0" }) < 0 : delta === 0)
+          );
         })
         .every(Boolean);
       return matched && prereleaseAllowed;

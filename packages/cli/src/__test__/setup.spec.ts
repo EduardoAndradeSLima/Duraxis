@@ -136,6 +136,9 @@ describe("registry and version ranges", () => {
     ["2.0.0-alpha.1", "^1.0.0 || ^2.0.0-alpha.1", true],
     ["0.0.3-beta.2", "^0.0.3-beta.1", true],
     ["0.0.4-alpha.1", "^0.0.3-beta.1", false],
+    ["1.2.3+build.9", "^1.0.0+build.1", true],
+    ["1.4.0", "=1.x", true],
+    ["2.0.0-alpha.1", "=1.x <=2.0.0-alpha.5", false],
   ] as const)("checks %s against %s", (actual, range, expected) =>
     expect(satisfies(actual, range)).toBe(expected),
   );
@@ -150,6 +153,8 @@ describe("registry and version ranges", () => {
   it("rejects unsupported ranges rather than guessing", () => {
     expect(() => satisfies("1.0.0", "workspace:*")).toThrow("Unsupported");
     expect(() => satisfies("1.0.0-alpha.1", "^1.0.0 workspace:*")).toThrow("Unsupported");
+    expect(() => satisfies("1.0.0-alpha.1", "1.x-alpha.1")).toThrow("Unsupported");
+    expect(() => satisfies("1.0.0", "1.x.0")).toThrow("Unsupported");
   });
   it("does not resolve breaking major prereleases for caret peer ranges under --prerelease", async () => {
     const request: typeof fetch = async (url) =>
