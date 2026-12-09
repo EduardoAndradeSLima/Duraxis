@@ -1,6 +1,6 @@
 {
   "name": "@duraxis/storage-memory",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "In-memory StorageDriver implementation for Duraxis development and tests.",
   "license": "ISC",
   "author": "João Paulo Dias <joaopdias.dev@gmail.com>",
