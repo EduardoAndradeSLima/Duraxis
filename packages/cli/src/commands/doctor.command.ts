@@ -1,13 +1,131 @@
-import { satisfies } from "../dependencies/version-compatibility.js";
+import { satisfies, version, type Version } from "../dependencies/version-compatibility.js";
+import { installedPackage } from "../dependencies/installed-package.js";
 import { existsSync } from "node:fs";
 import { join, delimiter, dirname } from "node:path";
 import { createRequire } from "node:module";
-import { exists, type ProjectContext } from "../init/project-detector.js";
+import { exists, readObject, type ProjectContext } from "../init/project-detector.js";
 import { readFile } from "node:fs/promises";
 interface Diagnostic {
   level: "PASS" | "WARN" | "FAIL" | "SKIP";
   check: string;
   message: string;
+}
+type TypeScriptResolution =
+  | { status: "resolved"; version: string; parsed: Version }
+  | { status: "missing" }
+  | { status: "error"; reason: string };
+type NodeTypesResolution =
+  { status: "resolved" } | { status: "missing" } | { status: "error"; reason: string };
+function errorReason(error: unknown, fallback = "unreadable package metadata"): string {
+  return error instanceof Error ? error.message : fallback;
+}
+async function resolveConsumerTypeScript(root: string): Promise<TypeScriptResolution> {
+  let manifest: Record<string, unknown> | undefined;
+  try {
+    manifest = await installedPackage(root, "typescript");
+  } catch (error) {
+    return { status: "error", reason: errorReason(error) };
+  }
+  if (!manifest) return { status: "missing" };
+  if (typeof manifest.version !== "string")
+    return { status: "error", reason: "missing version field in typescript/package.json" };
+  try {
+    return { status: "resolved", version: manifest.version, parsed: version(manifest.version) };
+  } catch {
+    return { status: "error", reason: `unsupported version "${manifest.version}"` };
+  }
+}
+async function resolveNodeTypes(
+  root: string,
+  typeRoots?: readonly string[],
+): Promise<NodeTypesResolution> {
+  if (Array.isArray(typeRoots)) {
+    for (const typeRoot of typeRoots) {
+      const nodeDir = join(typeRoot, "node");
+      const manifestPath = join(nodeDir, "package.json");
+      if (await exists(manifestPath)) {
+        try {
+          await readObject(manifestPath);
+          return { status: "resolved" };
+        } catch (error) {
+          return { status: "error", reason: errorReason(error) };
+        }
+      }
+      if (await exists(join(nodeDir, "index.d.ts"))) return { status: "resolved" };
+    }
+    return { status: "missing" };
+  }
+  try {
+    const manifest = await installedPackage(root, "@types/node");
+    return manifest ? { status: "resolved" } : { status: "missing" };
+  } catch (error) {
+    return { status: "error", reason: errorReason(error) };
+  }
+}
+function diagnoseNodeTypes(
+  compiler: TypeScriptResolution,
+  nodeTypes: NodeTypesResolution,
+  types: readonly string[] | undefined,
+): { level: Diagnostic["level"]; message: string } {
+  if (nodeTypes.status === "error")
+    return {
+      level: "WARN",
+      message: `Cannot resolve @types/node (${nodeTypes.reason}); install or repair @types/node for Node.js type declarations`,
+    };
+  if (nodeTypes.status === "missing")
+    return {
+      level: "WARN",
+      message:
+        "Missing @types/node declarations; install @types/node as a devDependency for Node.js types",
+    };
+  if (compiler.status === "missing")
+    return {
+      level: "WARN",
+      message:
+        "Cannot resolve consumer TypeScript compiler; install typescript in the project to verify compilerOptions.types compatibility",
+    };
+  if (compiler.status === "error")
+    return {
+      level: "WARN",
+      message: `Cannot resolve consumer TypeScript version (${compiler.reason}); verify the installed typescript package`,
+    };
+
+  if (types === undefined)
+    return compiler.parsed.major >= 6
+      ? {
+          level: "WARN",
+          message: `TypeScript ${compiler.version} disables automatic @types discovery when compilerOptions.types is omitted; add "node" or "*" to compilerOptions.types`,
+        }
+      : {
+          level: "PASS",
+          message: `TypeScript ${compiler.version} automatically discovers @types/node when compilerOptions.types is omitted`,
+        };
+
+  const hasNode = types.includes("node") || types.includes("@types/node");
+  const hasWildcard = types.includes("*");
+
+  if (hasWildcard)
+    return compiler.parsed.major >= 6
+      ? {
+          level: "PASS",
+          message: `TypeScript ${compiler.version} discovers @types/node via wildcard compilerOptions.types ["*"]`,
+        }
+      : {
+          level: "WARN",
+          message: `TypeScript ${compiler.version} does not support wildcard "*" in compilerOptions.types; include "node" or omit compilerOptions.types`,
+        };
+  if (hasNode)
+    return {
+      level: "PASS",
+      message: `TypeScript ${compiler.version} includes @types/node via compilerOptions.types`,
+    };
+  return {
+    level: "WARN",
+    message:
+      compiler.parsed.major >= 6
+        ? `TypeScript ${compiler.version} requires "node" or "*" in compilerOptions.types to include @types/node`
+        : `TypeScript ${compiler.version} excludes @types/node because compilerOptions.types does not include "node"`,
+  };
 }
 export function available(project: ProjectContext, name: string): boolean {
   if (
@@ -80,21 +198,62 @@ export async function diagnostics(project: ProjectContext): Promise<Diagnostic[]
       : `Install ${manager} or add it to PATH`,
   );
   add("PASS", "module-format", project.moduleFormat);
-  if (await exists(join(project.root, "tsconfig.json"))) {
-    const ts = (await import("typescript")).default;
-    const parsed = ts.readConfigFile(join(project.root, "tsconfig.json"), ts.sys.readFile);
-    if (parsed.error) add("FAIL", "typescript", "Cannot parse tsconfig.json");
-    else {
-      const config = ts.parseJsonConfigFileContent(parsed.config, ts.sys, project.root);
-      const compiler = config.options;
+  const tsconfigPath = join(project.root, "tsconfig.json");
+  if (await exists(tsconfigPath)) {
+    try {
+      const ts = (await import("typescript")).default;
+      const parsed = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
+      if (parsed.error) add("FAIL", "typescript", "Cannot parse tsconfig.json");
+      else {
+        const config = ts.parseJsonConfigFileContent(
+          parsed.config,
+          ts.sys,
+          project.root,
+          undefined,
+          tsconfigPath,
+        );
+        const configError = config.errors.find(
+          (diagnostic) =>
+            diagnostic.code === 5083 ||
+            diagnostic.code === 6053 ||
+            diagnostic.code === 18000 ||
+            diagnostic.code === 18051 ||
+            diagnostic.code < 2000 ||
+            (diagnostic.code === 5024 &&
+              /'(?:extends|types|typeRoots)'/.test(
+                ts.flattenDiagnosticMessageText(diagnostic.messageText, " "),
+              )),
+        );
+        if (configError)
+          add(
+            "FAIL",
+            "typescript",
+            `Cannot resolve tsconfig.json: ${ts.flattenDiagnosticMessageText(configError.messageText, " ")}`,
+          );
+        else {
+          const compiler = config.options;
+          add(
+            compiler.experimentalDecorators &&
+              compiler.emitDecoratorMetadata &&
+              compiler.useDefineForClassFields === false
+              ? "PASS"
+              : "WARN",
+            "typescript",
+            "ORM entities require experimentalDecorators:true, emitDecoratorMetadata:true, useDefineForClassFields:false; source configs follow package module semantics; NodeNext is supported",
+          );
+          const nodeTypes = diagnoseNodeTypes(
+            await resolveConsumerTypeScript(project.root),
+            await resolveNodeTypes(project.root, compiler.typeRoots),
+            compiler.types,
+          );
+          add(nodeTypes.level, "typescript-node-types", nodeTypes.message);
+        }
+      }
+    } catch (error) {
       add(
-        compiler.experimentalDecorators &&
-          compiler.emitDecoratorMetadata &&
-          compiler.useDefineForClassFields === false
-          ? "PASS"
-          : "WARN",
+        "WARN",
         "typescript",
-        "ORM entities require experimentalDecorators:true, emitDecoratorMetadata:true, useDefineForClassFields:false; source configs follow package module semantics; NodeNext is supported",
+        `Cannot inspect tsconfig.json (${errorReason(error, "compiler unavailable")})`,
       );
     }
   } else

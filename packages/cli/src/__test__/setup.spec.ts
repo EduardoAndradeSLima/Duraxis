@@ -499,10 +499,254 @@ ${framework === "nestjs" ? `const integration = await import(pathToFileURL(${JSO
     ).toBe(0);
     await writeFile(
       join(root, "src/main.ts"),
-      'import { randomUUID } from "node:crypto";\nexport const id = randomUUID();\n',
+      'import { randomUUID } from "node:crypto";\nexport const id = process.env.APP_ID ?? randomUUID();\n',
     );
-    const tsc = resolve(import.meta.dirname, "../../../../node_modules/typescript/bin/tsc");
+    const workspaceRoot = (await detectProject(import.meta.dirname)).workspace!;
+    const tsManifest = createRequire(join(workspaceRoot, "package.json")).resolve(
+      "typescript/package.json",
+    );
+    const tsPackage = JSON.parse(await readFile(tsManifest, "utf8")) as {
+      version: string;
+      bin: { tsc: string };
+    };
+    expect(satisfies(tsPackage.version, ">=7.0.0")).toBe(true);
+    await symlink(
+      resolve(tsManifest, ".."),
+      join(root, "node_modules/typescript"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    const tsc = resolve(tsManifest, "..", tsPackage.bin.tsc);
     await promisify(execFile)(process.execPath, [tsc, "-p", "tsconfig.json"], { cwd: root });
+
+    const report = await runDoctor(root);
+    expect(report.code).toBe(0);
+    expect(report.failed).toBe(false);
+    expect(report.typescript?.level).toBe("PASS");
+    expect(report.nodeTypes?.level).toBe("PASS");
+    expect(report.nodeTypes?.message).toContain(tsPackage.version);
+  });
+  async function setInstalledPackage(
+    root: string,
+    name: string,
+    manifest: Record<string, unknown> | string,
+  ) {
+    const directory = join(root, "node_modules", name);
+    await rm(directory, { recursive: true, force: true });
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      join(directory, "package.json"),
+      typeof manifest === "string" ? manifest : JSON.stringify(manifest),
+    );
+  }
+  async function runDoctor(root: string) {
+    const result = await invoke(root, ["doctor", "--json"]);
+    const report = JSON.parse(result.output) as {
+      failed: boolean;
+      diagnostics: { check: string; level: string; message: string }[];
+    };
+    return {
+      code: result.code,
+      failed: report.failed,
+      typescript: report.diagnostics.find((item) => item.check === "typescript"),
+      nodeTypes: report.diagnostics.find((item) => item.check === "typescript-node-types"),
+    };
+  }
+  it("diagnoses Node.js type discovery across TypeScript 5.9.3, 6.0 and 7.0.2", async () => {
+    const root = await temporary();
+    await linkPackages(root);
+    expect(
+      (
+        await invoke(root, [
+          "init",
+          "--driver",
+          "memory",
+          "--no-migrations",
+          "--no-install",
+          "--yes",
+        ])
+      ).code,
+    ).toBe(0);
+
+    const writeTsconfig = async (types: string[] | undefined) => {
+      const compilerOptions: Record<string, unknown> = {
+        target: "ES2023",
+        module: "NodeNext",
+        moduleResolution: "NodeNext",
+        experimentalDecorators: true,
+        emitDecoratorMetadata: true,
+        useDefineForClassFields: false,
+      };
+      if (types !== undefined) compilerOptions.types = types;
+      await writeFile(join(root, "tsconfig.json"), JSON.stringify({ compilerOptions }, null, 2));
+    };
+
+    const matrix: {
+      tsVersion: string;
+      types: string[] | undefined;
+      expected: "PASS" | "WARN";
+    }[] = [
+      { tsVersion: "5.9.3", types: ["node"], expected: "PASS" },
+      { tsVersion: "5.9.3", types: ["@types/node"], expected: "PASS" },
+      { tsVersion: "5.9.3", types: undefined, expected: "PASS" },
+      { tsVersion: "5.9.3", types: [], expected: "WARN" },
+      { tsVersion: "5.9.3", types: ["vitest/globals"], expected: "WARN" },
+      { tsVersion: "5.9.3", types: ["*"], expected: "WARN" },
+      { tsVersion: "6.0.0", types: ["node"], expected: "PASS" },
+      { tsVersion: "6.0.0", types: ["@types/node"], expected: "PASS" },
+      { tsVersion: "6.0.0", types: undefined, expected: "WARN" },
+      { tsVersion: "6.0.0", types: [], expected: "WARN" },
+      { tsVersion: "6.0.0", types: ["vitest/globals"], expected: "WARN" },
+      { tsVersion: "6.0.0", types: ["*"], expected: "PASS" },
+      { tsVersion: "7.0.2", types: ["node"], expected: "PASS" },
+      { tsVersion: "7.0.2", types: ["@types/node"], expected: "PASS" },
+      { tsVersion: "7.0.2", types: undefined, expected: "WARN" },
+      { tsVersion: "7.0.2", types: [], expected: "WARN" },
+      { tsVersion: "7.0.2", types: ["vitest/globals"], expected: "WARN" },
+      { tsVersion: "7.0.2", types: ["*"], expected: "PASS" },
+    ];
+
+    for (const entry of matrix) {
+      await setInstalledPackage(root, "typescript", {
+        name: "typescript",
+        version: entry.tsVersion,
+      });
+      await writeTsconfig(entry.types);
+      const result = await runDoctor(root);
+      expect(result.code).toBe(0);
+      expect(result.failed).toBe(false);
+      expect(result.typescript?.level).toBe("PASS");
+      expect(result.nodeTypes?.level).toBe(entry.expected);
+      expect(result.nodeTypes?.message).toContain(entry.tsVersion);
+    }
+  });
+  it("handles inherited tsconfigs, missing @types/node and compiler resolution failures gracefully", async () => {
+    const root = await temporary();
+    await linkPackages(root);
+    expect(
+      (
+        await invoke(root, [
+          "init",
+          "--driver",
+          "memory",
+          "--no-migrations",
+          "--no-install",
+          "--yes",
+        ])
+      ).code,
+    ).toBe(0);
+
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "7.0.2" });
+    await writeFile(
+      join(root, "tsconfig.base.json"),
+      JSON.stringify({
+        compilerOptions: {
+          experimentalDecorators: true,
+          emitDecoratorMetadata: true,
+          useDefineForClassFields: false,
+          types: ["node"],
+        },
+      }),
+    );
+    await writeFile(
+      join(root, "tsconfig.json"),
+      JSON.stringify({ extends: "./tsconfig.base.json" }),
+    );
+    const inheritedNode = await runDoctor(root);
+    expect(inheritedNode.code).toBe(0);
+    expect(inheritedNode.failed).toBe(false);
+    expect(inheritedNode.typescript?.level).toBe("PASS");
+    expect(inheritedNode.nodeTypes?.level).toBe("PASS");
+
+    await writeFile(
+      join(root, "tsconfig.base.json"),
+      JSON.stringify({
+        compilerOptions: {
+          experimentalDecorators: true,
+          emitDecoratorMetadata: true,
+          useDefineForClassFields: false,
+          types: ["*"],
+        },
+      }),
+    );
+    const inheritedWildcard7 = await runDoctor(root);
+    expect(inheritedWildcard7.code).toBe(0);
+    expect(inheritedWildcard7.nodeTypes?.level).toBe("PASS");
+
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "5.9.3" });
+    const inheritedWildcard5 = await runDoctor(root);
+    expect(inheritedWildcard5.code).toBe(0);
+    expect(inheritedWildcard5.failed).toBe(false);
+    expect(inheritedWildcard5.nodeTypes?.level).toBe("WARN");
+
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "6.0.0" });
+    await writeFile(
+      join(root, "tsconfig.json"),
+      JSON.stringify({
+        extends: "./tsconfig.base.json",
+        compilerOptions: { types: [] },
+      }),
+    );
+    const overriddenEmpty = await runDoctor(root);
+    expect(overriddenEmpty.code).toBe(0);
+    expect(overriddenEmpty.failed).toBe(false);
+    expect(overriddenEmpty.nodeTypes?.level).toBe("WARN");
+
+    await writeFile(
+      join(root, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          experimentalDecorators: true,
+          emitDecoratorMetadata: true,
+          useDefineForClassFields: false,
+          types: ["node"],
+        },
+      }),
+    );
+    await rm(join(root, "node_modules/@types/node"), { recursive: true, force: true });
+    const missingNodeTypes = await runDoctor(root);
+    expect(missingNodeTypes.code).toBe(0);
+    expect(missingNodeTypes.failed).toBe(false);
+    expect(missingNodeTypes.typescript?.level).toBe("PASS");
+    expect(missingNodeTypes.nodeTypes?.level).toBe("WARN");
+    expect(missingNodeTypes.nodeTypes?.message).toContain("Missing @types/node");
+    expect(missingNodeTypes.nodeTypes?.message).not.toContain("compilerOptions.types");
+
+    await setInstalledPackage(root, "@types/node", "{ broken");
+    const brokenNodeTypes = await runDoctor(root);
+    expect(brokenNodeTypes.code).toBe(0);
+    expect(brokenNodeTypes.failed).toBe(false);
+    expect(brokenNodeTypes.nodeTypes?.level).toBe("WARN");
+    expect(brokenNodeTypes.nodeTypes?.message).toContain("Cannot resolve @types/node");
+
+    await setInstalledPackage(root, "@types/node", { name: "@types/node", version: "24.0.0" });
+    await rm(join(root, "node_modules/typescript"), { recursive: true, force: true });
+    const missingCompiler = await runDoctor(root);
+    expect(missingCompiler.code).toBe(0);
+    expect(missingCompiler.failed).toBe(false);
+    expect(missingCompiler.nodeTypes?.level).toBe("WARN");
+    expect(missingCompiler.nodeTypes?.message).toContain("Cannot resolve consumer TypeScript");
+
+    await setInstalledPackage(root, "typescript", "{ broken");
+    const corruptCompiler = await runDoctor(root);
+    expect(corruptCompiler.code).toBe(0);
+    expect(corruptCompiler.failed).toBe(false);
+    expect(corruptCompiler.nodeTypes?.level).toBe("WARN");
+    expect(corruptCompiler.nodeTypes?.message).toContain("Cannot resolve consumer TypeScript");
+
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "not-a-version" });
+    const invalidVersion = await runDoctor(root);
+    expect(invalidVersion.code).toBe(0);
+    expect(invalidVersion.failed).toBe(false);
+    expect(invalidVersion.nodeTypes?.level).toBe("WARN");
+    expect(invalidVersion.nodeTypes?.message).toContain("unsupported version");
+
+    await setInstalledPackage(root, "typescript", { name: "typescript", version: "7.0.2" });
+    await writeFile(join(root, "tsconfig.json"), JSON.stringify({ extends: "./missing.json" }));
+    const brokenExtends = await runDoctor(root);
+    expect(brokenExtends.code).toBe(1);
+    expect(brokenExtends.failed).toBe(true);
+    expect(brokenExtends.typescript?.level).toBe("FAIL");
+    expect(brokenExtends.typescript?.message).toContain("Cannot resolve tsconfig.json");
   });
 });
 
