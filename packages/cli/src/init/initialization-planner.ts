@@ -2,7 +2,12 @@ import { join, basename } from "node:path";
 import { addFile, type FilePlan } from "../filesystem/file-plan.js";
 import { exists, stringMap, type ProjectContext } from "./project-detector.js";
 import type { InitializationOptions } from "./initialization-options.js";
-import { projectSources, extensions, configurationSource } from "../templates/project.js";
+import {
+  projectSources,
+  extensions,
+  configurationSource,
+  nestBootstrapSource,
+} from "../templates/project.js";
 import { readFile } from "node:fs/promises";
 export interface ProjectConfiguration {
   defaultConnection: string;
@@ -77,6 +82,11 @@ export async function planInitialization(
           (options.language === "typescript"
             ? `@Module(${metadata})\nexport class AppModule {}\n`
             : `${es ? "export " : ""}class AppModule {}\nModule(${metadata})(AppModule);\n${es ? "" : "exports.AppModule = AppModule;\n"}`),
+      );
+      await addFile(
+        plan,
+        `${options.sourceDir}/main.${extensions(options).source}`,
+        nestBootstrapSource(options),
       );
     } else {
       if (candidates.length !== 1)
@@ -242,7 +252,7 @@ export async function planInitialization(
     );
   if (options.framework === "nestjs")
     plan.warnings.push(
-      "Duraxis registered directly in AppModule. Enable shutdown hooks in main for operating-system signal cleanup.",
+      "Duraxis registered directly in AppModule. Wrap existing create/init/listen in withDuraxisBootstrap with abortOnError:false and enable shutdown hooks; new entry points include this cleanup.",
     );
   if (options.migrations)
     plan.warnings.push(

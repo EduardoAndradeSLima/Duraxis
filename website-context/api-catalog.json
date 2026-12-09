@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
   "sourceFingerprints": {
-    "packages/core/src/index.ts": "9c477a5d9f130c2c9cec812fe5f26c29e26b092ce19bb16513a27756f89bf761",
+    "packages/core/src/index.ts": "95d10cb98fbe3a39b0991d046601d4c9c592664f27ff9c988e26ea875b93fb44",
     "packages/orm/src/index.ts": "e9577a913fa662d0df699e7645e3fc93b3b60f2fd79ed2a147ba643abd8b272a",
-    "packages/nestjs/src/index.ts": "88e98633deab902a4860ad9661e6bba02cdef25dbc6a63555008596e146388c9",
+    "packages/nestjs/src/index.ts": "19c951892b26f69b41d9d10eb5b3a2aacc8247259c0b3c687d19527bd89ba711",
     "packages/migrations/src/index.ts": "dc0aba9767572268315a0ca6c31c17b76c370669182c163a8ccee7685a27dc3e",
     "packages/cli/src/index.ts": "22c3c2f29676604cb36cb04b5b31f31e77842124dae22e020e434e82317de10a",
     "packages/storage/src/index.ts": "ddb4de92778f707fd510f4a779fb77fbdb5f510e3a71d834d389888c0a434098",
     "packages/storage-memory/src/index.ts": "31c3d44a148701cca86dfe6b83f2484b8cfb36adbf3de8bc09e04990aec11618",
     "packages/storage-disk/src/index.ts": "db36d96d19c6405bd9d85f3699900057f67cbd8a6ff0a7db0aab3c8848f7a730",
-    "packages/storage-s3/src/index.ts": "13a31af2eae2d8277fad0efdc3c9721d46b659624bfea33aefcd5b22af9bb361",
+    "packages/storage-s3/src/index.ts": "e82b217cdabeca876aba9f65687cec90a86a3bcccc40b47aac581be58ef12c15",
     "packages/core/src/query/planner/access-path-enumerator.ts": "1e81b83e25712264632fb596e7092bd7761202ce4459cf9f30ccd462c87aa010",
     "packages/core/src/query/model/query.ts": "67e84ef7e8324920fe86e1d608b7e1a3b14f4ff505c7ae61cb74165cab529305",
     "packages/core/src/query/model/relational.ts": "1c4b113b40be4723562be02775400bc606543728a1eaca99fcf7b99b4fab53f1",
@@ -105,9 +105,9 @@
     "packages/migrations/src/schema.ts": "19b7a86f43ca8e935a8bcaa04e570d7d10ca758fb276f4c95c33d0fced159dd9",
     "packages/migrations/src/context.ts": "f04fd98d02f350cd69aa56c2ecbc12fad1be4d0eb2441526c9fe4871093e0e55",
     "packages/migrations/src/runner.ts": "23cd6018eaacdb9718d5f597006140b4957a6dda2569cbbaa0bf9f74c0958dcf",
-    "packages/cli/src/cli.ts": "daabe0424c08bd7d01ef302bb5a5ddbf4c0ce11143d751395a3ce375d65534a0",
+    "packages/cli/src/cli.ts": "7b81012821dd349b197acc598c3eb6c098fc1b891b9b35b0ebdb69e9a4a27e6a",
     "packages/cli/src/typescript-loader.ts": "bf8aece106c2b60f951360a511ace488eb328b5b148a6da4d12d1ca8cecc93a7",
-    "packages/cli/src/config.ts": "50c10235ae1c911e5cedfbbe63f70fb70fe64da4936494b07152df1fc30b3013",
+    "packages/cli/src/config.ts": "8cea6724a1332f3e641dbb67f5556fb43078455fe8ec55a93c3343ecf9c99b9b",
     "packages/storage/src/types/storage-options.ts": "18aa4ca7a40bcb36c9a8ff65c7f64d8db954cff315b5948568c34364459e24ef",
     "packages/storage/src/utils/assert-storage-key.ts": "6a7cb34fc3348a43f74e1472167cb39272d89e5972f9018a2f6ade15183a8acd",
     "packages/storage/src/utils/storage-range.ts": "b50e0cc7575f5b083f54db57a81d7b81901f02b82727c334868e2ead0d16579a",
@@ -118,8 +118,11 @@
     "packages/storage-memory/src/memory-storage.driver.ts": "7f733bc055b0847a76ee3ddf95fe9e14e1ae2272eb29ce8a0c56e9fedd6b3437",
     "packages/storage-disk/src/async-disk-storage.driver.ts": "2a420fe4861d0625d37f14d572a8f75074a43150b6d418f9c113c2d40b0013f9",
     "packages/storage-disk/src/ownership.ts": "6953249078922a8784432ab5c83f97605626a665420e297148f84964f7ce067c",
-    "packages/storage-s3/src/s3-storage.driver.ts": "4e647835bdd89444458e5a96dd36a13fa6e1c85db64bffb3237f72e9bfcda680",
-    "packages/storage-s3/src/s3-storage.options.ts": "ed8ae3540512d3c591967fce88725ff26d7c7c1306735e7352e6aaa386d44820"
+    "packages/storage-s3/src/s3-storage.driver.ts": "d2a7b8f39dda61f65e3538a76f41900398cc414560e3b78c20a1a181efed3a7b",
+    "packages/storage-s3/src/s3-storage.options.ts": "55dd97042731eb06d40c5d9ad3bf2d8a8f28f1bae8d4d7f32219f2f07f06a15a",
+    "packages/core/src/recovery/offline-recovery.ts": "a86b919194f1062040b1776039a6ceb685932d28d994facce25477e419de954a",
+    "packages/nestjs/src/duraxis.bootstrap.ts": "01ea17ab31e3fd02f9a4759f418cde2f7be7d368ca819a30f1704946c108e50b",
+    "packages/storage-s3/src/runtime-ownership.ts": "fec50ef4815b13e378abcfc35809866be6a55a7aeb512658325c124b4cc83df5"
   },
   "exports": [
     {
@@ -3382,7 +3385,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/cli/src/config.ts"],
       "signatures": [
-        "export interface DuraxisConnectionConfig {\n    readonly settings?: unknown;\n    readonly moduleFormat?: \"esm\" | \"cjs\";\n    readonly entities?: readonly EntityClass[] | (() => readonly EntityClass[] | Promise<readonly EntityClass[]>);\n    readonly migrations?: {\n        readonly directory: string;\n        readonly snapshots: string;\n        readonly format?: \"ts\" | \"js\" | \"mts\" | \"mjs\";\n    };\n    readonly createDatabase: () => DuraxisDatabase | Promise<DuraxisDatabase>;\n}"
+        "export interface DuraxisConnectionConfig {\n    readonly settings?: unknown;\n    readonly databaseOptions?: Omit<DuraxisDatabaseOptions, \"storage\">;\n    readonly createStorage?: () => Promise<DuraxisDatabaseOptions[\"storage\"]>;\n    readonly moduleFormat?: \"esm\" | \"cjs\";\n    readonly entities?: readonly EntityClass[] | (() => readonly EntityClass[] | Promise<readonly EntityClass[]>);\n    readonly migrations?: {\n        readonly directory: string;\n        readonly snapshots: string;\n        readonly format?: \"ts\" | \"js\" | \"mts\" | \"mjs\";\n    };\n    readonly createDatabase: () => DuraxisDatabase | Promise<DuraxisDatabase>;\n}"
       ]
     },
     {
@@ -3692,7 +3695,7 @@
       "role": "Application API",
       "sources": ["packages/storage-s3/src/s3-storage.driver.ts"],
       "signatures": [
-        "class S3StorageDriver implements StorageDriver {\n  capabilities: { readonly boundedReads: true; readonly singleRuntime: boolean; readonly maxReadAttempts: number; readonly costProfile: \"s3\"; readonly authenticatedRanges: true; };\n  #ownership: RuntimeOwnership;\n  #recoveryReadOnly: boolean;\n  #maxObjectBytes: number;\n  #maxPendingOperations: number;\n  #client: S3Client;\n  #bucket: string;\n  #prefix: string;\n  #readAttempts: number;\n  #requestTimeoutMs: number;\n  #metrics: MutableMetrics;\n  #bufferBytes: number;\n  #closing: boolean;\n  #active: number;\n  #drain: () => void;\n  #closePromise: Promise<void>;\n  constructor(options: S3StorageDriverOptions);\n  getMetrics(): Readonly<StorageDriverMetrics>;\n  get(key: string, options?: { readonly signal?: AbortSignal; readonly maxBytes?: number; }): Promise<StorageObject | null>;\n  getRange(key: string, range: StorageRange, options: StorageRangeReadOptions): Promise<StorageRangeObject | null>;\n  put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n  delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n  iterateInventory(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageInventoryObjectInfo>;\n  iterate(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageObjectInfo>;\n  list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n  close(): Promise<void>;\n}"
+        "class S3StorageDriver implements StorageDriver {\n  capabilities: { readonly boundedReads: true; readonly singleRuntime: boolean; readonly maxReadAttempts: number; readonly costProfile: \"s3\"; readonly authenticatedRanges: true; };\n  #ownership: RuntimeOwnership;\n  #options: S3StorageDriverOptions;\n  #recoveryReadOnly: boolean;\n  #maxObjectBytes: number;\n  #maxPendingOperations: number;\n  #client: S3Client;\n  #bucket: string;\n  #prefix: string;\n  #readAttempts: number;\n  #requestTimeoutMs: number;\n  #metrics: MutableMetrics;\n  #bufferBytes: number;\n  #closing: boolean;\n  #active: number;\n  #drain: () => void;\n  #closePromise: Promise<void>;\n  constructor(options: S3StorageDriverOptions);\n  ownershipRecovery(): S3OwnershipRecovery;\n  getMetrics(): Readonly<StorageDriverMetrics>;\n  get(key: string, options?: { readonly signal?: AbortSignal; readonly maxBytes?: number; }): Promise<StorageObject | null>;\n  getRange(key: string, range: StorageRange, options: StorageRangeReadOptions): Promise<StorageRangeObject | null>;\n  put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult>;\n  delete(key: string, options: DeleteOptions): Promise<DeleteResult>;\n  iterateInventory(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageInventoryObjectInfo>;\n  iterate(prefix: string, options?: { readonly pageSize?: number; readonly signal?: AbortSignal; }): AsyncIterable<StorageObjectInfo>;\n  list(prefix: string): Promise<readonly StorageObjectInfo[]>;\n  close(): Promise<void>;\n}"
       ]
     },
     {
@@ -3702,6 +3705,49 @@
       "sources": ["packages/storage-s3/src/s3-storage.options.ts"],
       "signatures": [
         "export interface S3StorageDriverOptions {\n    readonly bucket: string;\n    readonly experimentalMultiRuntime?: boolean;\n    readonly recoveryReadOnly?: boolean;\n    readonly prefix?: string;\n    readonly maxObjectBytes?: number;\n    readonly maxPendingOperations?: number;\n    readonly requestTimeoutMs?: number;\n    readonly client?: {\n        readonly region?: string;\n        readonly endpoint?: string;\n        readonly forcePathStyle?: boolean;\n        readonly credentials?: {\n            readonly accessKeyId: string;\n            readonly secretAccessKey: string;\n            readonly sessionToken?: string;\n        };\n        readonly maxAttempts?: number;\n    };\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "verifyOfflineRecovery",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/recovery/offline-recovery.ts"],
+      "signatures": [
+        "function verifyOfflineRecovery(storage: StorageDriver, options?: Omit<DuraxisDatabaseOptions, \"storage\">, signal?: AbortSignal): Promise<void>;"
+      ]
+    },
+    {
+      "package": "@duraxis/nestjs",
+      "name": "withDuraxisBootstrap",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/nestjs/src/duraxis.bootstrap.ts"],
+      "signatures": ["function withDuraxisBootstrap<T>(callback: () => Promise<T>): Promise<T>;"]
+    },
+    {
+      "package": "@duraxis/storage-s3",
+      "name": "OwnershipInspection",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/storage-s3/src/runtime-ownership.ts"],
+      "signatures": [
+        "export interface OwnershipInspection {\n    readonly state: \"active\" | \"released\" | \"shared\";\n    readonly namespace: string;\n    readonly version: string;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/storage-s3",
+      "name": "OwnershipRecoveryOptions",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/storage-s3/src/s3-storage.driver.ts"],
+      "signatures": [
+        "export interface OwnershipRecoveryOptions {\n    readonly expectedVersion: string;\n    readonly signal?: AbortSignal;\n    /** Confirms the old runtime is stopped, isolated, cannot restart and has no outstanding writes. */\n    readonly confirmOffline: boolean;\n    /** Must verify the database's integrity, history and relevant transaction outcomes using this read-only storage. */\n    readonly validate: (storage: StorageDriver) => Promise<void>;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/storage-s3",
+      "name": "S3OwnershipRecovery",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/storage-s3/src/s3-storage.driver.ts"],
+      "signatures": [
+        "class S3OwnershipRecovery {\n  #reader: S3StorageDriver;\n  #client: S3Client;\n  #ownership: RuntimeOwnership;\n  #shared: boolean;\n  #pending: Set<Promise<unknown>>;\n  #closing: boolean;\n  #operation: Promise<void>;\n  #close: Promise<void>;\n  constructor(options: S3StorageDriverOptions);\n  inspect(): Promise<OwnershipInspection>;\n  recover(options: OwnershipRecoveryOptions): Promise<void>;\n  validate(options: Pick<OwnershipRecoveryOptions, \"expectedVersion\" | \"validate\" | \"signal\">): Promise<void>;\n  close(): Promise<void>;\n}"
       ]
     }
   ]

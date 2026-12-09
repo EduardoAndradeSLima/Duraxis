@@ -327,4 +327,21 @@ Ownership adds conditional requests at first use and graceful close; it adds no 
 renewals. Claim mutations are never automatically replayed. An uncertain data mutation retains
 the claim on close. The driver intentionally does not expose `verifyExclusiveOwnership`, so
 its exclusive runtime mode cannot accidentally enable destructive GC. See the
-[offline reconstruction procedure](../operations/s3-offline-recovery.md) before upgrades or recovery.
+[offline recovery procedure](../operations/s3-offline-recovery.md) before upgrades or recovery.
+
+`S3OwnershipRecovery` provides separate inspection, read-only validation and administrative release.
+Supply the inspected ETag, explicit offline isolation/quiescence confirmation and a Core integrity
+verifier (`verifyOfflineRecovery`) before release. The CLI exposes `ownership:status`,
+`ownership:recover --dry-run`, and `ownership:recover --expected-version '<etag>' --confirm-offline --yes`.
+Recovery preserves the original namespace and every data object; it conditionally changes only
+the ownership record to `released` with a new nonce. Failed evidence checks retain reconstruction
+as the fallback. Ambiguous mutations are not retried, and ETags/confirmation do not fence old writers.
+
+Administrative verification reads every physical object with four workers, using the driver's
+shared read-buffer budget. Internal limits remain 100,000 inventory objects and 32 MiB of inventory,
+with a 15-minute verification deadline; normal Core traversal budgets still apply. Inventory
+duplicates, missing objects, changed ETags and corrupted payloads fail closed. Tombstones receive
+full fixed-size envelope validation, rather than treating a missing GET as a tombstone. Cancellation
+stops admission and drains current work before closure; conditional publication, once admitted,
+awaits its existing request deadline. The CLI prioritizes cleanup failure and unknown outcomes
+over cancellation, in human-readable and JSON diagnostics.

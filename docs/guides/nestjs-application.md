@@ -36,6 +36,12 @@ The entity has a string primary ID and required email. The controller delegates 
 
 Copy the example files to `src` and compile using `npx tsc`. Start a long-running server with `PORT=3000 node dist/nestjs-server.js`. It listens on loopback until interrupted; Ctrl+C invokes Nest shutdown hooks. Use an integer port between 0 and 65535.
 
+Both entry points use `withDuraxisBootstrap` around create and listen with `abortOnError: false`.
+This closes owned Duraxis connections when initialization, unrelated providers or listening fail;
+enable shutdown hooks for cooperative termination. Forced watch restarts are process crashes,
+including the Nest CLI's Windows tree kill. Stop the watcher and establish isolation/quiescence
+before [administrative recovery](../operations/s3-offline-recovery.md).
+
 In a separate invocation, run `node dist/nestjs-http.js` for the automated self-test. The example starts a server on an ephemeral loopback port, makes real HTTP requests, asserts results and shuts down. Expected output: `NestJS HTTP example passed`.
 
 It checks POST `/users` → 201, GET `/users/u1` → 200, PATCH → 200 with the new email, DELETE → 200, subsequent GET → 404 and invalid POST → 400. The service enables Nest shutdown hooks and awaits `app.close()` in `finally`; the framework-owned Memory driver closes with the application.

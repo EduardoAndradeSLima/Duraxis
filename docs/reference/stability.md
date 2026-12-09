@@ -28,6 +28,12 @@ The nine stable packages are `@duraxis/core`, `@duraxis/orm`, `@duraxis/nestjs`,
 
 The supported operating model has **one owning runtime per namespace**, concurrent application requests and concurrent transactions within that runtime. Conditional object operations, protected namespace ownership and documented recovery procedures are part of this contract. Configure [IAM and namespace permissions](../storage/amazon-s3.md) and follow [offline recovery](../operations/s3-offline-recovery.md) after interrupted ownership. Claims do not authorize automatic takeover, and destructive S3 garbage collection is unsupported.
 
+Administrative offline S3 recovery supports verified stable V1 namespaces at their original bucket
+and prefix. It conditionally releases only the inspected claim after explicit offline isolation and
+quiescence confirmation and read-only integrity/outcome checks. It adds no leases, renewals,
+automatic takeover or technical fencing. Failed verification retains the reconstruction fallback;
+unknown recovery outcomes require renewed inspection. Normal acquisition still rejects an active owner.
+
 Memory is stable volatile process-local storage. Disk is stable local persistence with exclusive directory ownership, synchronization and journal recovery. Deployment owners remain responsible for authorization, capacity, backup/restoration and filesystem/device or service configuration. Infrastructure-specific integration suites provide additional assurance for relevant changes and deployments; they are not a universal stability or publication prerequisite. Simulators and logical I/O measurements must retain their evidence classifications.
 
 ## Experimental capabilities

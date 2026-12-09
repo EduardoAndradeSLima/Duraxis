@@ -17,6 +17,12 @@ import {
 
 export const OWNED_PREFIX = "__duraxis_stable_v1/";
 
+export interface OwnershipInspection {
+  readonly state: "active" | "released" | "shared";
+  readonly namespace: string;
+  readonly version: string;
+}
+
 export class RuntimeOwnership {
   #claim?: Promise<void>;
   #version?: string;
@@ -51,8 +57,11 @@ export class RuntimeOwnership {
     this.#version = undefined;
   }
 
-  private async claim(attempt = 0): Promise<void> {
-    const signal = AbortSignal.timeout(this.timeoutMs);
+  public async inspect(parent?: AbortSignal): Promise<OwnershipInspection | null> {
+    const deadline = AbortSignal.timeout(this.timeoutMs);
+    const signal = parent ? AbortSignal.any([parent, deadline]) : deadline;
+
+    signal.throwIfAborted();
 
     let response;
 
@@ -64,8 +73,6 @@ export class RuntimeOwnership {
     } catch (error) {
       if (!isMissingKey(error)) throw error;
     }
-
-    let previous: string | undefined;
 
     if (response) {
       const body = response.Body;
@@ -87,6 +94,9 @@ export class RuntimeOwnership {
         for await (const chunk of body as AsyncIterable<Uint8Array>) {
           signal.throwIfAborted();
 
+          if (!(chunk instanceof Uint8Array))
+            throw new StorageError("Invalid S3 ownership body chunk", "CORRUPTION");
+
           bytes += chunk.byteLength;
 
           if (bytes > HEADER_BYTES + 512 || chunks.length >= 128)
@@ -97,38 +107,99 @@ export class RuntimeOwnership {
 
         signal.throwIfAborted();
 
-        const record = JSON.parse(
-          Buffer.from(
-            decodeObject(Buffer.concat(chunks, bytes), `${this.bucket}/${this.key}`, "live"),
-          ).toString(),
-        );
+        let record;
+
+        try {
+          record = JSON.parse(
+            Buffer.from(
+              decodeObject(Buffer.concat(chunks, bytes), `${this.bucket}/${this.key}`, "live"),
+            ).toString(),
+          );
+        } catch (cause) {
+          throw new StorageError("Invalid S3 ownership record", "CORRUPTION", { cause });
+        }
 
         if (
+          !record ||
+          typeof record !== "object" ||
+          Array.isArray(record) ||
           record.identity !== "duraxis.stable.s3-owner" ||
           record.format !== 1 ||
           Object.keys(record).sort().join() !== "format,identity,nonce,state" ||
           !["active", "released", "shared"].includes(record.state) ||
           typeof record.nonce !== "string" ||
-          !/^[a-f0-9-]{36}$/.test(record.nonce)
+          !/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+            record.nonce,
+          )
         )
           throw new StorageError("Unsupported S3 ownership format", "CORRUPTION");
 
-        if (this.readOnly) return;
-
-        if (this.shared && record.state === "shared") return;
-
-        if (record.state !== "released")
-          throw new StorageError(
-            "S3 namespace already owned or interrupted; offline recovery required",
-            "OWNERSHIP_CONFLICT",
-          );
-
-        previous = requireVersion(response.ETag);
+        return {
+          state: record.state,
+          namespace: this.originalPrefix,
+          version: requireVersion(response.ETag),
+        };
       } finally {
         signal.removeEventListener("abort", destroy);
 
         destroy();
       }
+    }
+
+    return null;
+  }
+
+  public async recover(
+    expectedVersion: string,
+    confirmOffline: boolean,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (confirmOffline !== true || !isVersion(expectedVersion))
+      throw new StorageError(
+        "Recovery requires offline isolation confirmation and the inspected ETag",
+        "OWNERSHIP_CONFLICT",
+      );
+
+    if (this.#claim || this.shared)
+      throw new StorageError(
+        "Recovery requires a separate exclusive administrative runtime",
+        "OWNERSHIP_CONFLICT",
+      );
+
+    const observed = await this.inspect(signal);
+
+    if (!observed || observed.state === "shared" || observed.version !== expectedVersion)
+      throw new StorageError(
+        "Ownership missing, shared or changed; inspect again",
+        "OWNERSHIP_CONFLICT",
+      );
+
+    signal?.throwIfAborted();
+
+    if (!(await this.write("released", expectedVersion)))
+      throw new StorageError(
+        "Ownership changed during recovery; inspect again",
+        "OWNERSHIP_CONFLICT",
+      );
+  }
+
+  private async claim(attempt = 0): Promise<void> {
+    const observed = await this.inspect();
+
+    let previous: string | undefined;
+
+    if (observed) {
+      if (this.readOnly) return;
+
+      if (this.shared && observed.state === "shared") return;
+
+      if (observed.state !== "released")
+        throw new StorageError(
+          "S3 namespace already owned or interrupted; offline recovery required",
+          "OWNERSHIP_CONFLICT",
+        );
+
+      previous = observed.version;
     } else {
       if (this.readOnly)
         throw new StorageError(
@@ -136,8 +207,9 @@ export class RuntimeOwnership {
           "CORRUPTION",
         );
 
-      if (!(await this.requireFreshNamespace(signal))) {
+      if (!(await this.requireFreshNamespace(AbortSignal.timeout(this.timeoutMs)))) {
         if (attempt === 0) return this.claim(1);
+
         throw new StorageError("Incompatible or unmarked stable namespace", "CORRUPTION");
       }
     }
@@ -146,10 +218,62 @@ export class RuntimeOwnership {
 
     if (!version) {
       if (this.shared && attempt === 0) return this.claim(1);
+
       throw new StorageError("S3 namespace ownership conflict", "OWNERSHIP_CONFLICT");
     }
 
     this.#version = version;
+  }
+
+  public async validateNamespace(parent?: AbortSignal): Promise<void> {
+    const root = this.key.slice(0, -"runtime".length);
+    const old = `__duraxis_owned_v1/${Buffer.from(this.originalPrefix).toString("base64url") || "_"}/`;
+
+    for (const prefix of new Set([this.originalPrefix, old, root])) {
+      let token: string | undefined;
+
+      for (let pages = 0; ; pages++) {
+        parent?.throwIfAborted();
+
+        if (pages >= 1000)
+          throw new StorageError("Recovery namespace inventory limit exceeded", "RESOURCE_LIMIT");
+
+        const page = await this.client.send(
+          new ListObjectsV2Command({
+            Bucket: this.bucket,
+            Prefix: prefix,
+            MaxKeys: 1000,
+            ContinuationToken: token,
+          }),
+          {
+            abortSignal: parent
+              ? AbortSignal.any([parent, AbortSignal.timeout(this.timeoutMs)])
+              : AbortSignal.timeout(this.timeoutMs),
+          },
+        );
+
+        for (const entry of page.Contents ?? []) {
+          if (!entry.Key?.startsWith(prefix))
+            throw new StorageError("Invalid recovery inventory", "CORRUPTION");
+
+          if (prefix === "" && entry.Key.startsWith(OWNED_PREFIX) && !entry.Key.startsWith(root))
+            continue;
+
+          if (entry.Key !== this.key && !entry.Key.startsWith(root + "data/"))
+            throw new StorageError(
+              "Incompatible namespace objects; reconstruction required",
+              "CORRUPTION",
+            );
+        }
+
+        if (!page.IsTruncated) break;
+
+        if (!page.NextContinuationToken || page.NextContinuationToken === token)
+          throw new StorageError("Invalid recovery inventory continuation", "CORRUPTION");
+
+        token = page.NextContinuationToken;
+      }
+    }
   }
 
   private async requireFreshNamespace(signal: AbortSignal): Promise<boolean> {
@@ -245,9 +369,9 @@ export class RuntimeOwnership {
     } catch (error) {
       if (isConditionalConflict(error) && !isMissingKey(error)) return null;
 
-      this.retain();
-
-      throw mapS3Error(error, true);
+      const mapped = mapS3Error(error, true);
+      if (mapped.code === "OUTCOME_UNKNOWN") this.retain();
+      throw mapped;
     }
   }
 }

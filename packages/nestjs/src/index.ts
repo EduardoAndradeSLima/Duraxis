@@ -44,3 +44,5 @@ export type {
   TransactionalOptions,
 } from "./transactions/transaction.types.js";
 export { Transactional } from "./transactions/transactional.decorator.js";
+
+export { withDuraxisBootstrap } from "./duraxis.bootstrap.js";

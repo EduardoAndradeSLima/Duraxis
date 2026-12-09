@@ -37,6 +37,7 @@ class S3StorageDriver implements StorageDriver {
   #drain: () => void;
   #closePromise: Promise<void>;
   constructor(options: S3StorageDriverOptions);
+  ownershipRecovery(): S3OwnershipRecovery;
   getMetrics(): Readonly<StorageDriverMetrics>;
   get(
     key: string,
@@ -86,5 +87,63 @@ export interface S3StorageDriverOptions {
     };
     readonly maxAttempts?: number;
   };
+}
+```
+
+## OwnershipInspection
+
+Engine/extension or supporting type. [Declaration](../../packages/storage-s3/src/runtime-ownership.ts).
+
+```ts
+export interface OwnershipInspection {
+  readonly state: "active" | "released" | "shared";
+  readonly namespace: string;
+  readonly version: string;
+}
+```
+
+## OwnershipRecoveryOptions
+
+Engine/extension or supporting type. [Declaration](../../packages/storage-s3/src/s3-storage.driver.ts).
+
+```ts
+export interface OwnershipRecoveryOptions {
+  readonly expectedVersion: string;
+  readonly signal?: AbortSignal;
+  /** Confirms the old runtime is stopped, isolated, cannot restart and has no outstanding writes. */
+  readonly confirmOffline: boolean;
+  /** Must verify the database's integrity, history and relevant transaction outcomes using this read-only storage. */
+  readonly validate: (storage: StorageDriver) => Promise<void>;
+}
+```
+
+## S3OwnershipRecovery
+
+Administrative inspection never acquires ownership. Validation uses four physical read workers,
+bounded shared buffers, two complete inventory comparisons and a fixed verification deadline.
+The verifier callback receives read-only storage scoped to that deadline. Admitted operations
+are drained on close, including rejected operations; repeated close returns the same promise.
+Recovery requires offline isolation and quiescence, explicit confirmation, the inspected ETag and
+complete Core verification. Resource exhaustion fails closed. Publication is never blindly retried.
+
+Engine/extension or supporting type. [Declaration](../../packages/storage-s3/src/s3-storage.driver.ts).
+
+```ts
+class S3OwnershipRecovery {
+  #reader: S3StorageDriver;
+  #client: S3Client;
+  #ownership: RuntimeOwnership;
+  #shared: boolean;
+  #pending: Set<Promise<unknown>>;
+  #closing: boolean;
+  #operation: Promise<void>;
+  #close: Promise<void>;
+  constructor(options: S3StorageDriverOptions);
+  inspect(): Promise<OwnershipInspection>;
+  recover(options: OwnershipRecoveryOptions): Promise<void>;
+  validate(
+    options: Pick<OwnershipRecoveryOptions, "expectedVersion" | "validate" | "signal">,
+  ): Promise<void>;
+  close(): Promise<void>;
 }
 ```

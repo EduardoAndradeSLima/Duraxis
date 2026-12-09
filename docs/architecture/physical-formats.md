@@ -70,9 +70,10 @@ S3 destructive GC remains unsupported in every mode.
 ## Stable recovery and future versioning
 
 Stable V1 Disk reopen, journal recovery, closed-directory backup/restore and transaction outcome
-reconciliation remain supported. Stable V1 S3 read-only recovery and offline reconstruction into
-a fresh namespace remain supported; see [offline recovery](../operations/s3-offline-recovery.md).
-Read-only recovery never authorizes beta data or in-place ownership takeover.
+reconciliation remain supported. Stable V1 S3 read-only verification and explicitly confirmed offline
+ownership release support recovery at the original prefix. Reconstruction into a fresh namespace
+remains the fallback; see [offline recovery](../operations/s3-offline-recovery.md). Read-only access
+never authorizes beta data, automatic takeover or mutation of the source claim.
 
 Starting at 1.0.0, public APIs follow semantic versioning. A future incompatible format change
 must increment the affected family's format version and have deliberate documented migration

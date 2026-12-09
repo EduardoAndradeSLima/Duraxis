@@ -1,3 +1,12 @@
+// Administrative safety bounds, deliberately not normal database configuration knobs.
+export const RECOVERY_LIMITS = {
+  maxInventoryObjects: 100_000,
+  maxInventoryBytes: 32 * 1024 * 1024,
+  maxConcurrentReads: 4,
+  maxVerificationMs: 15 * 60 * 1000,
+} as const;
+export const MAX_BUFFER_BYTES = 64 * 1024 * 1024;
+
 export interface S3StorageDriverOptions {
   readonly bucket: string;
   readonly experimentalMultiRuntime?: boolean;

@@ -101,6 +101,7 @@ export async function initialize(parsed: ParsedCommand, io: CLIIO): Promise<unkn
   const options = await initializationOptions(project, values);
   const requested = [
     ...requiredPackages(options),
+    ...(options.framework === "nestjs" && !project.hasManifest ? ["@nestjs/platform-express"] : []),
     "@duraxis/cli",
     ...(options.language === "typescript" ? ["typescript", "@types/node"] : []),
   ];

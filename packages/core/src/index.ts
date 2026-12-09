@@ -301,3 +301,5 @@ export type {
   RelationalSelection,
   AggregateFunction,
 } from "./query/model/relational.js";
+
+export { verifyOfflineRecovery } from "./recovery/offline-recovery.js";

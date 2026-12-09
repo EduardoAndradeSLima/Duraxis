@@ -1,3 +1,4 @@
+import { trackBootstrapConnection } from "./duraxis.bootstrap.js";
 import { Global, Injectable, Module } from "@nestjs/common";
 import { DuraxisNestConnection } from "./duraxis.connection.js";
 import { DuplicateDuraxisConnectionError } from "./duraxis.errors.js";
@@ -15,9 +16,11 @@ export class DuraxisConnectionRegistry {
 
     let creation!: Promise<DuraxisNestConnection>;
 
-    creation = DuraxisNestConnection.create(name, options, () => {
-      if (this.#active.get(name) == creation) this.#active.delete(name);
-    });
+    creation = trackBootstrapConnection(
+      DuraxisNestConnection.create(name, options, () => {
+        if (this.#active.get(name) == creation) this.#active.delete(name);
+      }),
+    );
 
     this.#active.set(name, creation);
 

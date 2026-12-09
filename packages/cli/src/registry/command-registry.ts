@@ -33,6 +33,8 @@ export const options = {
   to: { type: "string" },
   "allow-destructive": { type: "boolean" },
   offline: { type: "boolean" },
+  "confirm-offline": { type: "boolean" },
+  "expected-version": { type: "string" },
   persisted: { type: "boolean" },
   schema: { type: "string" },
   live: { type: "boolean" },
@@ -211,6 +213,19 @@ export const commands: readonly CommandDefinition[] = [
     "List connections without opening databases",
     "admin",
     { configuration: "static" },
+  ),
+  command("ownership:status", "STORAGE", "Inspect S3 ownership without acquiring it", "admin", {
+    configuration: "static",
+  }),
+  command(
+    "ownership:recover",
+    "STORAGE",
+    "Recover an isolated, quiescent S3 namespace offline",
+    "admin",
+    {
+      options: ["dry-run", "expected-version", "confirm-offline", "yes"],
+      configuration: "static",
+    },
   ),
   command("storage:list", "STORAGE", "List official drivers and operational limits", "admin"),
   command(

@@ -50,6 +50,8 @@ function redact(value: unknown, seen = new WeakSet<object>(), depth = 0): unknow
 }
 export async function administer(parsed: ParsedCommand, io: CLIIO): Promise<unknown> {
   const { values, definition } = parsed;
+  if (definition.name.startsWith("ownership:"))
+    return (await import("./ownership.command.js")).administerOwnership(parsed, io);
   const cwd = values.directory
     ? resolve(io.cwd ?? process.cwd(), values.directory)
     : (io.cwd ?? process.cwd());

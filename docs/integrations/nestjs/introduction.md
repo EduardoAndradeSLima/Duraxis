@@ -24,3 +24,20 @@ class ApplicationModule {}
 ```
 
 The service constructor receives `@InjectDuraxisRepository(User) private readonly users: Repository<User>`. Register the entity in `config.entities`, or use the supported discovery and auto-loading configuration. Define routes and validation in Nest rather than in the database layer. The [runnable HTTP guide](../../guides/nestjs-application.md) provides both a manual server and a self-test.
+
+## Bootstrap and restarts
+
+Wrap the entire create/init/listen sequence in `withDuraxisBootstrap`, pass `abortOnError: false`
+to `NestFactory.create`, and call `app.enableShutdownHooks()`. On failure, ready Duraxis connections
+close concurrently while late initializations finish and clean up through the existing connection
+lifecycle. Original initialization and cleanup errors remain observable. Concurrent bootstrap
+scopes are isolated; settled work and completed scopes release their tracking references.
+
+CLI-generated new Nest entry points include this pattern. Existing application entry points are
+preserved and must adopt it explicitly. The wrapper manages Duraxis resources; application-owned
+resources still need their own lifecycle cleanup. Await `app.close()` for cooperative restarts.
+The actual Nest CLI 12.0.15 watch runner is exercised by the S3 integration suite. Its Windows
+file-change restart uses forced tree termination, which cannot run graceful hooks; retained S3
+ownership then requires [offline recovery](../../operations/s3-offline-recovery.md) with the watcher
+stopped and isolated. Cooperative close followed by watch restart reuses the same namespace.
+SIGKILL, OOM and forced Windows termination provide no graceful cleanup guarantee.

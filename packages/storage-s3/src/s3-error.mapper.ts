@@ -46,7 +46,15 @@ export function isRetryableRead(error: unknown): boolean {
 }
 
 export function mapS3Error(error: unknown, mutation = false): StorageError {
-  if (error instanceof StorageError) return error;
+  if (error instanceof StorageError) {
+    if (mutation && ["UNKNOWN", "UNAVAILABLE", "TIMEOUT"].includes(error.code))
+      return new StorageError("S3 mutation outcome could not be established", "OUTCOME_UNKNOWN", {
+        cause: error,
+      });
+
+    return error;
+  }
+
   const status = statusCode(error);
   const name = errorName(error);
   let code: StorageErrorCode;
@@ -57,7 +65,11 @@ export function mapS3Error(error: unknown, mutation = false): StorageError {
     name == "AccessDenied"
   )
     code = "ACCESS_DENIED";
-  else if (status == 429 || name == "SlowDown" || name == "EntityTooLarge") code = "RESOURCE_LIMIT";
+  else if (
+    (status == 429 || name == "SlowDown" || name == "EntityTooLarge") &&
+    !(mutation && typeof status === "number" && status >= 500)
+  )
+    code = "RESOURCE_LIMIT";
   else if (name == "NoSuchBucket") code = "UNAVAILABLE";
   else if (
     mutation &&
