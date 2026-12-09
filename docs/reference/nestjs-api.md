@@ -449,3 +449,17 @@ class UnsupportedTransactionTimeoutError extends DuraxisNestError {
   constructor();
 }
 ```
+
+## withDuraxisBootstrap
+
+Wrap create, init and listen, using `abortOnError: false`. Ready connections close concurrently
+on failure, independently of slower initializations. Late providers reuse connection cleanup;
+original errors and cleanup failures are preserved. Concurrent scopes are isolated and release
+settled initialization references. The wrapper does not replace unrelated provider cleanup or
+guarantee graceful termination after a forced kill.
+
+Engine/extension or supporting type. [Declaration](../../packages/nestjs/src/duraxis.bootstrap.ts).
+
+```ts
+function withDuraxisBootstrap<T>(callback: () => Promise<T>): Promise<T>;
+```

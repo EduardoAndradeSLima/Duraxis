@@ -4,6 +4,7 @@ import { defineStorageConformanceSuite } from "@duraxis/storage-testkit";
 import { afterAll, describe, expect, it } from "vitest";
 import { S3StorageDriver, type S3StorageDriverOptions } from "../index.js";
 import { defineDatabaseScenarios } from "./database-scenarios.js";
+import { DuraxisDatabase, verifyOfflineRecovery } from "@duraxis/core";
 
 const enabled = process.env.DURAXIS_S3_INTEGRATION == "1";
 const bucket = process.env.DURAXIS_S3_TEST_BUCKET;
@@ -58,6 +59,42 @@ describe.skipIf(!enabled)("explicitly configured live S3 integration", () => {
       recovery.put("forbidden", new Uint8Array([1]), { condition: { type: "if-absent" } }),
     ).rejects.toMatchObject({ code: "ACCESS_DENIED" });
     expect((await recovery.get("owned"))?.data).toEqual(new Uint8Array([7]));
+  });
+  it("qualifies administrative IfMatch competition without changing existing transaction data", async () => {
+    const prefix = `${root}${randomUUID()}`;
+    const storage = create(prefix);
+    const database = new DuraxisDatabase({ storage });
+    let id = "";
+    await database.transaction(async (tx) => {
+      id = tx.id;
+      await tx.put("retained", new Uint8Array([7]));
+    });
+    await database.close({ closeStorage: true });
+    // The original client is closed; use independent, unclaimed administration sources.
+    const sources = [create(prefix), create(prefix)];
+    const recovery = sources.map((source) => source.ownershipRecovery());
+    try {
+      const { version } = await recovery[0]!.inspect();
+      const results = await Promise.allSettled(
+        recovery.map((admin) =>
+          admin.recover({
+            expectedVersion: version,
+            confirmOffline: true,
+            validate: verifyOfflineRecovery,
+          }),
+        ),
+      );
+      expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+      const reopened = new DuraxisDatabase({ storage: create(prefix) });
+      try {
+        expect(await reopened.getCommitStatus(id)).toBe("committed");
+        await reopened.verifyIntegrity();
+      } finally {
+        await reopened.close({ closeStorage: true });
+      }
+    } finally {
+      await Promise.all(recovery.map((admin) => admin.close()));
+    }
   });
   afterAll(async () => {
     await Promise.all(drivers.map(async (driver) => await driver.close()));

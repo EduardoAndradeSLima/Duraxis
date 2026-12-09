@@ -1,0 +1,57 @@
+{
+  "node": "v24.21.0",
+  "platform": "win32",
+  "sourceCommit": "b161f618b1aa35c62fdf26fe7d449047c6400566",
+  "dirty": true,
+  "method": "Fresh process per case; one indexed Core transaction, 4 KiB JSON field per row; fake conditional S3 with 1 ms latency per GET. Entire physical + Core + second-inventory verification. Baseline differs only in physical worker count. RSS sampled every 2 ms and at read admission. No external S3 or production-capacity claim; one sample per case, no confidence interval.",
+  "cases": [
+    {
+      "rows": 100,
+      "payloadBytes": 4096,
+      "physicalObjects": 119,
+      "concurrency": 1,
+      "elapsedMs": 4895.293,
+      "storageRequests": 522,
+      "maximumInFlightReads": 1,
+      "baselineRssBytes": 163946496,
+      "peakRssBytes": 170369024,
+      "peakRssIncreaseBytes": 6422528
+    },
+    {
+      "rows": 100,
+      "payloadBytes": 4096,
+      "physicalObjects": 119,
+      "concurrency": 4,
+      "elapsedMs": 4153.3261999999995,
+      "storageRequests": 522,
+      "maximumInFlightReads": 4,
+      "baselineRssBytes": 182648832,
+      "peakRssBytes": 189440000,
+      "peakRssIncreaseBytes": 6791168
+    },
+    {
+      "rows": 1000,
+      "payloadBytes": 4096,
+      "physicalObjects": 1137,
+      "concurrency": 1,
+      "elapsedMs": 39240.813500000004,
+      "storageRequests": 4902,
+      "maximumInFlightReads": 1,
+      "baselineRssBytes": 282308608,
+      "peakRssBytes": 294215680,
+      "peakRssIncreaseBytes": 11907072
+    },
+    {
+      "rows": 1000,
+      "payloadBytes": 4096,
+      "physicalObjects": 1137,
+      "concurrency": 4,
+      "elapsedMs": 28339.636599999998,
+      "storageRequests": 4902,
+      "maximumInFlightReads": 4,
+      "baselineRssBytes": 258043904,
+      "peakRssBytes": 318636032,
+      "peakRssIncreaseBytes": 60592128
+    }
+  ]
+}

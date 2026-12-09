@@ -121,6 +121,40 @@ Memory is process-local and volatile. Explicit migration testing on Memory does 
 
 Upgrade rejects unsupported/workspace-owned specifications and blocks automatic downgrades. Upgrade check reads metadata; only `--apply` authorizes package-manager updates. Pre-1.0 minor releases may break compatibility. No configuration or database formats are automatically migrated, and checksum history is never rewritten.
 
+## S3 ownership recovery
+
+`ownership:status` inspects the existing record without acquiring ownership. It returns state,
+normalized S3 namespace and version (ETag). Active state or age does not identify abandonment.
+`ownership:recover --dry-run` performs read-only physical and Core integrity/outcome verification.
+`ownership:recover --expected-version '<etag>' --confirm-offline --yes` additionally performs one
+conditional release. These commands support `--config`, `--database` and `--json`; structured
+error codes include `OWNERSHIP_CONFLICT`, `CORRUPTION` and `OUTCOME_UNKNOWN`.
+They use central configuration without running migrations or the normal Core/ORM lifecycle.
+They require the stable S3 driver; Memory and Disk users need no S3 dependency. Trusted
+configuration and driver factory code is evaluated.
+
+Use a directly inspectable factory returning `new S3StorageDriver(...)`, imported from
+`@duraxis/storage-s3`. Unresolved factories fail before invocation to prevent accidental
+initialization of unsupported storage. A reviewed `--config` may select the original S3 namespace.
+
+Before release, stop and isolate the previous runtime, prevent restart and credential reacquisition,
+prove no writes remain outstanding, preserve a coherent backup and verify integrity. Confirmation
+attests these operational conditions; ETags do not fence an old writer. Status and dry-run never
+mutate records, and no command deletes ownership or namespace objects. Dry-run rejects
+`--confirm-offline` and `--yes`; mutation requires both plus the inspected version. Follow
+[offline recovery](../operations/s3-offline-recovery.md), including its reconstruction fallback.
+CLI SIGINT and SIGTERM cancel migrations through the existing finally-based database cleanup;
+forced termination does not guarantee cleanup.
+
+Ownership error precedence is `CLEANUP_FAILED`, `OUTCOME_UNKNOWN`, `CANCELLED`, recognized storage
+codes, then `COMMAND_FAILED`, for JSON and human output. Cleanup failures retain original causes
+and explicitly report any unknown publication outcome. Cancelling an admitted conditional PUT
+does not abort it for responsiveness; its existing deadline establishes success or uncertainty.
+A confirmed successful publication remains successful. Never automatically replay an unknown PUT.
+
+New Nest entry points include `withDuraxisBootstrap`, `abortOnError: false` and shutdown hooks.
+Existing entry points are preserved; adopt that pattern explicitly around create/init/listen.
+
 ## Generators and filesystem safety
 
 ```bash

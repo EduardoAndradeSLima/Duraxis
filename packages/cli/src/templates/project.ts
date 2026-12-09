@@ -131,3 +131,13 @@ export function projectSources(
     ] = entitySource("Example", "examples", options.language, options.moduleFormat);
   return files;
 }
+
+export function nestBootstrapSource(
+  options: Pick<InitializationOptions, "language" | "moduleFormat">,
+): string {
+  const es = options.language === "typescript" || options.moduleFormat === "esm";
+  const imports = es
+    ? 'import { NestFactory } from "@nestjs/core";\nimport { withDuraxisBootstrap } from "@duraxis/nestjs";\nimport { AppModule } from "./app.module.js";'
+    : 'const { NestFactory } = require("@nestjs/core");\nconst { withDuraxisBootstrap } = require("@duraxis/nestjs");\nconst { AppModule } = require("./app.module.js");';
+  return `${imports}\n\nasync function bootstrap() {\n  await withDuraxisBootstrap(async () => {\n    const app = await NestFactory.create(AppModule, { abortOnError: false });\n    app.enableShutdownHooks();\n    await app.listen(3000);\n  });\n}\n\nvoid bootstrap().catch(error => {\n  console.error(error instanceof Error ? error.message : "Bootstrap failed");\n  process.exitCode = 1;\n});\n`;
+}

@@ -1,11 +1,15 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { NestFactory } from "@nestjs/core";
+import { withDuraxisBootstrap } from "@duraxis/nestjs";
 import { ApplicationModule } from "./nestjs-http-app/app.module.js";
-const app = await NestFactory.create(ApplicationModule, { logger: false, abortOnError: false });
-app.enableShutdownHooks();
-try {
+const app = await withDuraxisBootstrap(async () => {
+  const app = await NestFactory.create(ApplicationModule, { logger: false, abortOnError: false });
+  app.enableShutdownHooks();
   await app.listen(0, "127.0.0.1");
+  return app;
+});
+try {
   const origin = await app.getUrl();
   const send = (method: string, path: string, data?: object) =>
     fetch(origin + path, {

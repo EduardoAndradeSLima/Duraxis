@@ -3649,3 +3649,21 @@ function validateQuery(
   limits?: { readonly maxPredicateDepth: number; readonly maxPredicateNodes: number },
 ): CollectionDefinition;
 ```
+
+## verifyOfflineRecovery
+
+Read-only administrative verification walks incremental inventory where supported and verifies
+every discovered database namespace, data/index integrity, history and durable outcomes. It neither
+acquires nor releases ownership. The caller must establish offline isolation and quiescence and
+await complete verification; resource limits and cancellation fail closed. JSON and segmented
+records retain their existing decoding and integrity checks.
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/recovery/offline-recovery.ts).
+
+```ts
+function verifyOfflineRecovery(
+  storage: StorageDriver,
+  options?: Omit<DuraxisDatabaseOptions, "storage">,
+  signal?: AbortSignal,
+): Promise<void>;
+```

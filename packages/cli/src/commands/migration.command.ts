@@ -37,10 +37,15 @@ import {
 import type { CLIIO } from "../cli.js";
 import type { ParsedCommand } from "../registry/argument-parser.js";
 class MigrationCleanupError extends Error {
-  public constructor(cause: unknown) {
+  public constructor(cause: unknown, original?: unknown) {
     super(
       "Migration database cleanup failed; inspect storage health and migration status before retrying",
-      { cause },
+      {
+        cause:
+          original === undefined
+            ? cause
+            : new AggregateError([original, cause], "Migration operation and cleanup both failed"),
+      },
     );
     this.name = "DuraxisMigrationCleanupError";
   }
@@ -59,17 +64,21 @@ async function withDatabase<T>(
     void close().catch(() => undefined);
   };
   signal?.addEventListener("abort", cancel, { once: true });
+  let original: unknown;
   try {
     signal?.throwIfAborted();
     const result = await callback(database);
     signal?.throwIfAborted();
     return result;
+  } catch (cause) {
+    original = cause;
+    throw cause;
   } finally {
     signal?.removeEventListener("abort", cancel);
     try {
       await close();
     } catch (cause) {
-      throw new MigrationCleanupError(cause);
+      throw new MigrationCleanupError(cause, original);
     }
   }
 }

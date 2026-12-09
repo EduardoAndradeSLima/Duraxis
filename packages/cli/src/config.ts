@@ -8,6 +8,7 @@ import {
   selectDuraxisConnection,
   type DuraxisConfiguration,
   type DuraxisDatabase,
+  type DuraxisDatabaseOptions,
 } from "@duraxis/core";
 import { discoverEntities } from "@duraxis/orm";
 import type { EntityClass } from "@duraxis/orm";
@@ -16,6 +17,8 @@ import { detectProject } from "./init/project-detector.js";
 
 export interface DuraxisConnectionConfig {
   readonly settings?: unknown;
+  readonly databaseOptions?: Omit<DuraxisDatabaseOptions, "storage">;
+  readonly createStorage?: () => Promise<DuraxisDatabaseOptions["storage"]>;
   readonly moduleFormat?: "esm" | "cjs";
   readonly entities?:
     readonly EntityClass[] | (() => readonly EntityClass[] | Promise<readonly EntityClass[]>);
@@ -113,6 +116,9 @@ export async function loadConfig(
       migrations: options.migrations,
     },
     createDatabase: () => createDatabase(options),
+    databaseOptions: options.database,
+    createStorage: async () =>
+      typeof options.driver === "function" ? await options.driver(context) : options.driver,
     ...(options.entities !== undefined || options.autoLoadEntities
       ? { entities: () => discover(options, (url) => importFile(url)) }
       : {}),

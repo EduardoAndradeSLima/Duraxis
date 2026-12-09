@@ -177,9 +177,9 @@ describe("CLI", () => {
   });
 });
 
-it.skipIf(process.platform === "win32")(
-  "cancels an active migration across processes and releases Disk ownership",
-  async () => {
+it.skipIf(process.platform === "win32").each(["SIGINT", "SIGTERM"] as const)(
+  "cancels an active migration on %s across processes and releases Disk ownership",
+  async (signal) => {
     const root = await setup();
     await cli(root, "migration:generate", "cancelled");
     const directory = join(root, "duraxis/migrations");
@@ -216,7 +216,7 @@ it.skipIf(process.platform === "win32")(
     const deadline = setTimeout(() => child.kill("SIGKILL"), 15000);
     try {
       await ready;
-      expect(child.kill("SIGINT")).toBe(true);
+      expect(child.kill(signal)).toBe(true);
       const result = await closed;
       expect(result, stderr).toEqual({ code: 1, signal: null });
       expect(stderr).toContain('"code":"CANCELLED"');

@@ -1,4 +1,4 @@
-import { OWNED_PREFIX, RuntimeOwnership } from "./runtime-ownership.js";
+import { OWNED_PREFIX, RuntimeOwnership, type OwnershipInspection } from "./runtime-ownership.js";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   S3Client,
@@ -29,7 +29,12 @@ import {
   type DeleteResult,
 } from "@duraxis/storage";
 
-import { validateOptions, type S3StorageDriverOptions } from "./s3-storage.options.js";
+import {
+  validateOptions,
+  RECOVERY_LIMITS,
+  MAX_BUFFER_BYTES,
+  type S3StorageDriverOptions,
+} from "./s3-storage.options.js";
 
 import {
   HEADER_BYTES,
@@ -66,6 +71,7 @@ export class S3StorageDriver implements StorageDriver {
   };
 
   readonly #ownership?: RuntimeOwnership;
+  readonly #options: S3StorageDriverOptions;
   readonly #recoveryReadOnly: boolean;
   readonly #maxObjectBytes: number;
   readonly #maxPendingOperations: number;
@@ -85,6 +91,7 @@ export class S3StorageDriver implements StorageDriver {
   };
 
   #bufferBytes = 0;
+  readonly #bufferWaiters = new Set<() => void>();
   #closing = false;
   #active = 0;
   #drain?: () => void;
@@ -92,6 +99,13 @@ export class S3StorageDriver implements StorageDriver {
 
   public constructor(options: S3StorageDriverOptions) {
     const prefix = validateOptions(options);
+    this.#options = {
+      ...options,
+      client: options.client && {
+        ...options.client,
+        credentials: options.client.credentials && { ...options.client.credentials },
+      },
+    };
     const experimental = options.experimentalMultiRuntime === true;
 
     this.#recoveryReadOnly = options.recoveryReadOnly === true;
@@ -132,6 +146,12 @@ export class S3StorageDriver implements StorageDriver {
       experimental,
       this.#recoveryReadOnly,
     );
+  }
+
+  /** Creates a separate offline administrator; does not acquire ownership. */
+  public ownershipRecovery(): S3OwnershipRecovery {
+    if (this.#closing) throw new StorageError("S3 storage driver is closed", "CLOSED");
+    return new S3OwnershipRecovery(this.#options);
   }
 
   public getMetrics(): Readonly<StorageDriverMetrics> {
@@ -207,7 +227,9 @@ export class S3StorageDriver implements StorageDriver {
 
               const admittedLength = declaredLength ?? maximum;
 
-              releaseBuffer = this.reserveBuffer(admittedLength * 3);
+              releaseBuffer = this.#recoveryReadOnly
+                ? await this.reserveRecoveryBuffer(admittedLength * 3, signal)
+                : this.reserveBuffer(admittedLength * 3);
 
               const abortBody = () => {
                 if (
@@ -689,7 +711,7 @@ export class S3StorageDriver implements StorageDriver {
   }
 
   private reserveBuffer(bytes: number): () => void {
-    if (!Number.isSafeInteger(bytes) || bytes < 0 || this.#bufferBytes + bytes > 64 * 1024 * 1024)
+    if (!Number.isSafeInteger(bytes) || bytes < 0 || this.#bufferBytes + bytes > MAX_BUFFER_BYTES)
       throw new StorageError("S3 buffered-byte limit exceeded", "RESOURCE_LIMIT");
 
     this.#bufferBytes += bytes;
@@ -700,8 +722,28 @@ export class S3StorageDriver implements StorageDriver {
       if (!released) {
         released = true;
         this.#bufferBytes -= bytes;
+        for (const notify of this.#bufferWaiters) notify();
       }
     };
+  }
+
+  private async reserveRecoveryBuffer(bytes: number, signal: AbortSignal): Promise<() => void> {
+    if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > MAX_BUFFER_BYTES)
+      throw new StorageError("S3 recovery read exceeds buffered-byte limit", "RESOURCE_LIMIT");
+    while (this.#bufferBytes + bytes > MAX_BUFFER_BYTES) {
+      signal.throwIfAborted();
+      await new Promise<void>((resolve) => {
+        const ready = () => {
+          this.#bufferWaiters.delete(ready);
+          signal.removeEventListener("abort", ready);
+          resolve();
+        };
+        this.#bufferWaiters.add(ready);
+        signal.addEventListener("abort", ready, { once: true });
+      });
+    }
+    signal.throwIfAborted();
+    return this.reserveBuffer(bytes);
   }
 
   private async operate<TResult>(callback: () => Promise<TResult>): Promise<TResult> {
@@ -812,9 +854,11 @@ export class S3StorageDriver implements StorageDriver {
     state: "live" | "deleted",
     version?: string,
   ): Promise<WriteResult> {
+    let attempted = false;
     try {
-      const result = await this.request((signal) =>
-        this.#client.send(
+      const result = await this.request((signal) => {
+        attempted = true;
+        return this.#client.send(
           new PutObjectCommand({
             Bucket: this.#bucket,
             Key: key,
@@ -828,8 +872,8 @@ export class S3StorageDriver implements StorageDriver {
             ...(version == null ? { IfNoneMatch: "*" } : { IfMatch: version }),
           }),
           { abortSignal: signal },
-        ),
-      );
+        );
+      });
 
       if (!isVersion(result.ETag))
         throw new StorageError("S3 write outcome lacks a usable ETag", "OUTCOME_UNKNOWN");
@@ -839,8 +883,315 @@ export class S3StorageDriver implements StorageDriver {
       if (isConditionalConflict(error) && (!isMissingKey(error) || version != null))
         return CONFLICT;
 
-      this.#ownership?.retain();
-      throw mapS3Error(error, true);
+      const mapped = mapS3Error(error, attempted);
+      if (attempted && mapped.code === "OUTCOME_UNKNOWN") this.#ownership?.retain();
+      throw mapped;
     }
+  }
+}
+
+export interface OwnershipRecoveryOptions {
+  readonly expectedVersion: string;
+  readonly signal?: AbortSignal;
+  /** Confirms the old runtime is stopped, isolated, cannot restart and has no outstanding writes. */
+  readonly confirmOffline: boolean;
+  /** Must verify the database's integrity, history and relevant transaction outcomes using this read-only storage. */
+  readonly validate: (storage: StorageDriver) => Promise<void>;
+}
+
+/** Offline administration only. Operator isolation is mandatory; ETags are not fencing. */
+export class S3OwnershipRecovery {
+  readonly #reader: S3StorageDriver;
+  readonly #client: S3Client;
+  readonly #ownership: RuntimeOwnership;
+  readonly #shared: boolean;
+  readonly #pending = new Set<Promise<unknown>>();
+  readonly #bucket: string;
+  readonly #dataPrefix: string;
+  readonly #timeoutMs: number;
+  #closing = false;
+  #operation?: Promise<void>;
+  #verifying = false;
+  #close?: Promise<void>;
+
+  public constructor(options: S3StorageDriverOptions) {
+    const prefix = validateOptions(options);
+    this.#bucket = options.bucket;
+    this.#dataPrefix = `${OWNED_PREFIX}${Buffer.from(prefix).toString("base64url") || "_"}/data/`;
+    this.#timeoutMs = options.requestTimeoutMs ?? 10000;
+    this.#shared = options.experimentalMultiRuntime === true;
+    this.#reader = new S3StorageDriver({ ...options, recoveryReadOnly: true });
+    this.#client = new S3Client({ ...options.client, maxAttempts: 1 });
+    this.#ownership = new RuntimeOwnership(
+      this.#client,
+      options.bucket,
+      `${OWNED_PREFIX}${Buffer.from(prefix).toString("base64url") || "_"}/runtime`,
+      options.requestTimeoutMs ?? 10000,
+      prefix,
+      false,
+      false,
+    );
+  }
+
+  public inspect(): Promise<OwnershipInspection> {
+    return this.admit(() => this.inspectRecord());
+  }
+
+  private async inspectRecord(signal?: AbortSignal): Promise<OwnershipInspection> {
+    try {
+      const observed = await this.#ownership.inspect(signal);
+      if (!observed)
+        throw new StorageError(
+          "Ownership record is missing; reconstruction required",
+          "CORRUPTION",
+        );
+      return observed;
+    } catch (error) {
+      throw mapS3Error(error);
+    }
+  }
+
+  public recover(options: OwnershipRecoveryOptions): Promise<void> {
+    if (this.#closing)
+      return Promise.reject(new StorageError("Ownership administrator is closed", "CLOSED"));
+    if (this.#operation)
+      return Promise.reject(
+        new StorageError(
+          "Recovery already attempted; inspect with a new administrator",
+          "OWNERSHIP_CONFLICT",
+        ),
+      );
+    if (
+      options.confirmOffline !== true ||
+      !isVersion(options.expectedVersion) ||
+      typeof options.validate !== "function"
+    )
+      return Promise.reject(
+        new StorageError(
+          "Recovery requires offline confirmation, the inspected ETag and read-only integrity validation",
+          "OWNERSHIP_CONFLICT",
+        ),
+      );
+    // One mutation attempt per administrator, including unknown outcomes. Never retry a lost response.
+    return (this.#operation = this.admit(() => this.recoverOffline({ ...options })));
+  }
+
+  private async recoverOffline(options: OwnershipRecoveryOptions): Promise<void> {
+    await this.validateOffline(options);
+    await this.#ownership.recover(options.expectedVersion, options.confirmOffline, options.signal);
+  }
+
+  public validate(
+    options: Pick<OwnershipRecoveryOptions, "expectedVersion" | "validate" | "signal">,
+  ): Promise<void> {
+    return this.admit(() => this.validateOffline({ ...options }));
+  }
+
+  private async validateOffline(
+    options: Pick<OwnershipRecoveryOptions, "expectedVersion" | "validate" | "signal">,
+  ): Promise<void> {
+    if (this.#verifying)
+      throw new StorageError("Offline verification already admitted", "RESOURCE_LIMIT");
+    this.#verifying = true;
+    const deadline = new AbortController();
+    const expired = new StorageError(
+      "Offline verification duration limit exceeded",
+      "RESOURCE_LIMIT",
+    );
+    const timer = setTimeout(() => deadline.abort(expired), RECOVERY_LIMITS.maxVerificationMs);
+    timer.unref();
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, deadline.signal])
+      : deadline.signal;
+    try {
+      await this.verifyNamespace(options, signal);
+    } catch (error) {
+      if (deadline.signal.aborted) throw expired;
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      this.#verifying = false;
+    }
+  }
+
+  private async verifyNamespace(
+    options: Pick<OwnershipRecoveryOptions, "expectedVersion" | "validate" | "signal">,
+    signal: AbortSignal,
+  ): Promise<void> {
+    if (this.#shared)
+      throw new StorageError("Shared ownership recovery is unsupported", "OWNERSHIP_CONFLICT");
+    if (!isVersion(options.expectedVersion) || typeof options.validate !== "function")
+      throw new StorageError(
+        "Validation requires the inspected ETag and an integrity verifier",
+        "OWNERSHIP_CONFLICT",
+      );
+    const observed = await this.inspectRecord(signal);
+    if (observed.state === "shared" || observed.version !== options.expectedVersion)
+      throw new StorageError("Ownership shared or changed; inspect again", "OWNERSHIP_CONFLICT");
+    try {
+      await this.#ownership.validateNamespace(signal);
+    } catch (error) {
+      throw mapS3Error(error);
+    }
+    const inventory = new Map<string, { version: string; seen: boolean }>();
+    let inventoryBytes = 0;
+    for await (const entry of this.#reader.iterateInventory("", { signal })) {
+      inventoryBytes += (entry.key.length + entry.version.length) * 2 + 128;
+      if (inventory.has(entry.key))
+        throw new StorageError("Duplicate recovery inventory entry", "CORRUPTION");
+      if (
+        inventory.size >= RECOVERY_LIMITS.maxInventoryObjects ||
+        inventoryBytes > RECOVERY_LIMITS.maxInventoryBytes
+      )
+        throw new StorageError(
+          "Recovery inventory limit exceeded; reconstruction required",
+          "RESOURCE_LIMIT",
+        );
+      inventory.set(entry.key, { version: entry.version, seen: false });
+    }
+    const entries = inventory.entries();
+    const stop = new AbortController();
+    const reads = AbortSignal.any([signal, stop.signal]);
+    const failures: unknown[] = [];
+    const worker = async () => {
+      while (!reads.aborted) {
+        const next = entries.next();
+        if (next.done) return;
+        const [key, entry] = next.value;
+        try {
+          const object = await this.#reader.get(key, { signal: reads });
+          if (!object) await this.verifyTombstone(key, entry.version, reads);
+          else if (object.version !== entry.version)
+            throw new StorageError("Namespace changed during recovery", "OWNERSHIP_CONFLICT");
+        } catch (error) {
+          if (!failures.length) failures.push(error);
+          stop.abort(error);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: RECOVERY_LIMITS.maxConcurrentReads }, worker));
+    if (failures.length) throw failures[0];
+    signal.throwIfAborted();
+    // Scope callback I/O to the same deadline without expanding the public callback contract.
+    const combine = (other?: AbortSignal) => (other ? AbortSignal.any([signal, other]) : signal);
+    const reader = this.#reader;
+    const scoped: StorageDriver = {
+      capabilities: reader.capabilities,
+      get: (key, opts = {}) => reader.get(key, { ...opts, signal: combine(opts.signal) }),
+      getRange: (key, range, opts) =>
+        reader.getRange(key, range, { ...opts, signal: combine(opts.signal) }),
+      put: reader.put.bind(reader),
+      delete: reader.delete.bind(reader),
+      list: async (prefix) => {
+        const result: StorageObjectInfo[] = [];
+        for await (const entry of reader.iterate(prefix, { signal })) result.push(entry);
+        return result;
+      },
+      iterate: (prefix, opts = {}) =>
+        reader.iterate(prefix, { ...opts, signal: combine(opts.signal) }),
+      iterateInventory: (prefix, opts = {}) =>
+        reader.iterateInventory(prefix, { ...opts, signal: combine(opts.signal) }),
+    };
+    await options.validate(scoped);
+    signal.throwIfAborted();
+    let count = 0;
+    for await (const entry of this.#reader.iterateInventory("", { signal })) {
+      const expected = inventory.get(entry.key);
+      if (expected?.seen)
+        throw new StorageError("Duplicate recovery inventory entry", "CORRUPTION");
+      if (!expected || expected.version !== entry.version)
+        throw new StorageError("Namespace changed during validation", "OWNERSHIP_CONFLICT");
+      expected.seen = true;
+      count++;
+    }
+    if (count !== inventory.size)
+      throw new StorageError("Namespace changed during validation", "OWNERSHIP_CONFLICT");
+  }
+
+  private async verifyTombstone(key: string, version: string, signal: AbortSignal): Promise<void> {
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(this.#timeoutMs)]);
+    try {
+      const response = await this.#client.send(
+        new GetObjectCommand({
+          Bucket: this.#bucket,
+          Key: this.#dataPrefix + key,
+          IfMatch: version,
+        }),
+        { abortSignal: deadline },
+      );
+      const body = response.Body;
+      const destroy = () => {
+        if (body && "destroy" in body && typeof body.destroy === "function") body.destroy();
+      };
+      deadline.addEventListener("abort", destroy, { once: true });
+      try {
+        deadline.throwIfAborted();
+        if (
+          requireVersion(response.ETag) !== version ||
+          objectState(response.Metadata, `${this.#bucket}/${this.#dataPrefix}${key}`) !==
+            "deleted" ||
+          response.ContentLength !== HEADER_BYTES ||
+          !body ||
+          !(Symbol.asyncIterator in body)
+        )
+          throw new StorageError("Missing or changed recovery inventory object", "CORRUPTION");
+        // A tombstone is exactly one fixed-size envelope, bounded independently of payload reads.
+        const chunks: Uint8Array[] = [];
+        let bytes = 0;
+        for await (const chunk of body as AsyncIterable<unknown>) {
+          deadline.throwIfAborted();
+          if (
+            !(chunk instanceof Uint8Array) ||
+            bytes + chunk.byteLength > HEADER_BYTES ||
+            chunks.length >= 128
+          )
+            throw new StorageError("Invalid recovery tombstone", "CORRUPTION");
+          bytes += chunk.byteLength;
+          chunks.push(chunk);
+        }
+        deadline.throwIfAborted();
+        const encoded = Buffer.concat(chunks, bytes);
+        decodeObject(encoded, `${this.#bucket}/${this.#dataPrefix}${key}`, "deleted");
+        if (!encoded.equals(Buffer.from(response.Metadata!["duraxis-header"]!, "base64")))
+          throw new StorageError("Recovery tombstone metadata mismatch", "CORRUPTION");
+      } finally {
+        deadline.removeEventListener("abort", destroy);
+        destroy();
+      }
+    } catch (error) {
+      if (statusCode(error) === 404)
+        throw new StorageError("Missing recovery inventory object", "CORRUPTION");
+      if (isConditionalConflict(error))
+        throw new StorageError("Recovery inventory object changed", "OWNERSHIP_CONFLICT");
+      throw mapS3Error(error);
+    }
+  }
+
+  public close(): Promise<void> {
+    this.#closing = true;
+    return (this.#close ??= (async () => {
+      try {
+        await Promise.allSettled([...this.#pending]);
+        await this.#reader.close();
+      } finally {
+        this.#client.destroy();
+      }
+    })());
+  }
+
+  private admit<T>(callback: () => Promise<T>): Promise<T> {
+    if (this.#closing)
+      return Promise.reject(new StorageError("Ownership administrator is closed", "CLOSED"));
+
+    const pending = callback();
+
+    this.#pending.add(pending);
+
+    const cleanup = () => {
+      this.#pending.delete(pending);
+    };
+    void pending.then(cleanup, cleanup);
+
+    return pending;
   }
 }

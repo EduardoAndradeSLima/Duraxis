@@ -41,7 +41,24 @@ try {
 
 [Start with the application guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/storage/amazon-s3.md). [Detailed API and operational conditions](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/s3-details.md) preserve the full contract, including lifecycle, format compatibility, resource limits and recovery. [Public exports and return types](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/storage-s3-api.md) distinguish application entry points from extension APIs.
 
-This quick start opens live storage when queried. Provision a supported bucket and IAM credentials through the normal provider chain. Use one owning runtime per namespace. IAM must cover the encoded physical root and sibling runtime claim. Reconcile uncertain mutations; interruption retains ownership and requires offline reconstruction, never deletion of the claim. Stable V1 physical envelopes are required. Destructive distributed GC is unsupported.
+This quick start opens live storage when queried. Provision a supported bucket and IAM credentials through the normal provider chain. Use one owning runtime per namespace. IAM must cover the encoded physical root and sibling runtime claim. Reconcile uncertain mutations; interruption can retain ownership. Inspect with `duraxis ownership:status`, then use confirmed offline recovery after isolation, quiescence, backup and integrity verification. Reconstruction remains the fallback; never delete the claim. Stable V1 physical envelopes are required. Destructive distributed GC is unsupported.
+
+## Offline ownership administration
+
+Use `duraxis ownership:recover --dry-run` to validate without mutations. After stopping and isolating
+the previous runtime and establishing that it cannot restart or have outstanding writes, use
+`duraxis ownership:recover --expected-version '<etag>' --confirm-offline --yes`.
+The CLI validates Core data, indexes, history and outcomes before conditionally releasing the claim.
+
+Library integrations may use `S3OwnershipRecovery` (or `driver.ownershipRecovery()`) and supply
+`validate: storage => verifyOfflineRecovery(storage, databaseOptions)` from `@duraxis/core`.
+Always close the administrator in finally. The validation callback is mandatory: storage-s3 owns
+physical envelopes while Core owns database formats and transaction evidence. Custom callbacks
+must provide equivalent read-only checks; an empty callback cannot establish database consistency.
+The supplied reader rejects writes. An expected ETag and operator confirmation are not fencing.
+No mutation is retried after an ambiguous result. See the
+[offline recovery guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/operations/s3-offline-recovery.md)
+for preconditions, integrity limits and the reconstruction fallback.
 
 ## Existing documentation anchors
 

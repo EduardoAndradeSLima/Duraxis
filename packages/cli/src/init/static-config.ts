@@ -42,7 +42,11 @@ export function property(
     throw new Error(`Cannot safely inspect dynamic property: ${name}`);
   return item as ts.PropertyAssignment | undefined;
 }
-export function inspectStaticConfig(source: string, filename: string): StaticConfig {
+export function inspectStaticConfig(
+  source: string,
+  filename: string,
+  allowPlainObject = false,
+): StaticConfig {
   const ast = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
   if ((ast as unknown as { parseDiagnostics: readonly unknown[] }).parseDiagnostics.length)
     throw new Error("Invalid configuration syntax; no executable code was evaluated");
@@ -86,18 +90,22 @@ export function inspectStaticConfig(source: string, filename: string): StaticCon
     )
       expression = statement.expression.right;
   }
+  const plain = allowPlainObject && expression && ts.isObjectLiteralExpression(expression);
   if (
-    !expression ||
-    !ts.isCallExpression(expression) ||
-    !ts.isIdentifier(expression.expression) ||
-    !helpers.has(expression.expression.text) ||
-    expression.arguments.length !== 1 ||
-    !ts.isObjectLiteralExpression(expression.arguments[0]!)
+    !plain &&
+    (!expression ||
+      !ts.isCallExpression(expression) ||
+      !ts.isIdentifier(expression.expression) ||
+      !helpers.has(expression.expression.text) ||
+      expression.arguments.length !== 1 ||
+      !ts.isObjectLiteralExpression(expression.arguments[0]!))
   )
     throw new Error(
       "Configuration is user-authored or dynamic; cannot inspect or modify it safely. Use --evaluate for trusted read operations, or edit it manually. No files were written.",
     );
-  const object = expression.arguments[0] as ts.ObjectLiteralExpression;
+  const object = (
+    plain ? expression : (expression as ts.CallExpression).arguments[0]
+  ) as ts.ObjectLiteralExpression;
   if (object.properties.some(ts.isSpreadAssignment))
     throw new Error("Dynamic configuration spreads require manual editing");
   const connections = new Map<string, ts.ObjectLiteralExpression>();
