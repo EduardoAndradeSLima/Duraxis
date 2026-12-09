@@ -2,6 +2,15 @@
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
 
+## 1.0.3
+
+### Patch Changes
+
+- Updated dependencies [a5b7086]
+  - @duraxis/core@1.1.0
+  - @duraxis/migrations@1.0.1
+  - @duraxis/orm@1.0.1
+
 ## 1.0.2
 
 ### Patch Changes
