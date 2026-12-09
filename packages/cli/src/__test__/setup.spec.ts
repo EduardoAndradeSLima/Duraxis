@@ -20,7 +20,7 @@ import { loadConfig, importFile } from "../config.js";
 import { detectProject, selectManager } from "../init/project-detector.js";
 import { commands, helpText } from "../registry/command-registry.js";
 import { parseCommand } from "../registry/argument-parser.js";
-import { satisfies } from "../dependencies/version-compatibility.js";
+import { compare, satisfies } from "../dependencies/version-compatibility.js";
 import { RegistryClient } from "../dependencies/registry-client.js";
 import { resolveDependencies } from "../dependencies/dependency-resolver.js";
 import { addFile, executeFiles, type FilePlan } from "../filesystem/file-plan.js";
@@ -119,11 +119,68 @@ describe("registry and version ranges", () => {
     ["1.2.9", "~1.2.3", true],
     ["1.3.0", "~1.2.3", false],
     ["2.1.0", "1.x || 2.x", true],
+    ["2.0.0-alpha.1", "^1.0.0", false],
+    ["1.3.0-rc.1", "~1.2.3", false],
+    ["1.0.1-alpha.1", "^1.0.0", false],
+    ["1.0.0-alpha.1", "*", false],
+    ["1.0.0-alpha.2", ">=1.0.0-alpha.1 <2.0.0", true],
+    ["1.5.0", ">=1.0.0-alpha.1 <2.0.0", true],
+    ["2.0.0-alpha.1", ">=1.0.0-alpha.1 <2.0.0", false],
+    ["1.0.1-alpha.1", ">=1.0.0-alpha.1 <2.0.0", false],
+    ["1.2.3-beta.2", "^1.2.3-beta.1", true],
+    ["1.2.4-alpha.1", "^1.2.3-beta.1", false],
+    ["1.2.4", "^1.2.3-beta.1", true],
+    ["2.0.0-alpha.1", "^1.0.0 <=2.0.0-alpha.5", false],
+    ["2.0.0-alpha.1", ">1 <=2.0.0-alpha.5", false],
+    ["1.2.0-alpha.1", "<1.2.x >=1.2.0-alpha.0", false],
+    ["2.0.0-alpha.1", "^1.0.0 || ^2.0.0-alpha.1", true],
+    ["0.0.3-beta.2", "^0.0.3-beta.1", true],
+    ["0.0.4-alpha.1", "^0.0.3-beta.1", false],
   ] as const)("checks %s against %s", (actual, range, expected) =>
     expect(satisfies(actual, range)).toBe(expected),
   );
-  it("rejects unsupported ranges rather than guessing", () =>
-    expect(() => satisfies("1.0.0", "workspace:*")).toThrow("Unsupported"));
+  it("compares SemVer prerelease identifiers by numeric and ASCII precedence", () => {
+    expect(compare("1.0.0-alpha", "1.0.0-alpha.1")).toBeLessThan(0);
+    expect(compare("1.0.0-alpha.1", "1.0.0-alpha.beta")).toBeLessThan(0);
+    expect(compare("1.0.0-beta.2", "1.0.0-beta.11")).toBeLessThan(0);
+    expect(compare("1.0.0-A", "1.0.0-a")).toBeLessThan(0);
+    expect(compare("1.0.0-alpha.1", "1.0.0-alpha-2")).toBeLessThan(0);
+    expect(compare("1.0.0-rc.1", "1.0.0")).toBeLessThan(0);
+  });
+  it("rejects unsupported ranges rather than guessing", () => {
+    expect(() => satisfies("1.0.0", "workspace:*")).toThrow("Unsupported");
+    expect(() => satisfies("1.0.0-alpha.1", "^1.0.0 workspace:*")).toThrow("Unsupported");
+  });
+  it("does not resolve breaking major prereleases for caret peer ranges under --prerelease", async () => {
+    const request: typeof fetch = async (url) =>
+      Response.json(
+        String(url).includes("orm")
+          ? {
+              versions: {
+                "1.0.0": {
+                  engines: { node: ">=24" },
+                  peerDependencies: { "@duraxis/core": "^1.0.0" },
+                },
+              },
+            }
+          : {
+              versions: {
+                "1.0.0": { engines: { node: ">=24" } },
+                "1.2.0": { engines: { node: ">=24" } },
+                "2.0.0-alpha.1": { engines: { node: ">=24" } },
+              },
+            },
+      );
+    expect(
+      await resolveDependencies(
+        ["@duraxis/orm", "@duraxis/core"],
+        {},
+        new RegistryClient(undefined, request),
+        true,
+        "24.15.0",
+      ),
+    ).toEqual({ "@duraxis/orm": "1.0.0", "@duraxis/core": "1.2.0" });
+  });
   it("resolves latest compatible stable versions and checks peer constraints", async () => {
     const request: typeof fetch = async () =>
       Response.json({
