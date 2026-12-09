@@ -31,6 +31,23 @@ export class OperationOwner {
 
     this.storage = {
       capabilities: storage.capabilities,
+      ...(storage.hasCached ? { hasCached: storage.hasCached.bind(storage) } : {}),
+      ...(storage.getRange
+        ? ({
+            getRange: (key, range, options) =>
+              this.track(
+                () =>
+                  storage.getRange!(key, range, {
+                    ...options,
+                    signal: options.signal
+                      ? AbortSignal.any([this.signal, options.signal])
+                      : this.signal,
+                    maxBytes: Math.min(maxReadBytes, options.maxBytes ?? maxReadBytes),
+                  }),
+                Math.min(maxReadBytes, range.length) * 3,
+              ),
+          } satisfies Partial<StorageDriver>)
+        : {}),
       get: (key, options) =>
         this.track(
           async () => {

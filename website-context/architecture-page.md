@@ -19,3 +19,10 @@ Memory is process-local and volatile. Disk owns a local directory and journal. S
 ## Explore the mechanisms
 
 Read [publication](../docs/architecture/conditional-publication.md), [B+Trees](../docs/architecture/bplus-tree.md), [aggregation](../docs/architecture/aggregation-engine.md), [record ownership](../docs/architecture/distributed-locks.md) and [security](../docs/architecture/security-architecture.md). Semantic assets: architecture-overview, storage-architecture, transaction-flow, query-engine. These identifiers prescribe concepts, not appearance.
+
+Current optimizer implementation adds cost-based access ranking, collection-aware statistics
+maintenance and adaptive complete/index/segmented-field retrieval. Segmented storage
+is an optional V1 document encoding; all manifests remain format 1. Entity relationship bindings
+remain complete. See [query optimization](../docs/queries/optimization.md) for supported behavior,
+configuration and upgrade requirements. The published-baseline capability catalog remains a
+record of its stated revision; this working-tree addition is prepared for release through Changesets.

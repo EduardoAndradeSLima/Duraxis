@@ -8,6 +8,8 @@
 
 Volatile, process-local implementation of `StorageDriver` for tests and development. Data is lost when the instance is discarded or the process exits. Separate instances do not share data.
 
+Optional query optimization and adaptive retrieval are described in the [query optimization guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/queries/optimization.md).
+
 ## Installation
 
 ```bash

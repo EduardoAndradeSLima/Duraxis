@@ -32,6 +32,17 @@ Engine/extension or supporting type. [Declaration](../../packages/storage/src/ty
 function assertWriteCondition(value: unknown): asserts value is WriteCondition;
 ```
 
+## captureStorageRange
+
+Engine/extension or supporting type. [Declaration](../../packages/storage/src/utils/storage-range.ts).
+
+```ts
+function captureStorageRange(
+  range: StorageRange,
+  options: StorageRangeReadOptions,
+): { range: StorageRange; options: StorageRangeReadOptions };
+```
+
 ## captureWriteCondition
 
 Engine/extension or supporting type. [Declaration](../../packages/storage/src/types/storage-options.ts).
@@ -82,7 +93,17 @@ export interface StorageDriver {
   readonly capabilities?: {
     readonly boundedReads: boolean;
     readonly singleRuntime?: boolean;
+    readonly costProfile?: "memory" | "disk" | "s3";
+    readonly authenticatedRanges?: boolean;
+    readonly maxReadAttempts?: number;
   };
+  getRange?(
+    key: string,
+    range: StorageRange,
+    options: StorageRangeReadOptions,
+  ): Promise<StorageRangeObject | null>;
+  /** Synchronous cache observation only; never initiates I/O. */
+  hasCached?(key: string): boolean;
   iterate?(prefix: string, options?: StorageIterationOptions): AsyncIterable<StorageObjectInfo>;
   iterateInventory?(
     prefix: string,
@@ -172,6 +193,8 @@ Engine/extension or supporting type. [Declaration](../../packages/storage/src/ty
 
 ```ts
 export interface StorageObject {
+  readonly physicalRequests?: number;
+  readonly physicalBytesRead?: number;
   readonly data: Uint8Array;
   readonly version: string;
 }
@@ -189,6 +212,47 @@ export interface StorageObjectInfo {
 }
 ```
 
+## StorageRange
+
+Engine/extension or supporting type. [Declaration](../../packages/storage/src/contracts/storage-driver.interface.ts).
+
+```ts
+export interface StorageRange {
+  readonly offset: number;
+  readonly length: number;
+}
+```
+
+## StorageRangeObject
+
+Engine/extension or supporting type. [Declaration](../../packages/storage/src/contracts/storage-driver.interface.ts).
+
+```ts
+export interface StorageRangeObject extends StorageObject {
+  readonly offset: number;
+  readonly objectSize: number;
+  readonly physicalBytesRead: number;
+}
+```
+
+## StorageRangeReadOptions
+
+Engine/extension or supporting type. [Declaration](../../packages/storage/src/contracts/storage-driver.interface.ts).
+
+```ts
+/** The digest must originate from an authenticated immutable reference/directory. */
+export interface StorageRangeReadOptions extends StorageReadOptions {
+  readonly expectedDigest?: string;
+  /** Authenticated selected subranges; intervening coalesced gap bytes are opaque. */
+  readonly segments?: readonly {
+    readonly offset: number;
+    readonly length: number;
+    readonly digest: string;
+  }[];
+  readonly expectedVersion?: string;
+}
+```
+
 ## StorageReadOptions
 
 Engine/extension or supporting type. [Declaration](../../packages/storage/src/contracts/storage-driver.interface.ts).
@@ -198,6 +262,20 @@ export interface StorageReadOptions {
   readonly signal?: AbortSignal;
   readonly maxBytes?: number;
 }
+```
+
+## verifyStorageRange
+
+Engine/extension or supporting type. [Declaration](../../packages/storage/src/utils/storage-range.ts).
+
+```ts
+function verifyStorageRange(
+  data: Uint8Array,
+  range: StorageRange,
+  options: StorageRangeReadOptions,
+  version: string,
+  size: number,
+): void;
 ```
 
 ## WriteCondition

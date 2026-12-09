@@ -68,7 +68,7 @@ function normalizedCatalog(
 }
 
 function validateManifest(manifest: Manifest, keys: StorageKeyManager): void {
-  if (manifest.format != 1) throw new Error("Invalid Duraxis manifest format");
+  if (manifest.format !== 1) throw new Error("Invalid Duraxis manifest format");
 
   if (manifest.transactionId != "" && !TRANSACTION_ID.test(manifest.transactionId))
     throw new Error("Invalid manifest transaction ID");
@@ -110,7 +110,7 @@ function validateManifest(manifest: Manifest, keys: StorageKeyManager): void {
 function payload(manifest: Manifest) {
   return {
     identity: "duraxis.stable.manifest",
-    format: 1 as const,
+    format: manifest.format,
     transactionId: manifest.transactionId,
     commitHead: manifest.commitHead,
     primaryRoot: manifest.primaryRoot,
@@ -146,7 +146,7 @@ function decodeDataManifest(bytes: Uint8Array, keys = new StorageKeyManager()): 
 
   if (
     parsed.identity !== "duraxis.stable.manifest" ||
-    parsed.format != 1 ||
+    parsed.format !== 1 ||
     typeof parsed.transactionId != "string" ||
     (parsed.commitHead != null && typeof parsed.commitHead != "string") ||
     (parsed.primaryRoot != null && typeof parsed.primaryRoot != "string") ||
@@ -176,7 +176,7 @@ function decodeDataManifest(bytes: Uint8Array, keys = new StorageKeyManager()): 
   }
 
   const manifest: Manifest = {
-    format: 1,
+    format: parsed.format,
     transactionId: parsed.transactionId,
     commitHead: parsed.commitHead!,
     primaryRoot: parsed.primaryRoot!,

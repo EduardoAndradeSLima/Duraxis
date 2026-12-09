@@ -8,6 +8,8 @@
 
 Entity mapping, repositories, queries, relations and transactions on `@duraxis/core`. Requires Node.js 24.15.0 or newer and a storage driver.
 
+Optional query optimization and adaptive retrieval are described in the [query optimization guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/queries/optimization.md).
+
 ## Joined queries
 
 ```ts

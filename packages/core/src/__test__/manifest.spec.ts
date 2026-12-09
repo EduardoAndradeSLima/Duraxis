@@ -3,6 +3,8 @@ import { MemoryStorageDriver } from "@duraxis/storage-memory";
 
 import { emptyManifest, encodeManifest, decodeManifest, MANIFEST_KEY } from "../commit/manifest.js";
 
+import { sha256 } from "../integrity/integrity.js";
+
 import { DuraxisDatabase } from "../database/duraxis-database.js";
 
 const encoder = new TextEncoder();
@@ -127,3 +129,22 @@ it("rejects beta data-only manifests without rewriting the authoritative object"
   expect((await storage.get(MANIFEST_KEY))?.data).toEqual(beta);
   await db.close();
 });
+
+// Recompute both checksums so rejection tests version support, rather than tampering.
+it.each([0, 2, 3, "1"])(
+  "rejects unsupported manifest version %s on encode and decode",
+  (format) => {
+    expect(() => encodeManifest({ ...emptyManifest(), format } as never)).toThrow(
+      "manifest format",
+    );
+    const head = JSON.parse(decoder.decode(encodeManifest(emptyManifest())));
+    const { checksum: _manifestChecksum, ...manifest } = head.manifest;
+    manifest.format = format;
+    head.manifest = { ...manifest, checksum: sha256(encoder.encode(JSON.stringify(manifest))) };
+    const { checksum: _controlChecksum, ...control } = head;
+    const bytes = encoder.encode(
+      JSON.stringify({ ...control, checksum: sha256(encoder.encode(JSON.stringify(control))) }),
+    );
+    expect(() => decodeManifest(bytes)).toThrow("Invalid Duraxis manifest metadata");
+  },
+);

@@ -74,6 +74,72 @@ async function setup(entities: readonly EntityClass[] = [Product, Event]) {
   };
 }
 describe("generated partial entity persistence", () => {
+  it("saves a physically projected segmented entity without overwriting unselected values", async () => {
+    const storage = new MemoryStorageDriver();
+    const database = new DuraxisDatabase({
+      storage,
+      recordFormat: "segmented",
+      optimizer: { strategy: "cost-based", statistics: { autoAnalyze: false, persist: false } },
+    });
+    const orm = new DuraxisORM({ database, entities: [Product], schema: { mode: "create" } });
+    await orm.initialize();
+    try {
+      const repository = orm.getRepository(Product);
+      const original = await repository.save({ name: "large".repeat(60000), price: 42, stock: 7 });
+      const before = storage.getMetrics();
+      const partial = await repository
+        .createQueryBuilder()
+        .select(["price"])
+        .where("id", "eq", original.id)
+        .getOne();
+      expect(partial).not.toBeNull();
+      expect(Object.keys(partial!).sort()).toEqual(["id", "price"]);
+      expect(storage.getMetrics().bytesRead - before.bytesRead).toBeLessThan(30000);
+      partial!.price = 43;
+      const saved = await repository.save(partial!);
+      expect(saved).toMatchObject({
+        name: original.name,
+        stock: 7,
+        price: 43,
+        reference: original.reference,
+        createdAt: original.createdAt,
+      });
+      expect(
+        (await repository.createQueryBuilder().where("id", "eq", original.id).getOne())?.name,
+      ).toBe(original.name);
+    } finally {
+      await orm.close();
+    }
+  });
+  it("safely saves a logically projected entity with the CBO enabled", async () => {
+    const database = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      optimizer: { strategy: "cost-based", storageProfile: "memory" },
+    });
+    const orm = new DuraxisORM({ database, entities: [Product], schema: { mode: "create" } });
+    await orm.initialize();
+    try {
+      const repository = orm.getRepository(Product);
+      const original = await repository.save({ name: "Notebook", price: 3500, stock: 7 });
+      await database.analyze("generated_products");
+      const partial = await repository.createQueryBuilder().select(["name"]).getOne();
+      expect(partial).not.toBeNull();
+      expect(Object.keys(partial!)).toEqual(["id", "name"]);
+      partial!.name = "Renamed";
+      const saved = await repository.save(partial!);
+      expect(saved).toMatchObject({
+        id: original.id,
+        name: "Renamed",
+        price: 3500,
+        stock: 7,
+        active: true,
+        reference: original.reference,
+        createdAt: original.createdAt,
+      });
+    } finally {
+      await orm.close();
+    }
+  });
   it("saves plain objects and returns complete entities with defaults, generated fields and dates", async () => {
     const { orm, database, tick } = await setup();
     const repository: Repository<Product> = orm.getRepository(Product);

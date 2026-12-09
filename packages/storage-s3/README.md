@@ -8,6 +8,8 @@
 
 Use conditional Amazon S3 objects beneath the Duraxis engine. Part of Duraxis, the embedded database framework for TypeScript. S3StorageDriver, S3StorageDriverOptions, conditional object operations, metrics and lifecycle.
 
+Optional query optimization and adaptive retrieval are described in the [query optimization guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/queries/optimization.md).
+
 ## Installation
 
 ```bash
@@ -39,7 +41,7 @@ try {
 
 [Start with the application guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/storage/amazon-s3.md). [Detailed API and operational conditions](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/s3-details.md) preserve the full contract, including lifecycle, format compatibility, resource limits and recovery. [Public exports and return types](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/storage-s3-api.md) distinguish application entry points from extension APIs.
 
-This quick start opens live storage when queried. Provision a supported bucket and IAM credentials through the normal provider chain. Use one owning runtime per namespace. IAM must cover the encoded physical root and sibling runtime claim. Reconcile uncertain mutations; interruption retains ownership and requires offline reconstruction, never deletion of the claim. Format 2 is required; destructive distributed GC is unsupported.
+This quick start opens live storage when queried. Provision a supported bucket and IAM credentials through the normal provider chain. Use one owning runtime per namespace. IAM must cover the encoded physical root and sibling runtime claim. Reconcile uncertain mutations; interruption retains ownership and requires offline reconstruction, never deletion of the claim. Stable V1 physical envelopes are required. Destructive distributed GC is unsupported.
 
 ## Existing documentation anchors
 

@@ -5,6 +5,8 @@ import type { QueryOperator } from "./operators.js";
 import type { QueryRow } from "../predicate.js";
 import { encodeScalar } from "../../../indexes/index-key.js";
 import { PrimaryKeyValue } from "../../../generation/primary-key.js";
+import { primaryIdentity } from "../../../generation/primary-key.js";
+import type { DocumentRecord } from "../../../catalog/collection-schema.js";
 
 export class PrimaryKeyOnlyScan implements QueryOperator {
   public readonly name: string = "PrimaryKeyOnlyScan";
@@ -107,38 +109,56 @@ export class LateMaterialization implements QueryOperator {
 
     let candidateBytes = 0;
     let ids: PrimaryKeyValue[] = [];
+    const available = new Map<string, DocumentRecord>();
 
     const identity = (id: PrimaryKeyValue) =>
       id instanceof Date ? `d${id.getTime()}` : `${typeof id}:${id}`;
+
     async function* fetch(): AsyncIterable<QueryRow> {
       const rows = new Map<string, QueryRow>();
+
       let bytes = 0;
-      for await (const row of context.getDocumentsMany(collection, ids)) {
+
+      for await (const row of context.getDocumentsMany(collection, ids, false, available)) {
         bytes += estimateBytes(row);
         memory.resize({ workingBytes: bytes });
+
         context.metrics.lateMaterializationFetches++;
         rows.set(identity(row.id), row);
       }
+
       for (const id of ids) {
         const row = rows.get(identity(id));
+
         if (!row) throw new Error("Index references missing document");
+
         yield row;
       }
+
       memory.resize({});
     }
+
     const collection = this.collection;
+
     try {
       for await (const candidate of this.input.execute(context)) {
-        candidateBytes += String(candidate.id).length * 2 + 64;
+        candidateBytes += String(candidate.id).length * 2 + 64 + estimateBytes(candidate.document);
+
         candidateMemory.resize({ workingBytes: candidateBytes });
+
         ids.push(candidate.id);
+
+        available.set(primaryIdentity(candidate.id), candidate.document);
+
         if (ids.length === 32) {
           yield* fetch();
           ids = [];
+          available.clear();
           candidateBytes = 0;
           candidateMemory.resize({});
         }
       }
+
       if (ids.length) yield* fetch();
     } finally {
       scope.close();

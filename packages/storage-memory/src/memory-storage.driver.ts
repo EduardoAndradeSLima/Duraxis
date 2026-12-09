@@ -3,6 +3,11 @@ import {
   assertStorageKey,
   captureWriteCondition,
   storageDataView,
+  captureStorageRange,
+  verifyStorageRange,
+  type StorageRange,
+  type StorageRangeReadOptions,
+  type StorageRangeObject,
   type StorageDriver,
   type StorageObject,
   type StorageObjectInfo,
@@ -26,7 +31,11 @@ export interface MemoryStorageOptions {
 }
 
 export class MemoryStorageDriver implements StorageDriver {
-  public readonly capabilities = Object.freeze({ boundedReads: true });
+  public readonly capabilities = Object.freeze({
+    boundedReads: true,
+    costProfile: "memory" as const,
+    authenticatedRanges: true,
+  });
   private readonly entries = new Map<string, MemoryEntry>();
 
   private versionCounter = 0n;
@@ -87,10 +96,46 @@ export class MemoryStorageDriver implements StorageDriver {
 
     return !entry
       ? null
-      : {
-          data: new Uint8Array(entry.data),
-          version: entry.version,
-        };
+      : Object.defineProperty(
+          {
+            data: new Uint8Array(entry.data),
+            version: entry.version,
+          },
+          "physicalBytesRead",
+          { value: entry.data.byteLength },
+        );
+  }
+
+  public async getRange(
+    key: string,
+    range: StorageRange,
+    options: StorageRangeReadOptions,
+  ): Promise<StorageRangeObject | null> {
+    assertStorageKey(key);
+    ({ range, options } = captureStorageRange(range, options));
+
+    (this.metrics as { reads: number }).reads++;
+
+    const entry = this.entries.get(key);
+
+    if (!entry) return null;
+
+    if (range.offset + range.length > entry.data.byteLength)
+      throw new StorageError("Storage range exceeds object", "CORRUPTION");
+
+    const data = entry.data.slice(range.offset, range.offset + range.length);
+
+    (this.metrics as { bytesRead: number }).bytesRead += data.byteLength;
+
+    verifyStorageRange(data, range, options, entry.version, entry.data.byteLength);
+
+    return {
+      data,
+      version: entry.version,
+      offset: range.offset,
+      objectSize: entry.data.byteLength,
+      physicalBytesRead: data.byteLength,
+    };
   }
 
   public async put(key: string, data: Uint8Array, options: WriteOptions): Promise<WriteResult> {

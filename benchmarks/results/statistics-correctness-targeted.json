@@ -1,0 +1,143 @@
+{
+  "runtime": "v26.13.1",
+  "driver": "memory",
+  "provider": "memory",
+  "recordEncodings": "segmented",
+  "refresh": {
+    "elapsedMs": 28.442240999999967,
+    "requests": 63,
+    "writes": 1,
+    "confidence": 0.6340693443263825,
+    "maintenance": {
+      "queuedCollections": 0,
+      "analyzingCollections": 0,
+      "persistencePending": false,
+      "lastFailure": null
+    }
+  },
+  "formatWrites": [
+    {
+      "recordFormat": "json",
+      "records": [1045, 102421, 1048597, 10261],
+      "objectCount": 4,
+      "totalRecordBytes": 1162324,
+      "adapterWrites": 27,
+      "adapterBytesWritten": 1177303,
+      "elapsedMs": 62.30628200000001
+    },
+    {
+      "recordFormat": "segmented",
+      "records": [10563, 102727, 1048907, 1343],
+      "objectCount": 4,
+      "totalRecordBytes": 1163540,
+      "adapterWrites": 27,
+      "adapterBytesWritten": 1179681,
+      "elapsedMs": 37.40471199999999
+    }
+  ],
+  "analysis": {
+    "elapsedMs": 66.83417400000002,
+    "requests": 203,
+    "bytes": 5702141,
+    "writes": 2,
+    "sampleSize": 54,
+    "estimatedCount": 70,
+    "exact": false,
+    "confidence": 0.6340693443263825
+  },
+  "results": [
+    {
+      "name": "covering-aggregate",
+      "repeats": 10,
+      "warmup": 20,
+      "queriesPerOperation": 1,
+      "latencyMs": {
+        "p50": 4.033852999999908,
+        "p95": 5.125252000000046,
+        "p99": 5.125252000000046
+      },
+      "requestsPerOperation": 4,
+      "physicalBytesPerOperation": 6468,
+      "planningMsPerOperation": 0.4566600000000108,
+      "indexOnlyExecutions": 10,
+      "cpuMicros": 56563,
+      "samplesMs": [
+        3.5568829999999707, 3.9534190000000535, 5.041794000000095, 4.116050000000087,
+        4.033852999999908, 4.755235999999968, 5.125252000000046, 3.700819000000024,
+        3.710958000000005, 4.55824999999993
+      ]
+    },
+    {
+      "name": "covering-left-join",
+      "repeats": 10,
+      "warmup": 20,
+      "queriesPerOperation": 1,
+      "latencyMs": {
+        "p50": 8.765926000000036,
+        "p95": 10.760514000000057,
+        "p99": 10.760514000000057
+      },
+      "requestsPerOperation": 13,
+      "physicalBytesPerOperation": 51474,
+      "planningMsPerOperation": 0.6865596000000096,
+      "indexOnlyExecutions": 20,
+      "cpuMicros": 118345,
+      "samplesMs": [
+        8.812344999999937, 10.760514000000057, 8.765926000000036, 8.259291000000076,
+        10.596012000000087, 7.830363000000034, 8.155152999999927, 9.781299999999987,
+        7.86391900000001, 9.470238000000109
+      ]
+    },
+    {
+      "name": "cursor-continuation",
+      "repeats": 10,
+      "warmup": 20,
+      "queriesPerOperation": 1,
+      "latencyMs": {
+        "p50": 2.1596130000000358,
+        "p95": 3.7738489999999274,
+        "p99": 3.7738489999999274
+      },
+      "requestsPerOperation": 2,
+      "physicalBytesPerOperation": 2698,
+      "planningMsPerOperation": 0.3804207000000133,
+      "indexOnlyExecutions": 10,
+      "cpuMicros": 27271,
+      "samplesMs": [
+        2.12854399999992, 2.1691820000000916, 1.9997289999998884, 2.845209000000068,
+        2.273721000000023, 2.1527710000000297, 3.7738489999999274, 2.1596130000000358,
+        2.0768060000000332, 2.733776999999918
+      ]
+    },
+    {
+      "name": "four-concurrent-projections",
+      "repeats": 10,
+      "warmup": 20,
+      "queriesPerOperation": 4,
+      "latencyMs": {
+        "p50": 3.4818010000001323,
+        "p95": 6.080651999999873,
+        "p99": 6.080651999999873
+      },
+      "requestsPerOperation": 12,
+      "physicalBytesPerOperation": 31072,
+      "planningMsPerOperation": 0.3926898999999821,
+      "indexOnlyExecutions": 0,
+      "cpuMicros": 44933,
+      "samplesMs": [
+        3.5796980000000076, 3.930186000000049, 3.4818010000001323, 3.1982819999998355,
+        6.080651999999873, 4.508807999999817, 3.308179999999993, 3.271390999999994,
+        3.3034620000000814, 3.7558539999999994
+      ]
+    }
+  ],
+  "mutations": {
+    "count": 20,
+    "elapsedMs": 119.96824599999991,
+    "requests": 195,
+    "writes": 175,
+    "confidenceBefore": 0.6340693443263825,
+    "confidenceAfter": 0.4034986736622434,
+    "statistics": "available"
+  }
+}

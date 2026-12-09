@@ -1,5 +1,60 @@
 # Benchmarks
 
+## Storage-aware optimizer
+
+After building, run `pnpm bench optimizer`. Set `BENCH_OPTIMIZER=rule-based|cost-based|shadow`,
+`BENCH_DRIVER=memory|disk|s3-fixture`, `BENCH_SIZE`, `BENCH_REPEATS`, `BENCH_WARMUP`,
+`BENCH_WORKLOAD` and `BENCH_DOCUMENT_BYTES`. Compare strategies sequentially with identical
+settings. Automatic refresh and persistence are disabled for this controlled access-plan suite;
+explicit analysis overhead is reported separately. End-to-end EXPLAIN includes snapshot
+acquisition; optimizer planning excludes it. Historical rollout results and their regressions
+remain in `results/optimizer-rollout.json` and the dated engineering report.
+
+`node --expose-gc benchmarks/stabilization.mjs` compiles the four optimizer delivery baselines
+in disposable directories and reuses these suites sequentially against the built working tree.
+It writes `results/stabilization-qualification.json`, including actual bundle hashes, latency
+samples, CPU, process memory samples, resource peaks, physical I/O and materialization counters.
+Defaults are 80 optimizer records, 20 samples, 10 warmups and adaptive sizes 1 KiB, 100 KiB and
+1 MiB. `BENCH_REPEATS`, `BENCH_WARMUP`, `BENCH_SIZES`, `BENCH_COMMITS`, `BENCH_SUITES` and
+`BENCH_OUTPUT` select reproducible subsets. Historical Core bundles share current storage
+drivers. Pre-adaptive commits run supported JSON configurations; segmented execution at
+`a59d69c` used manifest V2 and is historical evidence only. The V1 comparison uses `32befd8`.
+Pipeline runs include segmented and mixed snapshots, writer changes and refresh after mutations;
+`BENCH_MIXED=1` also selects mixed snapshots when invoking `optimizer-workloads.mjs` directly.
+Short-run tail percentiles are descriptive, and SDK fixture results are local measurements.
+
+The recorded [stabilization qualification](results/stabilization-qualification.json) contains
+75 runs and 2,122 measured cases; the [summary](results/stabilization-summary.json) retains all
+comparisons. Across 864 matched adaptive cases, requests and bytes were unchanged; median
+p50 ratios by driver/profile were 0.97–1.03 versus `32befd8`. Individual short-run cases reached
+1.80x and remain in the data. A 25.9% JSON/Rule-Based S3 fixture slowdown did not reproduce in
+[three alternating follow-up rounds](results/stabilization-followups.json) of 100 samples:
+median round p50 was 2.110 ms before and 1.892 ms after, with five requests and 110,620 bytes
+in both implementations. Early optimizer baselines shared the host with validation; avoid
+interpreting their apparent speedups as isolated code effects. No universal CBO speedup or
+live AWS result is claimed.
+
+`node --expose-gc benchmarks/adaptive-materialization.mjs` compares complete reads, adaptive
+reads and a selective control across 1 KiB, 10 KiB, 100 KiB, 1 MiB and 2 MiB records;
+0.1%, 1%, 5%, 10%, 25%, 50%, 90% and 100% selected payload ratios; contiguous and fragmented
+field placement; cold directories and warm caches. `BENCH_DRIVER` chooses Memory, Disk or
+`s3-fixture`. `BENCH_SIZES`, `BENCH_REPEATS`, `BENCH_WARMUP`, `BENCH_INITIAL_WARMUP` and `BENCH_OUTPUT`
+configure the run. Artifacts identify the Core bundle and benchmark source by SHA-256.
+The selective control explicitly zeros request coefficients to measure the range alternative;
+it is a diagnostic comparison, not the production profile. Cold reads include the directory
+request; repeated reads use the same bounded directory cache. OS caches remain uncontrolled.
+
+The matrix records samples, p50/p95/p99, throughput, CPU, before/after process memory, accounted
+working-memory peak, actual native physical bytes/requests, directory reuse, coalesced gaps
+and write bytes. The fixture separately records actual GET commands and response bytes.
+`BENCH_LATENCY_MS` and `BENCH_BYTES_PER_MS` add explicit synthetic transport delays. They are
+simulations, never AWS measurements. `BENCH_PROFILE_JSON` supplies explicit relative coefficients
+for calibration; `BENCH_REQUEST_PRICE_USD` and `BENCH_TRANSFER_PRICE_PER_GB_USD` select an
+illustrative monetary objective without assuming provider prices. Relative profiles and supplied pricing must match the
+deployment before drawing economic conclusions. No live provider access or assumed prices
+are used. See the [qualification report](../docs/engineering-reports/adaptive-materialization-2026-12-08.md)
+for executed settings, tradeoffs and acceptance scope.
+
 Build first with `pnpm build`. Implementations remain in this directory, shared stress workloads in `scripts/stress`, and historical machine-readable measurements in `results`. Dated interpretation and baseline details are in [write-path review](../docs/engineering-reports/write-path-review-2026-12-01.md) and [security review](../docs/engineering-reports/security-review-2026-12-01.md). Historical measurements are preserved as recorded; missing metadata cannot be reconstructed reliably.
 
 | Domain                                            | Workload                                                  | Example after build                                            |
@@ -57,3 +112,21 @@ AWS network latency or real AWS service operations. OS caches are not forcibly f
 
 See [measured aggregation results](results/aggregates-2026-12-03.md) for the executed sizes,
 measurements, resource limits and reproducibility details.
+
+## Lifecycle, compatibility and recovery qualification
+
+`node --expose-gc benchmarks/optimizer-workloads.mjs` measures aggregate/JOIN/cursor pipelines,
+four concurrent projections, bounded analysis, relevant mutations and JSON/segmented write bytes.
+Choose `BENCH_DRIVER=memory|disk|s3-fixture`, `BENCH_REPEATS` and `BENCH_OUTPUT`. The SDK fixture
+is local. Analyses and per-record writes are measured separately from controlled query samples.
+
+`node scripts/check-segmented-compatibility.mjs` builds reference commit Core in a temporary
+directory, checks JSON compatibility and verifies that older runtimes can open and mutate mixed V1
+namespaces before rejecting segmented references. Set
+`BENCH_COMPAT_PERF=1` for three alternating rounds of 100 KB primary lookups (800 warmups and
+400 samples/case); `BENCH_COMPAT_OUTPUT` changes the performance artifact destination.
+`BENCH_PROFILE_DIR` enables separate 100 us inspector CPU captures of measured loops. Profiling
+overhead is excluded from the ordinary timing artifact. `node scripts/check-segmented-disk-recovery.mjs`
+qualifies closed Disk backup/restore, journal replay, interrupted/resumed conversion, integrity,
+checkpoint, GC and mixed V1 reopen in disposable directories. Neither command mutates an application
+database, publishes packages or uses cloud credentials.

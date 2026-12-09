@@ -8,6 +8,8 @@
 
 Persist self-contained services using exclusively owned local storage. Part of Duraxis, the embedded database framework for TypeScript. AsyncDiskStorageDriver.open, recoverAbandonedOwnership, conditional operations, durability and ownership option types.
 
+Optional query optimization and adaptive retrieval are described in the [query optimization guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/queries/optimization.md).
+
 ## Installation
 
 ```bash

@@ -1,0 +1,8 @@
+{
+  "baseline": "ca04bb15130837347f3b39de36c3fab097f6d257",
+  "oldRuntimeReadsAndWritesV1": true,
+  "oldRuntimeRejectsV2Reads": true,
+  "oldRuntimeRejectsV2Writes": true,
+  "writesDuringRejectedOperations": 0,
+  "newRuntimeReopensMixedV2": true
+}

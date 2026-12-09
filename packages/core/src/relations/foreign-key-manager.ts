@@ -379,8 +379,9 @@ export class ForeignKeyManager {
           const parsed = parseRecordKey(entry.key)!;
 
           if (
-            decodeDocument(await this.#primary.readObject(entry.ref))[relation.foreignKey.field] ===
-            (parentId instanceof Date ? parentId.toISOString() : parentId)
+            decodeDocument(await this.#primary.readObject(entry.ref, { document: true }))[
+              relation.foreignKey.field
+            ] === (parentId instanceof Date ? parentId.toISOString() : parentId)
           )
             remember(parsed.id);
         }

@@ -313,6 +313,19 @@ test("documentation uses the official branding header", () => {
   }
 });
 
+test("branding header always emits POSIX relative logo paths", () => {
+  assert.match(brandingHeader("README.md"), /src="assets\/logo\.svg"/);
+  assert.match(brandingHeader("docs/reference/core-api.md"), /src="\.\.\/\.\.\/assets\/logo\.svg"/);
+  assert.match(
+    brandingHeader("docs\\reference\\core-api.md"),
+    /src="\.\.\/\.\.\/assets\/logo\.svg"/,
+  );
+  assert.match(
+    brandingHeader("packages\\cli\\README.md"),
+    /src="https:\/\/raw\.githubusercontent\.com\/Joaopdiasventura\/Duraxis\/main\/assets\/logo\.svg"/,
+  );
+});
+
 test("published GA baseline keeps packages stable independently of experimental features", () => {
   const data = JSON.parse(readFileSync("website-context/capabilities.json", "utf8"));
   const manifest = JSON.parse(readFileSync("website-context/content-manifest.json", "utf8"));

@@ -7,6 +7,7 @@ import {
 import type { LogicalQuery, QueryOrder, QueryPredicate } from "../model/query.js";
 import type { PhysicalAccess } from "./physical-plan.js";
 import { PredicateAnalyzer, type FieldConstraint } from "./predicate-analyzer.js";
+import { rowCoverage } from "./relational-planning.js";
 
 export interface AccessCandidate {
   readonly access: PhysicalAccess;
@@ -129,6 +130,8 @@ export class AccessPathEnumerator {
         reason: "empty IN",
       });
     for (const index of schema.indexes) {
+      if (!rowCoverage({ ...query, where: predicate }, schema, index.name, [], analysis)) continue;
+
       const fields = indexFields(index);
       const prefix: IndexScalar[] = [];
 

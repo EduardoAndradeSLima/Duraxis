@@ -8,6 +8,13 @@
 
 Array-form select belongs to entity hydration and preserves its existing primary-key mapping rules. Object-form select maps output aliases to scalar property paths and works with addSelect and aggregate methods. Raw output has no synthetic primary key. Projected scalar values include null for missing/unmatched bindings. Unsafe or duplicate aliases are rejected at runtime and statically where practical. Declared JSON fields remain available through entity retrieval but are outside the scalar relational result model.
 
+The Cost-Based Optimizer can satisfy explicit entity projections from complete covering indexes,
+authenticated segmented fields, complete documents or combined retrieval. The same `select()`
+API determines the logical result; storage costs determine the physical strategy. Entity JOIN
+bindings remain complete for existing graph hydration. Qualified relational JOIN selections can
+use covering target indexes. Unselected entity fields remain intact when a partial entity is saved.
+See [adaptive materialization and compatibility](optimization.md).
+
 The [Workspace analytics example](../examples/analytics.ts) selects a scalar alias and counts comments in each node:
 
 ```ts

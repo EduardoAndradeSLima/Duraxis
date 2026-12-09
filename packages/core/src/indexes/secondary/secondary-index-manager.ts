@@ -380,7 +380,9 @@ export class SecondaryIndexManager {
       const previousRef = await this.primary.getReference(manifest, key);
 
       const previousData =
-        previousRef == null ? undefined : await this.primary.readObject(previousRef);
+        previousRef == null
+          ? undefined
+          : await this.primary.readObject(previousRef, { document: true });
 
       bytes +=
         512 +
@@ -431,7 +433,7 @@ export class SecondaryIndexManager {
       const values = valuesFor(
         schema,
         index,
-        decodeDocument(await this.primary.readObject(entry.ref)),
+        decodeDocument(await this.primary.readObject(entry.ref, { document: true })),
         parsed.id,
       );
 

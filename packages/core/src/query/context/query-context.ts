@@ -1,4 +1,8 @@
 import { evaluatePredicate } from "../executor/predicate.js";
+import type { LogicalQuery } from "../model/query.js";
+import { fieldRequirements } from "../planner/field-requirements.js";
+import type { RecordMaterializer } from "./record-materializer.js";
+import type { CollectionStatistics } from "../statistics/statistics.types.js";
 import type { QueryPredicate } from "../model/query.js";
 import { collectionSchemaSignature } from "../../catalog/collection-schema.js";
 import { IndexRequiredError, hasLogicalRange } from "../planner/access-policy.js";
@@ -17,7 +21,7 @@ import {
   type ResourceLimits,
   type ResourceReservation,
 } from "../../resources/resource-manager.js";
-import type { StorageDriver } from "@duraxis/storage";
+import { StorageError, type StorageDriver } from "@duraxis/storage";
 import type { Snapshot } from "../../commit/manifest.js";
 import {
   RECORD_PREFIX,
@@ -51,6 +55,24 @@ import {
 import type { QueryRow } from "../executor/predicate.js";
 
 export interface QueryMetrics {
+  physicalStorageRequests: number;
+  outputRows: number;
+  estimatedRows?: number;
+  estimatedPhysicalBytesRead?: number;
+  estimatedStorageRequests?: number;
+  physicalBytesRead: number;
+  fullDocumentReads: number;
+  projectedDocumentReads: number;
+  directoryReads: number;
+  directoryCacheHits: number;
+  rangeRequests: number;
+  projectedPhysicalBytesRead: number;
+  coalescedBytes: number;
+  fieldsDecoded: number;
+  materializationFallbacks: number;
+  combinedMaterializations: number;
+  lastMaterializationReason: string;
+  planningDurationMs: number;
   aggregateInputRows: number;
   aggregateOutputRows: number;
   groupsCreated: number;
@@ -103,6 +125,24 @@ function cloneWrites(
 }
 
 export class QueryContext {
+  private readBudget?: {
+    readonly requests: number;
+    readonly bytes: number;
+    readonly deadline: number;
+  };
+  private readonly recordStorage: StorageDriver;
+  private materializer?: RecordMaterializer;
+  private physicalFields?: Map<string, readonly string[] | undefined>;
+  private aliasFields?: Map<
+    string,
+    { readonly collection: string; readonly fields: readonly string[] | undefined }
+  >;
+  private collectionStatistics?: Map<
+    string,
+    readonly { readonly field: string; readonly averageBytes: number }[]
+  >;
+  private materializationMemory?: ResourceReservation;
+  private materializationRoot?: { readonly alias: string; readonly collection: string };
   public readonly resources: ResourceScope;
   public readonly limits: Readonly<ResourceLimits>;
   private readonly iteratorReservations: ResourceReservation[] = [];
@@ -122,6 +162,24 @@ export class QueryContext {
   private readonly cancellationReturns = new Set<() => Promise<unknown>>();
 
   public readonly metrics: QueryMetrics = {
+    physicalStorageRequests: 0,
+    outputRows: 0,
+    estimatedRows: undefined,
+    estimatedPhysicalBytesRead: undefined,
+    estimatedStorageRequests: undefined,
+    physicalBytesRead: 0,
+    fullDocumentReads: 0,
+    projectedDocumentReads: 0,
+    directoryReads: 0,
+    directoryCacheHits: 0,
+    rangeRequests: 0,
+    projectedPhysicalBytesRead: 0,
+    coalescedBytes: 0,
+    fieldsDecoded: 0,
+    materializationFallbacks: 0,
+    combinedMaterializations: 0,
+    lastMaterializationReason: "",
+    planningDurationMs: 0,
     aggregateInputRows: 0,
     aggregateOutputRows: 0,
     groupsCreated: 0,
@@ -158,7 +216,7 @@ export class QueryContext {
   public constructor(
     storage: StorageDriver,
     snapshot: Snapshot,
-    keys: StorageKeyManager,
+    private readonly keys: StorageKeyManager,
     private readonly options: QueryContextOptions = {},
   ) {
     this.snapshotValue = snapshot;
@@ -203,23 +261,66 @@ export class QueryContext {
     }
 
     const queryStorage: StorageDriver = {
+      capabilities: storage.capabilities,
+      ...(storage.hasCached ? { hasCached: storage.hasCached.bind(storage) } : {}),
+      ...(storage.getRange
+        ? ({
+            getRange: async (key, range, options) => {
+              const maxBytes = this.admitRead(range.length);
+
+              this.metrics.storageReads++;
+
+              const result = await storage.getRange!(key, range, {
+                ...options,
+                maxBytes: Math.min(options.maxBytes ?? range.length, maxBytes),
+                signal: options.signal
+                  ? AbortSignal.any([this.signal, options.signal])
+                  : this.signal,
+              });
+
+              this.metrics.storageBytes += result?.data.byteLength ?? 0;
+
+              this.assertReadCounters(result);
+
+              this.metrics.physicalBytesRead += result?.physicalBytesRead ?? 0;
+              this.metrics.physicalStorageRequests += result?.physicalRequests ?? 1;
+
+              return result;
+            },
+          } satisfies Partial<StorageDriver>)
+        : {}),
       put: storage.put.bind(storage),
       delete: storage.delete.bind(storage),
       list: storage.list.bind(storage),
       get: async (key, options) => {
+        const maxBytes = this.admitRead(options?.maxBytes ?? this.limits.maxStorageReadBytes);
         this.metrics.storageReads++;
 
-        const result = await storage.get(key, {
-          ...options,
-          signal: options?.signal ? AbortSignal.any([this.signal, options.signal]) : this.signal,
-        });
+        let result;
+
+        try {
+          result = await storage.get(key, {
+            ...options,
+            maxBytes,
+            signal: options?.signal ? AbortSignal.any([this.signal, options.signal]) : this.signal,
+          });
+        } catch (error) {
+          if (this.readBudget && error instanceof StorageError && error.code === "RESOURCE_LIMIT")
+            throw new ResourceExhaustedError("statisticsReadBytes", this.readBudget.bytes);
+
+          throw error;
+        }
 
         this.metrics.storageBytes += result?.data.byteLength ?? 0;
+        this.assertReadCounters(result);
+        this.metrics.physicalBytesRead += result?.physicalBytesRead ?? result?.data.byteLength ?? 0;
+        this.metrics.physicalStorageRequests += result?.physicalRequests ?? 1;
 
         return result;
       },
     };
 
+    this.recordStorage = queryStorage;
     this.nodeCache = new BPlusTreeNodeCache(
       new BPlusTreeNodeStore(queryStorage, keys),
       256,
@@ -274,6 +375,7 @@ export class QueryContext {
   public scanCollection(
     collection: string,
     options: {
+      readonly alias?: string;
       readonly direction?: "ASC" | "DESC";
       readonly limit?: number;
       readonly signal?: AbortSignal;
@@ -342,6 +444,11 @@ export class QueryContext {
     this.nodeCache.clear();
     this.writes.clear();
     this.pendingCollections.clear();
+    this.physicalFields?.clear();
+    this.aliasFields?.clear();
+    this.collectionStatistics?.clear();
+    this.materializationMemory?.release();
+    this.materializer = undefined;
     this.catalogValue.clear();
 
     this.snapshotValue = undefined;
@@ -411,9 +518,312 @@ export class QueryContext {
     return schema;
   }
 
+  public setAnalysisBudget(requests: number, bytes: number, durationMs: number): void {
+    const attempts = this.recordStorage.capabilities?.maxReadAttempts;
+
+    if (attempts !== undefined && (!Number.isSafeInteger(attempts) || attempts < 1))
+      throw new TypeError("Invalid driver read attempt bound");
+
+    this.readBudget = { requests, bytes, deadline: performance.now() + durationMs };
+  }
+
+  private assertReadCounters(
+    result: { readonly physicalBytesRead?: number; readonly physicalRequests?: number } | null,
+  ): void {
+    if (
+      result &&
+      [result.physicalBytesRead, result.physicalRequests].some(
+        (value) => value !== undefined && (!Number.isSafeInteger(value) || value < 0),
+      )
+    )
+      throw new TypeError("Invalid storage read counters");
+  }
+
+  public get supportsAuthenticatedRanges(): boolean {
+    return (
+      !!this.recordStorage.getRange && this.recordStorage.capabilities?.authenticatedRanges === true
+    );
+  }
+
+  private admitRead(requested: number): number {
+    this.assertActive();
+
+    const budget = this.readBudget;
+
+    if (!budget) return requested;
+
+    const attempts = this.recordStorage?.capabilities?.maxReadAttempts ?? 1;
+
+    if (this.metrics.physicalStorageRequests + attempts > budget.requests)
+      throw new ResourceExhaustedError("statisticsRequests", budget.requests);
+
+    if (performance.now() >= budget.deadline)
+      throw new ResourceExhaustedError("statisticsDuration", 0);
+
+    const overhead =
+      this.recordStorage?.capabilities?.costProfile === "disk"
+        ? 16396
+        : this.recordStorage?.capabilities?.costProfile === "s3"
+          ? 152
+          : 0;
+
+    const remaining =
+      Math.floor((budget.bytes - this.metrics.physicalBytesRead) / attempts) - overhead;
+
+    if (remaining < 1) throw new ResourceExhaustedError("statisticsReadBytes", budget.bytes);
+
+    return Math.min(requested, remaining);
+  }
+
+  public prepareMaterialization(
+    query: LogicalQuery,
+    materializer: RecordMaterializer,
+    statistics?: CollectionStatistics,
+    collections?: ReadonlyMap<string, CollectionStatistics>,
+  ): void {
+    this.assertActive();
+
+    this.materializationMemory ??= this.resources.reserve({});
+
+    const input = {
+      collection: query.collection,
+      alias: query.alias,
+      projection: query.projection,
+      where: query.where,
+      orderBy: query.orderBy,
+      joins: query.joins,
+      relational: query.relational,
+    };
+
+    this.materializationMemory.resize({
+      workingBytes:
+        estimateBytes(input, this.limits.maxQueryWorkingBytes, this.limits.maxDocumentDepth + 8) *
+          4 +
+        ((query.joins?.length ?? 0) + 1) * 1024,
+    });
+
+    const requirements = fieldRequirements(query, this.catalog);
+
+    this.materializationMemory.resize({
+      workingBytes:
+        estimateBytes(
+          requirements,
+          this.limits.maxQueryWorkingBytes,
+          this.limits.maxDocumentDepth + 8,
+        ) *
+          2 +
+        (collections?.size ?? 0) * 128,
+    });
+
+    this.physicalFields ??= new Map();
+    this.aliasFields ??= new Map();
+    this.collectionStatistics ??= new Map();
+
+    this.materializer = materializer;
+
+    this.materializationRoot = {
+      alias: query.alias ?? query.collection,
+      collection: query.collection,
+    };
+
+    this.physicalFields.clear();
+    this.aliasFields.clear();
+    this.collectionStatistics.clear();
+
+    const sizesByCollection = this.collectionStatistics;
+
+    const captureSizes = (name: string, value: CollectionStatistics) => {
+      if (value.schemaSignature !== collectionSchemaSignature(this.catalog.get(name))) return;
+
+      const wanted = new Set(
+        requirements
+          .filter((r) => r.collection === name && !r.requiresFullDocument)
+          .flatMap((r) => r.fields),
+      );
+
+      sizesByCollection.set(
+        name,
+        value.fields
+          .filter((field) => wanted.has(field.field))
+          .map(({ field, averageBytes }) => ({ field, averageBytes })),
+      );
+    };
+
+    for (const [name, value] of collections ?? []) captureSizes(name, value);
+
+    if (statistics) captureSizes(query.collection, statistics);
+
+    for (const requirement of requirements) {
+      const full =
+        requirement.requiresFullDocument ||
+        collectionSchemaSignature(this.snapshot.manifest.catalog.get(requirement.collection)) !==
+          collectionSchemaSignature(this.catalog.get(requirement.collection));
+
+      this.aliasFields.set(requirement.alias, {
+        collection: requirement.collection,
+        fields: full ? undefined : requirement.fields,
+      });
+
+      if (full) this.physicalFields.set(requirement.collection, undefined);
+      else if (!this.physicalFields.has(requirement.collection))
+        this.physicalFields.set(requirement.collection, requirement.fields);
+      else {
+        const previous = this.physicalFields.get(requirement.collection);
+
+        if (previous)
+          this.physicalFields.set(
+            requirement.collection,
+            [...new Set([...previous, ...requirement.fields])].sort(),
+          );
+      }
+    }
+  }
+
+  private fieldsFor(collection: string, alias?: string): readonly string[] | undefined {
+    const selected =
+      alias ??
+      (collection === this.materializationRoot?.collection
+        ? this.materializationRoot.alias
+        : undefined);
+
+    const requirement = selected === undefined ? undefined : this.aliasFields?.get(selected);
+
+    if (requirement) {
+      if (requirement.collection !== collection)
+        throw new Error("Materialization alias crosses collections");
+
+      return requirement.fields;
+    }
+
+    return this.physicalFields?.get(collection);
+  }
+
+  public async *sampleCollection(
+    collection: string,
+    count: number,
+    seed: number,
+  ): AsyncIterable<{ row?: QueryRow; weight: number }> {
+    this.begin();
+
+    const prefix = new TextEncoder().encode(`${RECORD_PREFIX}${collection}/`);
+    const upper = prefixSuccessor(prefix) ?? undefined;
+
+    let state = seed >>> 0;
+
+    const random = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 0x100000000;
+    };
+
+    try {
+      for (let draw = 0; draw < count; draw++) {
+        this.assertActive();
+
+        const sample = await this.primary.tree.sampleLeaf(
+          this.snapshot.manifest.primaryRoot,
+          prefix,
+          upper,
+          random,
+          { signal: this.signal, metrics: this.metrics },
+        );
+
+        if (!sample.entries.length) {
+          yield { weight: 0 };
+          continue;
+        }
+
+        const entry = sample.entries[Math.floor(random() * sample.entries.length)]!;
+        const parsed = parseRecordKey(new TextDecoder("utf-8", { fatal: true }).decode(entry.key));
+
+        if (!parsed || parsed.collection !== collection)
+          throw new Error("Invalid sampled collection entry");
+
+        const ref = new TextDecoder("utf-8", { fatal: true }).decode(entry.value);
+        const weight = Math.round(sample.entries.length / sample.probability);
+
+        if (!Number.isSafeInteger(weight) || weight < 1)
+          throw new ResourceExhaustedError("sampleWeight", Number.MAX_SAFE_INTEGER);
+
+        const document = await this.readRecord(collection, ref);
+
+        this.metrics.documentsRetrieved++;
+
+        yield { row: { id: parsed.id, document }, weight };
+      }
+    } finally {
+      this.end();
+    }
+  }
+
+  private async readRecord(
+    collection: string,
+    ref: string,
+    available?: DocumentRecord,
+    alias?: string,
+  ): Promise<DocumentRecord> {
+    const reference = this.keys.segmentedReference(ref);
+
+    const full = () =>
+      this.primary.readObject(ref, {
+        document: true,
+        maxBytes: reference
+          ? Math.min(reference.recordBytes, this.limits.maxStorageReadBytes)
+          : this.limits.maxDocumentBytes,
+      });
+
+    if (this.materializer) {
+      const fields = this.fieldsFor(collection, alias);
+
+      const usable =
+        reference && fields && available
+          ? Object.fromEntries(
+              Object.entries(available)
+                .filter(([field]) => fields.includes(field))
+                .map(([field, value]) => [
+                  field,
+                  value instanceof Date ? value.toISOString() : value,
+                ]),
+            )
+          : undefined;
+
+      const missing = fields && usable ? fields.filter((f) => !Object.hasOwn(usable, f)) : fields;
+
+      if (missing && missing.length === 0 && usable) {
+        this.metrics.indexOnlyExecutions++;
+        return usable;
+      }
+
+      const before = this.metrics.projectedDocumentReads;
+      const result = await this.materializer.read(
+        ref,
+        missing,
+        this.recordStorage,
+        this.keys,
+        this,
+        full,
+        this.collectionStatistics?.get(collection),
+      );
+
+      if (usable && Object.keys(usable).length && this.metrics.projectedDocumentReads > before)
+        this.metrics.combinedMaterializations++;
+
+      return usable ? { ...result, ...usable } : result;
+    }
+
+    this.metrics.fullDocumentReads++;
+
+    const result = decodeDocument(await full(), this.limits.maxDocumentBytes);
+
+    this.metrics.fieldsDecoded += Object.keys(result).length;
+    this.metrics.lastMaterializationReason = "complete read selected by execution plan";
+
+    return result;
+  }
+
   public async getDocument(
     collection: string,
     id: PrimaryKeyValue,
+    alias?: string,
   ): Promise<DocumentRecord | null> {
     this.assertActive();
     this.metrics.recordsExamined++;
@@ -422,22 +832,27 @@ export class QueryContext {
     const key = recordKey(collection, id);
     const pending = this.writes.get(key);
 
-    if (pending) return pending.type == "delete" ? null : decodeDocument(pending.data);
+    if (pending)
+      return pending.type == "delete"
+        ? null
+        : decodeDocument(pending.data, this.limits.maxDocumentBytes);
 
     this.metrics.primaryLookups++;
     this.metrics.documentsRetrieved++;
 
-    const bytes = await this.primary.read(this.snapshot.manifest, key, this.metrics);
+    const ref = await this.primary.getReference(this.snapshot.manifest, key, this.metrics);
 
     this.assertActive();
 
-    return bytes == null ? null : decodeDocument(bytes);
+    return ref == null ? null : this.readRecord(collection, ref, undefined, alias);
   }
 
   public async *getDocumentsMany(
     collection: string,
     ids: readonly PrimaryKeyValue[],
     keysOnly = false,
+    available?: ReadonlyMap<string, DocumentRecord>,
+    alias?: string,
   ): AsyncIterable<QueryRow> {
     this.begin();
 
@@ -457,7 +872,7 @@ export class QueryContext {
         else if (pending.type === "put")
           yield {
             id: parseRecordKey(key)!.id,
-            document: keysOnly ? {} : decodeDocument(pending.data),
+            document: keysOnly ? {} : decodeDocument(pending.data, this.limits.maxDocumentBytes),
           };
       }
 
@@ -495,10 +910,13 @@ export class QueryContext {
 
               context.metrics.documentsRetrieved++;
 
-              const document = decodeDocument(
-                await context.primary.readObject(entry.ref, {
-                  maxBytes: context.limits.maxDocumentBytes,
-                }),
+              const id = parseRecordKey(entry.key)!.id;
+
+              const document = await context.readRecord(
+                collection,
+                entry.ref,
+                available?.get(primaryIdentity(id)),
+                alias,
               );
 
               context.assertActive();
@@ -599,6 +1017,7 @@ export class QueryContext {
     indexOnly = false,
     scanFallback = false,
     indexPredicate?: QueryPredicate,
+    alias?: string,
   ): AsyncIterable<QueryRow> {
     this.assertActive();
 
@@ -628,7 +1047,7 @@ export class QueryContext {
           ids.push(id);
       }
 
-      for await (const row of this.getDocumentsMany(collection, ids, indexOnly)) {
+      for await (const row of this.getDocumentsMany(collection, ids, indexOnly, undefined, alias)) {
         if (!indexOnly && indexPredicate) this.metrics.lateMaterializationFetches++;
         yield row;
       }
@@ -640,6 +1059,10 @@ export class QueryContext {
 
     const lookupScope = this.resources.child({});
     const entryMemory = lookupScope.reserve({});
+    const availableMemory = lookupScope.reserve({});
+    const available = new Map<string, DocumentRecord>();
+
+    let availableBytes = 0;
 
     try {
       const schema = this.schema(collection);
@@ -668,7 +1091,7 @@ export class QueryContext {
       }
 
       if (schemaChanged || scanFallback) {
-        for await (const row of this.scanCollection(collection)) {
+        for await (const row of this.scanCollection(collection, { alias })) {
           const values = fields
             .slice(0, prefixes[0]!.length)
             .map((part) =>
@@ -691,7 +1114,7 @@ export class QueryContext {
 
         if (write.type !== "put") continue;
 
-        const document = decodeDocument(write.data);
+        const document = decodeDocument(write.data, this.limits.maxDocumentBytes);
 
         const values = fields
           .slice(0, prefixes[0]!.length)
@@ -723,8 +1146,18 @@ export class QueryContext {
         if (pending.has(primaryIdentity(entry.id))) continue;
 
         if (indexPredicate) {
-          const candidate = this.decodeIndexEntry(schema, indexName, entry.key, entry.id);
+          let candidate = this.decodeIndexEntry(schema, indexName, entry.key, entry.id);
+
+          if (this.ambiguousIndexStrings(schema, candidate.document)) {
+            const document = await this.getDocument(collection, entry.id, alias);
+
+            if (!document) throw new Error("Index references missing document");
+
+            candidate = { id: entry.id, document };
+          }
+
           entryMemory.resize({ workingBytes: estimateBytes(candidate) });
+
           if (!evaluatePredicate(schema, candidate.document, indexPredicate, entry.id)) continue;
         }
 
@@ -732,7 +1165,7 @@ export class QueryContext {
           let row = this.decodeIndexEntry(schema, indexName, entry.key, entry.id);
 
           if (this.ambiguousIndexStrings(schema, row.document)) {
-            const document = await this.getDocument(collection, entry.id);
+            const document = await this.getDocument(collection, entry.id, alias);
             if (!document) throw new Error("Index references missing document");
             row = { id: entry.id, document };
           }
@@ -743,20 +1176,34 @@ export class QueryContext {
           continue;
         }
 
+        if (this.materializer && this.fieldsFor(collection, alias)) {
+          const candidate = this.decodeIndexEntry(schema, indexName, entry.key, entry.id);
+
+          if (!this.ambiguousIndexStrings(schema, candidate.document)) {
+            availableBytes += estimateBytes(candidate.document) + 128;
+
+            availableMemory.resize({ workingBytes: availableBytes });
+            available.set(primaryIdentity(entry.id), candidate.document);
+          }
+        }
+
         ids.push(entry.id);
 
         if (ids.length === 64) {
-          for await (const row of this.getDocumentsMany(collection, ids)) {
+          for await (const row of this.getDocumentsMany(collection, ids, false, available, alias)) {
             if (indexPredicate) this.metrics.lateMaterializationFetches++;
             yield row;
           }
 
           ids = [];
+          available.clear();
+          availableBytes = 0;
+          availableMemory.resize({});
         }
       }
 
       if (ids.length)
-        for await (const row of this.getDocumentsMany(collection, ids)) {
+        for await (const row of this.getDocumentsMany(collection, ids, false, available, alias)) {
           if (indexPredicate) this.metrics.lateMaterializationFetches++;
           yield row;
         }
@@ -800,6 +1247,7 @@ export class QueryContext {
   private async *scanCollectionRows(
     collection: string,
     options: {
+      readonly alias?: string;
       readonly direction?: "ASC" | "DESC";
       readonly limit?: number;
       readonly signal?: AbortSignal;
@@ -910,7 +1358,7 @@ export class QueryContext {
               id: parsed.id,
               document: keysOnly
                 ? {}
-                : decodeDocument(await this.primary.readObject(next.value.ref)),
+                : await this.readRecord(collection, next.value.ref, undefined, options.alias),
             };
 
             next = await committed.next();
@@ -965,7 +1413,7 @@ export class QueryContext {
 
       this.metrics.recordsExamined++;
 
-      const document = decodeDocument(write.data);
+      const document = decodeDocument(write.data, this.limits.maxDocumentBytes);
       const values: IndexScalar[] = [];
 
       let missing = false;

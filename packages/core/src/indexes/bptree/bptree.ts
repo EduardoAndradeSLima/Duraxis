@@ -93,7 +93,65 @@ export class BPlusTree {
     throw new Error("B+tree maximum depth exceeded");
   }
 
-  /** Traverse the union of bounded ranges, visiting each relevant page once. */
+  public async sampleLeaf(
+    root: NodeId | null,
+    lower: Uint8Array,
+    upper: Uint8Array | undefined,
+    random: () => number,
+    options: Pick<ScanOptions, "signal" | "metrics"> = {},
+  ): Promise<{ entries: readonly IndexEntry[]; probability: number }> {
+    if (!root) return { entries: [], probability: 1 };
+
+    const lo = encodeIndexKey(lower),
+      hi = upper && encodeIndexKey(upper);
+
+    let cursor = root,
+      probability = 1;
+
+    const seen = new Set<string>();
+
+    for (let depth = 0; depth < MAX_DEPTH; depth++) {
+      options.signal?.throwIfAborted();
+
+      if (seen.has(cursor)) throw new Error("B+tree sample reference cycle");
+
+      seen.add(cursor);
+
+      const node = await this.nodes.read(cursor, { signal: options.signal });
+
+      if (options.metrics) options.metrics.nodesVisited++;
+
+      if (node.type === "leaf") {
+        const entries = node.keys.flatMap((key, i) =>
+          key >= lo && (!hi || key < hi)
+            ? [{ key: decodeIndexKey(key), value: decodeIndexValue(node.values[i]!) }]
+            : [],
+        );
+
+        if (options.metrics) options.metrics.entriesExamined += node.keys.length;
+
+        return { entries, probability };
+      }
+
+      const first = upperBound(node.keys, lo),
+        last = hi ? lowerBound(node.keys, hi) : node.children.length - 1;
+
+      const count = last - first + 1;
+
+      if (count < 1) return { entries: [], probability: 1 };
+
+      const draw = random();
+
+      if (!Number.isFinite(draw) || draw < 0 || draw >= 1)
+        throw new Error("Invalid sample random draw");
+
+      probability /= count;
+      cursor = node.children[first + Math.floor(draw * count)]!;
+    }
+
+    throw new Error("B+tree sample maximum depth exceeded");
+  }
+
   public async *scanMany(
     root: NodeId | null,
     ranges: readonly Pick<ScanOptions, "gte" | "lt" | "lte">[],

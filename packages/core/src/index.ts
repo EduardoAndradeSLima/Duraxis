@@ -171,6 +171,34 @@ export type { FieldConstraint, PredicateAnalysis } from "./query/planner/predica
 export { AccessPathEnumerator } from "./query/planner/access-path-enumerator.js";
 export type { AccessCandidate } from "./query/planner/access-path-enumerator.js";
 export { RuleBasedPlanner } from "./query/planner/rule-based-planner.js";
+export { CostBasedPlanner } from "./query/planner/cost-based-planner.js";
+export type {
+  OptimizerDiagnostics,
+  CandidateDiagnostic,
+} from "./query/planner/cost-based-planner.js";
+export type { QueryPlanner, PlanningContext } from "./query/planner/query-planner.js";
+export { planningContext } from "./query/planner/query-planner.js";
+export {
+  STORAGE_COST_PROFILES,
+  resolveOptimizerOptions,
+} from "./query/planner/optimizer-options.js";
+export type {
+  OptimizerOptions,
+  ResolvedOptimizerOptions,
+  OptimizerStrategy,
+  OptimizationObjective,
+  StorageCostProfile,
+} from "./query/planner/optimizer-options.js";
+export { estimatePlanCost } from "./query/planner/cost-model.js";
+export type { PlanCost, MaterializationStrategy } from "./query/planner/cost-model.js";
+export { StatisticsCatalog } from "./query/statistics/statistics-catalog.js";
+export { estimateSelectivity } from "./query/statistics/selectivity-estimator.js";
+export type {
+  CollectionStatistics,
+  FieldStatistics,
+  IndexStatistics,
+  AnalyzeOptions,
+} from "./query/statistics/statistics.types.js";
 export { PlanCompiler } from "./query/planner/plan-compiler.js";
 export { explainPhysicalPlan } from "./query/planner/explain.js";
 export type {

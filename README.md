@@ -12,6 +12,7 @@ Duraxis 1.0.0 is stable and generally available. All nine public packages follow
 
 ## Why Duraxis
 
+- **Optimize query retrieval.** Optional cost-based planning and adaptive materialization complement default Rule-Based planning. See [query optimization](docs/queries/optimization.md).
 - **Keep business changes coherent.** Consistent snapshots, dependency validation and conditional publication connect documents, indexes and schema changes.
 - **Choose your storage.** Run isolated Memory tests, persist self-contained applications on Disk, or persist an embedded runtime on Amazon S3 with enforced namespace ownership.
 - **Compute in the engine.** Native indexed joins, aggregates and eligible index-only plans share the transaction context.

@@ -108,6 +108,7 @@ export function explainPhysicalPlan(plan: PhysicalPlan): ExplainResult {
 
   return {
     plan,
+    ...(plan.optimizer ? { optimizer: plan.optimizer } : {}),
     ...(plan.relational
       ? {
           aggregationStrategy: plan.aggregationStrategy,
