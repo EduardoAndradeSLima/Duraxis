@@ -2,6 +2,12 @@
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
 
+## 1.0.4
+
+### Patch Changes
+
+- 832ddfb: Add TypeScript version-aware Node.js type diagnostics to `duraxis doctor`, accounting for `@types/node` availability, `extends` inheritance, and `compilerOptions.types` discovery semantics across TypeScript 5.9, 6.0, and 7.
+
 ## 1.0.3
 
 ### Patch Changes
