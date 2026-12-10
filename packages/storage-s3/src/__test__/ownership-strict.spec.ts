@@ -9,6 +9,7 @@ it("handles administrative rejections without secondary rejections in a strict c
   const server = await ownershipHttpServer();
   const options = {
     bucket: "strict-test",
+    ownership: "exclusive" as const,
     prefix: "existing",
     client: {
       region: "us-east-1",

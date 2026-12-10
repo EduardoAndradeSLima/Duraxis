@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ inputs.sha && fromJSON('["windows-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
+        os: ${{ inputs.sha && fromJSON('["windows-latest"]') || fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -36,8 +36,9 @@ jobs:
       - run: node scripts/ci/run.mjs pnpm typecheck:only
       - if: runner.os == 'Linux'
         run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=2 --reporter=default --reporter=json --outputFile=.cache/vitest.json --coverage
-      - if: runner.os == 'Windows'
+      - if: runner.os != 'Linux'
         run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=2 --reporter=default --reporter=json --outputFile=.cache/vitest.json
+      - run: node scripts/ci/run.mjs node scripts/qualify-nest-watch.mjs
       - run: node scripts/ci/run.mjs pnpm pack:check:built
       - if: runner.os == 'Linux' && !cancelled()
         run: |

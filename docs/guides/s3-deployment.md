@@ -6,7 +6,12 @@
 
 # Deploy with Amazon S3
 
-Keep the engine in the application while using conditional object persistence and one owning runtime per namespace.
+Shared ownership is the default. Its admission marker remains
+present across abrupt process termination and allows the next runtime to open without offline
+process-ownership recovery. Concurrent writers remain experimental; existing transaction locks,
+fencing and unknown-outcome reconciliation still apply. Configure `ownership: "exclusive"` explicitly.
+
+Keep the engine in the application while using conditional object persistence. Concurrent shared writers remain experimental.
 
 ## Scenario and requirements
 

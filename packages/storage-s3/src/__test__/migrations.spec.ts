@@ -28,9 +28,9 @@ const artifact = {
 };
 describe("S3 migration publication", () => {
   let fake: FakeS3;
-  const storage = (experimentalMultiRuntime = false) =>
+  const storage = (shared = false) =>
     new S3StorageDriver({
-      experimentalMultiRuntime,
+      ownership: shared ? "shared" : "exclusive",
       bucket: "test",
       prefix: "migrations",
       client: { region: "us-east-1" },

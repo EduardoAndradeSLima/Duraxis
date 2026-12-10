@@ -12,6 +12,13 @@ Optional query optimization and adaptive retrieval are described in the [query o
 
 ## Installation
 
+Shared ownership is the default. Its persistent namespace marker allows the next runtime to open
+after a forced restart, including standard NestJS watch mode on Windows. Configure
+`ownership: "exclusive"` explicitly for a single owning runtime. Interrupted exclusive ownership
+requires verified offline recovery. Concurrent shared writers remain experimental.
+Shared admission does not bypass transaction locks, fencing, CAS conflicts or unknown outcomes.
+Never automatically replay an unknown commit. Destructive S3 garbage collection is unsupported.
+
 ```bash
 npm install @duraxis/core @duraxis/storage-s3
 ```
@@ -41,10 +48,11 @@ try {
 
 [Start with the application guide](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/storage/amazon-s3.md). [Detailed API and operational conditions](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/s3-details.md) preserve the full contract, including lifecycle, format compatibility, resource limits and recovery. [Public exports and return types](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/storage-s3-api.md) distinguish application entry points from extension APIs.
 
-This quick start opens live storage when queried. Provision a supported bucket and IAM credentials through the normal provider chain. Use one owning runtime per namespace. IAM must cover the encoded physical root and sibling runtime claim. Reconcile uncertain mutations; interruption can retain ownership. Inspect with `duraxis ownership:status`, then use confirmed offline recovery after isolation, quiescence, backup and integrity verification. Reconstruction remains the fallback; never delete the claim. Stable V1 physical envelopes are required. Destructive distributed GC is unsupported.
+This quick start opens live storage when queried. Provision a supported bucket and IAM credentials through the normal provider chain. Shared ownership permits ordinary hot reload and reopening after abrupt termination. IAM must cover the encoded physical root and sibling runtime claim. Reconcile uncertain mutations. For an explicitly exclusive namespace, interruption can retain ownership; inspect with `duraxis ownership:status`, then use confirmed offline recovery after isolation, quiescence, backup and integrity verification. Reconstruction remains the fallback; never delete the claim. Stable V1 physical envelopes are required. Destructive distributed GC is unsupported.
 
 ## Offline ownership administration
 
+Configure the administrative driver with `ownership: "exclusive"` for an exclusive namespace.
 Use `duraxis ownership:recover --dry-run` to validate without mutations. After stopping and isolating
 the previous runtime and establishing that it cannot restart or have outstanding writes, use
 `duraxis ownership:recover --expected-version '<etag>' --confirm-offline --yes`.
@@ -77,6 +85,6 @@ Earlier section links remain mapped to the centralized detailed contract.
 
 ## 1.0.0 supported scope
 
-This package is part of Duraxis V1, the stable, generally available embedded database framework for TypeScript and Node.js. The [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) governs supported APIs and storage compatibility. S3 defaults to one owning runtime per isolated namespace; application requests and transactions remain concurrent. Shared-engine S3 operation requires deliberate experimental opt-in. Destructive S3 GC is unavailable. Stop the owning application before a separate CLI or migration runtime accesses its namespace.
+This package is part of Duraxis V1, the stable, generally available embedded database framework for TypeScript and Node.js. The [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) governs supported APIs and storage compatibility. S3 defaults to shared ownership, allowing ordinary hot reload and reopening after abrupt termination without global ownership recovery. Concurrent shared writers remain experimental. Configure `ownership: "exclusive"` explicitly for one owning runtime per namespace; interrupted exclusive ownership requires verified offline recovery. Destructive S3 GC is unavailable. Coordinate CLI and migration access with application writes.
 
 All 0.x releases were beta releases. Duraxis 1.0.0 establishes the first stable public APIs and persistence formats at V1. Beta storage is unsupported: use a fresh directory or S3 namespace. See the [stable format contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/architecture/physical-formats.md) for rejection, recovery and future versioning rules.

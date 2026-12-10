@@ -16,7 +16,7 @@ vi.mock("../s3-storage.options.js", async (original) => ({
   MAX_BUFFER_BYTES: 65536,
 }));
 let service: FakeS3;
-const options = { ...testOptions, prefix: "bounded", experimentalMultiRuntime: false };
+const options = { ...testOptions, prefix: "bounded", ownership: "exclusive" as const };
 const admins: S3OwnershipRecovery[] = [];
 const deferred = () => {
   let resolve!: () => void;

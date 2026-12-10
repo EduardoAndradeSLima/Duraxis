@@ -189,7 +189,7 @@ export function featureCatalog(data) {
       .join("\n") +
     "\n## Experimental capabilities\n\n" +
     data.experimentalCapabilities
-      .map((c) => `- ${c.name}: **${c.maturity}**; explicit opt-in \`${c.optIn}\`.\n`)
+      .map((c) => `- ${c.name}: **${c.maturity}**; ${c.qualification}\n`)
       .join("") +
     "\n## Unsupported and future scope\n\n" +
     data.unsupportedCapabilities

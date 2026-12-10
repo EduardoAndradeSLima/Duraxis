@@ -102,7 +102,7 @@
       "category": "storage",
       "headline": "Persist an embedded runtime on S3",
       "summary": "Use protected S3 envelopes, opaque ETag conditions and the AWS credential provider chain for application-owned persistence.",
-      "description": "Amazon S3 Storage is stable in Duraxis V1: one owning runtime per namespace, concurrent application requests and transactions, conditional object operations, namespace ownership protection and documented recovery. Shared-engine operation alone requires experimental opt-in.",
+      "description": "Amazon S3 Storage is stable in Duraxis V1 with shared ownership by default, ordinary hot reload, reopening after abrupt termination, conditional object operations and documented recovery for explicitly exclusive namespaces. Concurrent shared writers remain experimental.",
       "benefits": [
         "Persist an embedded runtime on S3",
         "Retain the shared Core execution and lifecycle model."
@@ -114,8 +114,8 @@
       "implementationStatus": "implemented-at-baseline",
       "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
-        "One owning runtime per encoded namespace; concurrent requests and transactions are supported. Non-expiring ownership requires graceful shutdown or documented offline recovery. Configure IAM for conditional object access and namespace admission.",
-        "Destructive S3 GC is unsupported. Shared-engine operation alone is experimental and requires explicit experimentalMultiRuntime: true. V1 requires fresh stable storage; beta formats are rejected without conversion."
+        "Shared ownership is the default and permits reopening after forced termination without global ownership recovery. Configure ownership: \"exclusive\" explicitly for one owning runtime per encoded namespace. Interrupted exclusive ownership requires documented offline recovery. Configure IAM for conditional object access and namespace admission.",
+        "Destructive S3 GC is unsupported. Concurrent shared writers remain experimental. Existing transaction lock, fencing and unknown-outcome recovery requirements still apply. Stable V1 formats remain unchanged; beta formats are rejected without conversion."
       ],
       "featured": false,
       "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
@@ -236,7 +236,7 @@
       "releaseAvailability": "published-in-1.0.0",
       "operationalRequirements": [
         "Expiry recovery requires an explicit clock-skew assumption and conditional revocation.",
-        "Shared-engine S3 topology requires explicit experimental opt-in; namespace ownership does not expire or permit automatic failover."
+        "Concurrent shared S3 writers remain experimental; explicitly exclusive namespace ownership does not expire or permit automatic failover."
       ],
       "featured": false,
       "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
@@ -589,9 +589,9 @@
   "experimentalCapabilities": [
     {
       "id": "s3-multi-runtime",
-      "name": "Shared-engine S3 operation",
+      "name": "Concurrent shared-engine S3 operation",
       "maturity": "experimental",
-      "optIn": "experimentalMultiRuntime: true",
+      "qualification": "Concurrent shared writers remain experimental; shared ownership is the default.",
       "packages": ["@duraxis/storage-s3", "@duraxis/core"],
       "documentation": ["docs/transactions/distributed-concurrency.md"]
     }

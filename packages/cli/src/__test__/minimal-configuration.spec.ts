@@ -55,53 +55,60 @@ async function link(root: string) {
       join(root, "node_modules/@nestjs", name),
     );
 }
+const initializationArgs = [
+  "init",
+  "--driver",
+  "s3",
+  "--bucket",
+  "test-bucket",
+  "--migrations",
+  "--no-install",
+  "--yes",
+];
+
+async function nestApplication() {
+  const root = await temporary();
+  const applicationFiles: Record<string, string> = {
+    "migrations/001-existing.ts": 'export const existingMigration = "must remain unchanged";\n',
+    "nest-cli.json": '{ "sourceRoot": "src" }\n',
+    "package.json":
+      '{\n  "name": "test-application",\n  "private": true,\n  "type": "module",\n  "packageManager": "yarn@4.6.0",\n  "dependencies": {\n    "@nestjs/core": "^11.0.0",\n    "@nestjs/common": "^11.0.0",\n    "@nestjs/typeorm": "^11.0.0",\n    "typeorm": "^0.3.0"\n  }\n}\n',
+    "src/app.module.ts":
+      'import { Module as NestModule } from "@nestjs/common";\nimport { APP_GUARD } from "@nestjs/core";\nimport { TypeOrmModule } from "@nestjs/typeorm";\nimport { applicationConfig } from "./config/application.config.js";\nimport { AuthGuard } from "./guards/auth.guard.js";\nimport { ObservabilityModule } from "./observability/observability.module.js";\nimport { UsersModule } from "./features/users/users.module.js";\nimport { ReportsModule } from "./features/reports/reports.module.js";\n\n@NestModule({\n  imports: [\n    // Existing persistence must remain intact.\n    TypeOrmModule.forRoot(applicationConfig.database),\n    ObservabilityModule,\n    UsersModule,\n    ReportsModule,\n  ],\n  controllers: [],\n  providers: [{ provide: APP_GUARD, useClass: AuthGuard }],\n  exports: [UsersModule],\n})\nexport class AppModule {}\n',
+    "src/config/application.config.ts":
+      'export const applicationConfig = {\n  database: { type: "postgres", migrations: ["./migrations/*.js"] },\n};\n',
+    "src/features/reports/report.entity.ts":
+      "export default interface Report {\n  id: string;\n}\n",
+    "src/features/reports/reports.module.ts":
+      'import { Module } from "@nestjs/common";\n@Module({})\nexport class ReportsModule {}\n',
+    "src/features/users/user.entity.ts":
+      "export interface User {\n  id: string;\n  email: string;\n}\nexport class UserDTO {\n  id?: string;\n}\n",
+    "src/features/users/users.module.ts":
+      'import { Module } from "@nestjs/common";\n@Module({})\nexport class UsersModule {}\n',
+    "src/guards/auth.guard.ts":
+      "export class AuthGuard {\n  canActivate() {\n    return true;\n  }\n}\n",
+    "src/observability/observability.module.ts":
+      'import { Module } from "@nestjs/common";\n@Module({})\nexport class ObservabilityModule {}\n',
+    "src/typeorm.d.ts":
+      '// Compile-only test boundary: no TypeORM execution is necessary to load Duraxis config.\ndeclare module "@nestjs/typeorm" {\n  export const TypeOrmModule: { forRoot(options: unknown): import("@nestjs/common").DynamicModule };\n}\n',
+    "tsconfig.json":
+      '{\n  "compilerOptions": {\n    "target": "ES2023",\n    "module": "NodeNext",\n    "moduleResolution": "NodeNext",\n    "experimentalDecorators": true,\n    "emitDecoratorMetadata": true,\n    "useDefineForClassFields": false,\n    "strict": true,\n    "outDir": "dist",\n    "rootDir": "src",\n    "skipLibCheck": true\n  },\n  "include": ["src"]\n}\n',
+  };
+  for (const [path, content] of Object.entries(applicationFiles)) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), content);
+  }
+  await link(root);
+  await writeFile(join(root, ".env.example"), "EXISTING=yes\nAWS_REGION=eu-west-1\n");
+  return root;
+}
+
 describe("minimal configuration and automatic integration", () => {
   it("preserves an existing ESM Nest application, Yarn, TypeORM, guards, config, migrations and feature modules", async () => {
-    const root = await temporary();
-    const applicationFiles: Record<string, string> = {
-      "migrations/001-existing.ts": 'export const existingMigration = "must remain unchanged";\n',
-      "nest-cli.json": '{ "sourceRoot": "src" }\n',
-      "package.json":
-        '{\n  "name": "test-application",\n  "private": true,\n  "type": "module",\n  "packageManager": "yarn@4.6.0",\n  "dependencies": {\n    "@nestjs/core": "^11.0.0",\n    "@nestjs/common": "^11.0.0",\n    "@nestjs/typeorm": "^11.0.0",\n    "typeorm": "^0.3.0"\n  }\n}\n',
-      "src/app.module.ts":
-        'import { Module as NestModule } from "@nestjs/common";\nimport { APP_GUARD } from "@nestjs/core";\nimport { TypeOrmModule } from "@nestjs/typeorm";\nimport { applicationConfig } from "./config/application.config.js";\nimport { AuthGuard } from "./guards/auth.guard.js";\nimport { ObservabilityModule } from "./observability/observability.module.js";\nimport { UsersModule } from "./features/users/users.module.js";\nimport { ReportsModule } from "./features/reports/reports.module.js";\n\n@NestModule({\n  imports: [\n    // Existing persistence must remain intact.\n    TypeOrmModule.forRoot(applicationConfig.database),\n    ObservabilityModule,\n    UsersModule,\n    ReportsModule,\n  ],\n  controllers: [],\n  providers: [{ provide: APP_GUARD, useClass: AuthGuard }],\n  exports: [UsersModule],\n})\nexport class AppModule {}\n',
-      "src/config/application.config.ts":
-        'export const applicationConfig = {\n  database: { type: "postgres", migrations: ["./migrations/*.js"] },\n};\n',
-      "src/features/reports/report.entity.ts":
-        "export default interface Report {\n  id: string;\n}\n",
-      "src/features/reports/reports.module.ts":
-        'import { Module } from "@nestjs/common";\n@Module({})\nexport class ReportsModule {}\n',
-      "src/features/users/user.entity.ts":
-        "export interface User {\n  id: string;\n  email: string;\n}\nexport class UserDTO {\n  id?: string;\n}\n",
-      "src/features/users/users.module.ts":
-        'import { Module } from "@nestjs/common";\n@Module({})\nexport class UsersModule {}\n',
-      "src/guards/auth.guard.ts":
-        "export class AuthGuard {\n  canActivate() {\n    return true;\n  }\n}\n",
-      "src/observability/observability.module.ts":
-        'import { Module } from "@nestjs/common";\n@Module({})\nexport class ObservabilityModule {}\n',
-      "src/typeorm.d.ts":
-        '// Compile-only test boundary: no TypeORM execution is necessary to load Duraxis config.\ndeclare module "@nestjs/typeorm" {\n  export const TypeOrmModule: { forRoot(options: unknown): import("@nestjs/common").DynamicModule };\n}\n',
-      "tsconfig.json":
-        '{\n  "compilerOptions": {\n    "target": "ES2023",\n    "module": "NodeNext",\n    "moduleResolution": "NodeNext",\n    "experimentalDecorators": true,\n    "emitDecoratorMetadata": true,\n    "useDefineForClassFields": false,\n    "strict": true,\n    "outDir": "dist",\n    "rootDir": "src",\n    "skipLibCheck": true\n  },\n  "include": ["src"]\n}\n',
-    };
-    for (const [path, content] of Object.entries(applicationFiles)) {
-      await mkdir(dirname(join(root, path)), { recursive: true });
-      await writeFile(join(root, path), content);
-    }
-    await link(root);
-    await writeFile(join(root, ".env.example"), "EXISTING=yes\nAWS_REGION=eu-west-1\n");
+    const root = await nestApplication();
     const original = await readFile(join(root, "src/app.module.ts"), "utf8");
     const saved = await readFile(join(root, "src/config/application.config.ts"), "utf8");
-    const args = [
-      "init",
-      "--driver",
-      "s3",
-      "--bucket",
-      "test-bucket",
-      "--migrations",
-      "--no-install",
-      "--yes",
-    ];
+    const args = initializationArgs;
     const dry = await invoke(root, [...args, "--dry-run", "--json"]);
     expect(dry.code, dry.errors).toBe(0);
     expect(dry.out).toContain("src/app.module.ts");
@@ -141,6 +148,15 @@ describe("minimal configuration and automatic integration", () => {
     const repeated = await invoke(root, args);
     expect(repeated.out).toContain("already-initialized");
     expect(await readFile(join(root, "src/app.module.ts"), "utf8")).toBe(app);
+  }, 30000);
+  it("compiles and runs an integrated ESM Nest application without production CLI dependencies", async () => {
+    const root = await nestApplication();
+    const initialized = await invoke(root, initializationArgs);
+    expect(initialized.code, initialized.errors).toBe(0);
+    const entity = await invoke(root, ["generate:entity", "Account"]);
+    expect(entity.code, entity.errors).toBe(0);
+    const migration = await invoke(root, ["migration:generate", "accounts"]);
+    expect(migration.code, migration.errors).toBe(0);
     const raw = ts.readConfigFile(join(root, "tsconfig.json"), ts.sys.readFile);
     const parsed = ts.parseJsonConfigFileContent(raw.config, ts.sys, root);
     const program = ts.createProgram(parsed.fileNames, parsed.options);

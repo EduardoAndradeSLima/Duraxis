@@ -98,7 +98,7 @@ export class S3StorageDriver implements StorageDriver {
   #closePromise?: Promise<void>;
 
   public constructor(options: S3StorageDriverOptions) {
-    const prefix = validateOptions(options);
+    const { prefix, ownership } = validateOptions(options);
     this.#options = {
       ...options,
       client: options.client && {
@@ -106,14 +106,14 @@ export class S3StorageDriver implements StorageDriver {
         credentials: options.client.credentials && { ...options.client.credentials },
       },
     };
-    const experimental = options.experimentalMultiRuntime === true;
+    const shared = ownership === "shared";
 
     this.#recoveryReadOnly = options.recoveryReadOnly === true;
     this.#prefix = `${OWNED_PREFIX}${Buffer.from(prefix).toString("base64url") || "_"}/data/`;
 
     this.capabilities = Object.freeze({
       boundedReads: true,
-      singleRuntime: !experimental,
+      singleRuntime: !shared,
       costProfile: "s3",
       authenticatedRanges: true,
       maxReadAttempts: options.client?.maxAttempts ?? 3,
@@ -143,7 +143,7 @@ export class S3StorageDriver implements StorageDriver {
       this.#prefix.slice(0, -5) + "runtime",
       this.#requestTimeoutMs,
       prefix,
-      experimental,
+      shared,
       this.#recoveryReadOnly,
     );
   }
@@ -915,11 +915,11 @@ export class S3OwnershipRecovery {
   #close?: Promise<void>;
 
   public constructor(options: S3StorageDriverOptions) {
-    const prefix = validateOptions(options);
+    const { prefix, ownership } = validateOptions(options);
     this.#bucket = options.bucket;
     this.#dataPrefix = `${OWNED_PREFIX}${Buffer.from(prefix).toString("base64url") || "_"}/data/`;
     this.#timeoutMs = options.requestTimeoutMs ?? 10000;
-    this.#shared = options.experimentalMultiRuntime === true;
+    this.#shared = ownership === "shared";
     this.#reader = new S3StorageDriver({ ...options, recoveryReadOnly: true });
     this.#client = new S3Client({ ...options.client, maxAttempts: 1 });
     this.#ownership = new RuntimeOwnership(

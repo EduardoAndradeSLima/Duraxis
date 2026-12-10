@@ -198,7 +198,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "name", "maturity", "optIn", "packages", "documentation"],
+        "required": ["id", "name", "maturity", "qualification", "packages", "documentation"],
         "additionalProperties": false,
         "properties": {
           "id": {
@@ -213,7 +213,7 @@
             "type": "string",
             "const": "experimental"
           },
-          "optIn": {
+          "qualification": {
             "type": "string",
             "minLength": 1
           },

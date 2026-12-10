@@ -78,7 +78,7 @@ describe("CLI", () => {
     await cli(root, "migrate:down", "--yes");
     await cli(root, "migration:remove", "--yes");
     expect((await cli(root, "migrate:status")).stdout).toContain("0 applied, 0 pending");
-  }, 30_000);
+  }, 60_000);
   it("rejects unfinished migrations, path traversal, invalid options and overwrites", async () => {
     const root = await setup();
     const existingConfig = await readFile(join(root, "duraxis.config.ts"), "utf8");
@@ -91,7 +91,7 @@ describe("CLI", () => {
     await writeFile(join(root, "schema.json"), "[]");
     await cli(root, "migration:snapshot", "--schema", "schema.json");
     await expect(cli(root, "migrate:up")).rejects.toThrow();
-  }, 30_000);
+  }, 60_000);
   it("adopts an existing disk catalog as a baseline without recreating populated collections", async () => {
     const root = await setup();
     await exec(

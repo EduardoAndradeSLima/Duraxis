@@ -6,7 +6,7 @@
 
 # Compatibility and release status
 
-Duraxis 1.0.0 is the first stable, generally available release. The [stability contract](stability.md) is the canonical maturity policy. All nine public packages are stable; Memory, Disk and Amazon S3 are stable within their documented operating models. Shared-engine S3 alone remains experimental and requires explicit opt-in.
+Duraxis 1.0.0 is the first stable, generally available release. The [stability contract](stability.md) is the canonical maturity policy. All nine public packages are stable; Memory, Disk and Amazon S3 are stable within their documented operating models. S3 defaults to shared ownership for hot reload and abrupt termination; concurrent shared writers remain experimental.
 
 The published documentation baseline is commit `9b44e18bc54a190914ff7667cc400ca7a8ce3606`. The [content manifest](../../website-context/content-manifest.json) records the nine public 1.0.0 packages and actual private-package versions at that revision. Later package versions remain independent; consult package-specific changelogs and registry metadata when upgrading.
 

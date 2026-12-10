@@ -123,6 +123,10 @@ Upgrade rejects unsupported/workspace-owned specifications and blocks automatic 
 
 ## S3 ownership recovery
 
+Administrative recovery applies only to namespaces configured with `ownership: "exclusive"`.
+Use explicit exclusive ownership in the selected S3 driver configuration. Default shared
+ownership reopens after abrupt runtime termination without global ownership recovery.
+
 `ownership:status` inspects the existing record without acquiring ownership. It returns state,
 normalized S3 namespace and version (ETag). Active state or age does not identify abandonment.
 `ownership:recover --dry-run` performs read-only physical and Core integrity/outcome verification.

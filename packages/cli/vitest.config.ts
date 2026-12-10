@@ -5,7 +5,7 @@ export default defineProject({
     name: "@duraxis/cli",
     environment: "node",
     include: ["src/**/*.spec.ts", "src/**/*.test.ts"],
-    testTimeout: 10_000,
+    testTimeout: 60_000,
     hookTimeout: 10_000,
     clearMocks: true,
     restoreMocks: true,

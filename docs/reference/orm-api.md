@@ -700,7 +700,7 @@ class OrmTransactionManager implements TransactionContext {
   #repositories: Map<Function, unknown>;
   #active: boolean;
   #abort: () => void;
-  get concurrency(): import("@duraxis/core").TransactionConcurrency;
+  get concurrency(): import("C:/Users/Jo\u00E3oVentura/projects/duraxis/@duraxis/core").TransactionConcurrency;
   get transactionId(): string;
   get signal(): AbortSignal;
   constructor(database: DuraxisDatabase, transaction: Transaction, registry: MetadataRegistry);

@@ -26,6 +26,7 @@ it.each(["SIGINT", "SIGTERM"] as const)(
       for (const stage of ["before", "validation", "unknown", "success"]) {
         const options = {
           bucket: "signal-test",
+          ownership: "exclusive" as const,
           prefix: stage,
           client: {
             region: "us-east-1",

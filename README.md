@@ -8,7 +8,7 @@
 
 Duraxis brings a transactional database engine, type-safe ORM, native query execution, schema migrations and pluggable storage directly into Node.js applications. Build data-driven services with greater control over persistence architecture, without managing a dedicated database server for the Duraxis engine.
 
-Duraxis 1.0.0 is stable and generally available. All nine public packages follow Semantic Versioning, with stable V1 persistence formats. The [stability contract](docs/reference/stability.md) defines supported public scope. Memory, Disk and Amazon S3 are stable backends; S3 supports one owning runtime per namespace with concurrent requests and transactions. Shared-engine S3 requires explicit experimental opt-in, and destructive S3 GC is unsupported.
+Duraxis 1.0.0 is stable and generally available. All nine public packages follow Semantic Versioning, with stable V1 persistence formats. The [stability contract](docs/reference/stability.md) defines supported public scope. Memory, Disk and Amazon S3 are stable backends. S3 defaults to shared ownership for ordinary hot reload and reopening after abrupt termination; concurrent shared writers remain experimental. Explicit `ownership: "exclusive"` provides one owning runtime per namespace. Destructive S3 GC is unsupported.
 
 ## Why Duraxis
 
@@ -122,12 +122,12 @@ Use callback repositories and consume streams while the transaction is active. H
 
 ## Pluggable storage
 
-| Driver                                   | Application fit                     | Operating model                                                          |
-| ---------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
-| [Memory](docs/storage/memory.md)         | isolated tests and ephemeral work   | process-local, volatile                                                  |
-| [Disk](docs/storage/disk.md)             | self-contained persistent services  | exclusive local directory ownership and journal recovery                 |
-| [Amazon S3](docs/storage/amazon-s3.md)   | one owning runtime per S3 namespace | exclusive claim, conditional publication, IAM and outcome reconciliation |
-| [Custom](docs/storage/custom-drivers.md) | specialized object storage          | verified version/condition and bounded-read contract                     |
+| Driver                                   | Application fit                                   | Operating model                                          |
+| ---------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- |
+| [Memory](docs/storage/memory.md)         | isolated tests and ephemeral work                 | process-local, volatile                                  |
+| [Disk](docs/storage/disk.md)             | self-contained persistent services                | exclusive local directory ownership and journal recovery |
+| [Amazon S3](docs/storage/amazon-s3.md)   | shared ownership by default; exclusive on request | conditional publication, IAM and outcome reconciliation  |
+| [Custom](docs/storage/custom-drivers.md) | specialized object storage                        | verified version/condition and bounded-read contract     |
 
 The execution model stays consistent; physical formats, durability and recovery remain driver-specific.
 

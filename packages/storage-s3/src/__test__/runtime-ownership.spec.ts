@@ -8,7 +8,7 @@ import { FakeS3, testOptions } from "./fake-s3.js";
 let service: FakeS3;
 const drivers: S3StorageDriver[] = [];
 function create(prefix = "stable") {
-  const driver = new S3StorageDriver({ ...testOptions, prefix, experimentalMultiRuntime: false });
+  const driver = new S3StorageDriver({ ...testOptions, prefix, ownership: "exclusive" });
   drivers.push(driver);
   return driver;
 }
@@ -176,7 +176,6 @@ it("reconstructs a stopped stable V1 namespace without losing outcome evidence",
   await database.close({ closeStorage: true });
   const recovery = new S3StorageDriver({
     ...testOptions,
-    experimentalMultiRuntime: false,
     prefix: "stable",
     recoveryReadOnly: true,
   });

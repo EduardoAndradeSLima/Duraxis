@@ -58,7 +58,7 @@ Maturity: **stable**. Availability: published-in-1.0.0.
 
 Benefits: Persist an embedded runtime on S3 Retain the shared Core execution and lifecycle model.
 
-Requirements: One owning runtime per encoded namespace; concurrent requests and transactions are supported. Non-expiring ownership requires graceful shutdown or documented offline recovery. Configure IAM for conditional object access and namespace admission. Destructive S3 GC is unsupported. Shared-engine operation alone is experimental and requires explicit experimentalMultiRuntime: true. V1 requires fresh stable storage; beta formats are rejected without conversion.
+Requirements: Shared ownership is the default and permits reopening after forced termination without global ownership recovery. Configure ownership: "exclusive" explicitly for one owning runtime per encoded namespace. Interrupted exclusive ownership requires documented offline recovery. Configure IAM for conditional object access and namespace admission. Destructive S3 GC is unsupported. Concurrent shared writers remain experimental. Existing transaction lock, fencing and unknown-outcome recovery requirements still apply. Stable V1 formats remain unchanged; beta formats are rejected without conversion.
 
 [Documentation](../docs/storage/amazon-s3.md) · [Source](../packages/storage-s3/src/s3-storage.driver.ts).
 
@@ -118,7 +118,7 @@ Maturity: **stable**. Availability: published-in-1.0.0.
 
 Benefits: Coordinate cooperating writers Retain the shared Core execution and lifecycle model.
 
-Requirements: Expiry recovery requires an explicit clock-skew assumption and conditional revocation. Shared-engine S3 topology requires explicit experimental opt-in; namespace ownership does not expire or permit automatic failover.
+Requirements: Expiry recovery requires an explicit clock-skew assumption and conditional revocation. Concurrent shared S3 writers remain experimental; explicitly exclusive namespace ownership does not expire or permit automatic failover.
 
 [Documentation](../docs/architecture/leases-fencing.md) · [Source](../packages/core/src/concurrency/ownership-tables.ts).
 
@@ -292,7 +292,7 @@ Requirements: Generated/default values remain subject to schema and immutable-co
 
 ## Experimental capabilities
 
-- Shared-engine S3 operation: **experimental**; explicit opt-in `experimentalMultiRuntime: true`.
+- Concurrent shared-engine S3 operation: **experimental**; Concurrent shared writers remain experimental; shared ownership is the default.
 
 ## Unsupported and future scope
 

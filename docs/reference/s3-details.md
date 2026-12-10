@@ -6,7 +6,7 @@
 
 # storage-s3 detailed contracts
 
-Duraxis V1 is stable and generally available; the [stability contract](../reference/stability.md) defines supported public scope. S3 defaults to one owning runtime per encoded namespace, with concurrent requests and transactions. Shared-engine topology is experimental (`experimentalMultiRuntime: true`) and uses the same stable V1 storage representation. Destructive S3 GC is unavailable regardless of configuration. A crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+Duraxis V1 is stable and generally available; the [stability contract](../reference/stability.md) defines supported public scope. S3 defaults to shared ownership, allowing ordinary hot reload and reopening after abrupt runtime termination without global ownership recovery. Concurrent shared writers remain experimental and use the same stable V1 storage representation. Configure `ownership: "exclusive"` explicitly for one owning runtime per encoded namespace, with concurrent requests and transactions. Destructive S3 GC is unavailable regardless of configuration. In exclusive mode, a crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
 
 Amazon S3 storage for Duraxis, with an internally managed AWS SDK v3 client. Applications only
 import Duraxis APIs. Requires Node.js 24.15.0+ and a pre-existing general-purpose S3 bucket.
@@ -315,21 +315,36 @@ Destructive shared-storage GC remains disabled.
 
 ## Default ownership layout and recovery options
 
-`experimentalMultiRuntime` defaults to false. `recoveryReadOnly` defaults to false and, when
+`ownership` is `"shared"` by default and enables persistent namespace admission without
+exclusive process ownership. Configure `ownership: "exclusive"` explicitly for a single owning
+runtime. `recoveryReadOnly` defaults to false and, when
 explicitly true, rejects all mutations before remote I/O and never acquires/releases ownership.
 The stable physical root encodes the normalized configured prefix as one base64url segment beneath
 `__duraxis_stable_v1/`; `_` represents empty. Data resides in `data/`, with a sibling protected
-`runtime` claim. Experimental mode uses the same stable V1 layout and a shared marker; it cannot join an active exclusive owner. IAM policy
+`runtime` claim. Shared mode uses the same stable V1 layout and a persistent shared marker; it cannot join an active exclusive owner. IAM policy
 must use the actual encoded root and cover the claim as well as data. A namespace is an isolation
 boundary for cooperating drivers, not authorization against privileged bucket writers.
 
-Ownership adds conditional requests at first use and graceful close; it adds no per-transaction
+Exclusive ownership adds conditional requests at first use and graceful close; it adds no per-transaction
 renewals. Claim mutations are never automatically replayed. An uncertain data mutation retains
 the claim on close. The driver intentionally does not expose `verifyExclusiveOwnership`, so
 its exclusive runtime mode cannot accidentally enable destructive GC. See the
 [offline recovery procedure](../operations/s3-offline-recovery.md) before upgrades or recovery.
 
+Shared admission initializes the marker conditionally and joins an existing compatible marker
+without rewriting it. Normal shutdown never releases or changes a shared marker. Forced process
+termination therefore does not prevent a later runtime from opening. A released exclusive claim
+may transition to shared with `IfMatch`; an active claim first requires graceful release or
+verified offline recovery. Shared namespaces cannot convert back to exclusive ownership.
+Data and ownership formats remain unchanged. Concurrent shared writers remain experimental.
+Control Head publication still uses CAS; immutable objects remain invisible until referenced by
+a published Head. Reconcile unknown commit outcomes by transaction ID rather than replaying the
+callback. Interrupted pessimistic transactions retain the existing lock/lease/fencing recovery
+requirements. No global leases, heartbeats or automatic exclusive takeover are introduced.
+
 `S3OwnershipRecovery` provides separate inspection, read-only validation and administrative release.
+Administrative release requires a driver explicitly configured with `ownership: "exclusive"`;
+default shared ownership has no global claim to recover after abrupt termination.
 Supply the inspected ETag, explicit offline isolation/quiescence confirmation and a Core integrity
 verifier (`verifyOfflineRecovery`) before release. The CLI exposes `ownership:status`,
 `ownership:recover --dry-run`, and `ownership:recover --expected-version '<etag>' --confirm-offline --yes`.
