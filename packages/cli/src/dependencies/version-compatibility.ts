@@ -4,8 +4,18 @@ export interface Version {
   patch: number;
   prerelease: string;
 }
+const NUMERIC = "(?:0|[1-9]\\d*)";
+const PRERELEASE_ID = "(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)";
+const PRERELEASE = `${PRERELEASE_ID}(?:\\.${PRERELEASE_ID})*`;
+const BUILD = "[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*";
+const VERSION_PATTERN = new RegExp(
+  `^(?:v)?(${NUMERIC})\\.(${NUMERIC})\\.(${NUMERIC})(?:-(${PRERELEASE}))?(?:\\+(${BUILD}))?$`,
+);
+const RANGE_PART_PATTERN = new RegExp(
+  `^(\\^|~|>=|<=|>|<|=)?(${NUMERIC})(?:\\.(${NUMERIC}|x|\\*))?(?:\\.(${NUMERIC}|x|\\*))?(?:-(${PRERELEASE}))?(?:\\+(${BUILD}))?$`,
+);
 export function version(value: string): Version {
-  const m = /^(?:v)?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(value);
+  const m = VERSION_PATTERN.exec(value);
   if (!m) throw new Error("Unsupported version format in package metadata");
   return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), prerelease: m[4] ?? "" };
 }
@@ -54,15 +64,12 @@ export function satisfies(actual: string, range: string): boolean {
         .split(/\s+/)
         .map((part) => {
           if (part === "*" || part === "latest") return true;
-          const m =
-            /^(\^|~|>=|<=|>|<|=)?(\d+)(?:\.(\d+|x|\*))?(?:\.(\d+|x|\*))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(
-              part,
-            );
+          const m = RANGE_PART_PATTERN.exec(part);
           const anyMinor = m?.[3] === undefined || /^(x|\*)$/.test(m[3]);
           const anyPatch = m?.[4] === undefined || /^(x|\*)$/.test(m[4]);
           if (
             !m ||
-            ((anyMinor || anyPatch) && m[5]) ||
+            ((anyMinor || anyPatch) && (m[5] || m[6])) ||
             (anyMinor && m[4] !== undefined && !anyPatch)
           )
             throw new Error(

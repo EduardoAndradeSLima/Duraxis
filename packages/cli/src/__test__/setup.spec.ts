@@ -137,6 +137,8 @@ describe("registry and version ranges", () => {
     ["0.0.3-beta.2", "^0.0.3-beta.1", true],
     ["0.0.4-alpha.1", "^0.0.3-beta.1", false],
     ["1.2.3+build.9", "^1.0.0+build.1", true],
+    ["1.0.0+001", "1.0.0+20130313144700", true],
+    ["1.2.3-beta.2+exp.sha.5114f85", "^1.2.3-beta.1+build.1", true],
     ["1.4.0", "=1.x", true],
     ["2.0.0-alpha.1", "=1.x <=2.0.0-alpha.5", false],
   ] as const)("checks %s against %s", (actual, range, expected) =>
@@ -151,10 +153,26 @@ describe("registry and version ranges", () => {
     expect(compare("1.0.0-rc.1", "1.0.0")).toBeLessThan(0);
   });
   it("rejects unsupported ranges rather than guessing", () => {
-    expect(() => satisfies("1.0.0", "workspace:*")).toThrow("Unsupported");
-    expect(() => satisfies("1.0.0-alpha.1", "^1.0.0 workspace:*")).toThrow("Unsupported");
-    expect(() => satisfies("1.0.0-alpha.1", "1.x-alpha.1")).toThrow("Unsupported");
-    expect(() => satisfies("1.0.0", "1.x.0")).toThrow("Unsupported");
+    for (const invalidRange of [
+      "workspace:*",
+      "^1.0.0 workspace:*",
+      "1.x-alpha.1",
+      "1.x.0",
+      "1.2.3+...",
+      "1.2.3+foo..bar",
+      "1.2.3+.foo",
+      "1.2.3+foo.",
+      "1.x+build.1",
+      "1.2+build.1",
+      "1.2.*+build.1",
+      "*+build.1",
+      "1.2.3-...",
+      "1.2.3-foo..bar",
+      "1.2.3-01",
+    ])
+      expect(() => satisfies("1.0.0", invalidRange)).toThrow("Unsupported");
+    for (const invalidVersion of ["1.2.3+...", "1.2.3+foo..bar", "1.2.3-foo..bar", "1.2.3-01"])
+      expect(() => satisfies(invalidVersion, "^1.0.0")).toThrow("Unsupported");
   });
   it("does not resolve breaking major prereleases for caret peer ranges under --prerelease", async () => {
     const request: typeof fetch = async (url) =>
@@ -185,6 +203,41 @@ describe("registry and version ranges", () => {
         "24.15.0",
       ),
     ).toEqual({ "@duraxis/orm": "1.0.0", "@duraxis/core": "1.2.0" });
+  });
+  it("selects the latest explicitly compatible prerelease under --prerelease", async () => {
+    const request: typeof fetch = async (url) =>
+      Response.json(
+        String(url).includes("orm")
+          ? {
+              versions: {
+                "1.0.0": {
+                  engines: { node: ">=24" },
+                  peerDependencies: { "@duraxis/core": "^1.0.0" },
+                },
+                "2.0.0-alpha.2": {
+                  engines: { node: ">=24" },
+                  peerDependencies: { "@duraxis/core": "^2.0.0-alpha.1" },
+                },
+              },
+            }
+          : {
+              versions: {
+                "1.2.0": { engines: { node: ">=24" } },
+                "2.0.0-alpha.1": { engines: { node: ">=24" } },
+                "2.0.0-alpha.2": { engines: { node: ">=24" } },
+                "3.0.0-alpha.1": { engines: { node: ">=24" } },
+              },
+            },
+      );
+    expect(
+      await resolveDependencies(
+        ["@duraxis/orm", "@duraxis/core"],
+        {},
+        new RegistryClient(undefined, request),
+        true,
+        "24.15.0",
+      ),
+    ).toEqual({ "@duraxis/orm": "2.0.0-alpha.2", "@duraxis/core": "2.0.0-alpha.2" });
   });
   it("resolves latest compatible stable versions and checks peer constraints", async () => {
     const request: typeof fetch = async () =>
