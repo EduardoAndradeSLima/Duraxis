@@ -8,7 +8,7 @@ import { encodeObject, HEADER_BYTES } from "../s3-object.codec.js";
 import { FakeS3, serviceError, testOptions } from "./fake-s3.js";
 
 let service: FakeS3;
-const options = { ...testOptions, prefix: "recover", experimentalMultiRuntime: false };
+const options = { ...testOptions, prefix: "recover", ownership: "exclusive" as const };
 const resources: { close(): Promise<void> }[] = [];
 function driver() {
   const value = new S3StorageDriver(options);

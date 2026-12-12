@@ -77,7 +77,7 @@ it("sends real conditional headers, never retries lost mutations, and retries on
   const address = server.address();
   if (!address || typeof address == "string") throw new Error("Expected TCP server");
   const driver = new S3StorageDriver({
-    experimentalMultiRuntime: true,
+    ownership: "shared" as const,
     bucket: "local-test",
     client: {
       region: "us-east-1",
@@ -151,7 +151,7 @@ it.each(["mutation", "body"] as const)(
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Expected TCP server");
     const driver = new S3StorageDriver({
-      experimentalMultiRuntime: true,
+      ownership: "shared" as const,
       bucket: "deadline-test",
       requestTimeoutMs: 100,
       client: {

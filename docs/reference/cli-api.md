@@ -76,12 +76,6 @@ function loadConfig(
 
 ## runCLI
 
-Ownership administration uses the same sanitized classification for human and JSON output:
-cleanup failure, unknown mutation outcome, cancellation, recognized storage codes, then a generic
-command failure. Critical outcomes remain visible during signal cancellation. A confirmed
-successful ownership publication remains successful; admitted publication is awaited within its
-request deadline. CLI signal handlers are removed when the command finishes.
-
 Application API. [Declaration](../../packages/cli/src/cli.ts).
 
 ```ts

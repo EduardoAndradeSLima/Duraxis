@@ -16,7 +16,7 @@ function driver() {
   const storage = new S3StorageDriver({
     ...testOptions,
     prefix: "failed-init",
-    experimentalMultiRuntime: false,
+    ownership: "exclusive" as const,
   });
   drivers.push(storage);
   return storage;

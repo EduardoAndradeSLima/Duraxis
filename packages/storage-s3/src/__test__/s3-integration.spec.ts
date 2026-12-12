@@ -25,9 +25,13 @@ describe.skipIf(!enabled)("explicitly configured live S3 integration", () => {
   };
   const drivers: S3StorageDriver[] = [];
   const cleanupPrefixes = [root];
-  const create = (prefix: string, experimentalMultiRuntime = false) => {
+  const create = (prefix: string, shared = false) => {
     cleanupPrefixes.push(`__duraxis_stable_v1/${Buffer.from(`${prefix}/`).toString("base64url")}/`);
-    const driver = new S3StorageDriver({ ...options, prefix, experimentalMultiRuntime });
+    const driver = new S3StorageDriver({
+      ...options,
+      prefix,
+      ownership: shared ? "shared" : "exclusive",
+    });
     drivers.push(driver);
     return driver;
   };

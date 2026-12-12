@@ -39,7 +39,7 @@ export class RuntimeOwnership {
   ) {}
 
   public acquire(): Promise<void> {
-    return (this.#claim ??= this.claim().catch((error) => {
+    return (this.#claim ??= this.admitNamespace().catch((error) => {
       throw mapS3Error(error);
     }));
   }
@@ -183,7 +183,7 @@ export class RuntimeOwnership {
       );
   }
 
-  private async claim(attempt = 0): Promise<void> {
+  private async admitNamespace(attempt = 0): Promise<void> {
     const observed = await this.inspect();
 
     let previous: string | undefined;
@@ -208,7 +208,7 @@ export class RuntimeOwnership {
         );
 
       if (!(await this.requireFreshNamespace(AbortSignal.timeout(this.timeoutMs)))) {
-        if (attempt === 0) return this.claim(1);
+        if (attempt === 0) return this.admitNamespace(1);
 
         throw new StorageError("Incompatible or unmarked stable namespace", "CORRUPTION");
       }
@@ -217,12 +217,14 @@ export class RuntimeOwnership {
     const version = await this.write(this.shared ? "shared" : "active", previous);
 
     if (!version) {
-      if (this.shared && attempt === 0) return this.claim(1);
+      if (this.shared && attempt === 0) return this.admitNamespace(1);
 
       throw new StorageError("S3 namespace ownership conflict", "OWNERSHIP_CONFLICT");
     }
 
-    this.#version = version;
+    // A shared marker admits compatible runtimes; its version is never a process claim.
+    // Only exclusive admission grants a claim that normal shutdown may release.
+    if (!this.shared) this.#version = version;
   }
 
   public async validateNamespace(parent?: AbortSignal): Promise<void> {

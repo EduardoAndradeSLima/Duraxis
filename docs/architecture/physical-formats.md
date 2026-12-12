@@ -61,9 +61,9 @@ before any PUT. Empty-prefix admission ignores other disjoint stable namespace r
 Admission failure, invalid identities and unsupported versions fail closed without conversion.
 Physical key limits apply after prefix encoding. IAM must cover the encoded root.
 
-Experimental shared-engine mode requires `experimentalMultiRuntime: true`. It creates/joins a
-persistent shared marker. It cannot join an active or interrupted exclusive owner; a stable default
-runtime cannot steal a shared marker. A released exclusive marker can be conditionally transferred
+Shared ownership is the default and creates or joins a persistent shared marker. It cannot join an
+active or interrupted exclusive owner. An exclusive runtime cannot acquire a shared marker.
+A released exclusive marker can be conditionally transferred
 according to the configured topology. Remote CAS and integrity protections remain mandatory;
 S3 destructive GC remains unsupported in every mode.
 

@@ -39,6 +39,7 @@ jobs:
       - run: node scripts/ci/run.mjs pnpm typecheck:only
       - run: node scripts/ci/run.mjs pnpm validate:docs:examples
       - run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=3 --reporter=default --reporter=json --outputFile=.cache/vitest.json
+      - run: node scripts/ci/run.mjs node scripts/qualify-nest-watch.mjs
       - run: node scripts/ci/run.mjs pnpm validate:manifests
       - run: node scripts/ci/run.mjs pnpm validate:artifacts
   compatibility:
@@ -54,6 +55,7 @@ jobs:
       - run: node scripts/ci/run.mjs pnpm build
       # Keep all Core and CLI cases: process/path behavior crosses subsystem boundaries.
       - run: node scripts/ci/run.mjs node scripts/ci/windows-tests.mjs
+      - run: node scripts/ci/run.mjs node scripts/qualify-nest-watch.mjs
       - run: node scripts/ci/run.mjs pnpm validate:artifacts
   quality-security:
     runs-on: ubuntu-latest

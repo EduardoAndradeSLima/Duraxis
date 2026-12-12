@@ -26,7 +26,13 @@ The nine stable packages are `@duraxis/core`, `@duraxis/orm`, `@duraxis/nestjs`,
 
 ## Amazon S3 Storage — Stable
 
-The supported operating model has **one owning runtime per namespace**, concurrent application requests and concurrent transactions within that runtime. Conditional object operations, protected namespace ownership and documented recovery procedures are part of this contract. Configure [IAM and namespace permissions](../storage/amazon-s3.md) and follow [offline recovery](../operations/s3-offline-recovery.md) after interrupted ownership. Claims do not authorize automatic takeover, and destructive S3 garbage collection is unsupported.
+Shared ownership is the default and supports ordinary hot reload and reopening after abrupt runtime termination without global ownership recovery. Configure `ownership: "exclusive"` explicitly for **one owning runtime per namespace**, with concurrent application requests and transactions within that runtime. Conditional object operations, protected namespace ownership and documented recovery procedures are part of this contract. Configure [IAM and namespace permissions](../storage/amazon-s3.md) and follow [offline recovery](../operations/s3-offline-recovery.md) after interrupted exclusive ownership. Claims do not authorize automatic takeover, and destructive S3 garbage collection is unsupported.
+
+`ownership: "shared"` supports reopening the same shared namespace after abrupt termination without
+requiring process ownership release. This restart behavior does not promote concurrent shared
+writers to stable status. Transaction locks, existing lease recovery and fencing remain enforced;
+an interrupted pessimistic transaction can still require transaction recovery. There is no
+production-grade serverless or unrestricted distributed-concurrency qualification.
 
 Administrative offline S3 recovery supports verified stable V1 namespaces at their original bucket
 and prefix. It conditionally releases only the inspected claim after explicit offline isolation and
@@ -38,7 +44,7 @@ Memory is stable volatile process-local storage. Disk is stable local persistenc
 
 ## Experimental capabilities
 
-Shared-engine S3 operation requires explicit `experimentalMultiRuntime: true`. That operating mode remains experimental and uses the same stable V1 representation. It does not make the S3 package or framework experimental. Experimental contracts can change; isolate their use and review the documented restrictions before upgrades. See [experimental shared concurrency](../transactions/distributed-concurrency.md).
+Concurrent shared S3 writers remain experimental and use the same stable V1 representation. Shared ownership itself is the default and supports ordinary hot reload and reopening after abrupt termination. Experimental concurrent-writer contracts can change; isolate their use and review the documented restrictions before upgrades. See [experimental shared concurrency](../transactions/distributed-concurrency.md).
 
 ## Unsupported and future scope
 

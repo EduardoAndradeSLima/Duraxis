@@ -7,9 +7,11 @@ export const RECOVERY_LIMITS = {
 } as const;
 export const MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 
+export type S3OwnershipMode = "exclusive" | "shared";
+
 export interface S3StorageDriverOptions {
   readonly bucket: string;
-  readonly experimentalMultiRuntime?: boolean;
+  readonly ownership?: S3OwnershipMode;
   readonly recoveryReadOnly?: boolean;
   readonly prefix?: string;
   readonly maxObjectBytes?: number;
@@ -29,17 +31,16 @@ export interface S3StorageDriverOptions {
   };
 }
 
-export function validateOptions(options: S3StorageDriverOptions): string {
+export function validateOptions(options: S3StorageDriverOptions): {
+  prefix: string;
+  ownership: S3OwnershipMode;
+} {
   const bucket = options?.bucket;
+
+  const ownership = resolveOwnership(options);
 
   if (options?.recoveryReadOnly !== undefined && typeof options.recoveryReadOnly !== "boolean")
     throw new TypeError("Invalid read-only recovery option");
-
-  if (
-    options?.experimentalMultiRuntime !== undefined &&
-    typeof options.experimentalMultiRuntime !== "boolean"
-  )
-    throw new TypeError("Invalid experimental multi-runtime option");
 
   if (
     options?.requestTimeoutMs !== undefined &&
@@ -136,5 +137,12 @@ export function validateOptions(options: S3StorageDriverOptions): string {
       throw new TypeError("Invalid explicit S3 session token");
   }
 
-  return normalized;
+  return { prefix: normalized, ownership };
+}
+
+function resolveOwnership(options: S3StorageDriverOptions): S3OwnershipMode {
+  if (options?.ownership !== undefined && !["exclusive", "shared"].includes(options.ownership))
+    throw new TypeError("Invalid S3 ownership mode");
+
+  return options?.ownership ?? "shared";
 }

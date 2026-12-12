@@ -24,7 +24,7 @@ Define entities and relationships, write through typed repositories and compose 
 
 ## Flexible storage
 
-**One engine. Multiple storage possibilities.** Use Memory for isolated tests, Disk for an exclusively owned local directory, stable Amazon S3 for one owning runtime per namespace with concurrent requests and transactions, or a verified custom driver. Each choice has its own durability, ownership and recovery conditions.
+**One engine. Multiple storage possibilities.** Use Memory for isolated tests, Disk for an exclusively owned local directory, stable Amazon S3 with shared ownership by default and explicit exclusive ownership when needed, or a verified custom driver. S3 shared ownership supports hot reload and abrupt termination; concurrent shared writers remain experimental. Each choice has its own durability, ownership and recovery conditions.
 
 [Choose storage](../docs/storage/choosing-a-driver.md).
 

@@ -11,7 +11,7 @@ const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
-async function setup(experimentalMultiRuntime = true) {
+async function setup(shared = true) {
   const entries = new Map<string, { body: Buffer; etag: string; state: string }>();
   const admission = stableHttpAdmission();
   const server = createServer((request, response) => {
@@ -71,7 +71,7 @@ async function setup(experimentalMultiRuntime = true) {
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Expected TCP server");
   const options = {
-    experimentalMultiRuntime,
+    ownership: shared ? ("shared" as const) : ("exclusive" as const),
     bucket: "process-test",
     client: {
       region: "us-east-1",
@@ -226,12 +226,16 @@ it.skipIf(process.platform === "win32")(
 );
 
 it("recovers an abandoned process only through explicit lease revocation and a higher fence", async () => {
-  const { database, storage, worker } = await setup();
+  const { database: previous, options, worker } = await setup();
   const abandoned = worker(1),
     granted = await abandoned.locked;
   expect(granted.stage).toBe("locked");
   abandoned.child.kill("SIGKILL");
   await once(abandoned.child, "exit");
+  await previous.close({ closeStorage: true });
+  const storage = new S3StorageDriver(options),
+    database = new DuraxisDatabase({ storage });
+  cleanups.push(() => database.close({ closeStorage: true }));
   const manager = new RecordLockManager(storage),
     { head } = await manager.load(),
     lease = await manager.tables.lease(head.leaseRoot, granted.transactionId);

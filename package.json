@@ -15,6 +15,7 @@
     "typecheck:only": "pnpm -r --if-present typecheck",
     "test": "pnpm build && vitest run",
     "test:run": "vitest run",
+    "test:nest-watch": "pnpm build && node scripts/qualify-nest-watch.mjs",
     "test:watch": "pnpm build && vitest",
     "test:coverage": "pnpm build && vitest run --coverage",
     "test:storage": "pnpm build && vitest run --project @duraxis/storage",
@@ -54,7 +55,6 @@
   "type": "module",
   "devDependencies": {
     "@changesets/cli": "3.0.3",
-    "@nestjs/cli": "12.0.15",
     "@nestjs/platform-express": "^12.6.3",
     "@types/node": "24.10.0",
     "@vitest/coverage-v8": "^5.1.0",

@@ -124,7 +124,7 @@ export class FakeS3Transport {
 }
 
 export const testOptions = {
-  experimentalMultiRuntime: true,
+  ownership: "shared" as const,
   bucket: "duraxis-tests",
   prefix: "isolated",
   client: {

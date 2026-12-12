@@ -29,7 +29,7 @@ it.each([
       modified: new Date(),
     };
     service.entries.set(`${testOptions.bucket}/${physical}`, entry);
-    const driver = new S3StorageDriver({ ...testOptions, experimentalMultiRuntime: false });
+    const driver = new S3StorageDriver({ ...testOptions, ownership: "exclusive" as const });
     drivers.push(driver);
     await expect(
       driver.put("new", new Uint8Array([1]), { condition: { type: "if-absent" } }),
@@ -49,7 +49,7 @@ it("separates stable S3 V1 magic from beta V1 even with valid integrity digests"
   expect(() => decodeObject(beta, "bucket/key", "live")).toThrow();
 });
 it("uses stable V1 ownership and rejects beta access through read-only recovery too", async () => {
-  const driver = new S3StorageDriver({ ...testOptions, experimentalMultiRuntime: false });
+  const driver = new S3StorageDriver({ ...testOptions, ownership: "exclusive" as const });
   drivers.push(driver);
   await driver.get("empty");
   const [physical, entry] = [...service.entries.entries()].find(([key]) =>

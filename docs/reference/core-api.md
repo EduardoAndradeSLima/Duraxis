@@ -858,7 +858,9 @@ class DuraxisDatabase {
   getCommitStatus(
     transactionId: string,
     options?: TraversalOptions,
-  ): Promise<import("packages/core/src/recovery/recovery-manager").CommitStatus>;
+  ): Promise<
+    import("C:/Users/Jo\u00E3oVentura/projects/duraxis/packages/core/src/recovery/recovery-manager").CommitStatus
+  >;
   verifyHistory(options?: TraversalOptions): Promise<number>;
   verifyHistoryPage(options?: HistoryPageOptions): Promise<HistoryPage>;
   checkpointHistory(): Promise<string>;
@@ -3397,7 +3399,7 @@ class Transaction {
     predicate: QueryPredicate,
     operation?: "update" | "delete",
     lock?: LockOptions,
-  ): import("packages/core/src/mutations/mutation-explain").MutationExplainResult;
+  ): import("C:/Users/Jo\u00E3oVentura/projects/duraxis/packages/core/src/mutations/mutation-explain").MutationExplainResult;
   updateOne(
     collection: string,
     predicate: QueryPredicate,
@@ -3651,12 +3653,6 @@ function validateQuery(
 ```
 
 ## verifyOfflineRecovery
-
-Read-only administrative verification walks incremental inventory where supported and verifies
-every discovered database namespace, data/index integrity, history and durable outcomes. It neither
-acquires nor releases ownership. The caller must establish offline isolation and quiescence and
-await complete verification; resource limits and cancellation fail closed. JSON and segmented
-records retain their existing decoding and integrity checks.
 
 Engine/extension or supporting type. [Declaration](../../packages/core/src/recovery/offline-recovery.ts).
 
