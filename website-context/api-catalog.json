@@ -56,7 +56,7 @@
     "packages/core/src/query/planner/query-planner.ts": "217843d9b84ca3740f9e89cef6417bf06cf31f61795a758e435706d05dc22ef8",
     "packages/core/src/indexes/primary/primary-index.ts": "ea4725e1aabc7f766c95da8936c5e30a60d6245c5571a868ec400559f59ac30d",
     "packages/core/src/query/context/query-context.ts": "be25273fca97b5db7ce043b2f9eb67ddc232fef74e81a1ffdfcda133becb55b0",
-    "packages/core/src/query/executor/query-executor.ts": "00c0d376ee872b3404434dd4852db3ddb431c9d4957ec2527544544717099a25",
+    "packages/core/src/query/executor/query-executor.ts": "f0eea9b0934cb4bfa4287edf04e36e93f63622b519d89d1c205dc51c852aae17",
     "packages/core/src/query/testing/reference-query-executor.ts": "3de5795e1843bae36835563454441f4ec3bcff3cce8d300567cb0ef6b8f138ee",
     "packages/core/src/query/planner/rule-based-planner.ts": "44e0d9e813cb134d58646f5d5176fd3460f7e6fe9011bc3a8fe056363381080a",
     "packages/core/src/indexes/secondary/secondary-index-manager.ts": "3a9ea6e8eba88332510b13780801b7d882c1633d1a053bbe1cfb300aa1cf58c5",
