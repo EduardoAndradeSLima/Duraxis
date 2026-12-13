@@ -87,7 +87,7 @@ class CursorAfter implements QueryOperator {
 
         comparison =
           actual === undefined || expected === undefined
-            ? actual == expected
+            ? actual === expected
               ? 0
               : actual === undefined
                 ? -1

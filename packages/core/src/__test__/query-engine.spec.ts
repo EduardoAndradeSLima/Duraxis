@@ -255,6 +255,20 @@ describe("query infrastructure", () => {
     });
   });
 
+  it("keeps explicit nulls after missing fields across cursor pages", async () => {
+    const { db } = await fixture();
+    const query: LogicalQuery = {
+      collection: "people",
+      orderBy: [{ field: "nickname", direction: "ASC" }],
+      limit: 1,
+    };
+    const first = await db.queryPage(query);
+    expect(first.rows.map((row) => row.id)).toEqual(["c"]);
+    expect(first.nextCursor).toBeTypeOf("string");
+    const second = await db.queryPage({ ...query, cursor: first.nextCursor! });
+    expect(second.rows.map((row) => row.id)).toEqual(["a"]);
+  });
+
   it("paginates deterministically and rejects a cursor on another generation", async () => {
     const { db } = await fixture();
     const query: LogicalQuery = {
