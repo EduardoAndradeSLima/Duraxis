@@ -2,6 +2,12 @@
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
 
+## 1.1.2
+
+### Patch Changes
+
+- 4bf4a92: Fix cursor pagination skipping rows when a sort field is missing on some records and explicitly null on others.
+
 ## 1.1.1
 
 ### Patch Changes
