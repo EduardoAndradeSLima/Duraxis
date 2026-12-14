@@ -255,6 +255,33 @@ describe("query infrastructure", () => {
     });
   });
 
+  it.each([
+    { direction: "ASC", expected: ["c", "a", "d", "b"] },
+    { direction: "DESC", expected: ["b", "a", "d", "c"] },
+  ] as const)(
+    "paginates missing and null fields in $direction order",
+    async ({ direction, expected }) => {
+      const { db } = await fixture();
+      // Put nulls on both sides of the missing field's ID to exercise both cursor directions.
+      await db.transaction((tx) => tx.upsertDocument("people", { id: "d", nickname: null }));
+      const query: LogicalQuery = {
+        collection: "people",
+        orderBy: [{ field: "nickname", direction }],
+      };
+      const rows = await db.queryAll(query);
+      expect(rows.map((row) => row.id)).toEqual(expected);
+
+      let page = await db.queryPage({ ...query, limit: 1 });
+      for (const [index, row] of rows.entries()) {
+        expect(page.rows).toEqual([row]);
+        if (index === rows.length - 1) break;
+        expect(page.nextCursor).toBeTypeOf("string");
+        page = await db.queryPage({ ...query, limit: 1, cursor: page.nextCursor! });
+      }
+      expect(page.nextCursor).toBeNull();
+    },
+  );
+
   it("paginates deterministically and rejects a cursor on another generation", async () => {
     const { db } = await fixture();
     const query: LogicalQuery = {
