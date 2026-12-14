@@ -86,6 +86,158 @@ describe("hierarchical resource governance", () => {
     owner.cancel();
     expect(disposed).toBe(1);
   });
+  async function seedPageItems(db: DuraxisDatabase) {
+    await db.transaction(async (tx) => {
+      tx.defineCollection({
+        name: "items",
+        fields: {
+          id: { type: "string", primary: true },
+          value: { type: "string" },
+          label: { type: "string" },
+        },
+        indexes: [],
+      });
+      await tx.insertDocument("items", { id: "a", value: "first" });
+      await tx.insertDocument("items", { id: "b", value: "x".repeat(512), label: "small" });
+      await tx.insertDocument("items", { id: "c", value: "last" });
+    });
+  }
+
+  it("skips sorting for a zero-limit page", async ({ onTestFinished }) => {
+    const db = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
+    onTestFinished(() => db.close());
+    await seedPageItems(db);
+    const page = await db.queryPage(
+      { collection: "items", orderBy: [{ field: "value", direction: "ASC" }], limit: 0 },
+      { maxSortRowsInMemory: 2 },
+    );
+    expect(page).toEqual({ rows: [], nextCursor: null });
+    await expect(
+      db.queryPage({ collection: "items", limit: 0, cursor: "invalid" }),
+    ).rejects.toThrow("Invalid query cursor");
+  });
+
+  it("paginates pending writes at the row limit inside a transaction", async ({
+    onTestFinished,
+  }) => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      resources: { maxResultRows: 2 },
+    });
+    onTestFinished(() => db.close());
+    await db.defineCollection({
+      name: "items",
+      fields: { id: { type: "string", primary: true } },
+      indexes: [],
+    });
+    await db.transaction(async (tx) => {
+      const query = { collection: "items", limit: 2 };
+      expect(await tx.queryPage({ ...query, limit: 0 })).toEqual({ rows: [], nextCursor: null });
+      for (const id of ["a", "b", "c"]) await tx.insertDocument("items", { id });
+      const first = await tx.queryPage(query);
+      expect(first.rows.map((row) => row.id)).toEqual(["a", "b"]);
+      expect(first.nextCursor).toBeTypeOf("string");
+      const last = await tx.queryPage({ ...query, cursor: first.nextCursor! });
+      expect(last.rows.map((row) => row.id)).toEqual(["c"]);
+      expect(last.nextCursor).toBeNull();
+    });
+  });
+
+  it("budgets projected rows and resumes using the unselected sort field", async ({
+    onTestFinished,
+  }) => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      resources: { maxResultBytes: 256 },
+    });
+    onTestFinished(() => db.close());
+    await seedPageItems(db);
+    const query = {
+      collection: "items",
+      projection: ["label"],
+      orderBy: [{ field: "value", direction: "DESC" as const }],
+      limit: 1,
+    };
+    const first = await db.queryPage(query);
+    expect(first.rows).toEqual([{ id: "b", document: { label: "small" } }]);
+    expect(first.nextCursor).toBeTypeOf("string");
+    const second = await db.queryPage({ ...query, cursor: first.nextCursor! });
+    expect(second.rows.map((row) => row.id)).toEqual(["c"]);
+    await expect(db.queryPage({ ...query, projection: ["value"] })).rejects.toMatchObject({
+      resource: "resultBytes",
+    });
+  });
+
+  it.for(["ASC", "DESC"] as const)(
+    "excludes lookahead from the row budget in %s order",
+    async (direction, { onTestFinished }) => {
+      const db = new DuraxisDatabase({
+        storage: new MemoryStorageDriver(),
+        resources: { maxResultRows: 1 },
+      });
+      onTestFinished(() => db.close());
+      await seedPageItems(db);
+      const query = { collection: "items", orderBy: [{ field: "value", direction }], limit: 1 };
+      const expected = direction === "ASC" ? ["a", "c", "b"] : ["b", "c", "a"];
+      let cursor: string | undefined;
+      for (const id of expected) {
+        const page = await db.queryPage({ ...query, cursor });
+        expect(page.rows.map((row) => row.id)).toEqual([id]);
+        if (id === expected.at(-1)) expect(page.nextCursor).toBeNull();
+        else expect(page.nextCursor).toBeTypeOf("string");
+        cursor = page.nextCursor ?? undefined;
+      }
+      await expect(db.queryPage({ ...query, limit: 2 })).rejects.toMatchObject({
+        resource: "resultRows",
+      });
+      await expect(db.queryPage({ collection: "items" })).rejects.toMatchObject({
+        resource: "resultRows",
+      });
+      expect(db.getMetrics().resources.current.workingBytes).toBe(0);
+    },
+  );
+
+  it("enforces the cumulative byte budget across projected rows", async ({ onTestFinished }) => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      resources: { maxResultBytes: 256 },
+    });
+    onTestFinished(() => db.close());
+    await seedPageItems(db);
+    await db.transaction(async (tx) => {
+      for (const id of ["a", "b"]) await tx.upsertDocument("items", { id, label: id.repeat(120) });
+    });
+
+    const query = { collection: "items", projection: ["label"], limit: 1 };
+    const first = await db.queryPage(query);
+    expect(first.rows[0]?.document.label).toBe("a".repeat(120));
+    expect(first.nextCursor).toBeTypeOf("string");
+    const second = await db.queryPage({ ...query, cursor: first.nextCursor! });
+    expect(second.rows[0]?.document.label).toBe("b".repeat(120));
+    await expect(db.queryPage({ ...query, limit: 2 })).rejects.toMatchObject({
+      resource: "resultBytes",
+    });
+    expect(db.getMetrics().resources.current.workingBytes).toBe(0);
+  });
+
+  it("charges a large lookahead row only when its page is requested", async ({
+    onTestFinished,
+  }) => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      resources: { maxResultBytes: 256 },
+    });
+    onTestFinished(() => db.close());
+    await seedPageItems(db);
+    const query = { collection: "items", limit: 1 };
+    const first = await db.queryPage(query);
+    expect(first.rows.map((row) => row.id)).toEqual(["a"]);
+    expect(first.nextCursor).toBeTypeOf("string");
+    await expect(db.queryPage({ ...query, cursor: first.nextCursor! })).rejects.toMatchObject({
+      resource: "resultBytes",
+    });
+    expect(db.getMetrics().resources.current.workingBytes).toBe(0);
+  });
   it("bounds materialization while allowing streaming beyond the result budget", async () => {
     const db = new DuraxisDatabase({
       storage: new MemoryStorageDriver(),
