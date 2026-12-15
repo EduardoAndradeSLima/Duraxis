@@ -28,8 +28,29 @@ export type FieldType = "string" | "number" | "boolean" | "date" | "json";
 export type IndexOrder = "ASC" | "DESC";
 export type IndexScalar = string | number | boolean | Date | null;
 
+/** @experimental Schema metadata only. Runtime encryption is not available yet. */
+export interface FieldEncryptionOptions {
+  readonly mode: "randomized";
+  readonly keyId?: string;
+}
+
+/** @experimental Identifies the format and resolved key of an encrypted value. */
+export interface EncryptedValueMetadata {
+  /** Version of the encrypted value format, independent of the schema version. */
+  readonly version: number;
+  /** Key used at write time, even when the field uses the default key. */
+  readonly keyId: string;
+}
+
 export interface FieldDefinition extends GenerationRule {
   readonly unique?: boolean;
+  /** @experimental */
+  readonly encrypted?: FieldEncryptionOptions;
+}
+
+export function assertRuntimeSchemaSupported(schema: CollectionDefinition): void {
+  if (Object.values(schema.fields ?? {}).some((field) => field.encrypted !== undefined))
+    throw new Error("Field encryption is experimental and cannot be enabled yet");
 }
 
 export function primaryColumn(schema: CollectionDefinition): [string, FieldDefinition] {
@@ -182,6 +203,12 @@ function canonicalDefault(value: unknown): unknown {
 function canonicalRule(rule: FieldDefinition): FieldDefinition {
   const normalized = {
     ...rule,
+    ...(rule.encrypted && {
+      encrypted: {
+        mode: rule.encrypted.mode,
+        ...(rule.encrypted.keyId !== undefined && { keyId: rule.encrypted.keyId }),
+      },
+    }),
     required: rule.primary ? true : (rule.required ?? false),
     nullable: rule.nullable ?? false,
   };
@@ -379,6 +406,7 @@ export function validateCollection(
       if (indexed.has(part.field)) throw new Error(`Duplicate field in index ${index.name}`);
 
       indexed.add(part.field);
+      if (fields?.[part.field]?.encrypted) throw new Error("Encrypted fields cannot be indexed");
 
       if (fields?.[part.field]?.type === "json") throw new Error("JSON columns cannot be indexed");
 
@@ -420,6 +448,8 @@ export function validateCollection(
     foreignKeyFields.add(foreignKey.field);
 
     const definition = fields?.[foreignKey.field];
+    if (definition?.encrypted)
+      throw new InvalidForeignKeyDefinitionError("Encrypted fields cannot be foreign keys");
 
     if (!definition)
       throw new InvalidForeignKeyDefinitionError(`Unknown foreign key field: ${foreignKey.field}`);

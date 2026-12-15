@@ -105,6 +105,8 @@ export type {
   IndexScalar,
   FieldType,
   FieldDefinition,
+  FieldEncryptionOptions,
+  EncryptedValueMetadata,
   IndexOrder,
   IndexFieldDefinition,
   SecondaryIndexDefinition,

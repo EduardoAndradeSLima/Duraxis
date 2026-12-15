@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
   "sourceFingerprints": {
-    "packages/core/src/index.ts": "95d10cb98fbe3a39b0991d046601d4c9c592664f27ff9c988e26ea875b93fb44",
+    "packages/core/src/index.ts": "5a8818757f96d8f747041c7cfb00315ae558cd5eb5ea9b00ff428d16a15dcb62",
     "packages/orm/src/index.ts": "e9577a913fa662d0df699e7645e3fc93b3b60f2fd79ed2a147ba643abd8b272a",
     "packages/nestjs/src/index.ts": "19c951892b26f69b41d9d10eb5b3a2aacc8247259c0b3c687d19527bd89ba711",
     "packages/migrations/src/index.ts": "dc0aba9767572268315a0ca6c31c17b76c370669182c163a8ccee7685a27dc3e",
@@ -23,8 +23,8 @@
     "packages/core/src/indexes/bptree/bptree-node-store.ts": "2471ec62c6f45718229d85e76b3286b146d804c72c592fe6726f1b3ac76cb611",
     "packages/core/src/indexes/bptree/bptree-validator.ts": "1fe54cad2b933fbdc59c3e8b5dce325f04ee9b3d68b41efa3ee70bb6d419e004",
     "packages/core/src/query/planner/cost-based-planner.ts": "af4fc72d2a31033cdeb2fafdf8cf65541e999c82d728273618f0b825b1ce8fbc",
-    "packages/core/src/generation/generated-value.ts": "2748ac8c939837bf24a086ca4f0b79a1f445ac5b351410fd50257cc55b49a103",
-    "packages/core/src/catalog/collection-schema.ts": "052327bc3a4137789c9a968c50e8f886e2826daac35cfe6fe24ddb189544cb33",
+    "packages/core/src/generation/generated-value.ts": "c76b5d326323171da2d22cec45f389f79216448350c8e54d7ac56969d935330b",
+    "packages/core/src/catalog/collection-schema.ts": "31e183a6aa5da2112ec7cea8adec422d7645e169c9fc13d8f69fce16d969c0af",
     "packages/core/src/database/duraxis-database.ts": "b54d22d045453854d82463b5d963e6e8b5b12dd95c41693d7095ce4ea897045c",
     "packages/core/src/query/executor/operators/operators.ts": "1e1f8704a62869af303b5168d7f3f0c715971cf4649ca92ecec83376380a1f8a",
     "packages/core/src/errors/commit-outcome-unknown.error.ts": "197338055b4362bc758ccac9b18c92944c17dbbfec0354fd0a012d1e65504d85",
@@ -36,7 +36,7 @@
     "packages/core/src/query/model/cursor.ts": "13cad59b9fbeb4dfde544e9375de872f9321a17feee33bf836b97509733d927b",
     "packages/core/src/generation/primary-key.ts": "77647741ed1759678d7217bc5013b9276c6750042c2158b31ad252a292919201",
     "packages/core/src/resources/resource-manager.ts": "e5eb871efeabb778669d8d4b2c8344a275b943f4d11425f54aba9572114ea354",
-    "packages/core/src/transactions/transaction.ts": "7114374f26540bcdcfd9c4215f7e06548ce94b4af23f7338a89037bfe1586cc2",
+    "packages/core/src/transactions/transaction.ts": "33cd0c584767c6907c39cbb025431b2b4db7f16846ca24ab019515d81fb5a4d4",
     "packages/core/src/query/planner/cost-model.ts": "4dd1e4e7eda6afc7c616a7c2b672a5d627a0aa1d485058749d206460f19deca5",
     "packages/core/src/query/statistics/selectivity-estimator.ts": "873d24986ef3a56f9de04296fa748d55d312d1766a6dfa341982b07f2a982689",
     "packages/core/src/query/planner/physical-plan.ts": "3a65658fd35826558d084bb5c2217213d87a04ef1107a702c6ff0682a44ba1a7",
@@ -64,11 +64,11 @@
     "packages/core/src/errors/transaction-conflict.error.ts": "577fb40c837fa68463a30a444ac2c9738a6f42ad7953000293d62b6273ead259",
     "packages/core/src/errors/transaction-state.error.ts": "2c7e208a618b6c43613f4f4132d6d4c98dcac75a2f9175a8ce4a886a1690397f",
     "packages/core/src/resources/traversal-budget.ts": "41cb469ec445430c48a838ecfbba945c3246ae6dd2a42a8b6e9fedda06d0b670",
-    "packages/core/src/query/validation/query-validator.ts": "ccd991e7fac5bd94c1fab344386da9daaf589908226908836a39580a03a1975a",
+    "packages/core/src/query/validation/query-validator.ts": "b2c88a243c48a5b4e0e148ed9673ff41e37c2fbce55b20fd5908cd7c9da86e05",
     "packages/core/src/recovery/offline-recovery.ts": "a86b919194f1062040b1776039a6ceb685932d28d994facce25477e419de954a",
     "packages/orm/src/repository/mutation.types.ts": "0268bc100f7991f3e9ccdc2985c7f015b6b187c9f8ce26a968655d05d194c44d",
     "packages/orm/src/decorators/column.decorator.ts": "ead26aafc0bd2058320744a2460410bb266c126ddd12b73b18ca2750e12c8a36",
-    "packages/orm/src/metadata/entity-metadata.ts": "a8d2a9a6ae588e0b1796d322aec1b5538e817d7f7fc10a972db84500718f0b0a",
+    "packages/orm/src/metadata/entity-metadata.ts": "d478389b1f232174faafcf6dae9ba4c39d538deaf4cfa88cb07c8e32dbdce33c",
     "packages/orm/src/decorators/index.decorator.ts": "7a8add00073179649ef3fe822813db12277d469ac6a278ff078b03e454e764fa",
     "packages/orm/src/decorators/primary-column.decorator.ts": "4a2e498456650e5f5269f5f6ce8865fe551e143a71656edf96a667af9d82d231",
     "packages/orm/src/database/create-orm.ts": "b8088c6536e95fac8e7369195d4bfa7ee87d961f206dcafde7b91203c7384e81",
@@ -710,6 +710,15 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "EncryptedValueMetadata",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/catalog/collection-schema.ts"],
+      "signatures": [
+        "/** @experimental Identifies the format and resolved key of an encrypted value. */\nexport interface EncryptedValueMetadata {\n    /** Version of the encrypted value format, independent of the schema version. */\n    readonly version: number;\n    /** Key used at write time, even when the field uses the default key. */\n    readonly keyId: string;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "EntityDiscoveryOptions",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/config.ts"],
@@ -811,7 +820,16 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/catalog/collection-schema.ts"],
       "signatures": [
-        "export interface FieldDefinition extends GenerationRule {\n    readonly unique?: boolean;\n}"
+        "export interface FieldDefinition extends GenerationRule {\n    readonly unique?: boolean;\n    /** @experimental */\n    readonly encrypted?: FieldEncryptionOptions;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "FieldEncryptionOptions",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/catalog/collection-schema.ts"],
+      "signatures": [
+        "/** @experimental Schema metadata only. Runtime encryption is not available yet. */\nexport interface FieldEncryptionOptions {\n    readonly mode: \"randomized\";\n    readonly keyId?: string;\n}"
       ]
     },
     {

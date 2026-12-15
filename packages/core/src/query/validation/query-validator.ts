@@ -49,12 +49,18 @@ function validateValue(
   if (!valid) throw new Error(`Query value does not match field ${field}`);
 }
 
-function field(schema: CollectionDefinition, name: string): FieldDefinition | undefined {
+function field(
+  schema: CollectionDefinition,
+  name: string,
+  projection = false,
+): FieldDefinition | undefined {
   if (name == "$id") return fieldDefinition(schema, "$id")!;
   if (!(name.includes(".") && fieldDefinition(schema, name)) && !isValidSchemaName(name))
     throw new Error(`Invalid query field: ${name}`);
 
   const definition = fieldDefinition(schema, name);
+  if (definition?.encrypted && !projection)
+    throw new Error("Cannot filter or order by an encrypted field");
 
   if (schema.fields && schema.allowAdditionalFields !== true && !definition)
     throw new Error(`Unknown query field: ${name}`);
@@ -235,7 +241,7 @@ export function validateQuery(
   for (const name of query.projection ?? []) {
     if (name == "$id") throw new Error("Record ID is already returned outside the document");
 
-    field(schema, name);
+    field(schema, name, true);
     if (projection.has(name)) throw new Error(`Duplicate projection field: ${name}`);
 
     projection.add(name);
