@@ -6,7 +6,14 @@ import {
   validateQuery,
   type CollectionDefinition,
 } from "../index.js";
-import { emptyManifest, encodeManifest } from "../commit/manifest.js";
+import { serializeDocumentJson } from "../catalog/collection-schema.js";
+import { sha256 } from "../integrity/integrity.js";
+import {
+  decodeManifest,
+  emptyManifest,
+  encodeManifest,
+  MAX_MANIFEST_BYTES,
+} from "../commit/manifest.js";
 
 const users = {
   name: "users",
@@ -40,6 +47,21 @@ describe("experimental field encryption metadata", () => {
     expect(() => normalizeCollection({ ...users, fields } as CollectionDefinition)).toThrow(
       /encryption/i,
     );
+  });
+
+  it("rejects automatic generation and updates on encrypted fields", () => {
+    for (const options of [
+      { type: "string", generated: "uuid" },
+      { type: "number", generated: "increment" },
+      { type: "date", onUpdate: { kind: "now" } },
+    ] as const) {
+      const fields = { id: users.fields.id, token: options };
+      expect(() => normalizeCollection({ ...users, fields })).not.toThrow();
+      const token = { ...options, encrypted: users.fields.cpf.encrypted };
+      expect(() => normalizeCollection({ ...users, fields: { ...fields, token } })).toThrow(
+        /encrypted.*token/i,
+      );
+    }
   });
 
   it("rejects primary keys, uniqueness, defaults, composite indexes and foreign keys", () => {
@@ -155,6 +177,23 @@ describe("experimental field encryption metadata", () => {
   it("rejects an encrypted catalog before encoding the manifest", () => {
     const catalog = new Map([[users.name, normalizeCollection(users)]]);
     expect(() => encodeManifest({ ...emptyManifest(), catalog })).toThrow(/encryption/i);
+  });
+
+  it("rejects a checksummed encrypted catalog when decoding an existing manifest", () => {
+    const head = JSON.parse(new TextDecoder().decode(encodeManifest(emptyManifest())));
+    const encode = (value: unknown) =>
+      new TextEncoder().encode(serializeDocumentJson(value, MAX_MANIFEST_BYTES, true));
+    const bytes = (schema: CollectionDefinition) => {
+      head.manifest.catalog.users = normalizeCollection(schema);
+      for (const record of [head.manifest, head]) {
+        delete record.checksum;
+        record.checksum = sha256(encode(record));
+      }
+      return encode(head);
+    };
+    const plain = { ...users, fields: { id: users.fields.id } };
+    expect(decodeManifest(bytes(plain)).catalog.has("users")).toBe(true);
+    expect(() => decodeManifest(bytes(users))).toThrow(/field encryption.*cpf/i);
   });
 
   it("blocks activation and preserves existing data on rejected schema changes", async ({

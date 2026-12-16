@@ -42,7 +42,7 @@ Core's `FieldDefinition` and ORM's `@Column` accept `encrypted: { mode: "randomi
 
 The value format version is independent of the schema version. Each encrypted value must identify the key used at write time, even when the schema omits `keyId`. Changing the default key must not change how existing values are read.
 
-Encrypted fields cannot declare defaults (including `null`), primary keys, uniqueness, secondary indexes or foreign keys. Query validation rejects filtering, ordering, grouping, aggregation and joins that use encrypted values as keys. Entity projections can name encrypted fields. Raw relational selections of encrypted fields, including aliases, are unsupported.
+Encrypted fields cannot use `generated` or `onUpdate`, or declare defaults (including `null`), primary keys, uniqueness, secondary indexes or foreign keys. Query validation rejects filtering, ordering, grouping, aggregation and joins that use encrypted values as keys. Entity projections can name encrypted fields. Raw relational selections of encrypted fields, including aliases, are unsupported.
 
 When serializing a partial update, ORM omits absent and `undefined` properties. An explicit `null` for a nullable column remains an update.
 

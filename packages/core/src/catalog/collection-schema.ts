@@ -49,8 +49,9 @@ export interface FieldDefinition extends GenerationRule {
 }
 
 export function assertRuntimeSchemaSupported(schema: CollectionDefinition): void {
-  if (Object.values(schema.fields ?? {}).some((field) => field.encrypted !== undefined))
-    throw new Error("Field encryption is experimental and cannot be enabled yet");
+  for (const [name, field] of Object.entries(schema.fields ?? {}))
+    if (field.encrypted !== undefined)
+      throw new Error(`Field encryption is experimental and cannot be enabled yet: ${name}`);
 }
 
 export function primaryColumn(schema: CollectionDefinition): [string, FieldDefinition] {
@@ -313,6 +314,29 @@ export function normalizeCollection(
   return normalized;
 }
 
+function validateFieldEncryption(name: string, rule: FieldDefinition): void {
+  if (rule.encrypted === undefined) return;
+  const options = rule.encrypted;
+  if (
+    !options ||
+    typeof options !== "object" ||
+    Array.isArray(options) ||
+    !("mode" in options) ||
+    options.mode !== "randomized" ||
+    Object.keys(options).some((key) => key !== "mode" && key !== "keyId") ||
+    ("keyId" in options &&
+      options.keyId !== undefined &&
+      (typeof options.keyId !== "string" || !options.keyId.trim()))
+  )
+    throw new TypeError(`Invalid field encryption configuration: ${name}`);
+  if (rule.primary || rule.unique)
+    throw new TypeError(`Encrypted fields cannot be primary or unique: ${name}`);
+  if (rule.default !== undefined)
+    throw new TypeError(`Encrypted fields cannot declare a default value: ${name}`);
+  if (rule.generated !== undefined || rule.onUpdate !== undefined)
+    throw new TypeError(`Encrypted fields cannot use generated or onUpdate: ${name}`);
+}
+
 export function validateCollection(
   schema: CollectionDefinition,
   limits: Readonly<ResourceLimits> = SCHEMA_LIMITS,
@@ -344,6 +368,7 @@ export function validateCollection(
         throw new Error(`Invalid field type: ${name}`);
 
       validateGenerationRule(field, limits);
+      validateFieldEncryption(name, field);
       if (field.type === "json" && field.default !== undefined)
         estimateBytes(
           field.default,
@@ -406,7 +431,8 @@ export function validateCollection(
       if (indexed.has(part.field)) throw new Error(`Duplicate field in index ${index.name}`);
 
       indexed.add(part.field);
-      if (fields?.[part.field]?.encrypted) throw new Error("Encrypted fields cannot be indexed");
+      if (fields?.[part.field]?.encrypted)
+        throw new Error(`Encrypted fields cannot be indexed: ${part.field}`);
 
       if (fields?.[part.field]?.type === "json") throw new Error("JSON columns cannot be indexed");
 
@@ -449,7 +475,9 @@ export function validateCollection(
 
     const definition = fields?.[foreignKey.field];
     if (definition?.encrypted)
-      throw new InvalidForeignKeyDefinitionError("Encrypted fields cannot be foreign keys");
+      throw new InvalidForeignKeyDefinitionError(
+        `Encrypted fields cannot be foreign keys: ${foreignKey.field}`,
+      );
 
     if (!definition)
       throw new InvalidForeignKeyDefinitionError(`Unknown foreign key field: ${foreignKey.field}`);

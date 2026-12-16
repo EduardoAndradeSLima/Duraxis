@@ -167,27 +167,6 @@ export function normalizeColumnValue(
   return Object.is(value, -0) ? 0 : value;
 }
 
-function validateFieldEncryption(rule: GenerationRule): void {
-  if (!("encrypted" in rule) || rule.encrypted === undefined) return;
-  const options = rule.encrypted;
-  if (
-    !options ||
-    typeof options !== "object" ||
-    Array.isArray(options) ||
-    !("mode" in options) ||
-    options.mode !== "randomized" ||
-    Object.keys(options).some((key) => key !== "mode" && key !== "keyId") ||
-    ("keyId" in options &&
-      options.keyId !== undefined &&
-      (typeof options.keyId !== "string" || !options.keyId.trim()))
-  )
-    throw new TypeError("Invalid field encryption configuration");
-  if (rule.primary || ("unique" in rule && rule.unique))
-    throw new TypeError("Encrypted fields cannot be primary or unique");
-  if (rule.default !== undefined)
-    throw new TypeError("Encrypted fields cannot declare a default value");
-}
-
 export function validateGenerationRule(
   rule: GenerationRule,
   limits: Readonly<ResourceLimits> = UNBOUND_LIMITS,
@@ -222,8 +201,6 @@ export function validateGenerationRule(
     !["string", "number", "boolean", "date", "json"].includes(rule.type)
   )
     throw new TypeError("Invalid column type");
-
-  validateFieldEncryption(rule);
 
   for (const key of ["minLength", "maxLength"] as const)
     if (
