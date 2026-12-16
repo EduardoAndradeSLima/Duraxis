@@ -450,6 +450,13 @@ export class Limit implements QueryOperator {
   }
 }
 
+export function projectRow(row: QueryRow, fields: readonly string[]): QueryRow {
+  const document: DocumentRecord = {};
+  for (const field of fields)
+    if (Object.hasOwn(row.document, field)) document[field] = row.document[field];
+  return { ...row, document };
+}
+
 export class Projection implements QueryOperator {
   public readonly name = "Projection";
   public readonly ordering;
@@ -465,12 +472,7 @@ export class Projection implements QueryOperator {
     for await (const row of this.input.execute(context)) {
       context.assertActive();
 
-      const document: DocumentRecord = {};
-
-      for (const field of this.fields)
-        if (Object.hasOwn(row.document, field)) document[field] = row.document[field];
-
-      yield { ...row, document };
+      yield projectRow(row, this.fields);
     }
   }
 }
