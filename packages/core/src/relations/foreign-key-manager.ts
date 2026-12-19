@@ -1,3 +1,4 @@
+import { storedSchema } from "../security/encrypted-document.js";
 import {
   ResourceExhaustedError,
   estimateBytes,
@@ -155,11 +156,10 @@ export class ForeignKeyManager {
               });
 
               try {
+                const stored = storedSchema(relation.schema);
                 const next = await generateDocumentValues(
                   Object.fromEntries(
-                    Object.entries(relation.schema.fields ?? {}).filter(
-                      ([, rule]) => !rule.primary,
-                    ),
+                    Object.entries(stored.fields ?? {}).filter(([, rule]) => !rule.primary),
                   ),
                   { [relation.foreignKey.field]: null },
                   {
@@ -176,7 +176,7 @@ export class ForeignKeyManager {
                 writes.set(childKey, {
                   type: "put",
                   data: encodeDocument(
-                    validateDocument(relation.schema, next, options.limits),
+                    validateDocument(stored, next, options.limits),
                     options.limits,
                   ),
                 });

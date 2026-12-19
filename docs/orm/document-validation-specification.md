@@ -46,4 +46,8 @@ Encrypted fields cannot use `generated` or `onUpdate`, or declare defaults (incl
 
 When serializing a partial update, ORM omits absent and `undefined` properties. An explicit `null` for a nullable column remains an update.
 
-Runtime activation is blocked until encryption and decryption are implemented. Creating or altering a collection with this policy fails, including through ORM initialization. Exporting a schema does not encrypt existing records. Existing plaintext fields require a future explicit migration.
+Configure `DuraxisDatabase` with `encryption: { keys: { personal: keyBytes } }` using 32-byte keys. Supply the same keys when reopening the database. Fields without a key identifier use the first key in JavaScript object enumeration order for new writes. Keep keys available for as long as stored data or backups reference them.
+
+Core validates supplied values before encrypting them with AES-256-GCM. The authenticated context includes the namespace, collection, record key, field, format version and resolved key identifier. Unchanged fields retain their previous encrypted representation. Document reads and write results omit encrypted fields. Low-level snapshots expose the stored representation. Explicit query decryption is pending.
+
+Use new collections or add a field with no existing values in a separate schema transaction. Changing an existing encrypted definition or enabling encryption on an existing plaintext definition requires a migration. Schema transformations involving encrypted documents are currently rejected.

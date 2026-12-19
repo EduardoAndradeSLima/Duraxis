@@ -28,7 +28,7 @@ export type FieldType = "string" | "number" | "boolean" | "date" | "json";
 export type IndexOrder = "ASC" | "DESC";
 export type IndexScalar = string | number | boolean | Date | null;
 
-/** @experimental Schema metadata only. Runtime encryption is not available yet. */
+/** @experimental Randomized field encryption policy. */
 export interface FieldEncryptionOptions {
   readonly mode: "randomized";
   readonly keyId?: string;
@@ -46,12 +46,6 @@ export interface FieldDefinition extends GenerationRule {
   readonly unique?: boolean;
   /** @experimental */
   readonly encrypted?: FieldEncryptionOptions;
-}
-
-export function assertRuntimeSchemaSupported(schema: CollectionDefinition): void {
-  for (const [name, field] of Object.entries(schema.fields ?? {}))
-    if (field.encrypted !== undefined)
-      throw new Error(`Field encryption is experimental and cannot be enabled yet: ${name}`);
 }
 
 export function primaryColumn(schema: CollectionDefinition): [string, FieldDefinition] {

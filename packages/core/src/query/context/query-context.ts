@@ -5,6 +5,7 @@ import type { RecordMaterializer } from "./record-materializer.js";
 import type { CollectionStatistics } from "../statistics/statistics.types.js";
 import type { QueryPredicate } from "../model/query.js";
 import { collectionSchemaSignature } from "../../catalog/collection-schema.js";
+import { visibleDocument } from "../../security/encrypted-document.js";
 import { IndexRequiredError, hasLogicalRange } from "../planner/access-policy.js";
 import type { AccessPolicy, LogicalIndexRange } from "../model/query.js";
 import {
@@ -755,12 +756,20 @@ export class QueryContext {
     }
   }
 
+  private decodeVisible(collection: string, bytes: Uint8Array): DocumentRecord {
+    return visibleDocument(
+      this.schema(collection),
+      decodeDocument(bytes, this.limits.maxDocumentBytes),
+    );
+  }
+
   private async readRecord(
     collection: string,
     ref: string,
     available?: DocumentRecord,
     alias?: string,
   ): Promise<DocumentRecord> {
+    const schema = this.schema(collection);
     const reference = this.keys.segmentedReference(ref);
 
     const full = () =>
@@ -807,12 +816,15 @@ export class QueryContext {
       if (usable && Object.keys(usable).length && this.metrics.projectedDocumentReads > before)
         this.metrics.combinedMaterializations++;
 
-      return usable ? { ...result, ...usable } : result;
+      return visibleDocument(schema, usable ? { ...result, ...usable } : result);
     }
 
     this.metrics.fullDocumentReads++;
 
-    const result = decodeDocument(await full(), this.limits.maxDocumentBytes);
+    const result = visibleDocument(
+      schema,
+      decodeDocument(await full(), this.limits.maxDocumentBytes),
+    );
 
     this.metrics.fieldsDecoded += Object.keys(result).length;
     this.metrics.lastMaterializationReason = "complete read selected by execution plan";
@@ -833,9 +845,7 @@ export class QueryContext {
     const pending = this.writes.get(key);
 
     if (pending)
-      return pending.type == "delete"
-        ? null
-        : decodeDocument(pending.data, this.limits.maxDocumentBytes);
+      return pending.type == "delete" ? null : this.decodeVisible(collection, pending.data);
 
     this.metrics.primaryLookups++;
     this.metrics.documentsRetrieved++;
@@ -872,7 +882,7 @@ export class QueryContext {
         else if (pending.type === "put")
           yield {
             id: parseRecordKey(key)!.id,
-            document: keysOnly ? {} : decodeDocument(pending.data, this.limits.maxDocumentBytes),
+            document: keysOnly ? {} : this.decodeVisible(collection, pending.data),
           };
       }
 
@@ -1114,7 +1124,7 @@ export class QueryContext {
 
         if (write.type !== "put") continue;
 
-        const document = decodeDocument(write.data, this.limits.maxDocumentBytes);
+        const document = this.decodeVisible(collection, write.data);
 
         const values = fields
           .slice(0, prefixes[0]!.length)
@@ -1298,7 +1308,9 @@ export class QueryContext {
         .map(([, { id, write }]) => ({
           id,
           key: new TextEncoder().encode(recordKey(collection, id)),
-          document: keysOnly ? {} : decodeDocument((write as { data: Uint8Array }).data),
+          document: keysOnly
+            ? {}
+            : this.decodeVisible(collection, (write as { data: Uint8Array }).data),
         }))
         .sort((a, b) => compareBytes(a.key, b.key) * (direction == "ASC" ? 1 : -1));
 
@@ -1413,7 +1425,7 @@ export class QueryContext {
 
       this.metrics.recordsExamined++;
 
-      const document = decodeDocument(write.data, this.limits.maxDocumentBytes);
+      const document = this.decodeVisible(collection, write.data);
       const values: IndexScalar[] = [];
 
       let missing = false;

@@ -82,6 +82,7 @@ import { RuleBasedPlanner } from "../query/planner/rule-based-planner.js";
 import { QueryPlanningService } from "../query/planner/query-planning-service.js";
 import type { OptimizerOptions } from "../query/planner/optimizer-options.js";
 import { FieldEncryption } from "../security/field-encryption.js";
+import { requireFieldKeys } from "../security/encrypted-document.js";
 import { collectStatistics } from "../query/statistics/statistics-collector.js";
 import type { AnalyzeOptions, CollectionStatistics } from "../query/statistics/statistics.types.js";
 import { PlanCompiler } from "../query/planner/plan-compiler.js";
@@ -103,7 +104,7 @@ import {
 import { MutationOptions } from "../mutations/mutation.types.js";
 
 export interface DuraxisDatabaseOptions {
-  /** @experimental Field keys are validated before encrypted schemas can be activated. */
+  /** @experimental Named 32-byte keys for randomized field encryption. */
   readonly encryption?: { readonly keys: Readonly<Record<string, Uint8Array>> };
   /** Explicitly admits segmented records; existing JSON records remain readable. */
   readonly recordFormat?: "json" | "segmented";
@@ -407,7 +408,7 @@ export class DuraxisDatabase {
         },
         {
           queryPlanning: this.queryPlanning,
-          hasFieldKey: this.#hasFieldKey,
+          fieldEncryption: this.#fieldEncryption,
           requestStatistics: (collection) => this.requestStatistics(collection),
           observeConcurrency: concurrency.record,
           observeMutation: (metric, amount) => {
@@ -1452,7 +1453,7 @@ export class DuraxisDatabase {
         },
         {
           queryPlanning: this.queryPlanning,
-          hasFieldKey: this.#hasFieldKey,
+          fieldEncryption: this.#fieldEncryption,
           cursorEncryption: this.cursorEncryption,
           clock: this.options.clock,
           onPendingCleanup: (promise) => owner.holdCleanup(promise),
@@ -1486,8 +1487,6 @@ export class DuraxisDatabase {
       this.releaseSnapshot(snapshot, tx);
     }
   }
-
-  readonly #hasFieldKey = (id?: string): boolean => this.#fieldEncryption?.hasKey(id) ?? false;
 
   public async defineCollection(schema: CollectionDefinition): Promise<void> {
     await this.transaction(
@@ -2786,6 +2785,8 @@ export class DuraxisDatabase {
           ),
       });
 
+      for (const schema of snapshot.manifest.catalog.values())
+        requireFieldKeys(schema, this.#fieldEncryption);
       this.active.add(snapshot);
       shared.snapshots.add(snapshot);
       this.owners.set(snapshot, owner);

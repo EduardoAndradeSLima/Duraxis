@@ -22,6 +22,7 @@ import type { DocumentRecord } from "../catalog/collection-schema.js";
 import type { QueryPredicate } from "../query/model/query.js";
 import type { QueryRow } from "../query/executor/predicate.js";
 import type { Transaction } from "../transactions/transaction.js";
+import { visibleDocument } from "../security/encrypted-document.js";
 import { TransactionConcurrency } from "../concurrency/record-lock-manager.js";
 import { IndexRequiredError } from "../query/planner/access-policy.js";
 import {
@@ -43,6 +44,7 @@ export interface MutationHost {
     options: LockOptions,
   ) => Promise<readonly PrimaryKeyValue[]>;
   readonly transaction: Transaction;
+  readonly read: (id: PrimaryKeyValue) => Promise<DocumentRecord | null>;
   readonly write: (
     id: PrimaryKeyValue,
     changes: DocumentRecord,
@@ -355,7 +357,7 @@ export async function executeMutation(
         continue;
       }
 
-      const before = await tx.getDocument(collection, target.id);
+      const before = await host.read(target.id);
 
       if (!before || !evaluatePredicate(schema, before, target.predicate, target.id)) continue;
 
@@ -377,6 +379,7 @@ export async function executeMutation(
       }
 
       if (options.returning === "entities") {
+        returned = { id: returned.id, document: visibleDocument(schema, returned.document) };
         resultMemory.add(returned);
         entities.push(returned);
       }

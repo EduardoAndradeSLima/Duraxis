@@ -1,13 +1,14 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { EncryptedValueMetadata } from "../catalog/collection-schema.js";
 
-interface EncryptedField extends EncryptedValueMetadata {
+export interface EncryptedField extends EncryptedValueMetadata {
   readonly nonce: string;
   readonly ciphertext: string;
   readonly tag: string;
 }
 
 interface FieldLocation {
+  readonly namespace: string;
   readonly collection: string;
   readonly recordKey: string;
   readonly field: string;
@@ -23,6 +24,7 @@ function associatedData(location: FieldLocation, keyId: string): Buffer {
       "duraxis.field",
       version,
       keyId,
+      location.namespace,
       location.collection,
       location.recordKey,
       location.field,

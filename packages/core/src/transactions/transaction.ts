@@ -57,6 +57,15 @@ import type { StorageDriver } from "@duraxis/storage";
 import type { Snapshot } from "../commit/manifest.js";
 import { ManifestSnapshotReader, ImmutableSnapshotCache } from "../snapshots/snapshot-reader.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
+import type { FieldEncryption } from "../security/field-encryption.js";
+import {
+  encryptedFields,
+  encryptDocument,
+  previousValues,
+  requireFieldKeys,
+  storedSchema,
+  visibleDocument,
+} from "../security/encrypted-document.js";
 import { TransactionStateError } from "../errors/transaction-state.error.js";
 
 import {
@@ -65,7 +74,6 @@ import {
   collectionSchemaSignature,
   validateCollection,
   validateCollectionList,
-  assertRuntimeSchemaSupported,
   normalizeOwnedDocument,
   encodeOwnedDocument,
   measureDocumentEncoding,
@@ -253,7 +261,7 @@ export class Transaction {
     private readonly assertAccessScope?: () => void,
 
     private readonly runtimeHooks: {
-      readonly hasFieldKey?: (id?: string) => boolean;
+      readonly fieldEncryption?: FieldEncryption;
       readonly queryPlanning?: QueryPlanningService;
       readonly requestStatistics?: (collection: string) => void;
       readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;
@@ -421,7 +429,7 @@ export class Transaction {
       const names = new Set<string>();
 
       for (const definition of definitions) {
-        this.validateFieldKeys(definition);
+        requireFieldKeys(definition, this.runtimeHooks.fieldEncryption);
         if (
           names.has(definition.name) ||
           this.schemas.has(definition.name) ||
@@ -461,6 +469,13 @@ export class Transaction {
 
     if (name != definition.name)
       throw new Error("Collection replacement cannot rename a collection");
+
+    for (const [field, rule] of encryptedFields(previous))
+      if (!jsonValuesEqual(rule, definition.fields?.[field]))
+        throw new Error(`Changing encrypted field ${field} requires a migration`);
+    for (const [field] of encryptedFields(definition))
+      if (previous.fields?.[field] && !previous.fields[field].encrypted)
+        throw new Error(`Enabling encryption on ${field} requires a migration`);
 
     this.stageSchema(name, definition);
 
@@ -561,7 +576,9 @@ export class Transaction {
 
     const value = await this.get(recordKey(collection, id));
 
-    return value == null ? null : decodeDocument(value, this.limits.maxDocumentBytes);
+    return value == null
+      ? null
+      : visibleDocument(schema, decodeDocument(value, this.limits.maxDocumentBytes));
   }
 
   public static async selectProtected(
@@ -1282,6 +1299,10 @@ export class Transaction {
             lockRecords: (ids, options) => this.lockRecords(collection, ids, options),
             remove: (id) => this.stageDelete(recordKey(collection, id)),
             prepareRelations: (options) => this.prepareMutationRelations(options),
+            read: async (id) => {
+              const bytes = await this.get(recordKey(collection, id));
+              return bytes === null ? null : decodeDocument(bytes, this.limits.maxDocumentBytes);
+            },
             write: (id: PrimaryKeyValue, changes: DocumentRecord, previous: DocumentRecord) =>
               this.writeDocument(collection, changes, "update", id, previous),
           },
@@ -1531,6 +1552,8 @@ export class Transaction {
       });
 
       try {
+        if (encryptedFields(schema).length)
+          throw new Error("Transforming encrypted documents requires a migration");
         const normalized = normalizeOwnedDocument(schema, document, this.limits, true);
 
         this.stageDocumentBatch(
@@ -1635,7 +1658,19 @@ export class Transaction {
 
       budget.resize({ workingBytes: generationBytes });
 
-      const rules = { ...schema.fields, [primary]: primaryRule };
+      const encrypted = encryptedFields(schema).length > 0;
+      const stored = previous;
+      const logical = encrypted && previous ? storedSchema(schema, input) : schema;
+      if (encrypted && previous)
+        previous = previousValues(
+          this.runtimeHooks.fieldEncryption!,
+          this.keys.namespace,
+          schema,
+          recordKey(collection, suppliedId!),
+          previous,
+          input,
+        );
+      const rules = { ...logical.fields, [primary]: primaryRule };
 
       const previousWithId = previous
         ? {
@@ -1667,12 +1702,29 @@ export class Transaction {
 
       delete document[primary];
 
-      const normalized = normalizeOwnedDocument(schema, document, this.limits, true);
-      const encoding = measureDocumentEncoding(normalized, this.limits);
+      const normalized = normalizeOwnedDocument(logical, document, this.limits, true);
+      const key = recordKey(collection, id);
+      const persisted = encrypted
+        ? encryptDocument(
+            this.runtimeHooks.fieldEncryption!,
+            this.keys.namespace,
+            schema,
+            key,
+            normalized,
+            this.limits.maxDocumentBytes,
+            previous,
+            stored,
+          )
+        : normalized;
+      const encoding = measureDocumentEncoding(persisted, this.limits);
 
       budget.resize({ workingBytes: Math.max(generationBytes, encoding.bytes * 4) });
 
-      if (previous && jsonValuesEqual(normalized, previous)) return { id, document: normalized };
+      const result = {
+        id,
+        document: protectedPrevious ? persisted : visibleDocument(schema, persisted),
+      };
+      if (stored && jsonValuesEqual(persisted, stored)) return result;
 
       for (const index of schema.indexes)
         for (const part of index.fields ??
@@ -1680,10 +1732,7 @@ export class Transaction {
           indexedValue(normalized, part.field, fieldDefinition(schema, part.field), id);
 
       const pending = new Map<string, PendingWrite>([
-        [
-          recordKey(collection, id),
-          { type: "put", data: encodeOwnedDocument(normalized, this.limits, encoding) },
-        ],
+        [key, { type: "put", data: encodeOwnedDocument(persisted, this.limits, encoding) }],
       ]);
 
       if (sequencesChanged)
@@ -1696,7 +1745,7 @@ export class Transaction {
           if (rules[column]!.generated === "increment")
             this.initializedSequences.add(`${collection}/${column}`);
 
-      return { id, document: normalized };
+      return result;
     } finally {
       budget.release();
     }
@@ -2120,13 +2169,6 @@ export class Transaction {
     this.writes.set(key, { type: "delete" });
   }
 
-  private validateFieldKeys(schema: CollectionDefinition): void {
-    for (const [name, field] of Object.entries(schema.fields ?? {}))
-      if (field.encrypted && !this.runtimeHooks.hasFieldKey?.(field.encrypted.keyId))
-        throw new Error(`Missing field encryption key for ${schema.name}.${name}`);
-    assertRuntimeSchemaSupported(schema);
-  }
-
   private normalizeSchemaInput(definition: CollectionDefinition): CollectionDefinition {
     const size = estimateBytes(
       definition,
@@ -2138,7 +2180,7 @@ export class Transaction {
 
     try {
       const schema = normalizeCollection(definition, this.limits);
-      this.validateFieldKeys(schema);
+      requireFieldKeys(schema, this.runtimeHooks.fieldEncryption);
       return schema;
     } finally {
       memory.release();

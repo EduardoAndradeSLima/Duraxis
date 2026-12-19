@@ -750,6 +750,7 @@ Application API. [Declaration](../../packages/core/src/database/duraxis-database
 
 ```ts
 class DuraxisDatabase {
+  #fieldEncryption: FieldEncryption;
   resourceLimits: Readonly<ResourceLimits>;
   resources: ResourceScope;
   constructor(options: DuraxisDatabaseOptions);
@@ -882,6 +883,10 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/datab
 
 ```ts
 export interface DuraxisDatabaseOptions {
+  /** @experimental Named 32-byte keys for randomized field encryption. */
+  readonly encryption?: {
+    readonly keys: Readonly<Record<string, Uint8Array>>;
+  };
   /** Explicitly admits segmented records; existing JSON records remain readable. */
   readonly recordFormat?: "json" | "segmented";
   readonly optimizer?: OptimizerOptions;
@@ -1217,7 +1222,7 @@ export interface FieldDefinition extends GenerationRule {
 Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
 
 ```ts
-/** @experimental Schema metadata only. Runtime encryption is not available yet. */
+/** @experimental Randomized field encryption policy. */
 export interface FieldEncryptionOptions {
   readonly mode: "randomized";
   readonly keyId?: string;
@@ -1869,6 +1874,7 @@ function normalizeDuraxisConnection(options: DuraxisConnectionOptions): {
       concurrency?: import("packages/core/src/index").TransactionConcurrency;
     };
     accessScope?: { readonly tenant: string; readonly currentTenant: () => string | undefined };
+    encryption?: { readonly keys: Readonly<Record<string, Uint8Array>> };
     recordFormat?: "json" | "segmented";
     optimizer?: import("packages/core/src/index").OptimizerOptions;
     clock?: () => Date;
@@ -3330,6 +3336,7 @@ class Transaction {
     onPublication?: () => void,
     assertAccessScope?: () => void,
     runtimeHooks?: {
+      readonly fieldEncryption?: FieldEncryption;
       readonly queryPlanning?: QueryPlanningService;
       readonly requestStatistics?: (collection: string) => void;
       readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;

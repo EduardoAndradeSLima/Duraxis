@@ -20,6 +20,7 @@ import { PreparedWrites } from "../resources/prepared-writes.js";
 import { coordinateCommit } from "../gc/storage-coordination.js";
 import { QueryContext } from "../query/context/query-context.js";
 import { recordKey, validateDocument } from "../catalog/collection-schema.js";
+import { encryptedFields, storedSchema } from "../security/encrypted-document.js";
 
 import type { StorageDriver } from "@duraxis/storage";
 
@@ -210,7 +211,12 @@ export class CommitCoordinator {
 
         const scanCatalog = new Map(catalog);
 
-        if (schema == null) scanCatalog.set(name, prepared.snapshot.manifest.catalog.get(name)!);
+        const stored = storedSchema(schema ?? prepared.snapshot.manifest.catalog.get(name)!);
+        const introduced =
+          previous && schema
+            ? encryptedFields(schema).filter(([field]) => !previous.fields?.[field]?.encrypted)
+            : [];
+        scanCatalog.set(name, stored);
 
         const context = new QueryContext(this.storage, prepared.snapshot, this.keys, {
           writes: staged,
@@ -223,6 +229,11 @@ export class CommitCoordinator {
           for await (const row of context.scanCollection(name)) {
             if (schema == null) staged.set(recordKey(name, row.id), { type: "delete" });
             else {
+              for (const [field] of introduced)
+                if (Object.hasOwn(row.document, field))
+                  throw new Error(
+                    `Enabling encryption on populated field ${name}.${field} requires a migration`,
+                  );
               if (
                 previous &&
                 (primaryType(previous) !== primaryType(schema) ||
@@ -241,7 +252,7 @@ export class CommitCoordinator {
 
               try {
                 normalizeColumnValue(primaryColumn(schema)[1], row.id, transaction.limits);
-                validateDocument(schema, row.document, transaction.limits);
+                validateDocument(stored, row.document, transaction.limits);
               } finally {
                 validation.release();
               }

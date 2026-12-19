@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
-import { DuraxisDatabase, TransactionConcurrency } from "../index.js";
+import { DuraxisDatabase, TransactionConcurrency, decodeDocument, recordKey } from "../index.js";
 import { FieldEncryption } from "../security/field-encryption.js";
 
-const location = { collection: "readers", recordKey: "r1", field: "notes" };
+const location = {
+  namespace: "__duraxis/v1",
+  collection: "readers",
+  recordKey: "r1",
+  field: "notes",
+};
 const plaintext = Buffer.from("Devolução agendada");
 const first = Buffer.alloc(32, 1);
 const second = Buffer.alloc(32, 2);
@@ -13,6 +18,7 @@ describe("field keys in database transactions", () => {
     name: "readers",
     fields: {
       id: { type: "string", primary: true },
+      name: { type: "string" },
       notes: { type: "string", encrypted: { mode: "randomized" } },
     },
     indexes: [],
@@ -44,10 +50,6 @@ describe("field keys in database transactions", () => {
       },
     });
     try {
-      for (const schema of [readers, named("second")])
-        await expect(db.transaction(async (tx) => tx.defineCollection(schema))).rejects.toThrow(
-          /cannot be enabled yet: notes/,
-        );
       await expect(
         db.transaction(async (tx) => tx.defineCollections([named("missing")])),
       ).rejects.toThrow(/Missing field encryption key for readers.notes/);
@@ -57,10 +59,144 @@ describe("field keys in database transactions", () => {
         }),
       ).rejects.toThrow(/Unsupported pessimistic transaction operation/);
       expect(await db.getCollectionDefinitions()).toHaveLength(0);
+      await db.defineCollections([readers, { ...named("second"), name: "staff" }]);
+      expect(await db.getCollectionDefinitions()).toHaveLength(2);
     } finally {
       await db.close();
     }
   });
+  it("rejects existing plaintext even when it was an undeclared field", async () => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      encryption: { keys: { first } },
+    });
+    try {
+      await db.defineCollection({ ...readers, fields: { id: readers.fields.id } });
+      await db.transaction((tx) => tx.insertDocument("readers", { id: "r1", notes: "legacy" }));
+      await expect(
+        db.transaction(async (tx) => tx.alterCollection("readers", readers)),
+      ).rejects.toThrow(/migration/);
+      expect(await db.getDocument("readers", "r1")).toEqual({ notes: "legacy" });
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("requires configured keys again when reopening an encrypted catalog", async () => {
+    const storage = new MemoryStorageDriver();
+    const writer = new DuraxisDatabase({ storage, encryption: { keys: { first } } });
+    try {
+      await writer.defineCollection(readers);
+    } finally {
+      await writer.close();
+    }
+    const reader = new DuraxisDatabase({ storage });
+    try {
+      await expect(reader.queryAll({ collection: "readers" })).rejects.toThrow(
+        /Missing field encryption key/,
+      );
+    } finally {
+      await reader.close();
+    }
+  });
+
+  it("encrypts a new field, including null, without publishing aborted writes", async () => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      encryption: { keys: { first, second } },
+    });
+    const key = recordKey("readers", "r1");
+    const schema = {
+      ...readers,
+      fields: {
+        ...readers.fields,
+        notes: {
+          ...readers.fields.notes,
+          nullable: true,
+          encrypted: { mode: "randomized" as const, keyId: "second" },
+        },
+      },
+    };
+    try {
+      await db.defineCollection({ ...readers, fields: { id: readers.fields.id } });
+      await db.transaction((tx) => tx.insertDocument("readers", { id: "r1" }));
+      await db.transaction(async (tx) => tx.alterCollection("readers", schema));
+      await db.transaction((tx) => tx.updateDocument("readers", "r1", { notes: null }));
+      const before = await db.snapshot((reader) => reader.get(key));
+      expect(decodeDocument(before!).notes).toMatchObject({ keyId: "second", version: 1 });
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.updateDocument("readers", "r1", { notes: "discard" });
+          throw new Error("rollback");
+        }),
+      ).rejects.toThrow(/rollback/);
+      expect(await db.snapshot((reader) => reader.get(key))).toEqual(before);
+      await expect(
+        db.transaction(async (tx) => tx.alterCollection("readers", readers)),
+      ).rejects.toThrow(/migration/);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it.each(["json", "segmented"] as const)(
+    "persists randomized fields across %s reopen and partial updates",
+    async (recordFormat) => {
+      const storage = new MemoryStorageDriver();
+      const put = storage.put.bind(storage);
+      let writes = 0;
+      storage.put = async (key, bytes, options) => {
+        writes++;
+        expect(Buffer.from(bytes).includes(plaintext)).toBe(false);
+        return put(key, bytes, options);
+      };
+      const open = () =>
+        new DuraxisDatabase({ storage, recordFormat, encryption: { keys: { first } } });
+      let db = open();
+      const key = recordKey("readers", "r1");
+      const stored = async () => {
+        const raw = await db.snapshot((reader) => reader.get(key));
+        expect(Buffer.from(raw!).includes(plaintext)).toBe(false);
+        return decodeDocument(raw!).notes as ReturnType<FieldEncryption["encrypt"]>;
+      };
+      try {
+        await db.defineCollection(readers);
+        const input = { id: "r1", name: "Ada", notes: plaintext.toString() };
+        await db.transaction(async (tx) => {
+          expect((await tx.insertDocument("readers", input)).document).toEqual({ name: "Ada" });
+          expect(await tx.getDocument("readers", "r1")).toEqual({ name: "Ada" });
+        });
+        const value = await stored();
+        expect(writes).toBeGreaterThan(0);
+        expect(value).toMatchObject({ version: 1, keyId: "first" });
+        expect(
+          new FieldEncryption({ first }).decrypt({ ...location, recordKey: key }, value).toString(),
+        ).toBe(JSON.stringify(input.notes));
+        await db.close();
+        db = open();
+        expect(
+          (await db.queryAll({ collection: "readers", projection: ["notes", "name"] }))[0]!
+            .document,
+        ).toStrictEqual({ name: "Ada" });
+        expect((await db.queryAll({ collection: "readers" }))[0]!.document).toEqual({
+          name: "Ada",
+        });
+        await db.transaction((tx) => tx.updateDocument("readers", "r1", { name: "Grace" }));
+        expect(await stored()).toEqual(value);
+        expect(await db.getDocument("readers", "r1")).toEqual({ name: "Grace" });
+        await db.transaction((tx) => tx.upsertDocument("readers", { id: "r1", notes: "changed" }));
+        expect((await stored()).ciphertext).not.toBe(value.ciphertext);
+        const updated = await db.transaction((tx) =>
+          tx.updateByIds("readers", ["r1"], { notes: "batch" }, { returning: "entities" }),
+        );
+        expect(updated.modifiedCount).toBe(1);
+        expect(updated.entities?.[0]?.document).toEqual({ name: "Grace" });
+        await db.verifyIntegrity();
+      } finally {
+        await db.close();
+      }
+    },
+  );
 });
 
 describe("randomized field encryption", () => {
@@ -81,7 +217,12 @@ describe("randomized field encryption", () => {
   it("binds each value to its collection, record, field and key identifier", () => {
     const encryption = new FieldEncryption({ first, alias: first });
     const value = encryption.encrypt(location, plaintext);
-    for (const change of [{ collection: "staff" }, { recordKey: "r2" }, { field: "address" }])
+    for (const change of [
+      { namespace: "tenant2" },
+      { collection: "staff" },
+      { recordKey: "r2" },
+      { field: "address" },
+    ])
       expect(() => encryption.decrypt({ ...location, ...change }, value)).toThrow(/authenticate/);
     expect(() => encryption.decrypt(location, { ...value, keyId: "alias" })).toThrow(
       /authenticate/,

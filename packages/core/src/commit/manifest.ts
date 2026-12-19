@@ -3,7 +3,6 @@ import { sha256, assertDigest } from "../integrity/integrity.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
 import {
   validateCollection,
-  assertRuntimeSchemaSupported,
   serializeDocumentJson,
   normalizeCollection,
   indexId,
@@ -89,7 +88,6 @@ function validateManifest(manifest: Manifest, keys: StorageKeyManager): void {
   for (const [name, schema] of manifest.catalog) {
     validateCollection(schema);
 
-    assertRuntimeSchemaSupported(schema);
     if (name != schema.name) throw new Error("Collection catalog name mismatch");
     for (const index of schema.indexes) expected.add(indexId(name, index.name));
   }
