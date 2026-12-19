@@ -81,6 +81,7 @@ import type { QueryRow } from "../query/executor/predicate.js";
 import { RuleBasedPlanner } from "../query/planner/rule-based-planner.js";
 import { QueryPlanningService } from "../query/planner/query-planning-service.js";
 import type { OptimizerOptions } from "../query/planner/optimizer-options.js";
+import { FieldEncryption } from "../security/field-encryption.js";
 import { collectStatistics } from "../query/statistics/statistics-collector.js";
 import type { AnalyzeOptions, CollectionStatistics } from "../query/statistics/statistics.types.js";
 import { PlanCompiler } from "../query/planner/plan-compiler.js";
@@ -102,6 +103,8 @@ import {
 import { MutationOptions } from "../mutations/mutation.types.js";
 
 export interface DuraxisDatabaseOptions {
+  /** @experimental Field keys are validated before encrypted schemas can be activated. */
+  readonly encryption?: { readonly keys: Readonly<Record<string, Uint8Array>> };
   /** Explicitly admits segmented records; existing JSON records remain readable. */
   readonly recordFormat?: "json" | "segmented";
   readonly optimizer?: OptimizerOptions;
@@ -188,6 +191,8 @@ function immutableCollection(definition: CollectionDefinition): CollectionDefini
 }
 
 export class DuraxisDatabase {
+  readonly #fieldEncryption?: FieldEncryption;
+  private readonly options: Omit<DuraxisDatabaseOptions, "encryption">;
   private statisticsLoaded = false;
   private statisticsLoading?: Promise<void>;
   private readonly analysisTasks = new Map<string, Promise<CollectionStatistics>>();
@@ -241,7 +246,7 @@ export class DuraxisDatabase {
   private pendingSnapshotAcquisitions = 0;
   private closed = false;
 
-  public constructor(private readonly options: DuraxisDatabaseOptions) {
+  public constructor(options: DuraxisDatabaseOptions) {
     if (options.recordFormat !== undefined && !["json", "segmented"].includes(options.recordFormat))
       throw new TypeError("Invalid record format");
     if ("cursorSigningKey" in options)
@@ -252,8 +257,9 @@ export class DuraxisDatabase {
         "Core requires a storage driver with verified bounded-read support; update the driver contract",
       );
 
+    const { encryption, ...databaseOptions } = options;
     this.options = Object.freeze({
-      ...options,
+      ...databaseOptions,
       ...(options.transactions ? { transactions: Object.freeze({ ...options.transactions }) } : {}),
     });
 
@@ -287,11 +293,14 @@ export class DuraxisDatabase {
 
     this.storage = options.storage;
     this.keys = new StorageKeyManager(options.namespace);
+    if (encryption !== undefined) this.#fieldEncryption = new FieldEncryption(encryption?.keys);
 
     if (this.storage.capabilities?.singleRuntime) {
       const coordination = storageCoordination(this.storage);
-      if (coordination.runtimeOwned)
+      if (coordination.runtimeOwned) {
+        this.#fieldEncryption?.close();
         throw new Error("Storage already has an active database runtime");
+      }
       coordination.runtimeOwned = true;
     }
   }
@@ -398,6 +407,7 @@ export class DuraxisDatabase {
         },
         {
           queryPlanning: this.queryPlanning,
+          hasFieldKey: this.#hasFieldKey,
           requestStatistics: (collection) => this.requestStatistics(collection),
           observeConcurrency: concurrency.record,
           observeMutation: (metric, amount) => {
@@ -1442,6 +1452,7 @@ export class DuraxisDatabase {
         },
         {
           queryPlanning: this.queryPlanning,
+          hasFieldKey: this.#hasFieldKey,
           cursorEncryption: this.cursorEncryption,
           clock: this.options.clock,
           onPendingCleanup: (promise) => owner.holdCleanup(promise),
@@ -1475,6 +1486,8 @@ export class DuraxisDatabase {
       this.releaseSnapshot(snapshot, tx);
     }
   }
+
+  readonly #hasFieldKey = (id?: string): boolean => this.#fieldEncryption?.hasKey(id) ?? false;
 
   public async defineCollection(schema: CollectionDefinition): Promise<void> {
     await this.transaction(
@@ -2849,6 +2862,7 @@ export class DuraxisDatabase {
       await Promise.allSettled([...this.analysisTasks.values()]);
 
       this.queryPlanning.close();
+      this.#fieldEncryption?.close();
       this.maintenanceReservation.release();
 
       if (options.closeStorage) await this.storage.close?.();

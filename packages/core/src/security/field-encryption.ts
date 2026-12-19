@@ -43,6 +43,8 @@ export class FieldEncryption {
   readonly #defaultKeyId: string;
 
   public constructor(keys: Readonly<Record<string, Uint8Array>>) {
+    if (!keys || typeof keys !== "object" || Array.isArray(keys))
+      throw new TypeError("Invalid field encryption keys");
     const entries = Object.entries(keys);
     if (!entries.length) throw new Error("Field encryption requires a key");
     for (const [id, key] of entries) {
@@ -51,6 +53,10 @@ export class FieldEncryption {
     }
     this.#defaultKeyId = entries[0]![0];
     for (const [id, key] of entries) this.#keys.set(id, Buffer.from(key));
+  }
+
+  public hasKey(id = this.#defaultKeyId): boolean {
+    return this.#keys.has(id);
   }
 
   #key(id: string): Buffer {

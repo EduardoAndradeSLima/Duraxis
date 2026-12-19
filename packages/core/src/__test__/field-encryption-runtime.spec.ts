@@ -1,10 +1,67 @@
 import { describe, expect, it } from "vitest";
+import { MemoryStorageDriver } from "@duraxis/storage-memory";
+import { DuraxisDatabase, TransactionConcurrency } from "../index.js";
 import { FieldEncryption } from "../security/field-encryption.js";
 
 const location = { collection: "readers", recordKey: "r1", field: "notes" };
 const plaintext = Buffer.from("Devolução agendada");
 const first = Buffer.alloc(32, 1);
 const second = Buffer.alloc(32, 2);
+
+describe("field keys in database transactions", () => {
+  const readers = {
+    name: "readers",
+    fields: {
+      id: { type: "string", primary: true },
+      notes: { type: "string", encrypted: { mode: "randomized" } },
+    },
+    indexes: [],
+  } as const;
+
+  it("rejects invalid keys before claiming storage", async () => {
+    const storage = new MemoryStorageDriver();
+    expect(
+      () => new DuraxisDatabase({ storage, encryption: { keys: { first: Buffer.alloc(31) } } }),
+    ).toThrow(/Invalid field encryption key/);
+    const db = new DuraxisDatabase({ storage });
+    try {
+      await expect(db.defineCollection(readers)).rejects.toThrow(
+        /Missing field encryption key for readers.notes/,
+      );
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("resolves default and named keys before schema activation", async () => {
+    const keys = { first, second };
+    const db = new DuraxisDatabase({ storage: new MemoryStorageDriver(), encryption: { keys } });
+    const named = (keyId: string) => ({
+      ...readers,
+      fields: {
+        ...readers.fields,
+        notes: { ...readers.fields.notes, encrypted: { mode: "randomized" as const, keyId } },
+      },
+    });
+    try {
+      for (const schema of [readers, named("second")])
+        await expect(db.transaction(async (tx) => tx.defineCollection(schema))).rejects.toThrow(
+          /cannot be enabled yet: notes/,
+        );
+      await expect(
+        db.transaction(async (tx) => tx.defineCollections([named("missing")])),
+      ).rejects.toThrow(/Missing field encryption key for readers.notes/);
+      await expect(
+        db.transaction(async (tx) => tx.defineCollection(readers), {
+          concurrency: TransactionConcurrency.PESSIMISTIC_WRITE,
+        }),
+      ).rejects.toThrow(/Unsupported pessimistic transaction operation/);
+      expect(await db.getCollectionDefinitions()).toHaveLength(0);
+    } finally {
+      await db.close();
+    }
+  });
+});
 
 describe("randomized field encryption", () => {
   it("persists the resolved key and uses a fresh nonce for each write", () => {

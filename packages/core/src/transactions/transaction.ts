@@ -253,6 +253,7 @@ export class Transaction {
     private readonly assertAccessScope?: () => void,
 
     private readonly runtimeHooks: {
+      readonly hasFieldKey?: (id?: string) => boolean;
       readonly queryPlanning?: QueryPlanningService;
       readonly requestStatistics?: (collection: string) => void;
       readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;
@@ -420,7 +421,7 @@ export class Transaction {
       const names = new Set<string>();
 
       for (const definition of definitions) {
-        assertRuntimeSchemaSupported(definition);
+        this.validateFieldKeys(definition);
         if (
           names.has(definition.name) ||
           this.schemas.has(definition.name) ||
@@ -2119,6 +2120,13 @@ export class Transaction {
     this.writes.set(key, { type: "delete" });
   }
 
+  private validateFieldKeys(schema: CollectionDefinition): void {
+    for (const [name, field] of Object.entries(schema.fields ?? {}))
+      if (field.encrypted && !this.runtimeHooks.hasFieldKey?.(field.encrypted.keyId))
+        throw new Error(`Missing field encryption key for ${schema.name}.${name}`);
+    assertRuntimeSchemaSupported(schema);
+  }
+
   private normalizeSchemaInput(definition: CollectionDefinition): CollectionDefinition {
     const size = estimateBytes(
       definition,
@@ -2130,7 +2138,7 @@ export class Transaction {
 
     try {
       const schema = normalizeCollection(definition, this.limits);
-      assertRuntimeSchemaSupported(schema);
+      this.validateFieldKeys(schema);
       return schema;
     } finally {
       memory.release();
