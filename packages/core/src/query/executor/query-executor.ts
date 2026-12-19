@@ -35,6 +35,7 @@ import {
   Limit,
   PrimaryLookup,
   Projection,
+  projectRow,
   SecondaryIndexRangeScan,
   SecondaryIndexScan,
   Sort,
@@ -333,50 +334,36 @@ export class QueryExecutor {
     if (query.joins?.length && query.resultMode !== "roots")
       throw new Error("Joined cursor pagination requires resultMode roots");
 
-    const lookahead = query.limit == null ? undefined : query.limit + 1;
+    const lookahead = query.limit == null || query.limit === 0 ? query.limit : query.limit + 1;
     const operator = this.semanticPipeline(context, query, source, true, lookahead);
 
-    const raw: QueryRow[] = [];
-
+    const rows: QueryRow[] = [];
+    let boundary: QueryRow | undefined;
+    let nextCursor: string | null = null;
     const results = materialize<QueryRow>(context.resources, context.limits);
 
     try {
       for await (const row of operator.execute(context)) {
-        results.add(row);
-        raw.push(row);
+        if (boundary) {
+          nextCursor = encodeQueryCursor(
+            context.generation,
+            joinSchema(query, context.catalog),
+            query,
+            boundary,
+            this.signingKey(),
+            this.options.cursorNamespace,
+          );
+          break;
+        }
+        const result = query.projection ? projectRow(row, query.projection) : row;
+        results.add(result);
+        rows.push(result);
+        // The cursor needs the original sort keys, even when the projection omits them.
+        if (rows.length === query.limit) boundary = row;
       }
     } finally {
       results.close();
     }
-
-    const schema = joinSchema(query, context.catalog);
-    const hasMore = query.limit != null && query.limit > 0 && raw.length > query.limit;
-
-    if (hasMore) raw.pop();
-
-    const nextCursor =
-      hasMore && raw.length
-        ? encodeQueryCursor(
-            context.generation,
-            schema,
-            query,
-            raw[raw.length - 1]!,
-            this.signingKey(),
-            this.options.cursorNamespace,
-          )
-        : null;
-
-    const rows = query.projection
-      ? raw.map((row) => ({
-          ...row,
-          id: row.id,
-          document: Object.fromEntries(
-            query
-              .projection!.filter((f) => Object.hasOwn(row.document, f))
-              .map((f) => [f, row.document[f]]),
-          ),
-        }))
-      : raw;
 
     context.metrics.outputRows += rows.length;
     this.options.onMetrics?.(Object.freeze({ ...context.metrics }));

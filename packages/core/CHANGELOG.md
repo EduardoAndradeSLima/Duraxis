@@ -2,6 +2,12 @@
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
 
+## 1.1.3
+
+### Patch Changes
+
+- 2dbd87e: Fix cursor pagination incorrectly counting lookahead rows and unselected document fields against result budgets. Return an empty page when the requested limit is zero.
+
 ## 1.1.2
 
 ### Patch Changes
