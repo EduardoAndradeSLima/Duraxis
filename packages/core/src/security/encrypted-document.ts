@@ -87,6 +87,21 @@ export function storedSchema(
   return { ...schema, fields };
 }
 
+// Each opening delimiter or comma can introduce one child. Allow 64 bytes
+// for its value, 32 for its property and up to 10 UTF-16 array index digits.
+function parsedJsonBudget(json: string): number {
+  let bytes = 64 + json.length * 2;
+  if (json[0] !== "[" && json[0] !== "{") return bytes;
+  let quoted = false;
+  for (let i = 0; i < json.length; i++) {
+    const char = json[i];
+    if (quoted && char === "\\") i++;
+    else if (char === '"') quoted = !quoted;
+    else if (!quoted && (char === "[" || char === "{" || char === ",")) bytes += 116;
+  }
+  return bytes;
+}
+
 export function decryptField(
   encryption: FieldEncryption,
   memory: FieldMemory,
@@ -104,7 +119,9 @@ export function decryptField(
   const bytes = encryption.decrypt(location, envelope);
   let result: unknown;
   try {
-    result = JSON.parse(bytes.toString("utf8"));
+    const json = bytes.toString("utf8");
+    memory.prepare(bytes.length + json.length * 2 + parsedJsonBudget(json));
+    result = JSON.parse(json);
   } finally {
     bytes.fill(0);
   }

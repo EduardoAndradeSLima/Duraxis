@@ -195,6 +195,30 @@ describe("field keys in database transactions", () => {
     }
   });
 
+  it("reserves the expanded JSON tree before parsing decrypted fields", () => {
+    const encryption = new FieldEncryption({ first }, location.namespace);
+    const scope = new ResourceScope({ workingBytes: 65536 });
+    const memory = new FieldMemory(scope, 64);
+    const encode = (input: unknown) =>
+      encryption.encrypt(location, Buffer.from(JSON.stringify(input)));
+    const read = (value: ReturnType<typeof encode>) =>
+      decryptField(encryption, memory, location.namespace, "readers", "r1", "notes", value);
+    const dense = encode(Array.from({ length: 1000 }, () => ({})));
+    const text = { text: '",[{\\'.repeat(400) };
+    const literal = encode(text);
+    const parse = vi.spyOn(JSON, "parse");
+    try {
+      expect(() => read(dense)).toThrow(ResourceExhaustedError);
+      expect(parse).not.toHaveBeenCalled();
+      expect(read(literal)).toStrictEqual(text);
+    } finally {
+      parse.mockRestore();
+      memory.release();
+      encryption.close();
+      scope.close();
+    }
+  });
+
   it("accounts for decrypted fields until a stream releases its row", async () => {
     const db = new DuraxisDatabase({
       storage: new MemoryStorageDriver(),

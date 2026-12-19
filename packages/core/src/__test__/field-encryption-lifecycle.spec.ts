@@ -193,7 +193,7 @@ it("rolls back adding and populating an encrypted field together, then accepts s
       tx.alterCollection(collection, readers);
       await tx.updateDocument(collection, "a", { name: "discard", notes: "pending" });
     }),
-  ).rejects.toThrow(/requires a migration/);
+  ).rejects.toThrow(/readers\.notes.*commit the schema change.*separate transaction/);
   expect((await db.getCollectionDefinitions())[0]!.fields).not.toHaveProperty("notes");
   expect(await db.getDocument(collection, "a")).toStrictEqual({ name: "Ada" });
   await db.transaction(async (tx) => tx.alterCollection(collection, readers));

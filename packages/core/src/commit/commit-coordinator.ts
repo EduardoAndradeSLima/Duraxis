@@ -234,7 +234,8 @@ export class CommitCoordinator {
               for (const [field] of introduced)
                 if (Object.hasOwn(row.document, field))
                   throw new Error(
-                    `Enabling encryption on populated field ${name}.${field} requires a migration`,
+                    `Cannot enable encryption on populated field ${name}.${field}. ` +
+                      "Existing plaintext requires a migration. For a new field, commit the schema change before writing values in a separate transaction.",
                   );
               if (
                 previous &&
