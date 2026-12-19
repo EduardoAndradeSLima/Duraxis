@@ -54,6 +54,7 @@ function shape(query: LogicalQuery): unknown {
     where: query.where,
     orderBy: query.orderBy ?? [],
     projection: query.projection ?? null,
+    ...(query.decrypt !== undefined && { decrypt: query.decrypt }),
     limit: query.limit ?? null,
   };
 }

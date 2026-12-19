@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { evaluatePredicate } from "../executor/predicate.js";
 import type { LogicalQuery } from "../model/query.js";
 import { fieldRequirements } from "../planner/field-requirements.js";
@@ -5,7 +6,12 @@ import type { RecordMaterializer } from "./record-materializer.js";
 import type { CollectionStatistics } from "../statistics/statistics.types.js";
 import type { QueryPredicate } from "../model/query.js";
 import { collectionSchemaSignature } from "../../catalog/collection-schema.js";
-import { visibleDocument } from "../../security/encrypted-document.js";
+import {
+  decryptField,
+  encryptedFields,
+  visibleDocument,
+} from "../../security/encrypted-document.js";
+import type { FieldEncryption } from "../../security/field-encryption.js";
 import { IndexRequiredError, hasLogicalRange } from "../planner/access-policy.js";
 import type { AccessPolicy, LogicalIndexRange } from "../model/query.js";
 import {
@@ -98,6 +104,7 @@ export interface QueryMetrics {
 }
 
 export interface QueryContextOptions {
+  readonly fieldEncryption?: FieldEncryption;
   readonly accessPolicy?: AccessPolicy;
   readonly assertAccess?: () => void;
   readonly resources?: ResourceScope;
@@ -124,6 +131,15 @@ function cloneWrites(
     );
   return result;
 }
+
+export const QUERY_DECRYPTION = Symbol("Duraxis query decryption");
+
+// Retain ciphertext only while advancing this operator, never in the caller's async scope.
+const retained = new AsyncLocalStorage<{
+  context: QueryContext;
+  collection: string;
+  fields: ReadonlySet<string>;
+}>();
 
 export class QueryContext {
   private readBudget?: {
@@ -756,8 +772,66 @@ export class QueryContext {
     }
   }
 
-  private decodeVisible(collection: string, bytes: Uint8Array): DocumentRecord {
+  public [QUERY_DECRYPTION](query: LogicalQuery) {
+    const { collection, decrypt, projection } = query;
+    if (decrypt === undefined) return;
+    const fields = new Set(
+      decrypt === true ? encryptedFields(this.schema(collection)).map(([name]) => name) : decrypt,
+    );
+    if (projection) {
+      const selected = new Set(projection);
+      for (const field of fields) if (!selected.has(field)) fields.delete(field);
+    }
+    if (!fields.size) return;
+    const encryption = this.options.fieldEncryption;
+    if (!encryption) throw new Error("Missing field encryption keys");
+    const scope = { context: this, collection, fields };
+    return {
+      async *rows(source: AsyncIterable<QueryRow>): AsyncIterable<QueryRow> {
+        const iterator = source[Symbol.asyncIterator]();
+        let done = false;
+        try {
+          while (true) {
+            const next = await retained.run(scope, () => iterator.next());
+            if (next.done) {
+              done = true;
+              return;
+            }
+            yield next.value;
+          }
+        } finally {
+          if (!done) await iterator.return?.();
+        }
+      },
+      apply: (row: QueryRow): QueryRow => {
+        const document = { ...row.document };
+        const key = recordKey(collection, row.id);
+        for (const field of fields)
+          if (Object.hasOwn(document, field))
+            document[field] = decryptField(
+              encryption,
+              this.keys.namespace,
+              collection,
+              key,
+              field,
+              document[field],
+            );
+        return { ...row, document };
+      },
+    };
+  }
+
+  private queryDocument(schema: CollectionDefinition, document: DocumentRecord): DocumentRecord {
+    const scope = retained.getStore();
     return visibleDocument(
+      schema,
+      document,
+      scope?.context === this && scope.collection === schema.name ? scope.fields : undefined,
+    );
+  }
+
+  private decodeVisible(collection: string, bytes: Uint8Array): DocumentRecord {
+    return this.queryDocument(
       this.schema(collection),
       decodeDocument(bytes, this.limits.maxDocumentBytes),
     );
@@ -816,12 +890,12 @@ export class QueryContext {
       if (usable && Object.keys(usable).length && this.metrics.projectedDocumentReads > before)
         this.metrics.combinedMaterializations++;
 
-      return visibleDocument(schema, usable ? { ...result, ...usable } : result);
+      return this.queryDocument(schema, usable ? { ...result, ...usable } : result);
     }
 
     this.metrics.fullDocumentReads++;
 
-    const result = visibleDocument(
+    const result = this.queryDocument(
       schema,
       decodeDocument(await full(), this.limits.maxDocumentBytes),
     );

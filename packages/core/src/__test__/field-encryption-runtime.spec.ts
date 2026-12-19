@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
-import { DuraxisDatabase, TransactionConcurrency, decodeDocument, recordKey } from "../index.js";
+import {
+  DuraxisDatabase,
+  ReferenceQueryExecutor,
+  TransactionConcurrency,
+  decodeDocument,
+  recordKey,
+} from "../index.js";
 import { FieldEncryption } from "../security/field-encryption.js";
 
 const location = {
@@ -124,6 +130,9 @@ describe("field keys in database transactions", () => {
       await db.transaction((tx) => tx.updateDocument("readers", "r1", { notes: null }));
       const before = await db.snapshot((reader) => reader.get(key));
       expect(decodeDocument(before!).notes).toMatchObject({ keyId: "second", version: 1 });
+      expect(
+        (await db.queryAll({ collection: "readers", decrypt: true }))[0]!.document,
+      ).toStrictEqual({ notes: null });
       await expect(
         db.transaction(async (tx) => {
           await tx.updateDocument("readers", "r1", { notes: "discard" });
@@ -134,6 +143,112 @@ describe("field keys in database transactions", () => {
       await expect(
         db.transaction(async (tx) => tx.alterCollection("readers", readers)),
       ).rejects.toThrow(/migration/);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("decrypts only selected fields on pending writes and cursor pages", async () => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      encryption: { keys: { first, second } },
+    });
+    const profile = { type: "json", encrypted: { mode: "randomized", keyId: "second" } } as const;
+    const query = { collection: "readers", limit: 1, decrypt: ["notes"] } as const;
+    try {
+      await db.defineCollection({ ...readers, fields: { ...readers.fields, profile } });
+      await db.transaction(async (tx) => {
+        for (const id of ["a", "b"])
+          await tx.insertDocument("readers", {
+            id,
+            name: id,
+            notes: "private-" + id,
+            profile: { id },
+          });
+        expect((await tx.queryPage(query)).rows[0]!.document).toStrictEqual({
+          name: "a",
+          notes: "private-a",
+        });
+      });
+      const page = await db.queryPage(query);
+      expect(page.rows[0]!.document).toStrictEqual({ name: "a", notes: "private-a" });
+      expect(page.nextCursor).toBeTruthy();
+      const cursor = page.nextCursor!;
+      expect((await db.queryPage({ ...query, cursor })).rows[0]!.document).toStrictEqual({
+        name: "b",
+        notes: "private-b",
+      });
+      await expect(db.queryPage({ ...query, cursor, decrypt: true })).rejects.toThrow(/cursor/i);
+      expect(
+        (await db.queryAll({ ...query, projection: ["profile"], decrypt: true }))[0]!.document,
+      ).toStrictEqual({ profile: { id: "a" } });
+      expect((await db.queryAll({ ...query, decrypt: true }))[0]!.document).toStrictEqual({
+        name: "a",
+        notes: "private-a",
+        profile: { id: "a" },
+      });
+      expect((await db.queryAll({ ...query, decrypt: [] }))[0]!.document).toStrictEqual({
+        name: "a",
+      });
+      for (const decrypt of [["name"], ["missing"], ["notes", "notes"]])
+        await expect(db.queryAll({ ...query, decrypt })).rejects.toThrow(/decrypt/i);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("isolates an explicit decrypt request from other reads on the same context", async () => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      encryption: { keys: { first } },
+    });
+    try {
+      await db.defineCollection(readers);
+      await db.transaction(async (tx) => {
+        await tx.insertDocument("readers", { id: "a", notes: "private" });
+        const context = tx.createQueryContext();
+        try {
+          for await (const row of new ReferenceQueryExecutor().execute(context, {
+            collection: "readers",
+            decrypt: true,
+          })) {
+            expect(row.document).toStrictEqual({ notes: "private" });
+            expect(await context.getDocument("readers", "a")).toStrictEqual({});
+            break;
+          }
+          expect(await context.getDocument("readers", "a")).toStrictEqual({});
+        } finally {
+          context.close();
+        }
+      });
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("skips authentication for excluded fields and pagination lookahead", async () => {
+    const storage = new MemoryStorageDriver();
+    const writer = new DuraxisDatabase({ storage, encryption: { keys: { first } } });
+    try {
+      await writer.defineCollection(readers);
+      await writer.transaction(async (tx) => {
+        await tx.insertDocument("readers", { id: "a", name: "Ada" });
+        await tx.insertDocument("readers", { id: "b", name: "Grace", notes: "sensitive" });
+      });
+    } finally {
+      await writer.close();
+    }
+    const db = new DuraxisDatabase({ storage, encryption: { keys: { first: second } } });
+    try {
+      const query = { collection: "readers", decrypt: true } as const;
+      const page = await db.queryPage({ ...query, limit: 1 });
+      expect(page.nextCursor).toBeTruthy();
+      expect(page.rows[0]!.document).toStrictEqual({ name: "Ada" });
+      expect(await db.queryAll({ ...query, projection: ["name"] })).toHaveLength(2);
+      await expect(db.queryAll(query)).rejects.toThrow(/authenticate/);
+      expect((await db.queryAll({ collection: "readers" }))[1]!.document).toStrictEqual({
+        name: "Grace",
+      });
     } finally {
       await db.close();
     }
@@ -174,6 +289,11 @@ describe("field keys in database transactions", () => {
         ).toBe(JSON.stringify(input.notes));
         await db.close();
         db = open();
+        expect(
+          (
+            await db.queryAll({ collection: "readers", projection: ["notes"], decrypt: ["notes"] })
+          )[0]!.document,
+        ).toStrictEqual({ notes: input.notes });
         expect(
           (await db.queryAll({ collection: "readers", projection: ["notes", "name"] }))[0]!
             .document,

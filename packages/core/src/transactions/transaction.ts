@@ -624,6 +624,7 @@ export class Transaction {
     const discovery: LogicalQuery = {
       ...query,
       projection: undefined,
+      decrypt: undefined,
       limit: undefined,
       lock: undefined,
     };
@@ -877,6 +878,7 @@ export class Transaction {
     let context!: QueryContext;
 
     context = new QueryContext(this.storage, cloneSnapshot(this.capturedSnapshot), this.keys, {
+      fieldEncryption: this.runtimeHooks.fieldEncryption,
       accessPolicy,
       assertAccess: this.assertAccessScope,
       onPendingCleanup: (promise) => {

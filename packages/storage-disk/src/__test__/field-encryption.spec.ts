@@ -36,6 +36,9 @@ it("preserves an encrypted field through a disk reopen and a partial update", as
     const updated = await db.snapshot((reader) => reader.get(key));
     expect(decodeDocument(updated!).notes).toEqual(encrypted);
     expect(await db.getDocument("readers", "r1")).toEqual({ name: "Grace" });
+    expect(
+      (await db.queryAll({ collection: "readers", decrypt: ["notes"] }))[0]!.document,
+    ).toStrictEqual({ name: "Grace", notes });
     await db.verifyIntegrity();
   } finally {
     await db.close({ closeStorage: true });

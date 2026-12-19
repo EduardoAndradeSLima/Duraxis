@@ -1697,6 +1697,8 @@ export interface LogicalQuery {
   readonly where?: QueryPredicate;
   readonly orderBy?: readonly QueryOrder[];
   readonly projection?: readonly string[];
+  /** @experimental Decrypt selected encrypted fields in the result. */
+  readonly decrypt?: true | readonly string[];
   readonly limit?: number;
   readonly cursor?: string;
 }
@@ -2407,6 +2409,10 @@ class QueryContext {
     count: number,
     seed: number,
   ): AsyncIterable<{ row?: QueryRow; weight: number }>;
+  [QUERY_DECRYPTION](query: LogicalQuery): {
+    rows(source: AsyncIterable<QueryRow>): AsyncIterable<QueryRow>;
+    apply: (row: QueryRow) => QueryRow;
+  };
   getDocument(
     collection: string,
     id: PrimaryKeyValue,
@@ -2437,6 +2443,7 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/query
 
 ```ts
 export interface QueryContextOptions {
+  readonly fieldEncryption?: FieldEncryption;
   readonly accessPolicy?: AccessPolicy;
   readonly assertAccess?: () => void;
   readonly resources?: ResourceScope;

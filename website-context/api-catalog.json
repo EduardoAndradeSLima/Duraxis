@@ -12,7 +12,7 @@
     "packages/storage-disk/src/index.ts": "db36d96d19c6405bd9d85f3699900057f67cbd8a6ff0a7db0aab3c8848f7a730",
     "packages/storage-s3/src/index.ts": "9bb8625233235d515cdbb6006374ef20a7830871d0d3d7665889e34e8ebfc6eb",
     "packages/core/src/query/planner/access-path-enumerator.ts": "1e81b83e25712264632fb596e7092bd7761202ce4459cf9f30ccd462c87aa010",
-    "packages/core/src/query/model/query.ts": "67e84ef7e8324920fe86e1d608b7e1a3b14f4ff505c7ae61cb74165cab529305",
+    "packages/core/src/query/model/query.ts": "7eeae34cb679cbe451d065632facb0749e858f402cb40dfabadbbdf18c9318f0",
     "packages/core/src/query/model/relational.ts": "1c4b113b40be4723562be02775400bc606543728a1eaca99fcf7b99b4fab53f1",
     "packages/core/src/query/statistics/statistics.types.ts": "04d32b5c277772be051ad1e71dbf08937f2108a7bd6c4d37a6294382d8246830",
     "packages/core/src/mutations/mutation.types.ts": "7114e08d91b4fab1db8c38f860a90598dcef7a2af4cb567a850fe9c374b07ddc",
@@ -25,7 +25,7 @@
     "packages/core/src/query/planner/cost-based-planner.ts": "af4fc72d2a31033cdeb2fafdf8cf65541e999c82d728273618f0b825b1ce8fbc",
     "packages/core/src/generation/generated-value.ts": "b782758826e37549bf6ee649773d201e47403271c1b2712169e7aebbb216d020",
     "packages/core/src/catalog/collection-schema.ts": "a7cea3f7654a2c39b145ee2ecf3051cd048eb042ea448fe347e112f0e6274c86",
-    "packages/core/src/database/duraxis-database.ts": "c00d36bfd4cb924eed0792ae6b9d8cbd7a3f9aa5684ae2499f27fed2ac52387f",
+    "packages/core/src/database/duraxis-database.ts": "6c6a91efde0b9377cc648aed64e410a512a1f05cadd546d5a30af58efbe1b08f",
     "packages/core/src/query/executor/operators/operators.ts": "970f694de9a5041ca7c99d29abde3dc69d5e6bbca73f987117582d59c966765a",
     "packages/core/src/errors/commit-outcome-unknown.error.ts": "197338055b4362bc758ccac9b18c92944c17dbbfec0354fd0a012d1e65504d85",
     "packages/core/src/recovery/recovery-manager.ts": "9e5674c3658c1ad5a2bca7fdb07b66f8920941cefb1eb33abe9c983922c4f46c",
@@ -33,10 +33,10 @@
     "packages/core/src/query/executor/predicate.ts": "3ccea019de19be8a117221a024b6b64e0f098833721a82e074eac8ab31a308b5",
     "packages/core/src/concurrency/record-lock-manager.ts": "18333bc33192b23b4c97c619e53c4d4b45e210721a2c3ae60f43734c3e61faf5",
     "packages/core/src/config.ts": "b0754a1a2c843938aefee99216918963687ed2f5f217fd9c3af450ade30d3c80",
-    "packages/core/src/query/model/cursor.ts": "13cad59b9fbeb4dfde544e9375de872f9321a17feee33bf836b97509733d927b",
+    "packages/core/src/query/model/cursor.ts": "829866297ce60e24ba804cf32aff14e78269dc36d9ea20c1ff7668a80a1b8b03",
     "packages/core/src/generation/primary-key.ts": "77647741ed1759678d7217bc5013b9276c6750042c2158b31ad252a292919201",
     "packages/core/src/resources/resource-manager.ts": "e5eb871efeabb778669d8d4b2c8344a275b943f4d11425f54aba9572114ea354",
-    "packages/core/src/transactions/transaction.ts": "ca1a3ab743629c85f0d493bb80b3db84141d7dbaffcbaa9bf6a007256c1d2b20",
+    "packages/core/src/transactions/transaction.ts": "793ce0c009a35ec3418b9395b9f0637fe6e71f7d7aa40f17fbcf2b2975b47762",
     "packages/core/src/query/planner/cost-model.ts": "4dd1e4e7eda6afc7c616a7c2b672a5d627a0aa1d485058749d206460f19deca5",
     "packages/core/src/query/statistics/selectivity-estimator.ts": "873d24986ef3a56f9de04296fa748d55d312d1766a6dfa341982b07f2a982689",
     "packages/core/src/query/planner/physical-plan.ts": "3a65658fd35826558d084bb5c2217213d87a04ef1107a702c6ff0682a44ba1a7",
@@ -55,8 +55,8 @@
     "packages/core/src/query/planner/plan-compiler.ts": "f6846fae9cccf4ff022123dc3405794a4a4788a175c0899ff8d54f29986f2696",
     "packages/core/src/query/planner/query-planner.ts": "217843d9b84ca3740f9e89cef6417bf06cf31f61795a758e435706d05dc22ef8",
     "packages/core/src/indexes/primary/primary-index.ts": "ea4725e1aabc7f766c95da8936c5e30a60d6245c5571a868ec400559f59ac30d",
-    "packages/core/src/query/context/query-context.ts": "6998c13ed50f1cc4d39503e37e37a3e7493bea49d0d1ed941315bca80a0d9053",
-    "packages/core/src/query/executor/query-executor.ts": "1796eee8c3f1e2a4324d1b4fd7058db187c49d0f2e580e7ebe396bd5ac83037a",
+    "packages/core/src/query/context/query-context.ts": "9550d500685290493cc854d20c333e8c3a5a7a790df167a703c2b44c85e53fc9",
+    "packages/core/src/query/executor/query-executor.ts": "7065207afabaab4e6b012e814c1ea21686d0989acc65da21f947d94f8d549b55",
     "packages/core/src/query/testing/reference-query-executor.ts": "3de5795e1843bae36835563454441f4ec3bcff3cce8d300567cb0ef6b8f138ee",
     "packages/core/src/query/planner/rule-based-planner.ts": "44e0d9e813cb134d58646f5d5176fd3460f7e6fe9011bc3a8fe056363381080a",
     "packages/core/src/indexes/secondary/secondary-index-manager.ts": "3a9ea6e8eba88332510b13780801b7d882c1633d1a053bbe1cfb300aa1cf58c5",
@@ -64,7 +64,7 @@
     "packages/core/src/errors/transaction-conflict.error.ts": "577fb40c837fa68463a30a444ac2c9738a6f42ad7953000293d62b6273ead259",
     "packages/core/src/errors/transaction-state.error.ts": "2c7e208a618b6c43613f4f4132d6d4c98dcac75a2f9175a8ce4a886a1690397f",
     "packages/core/src/resources/traversal-budget.ts": "41cb469ec445430c48a838ecfbba945c3246ae6dd2a42a8b6e9fedda06d0b670",
-    "packages/core/src/query/validation/query-validator.ts": "b2c88a243c48a5b4e0e148ed9673ff41e37c2fbce55b20fd5908cd7c9da86e05",
+    "packages/core/src/query/validation/query-validator.ts": "a2cf36861f9396347d8b202cf12dc46f262aca17055c74b5e257c3cfe49a1ce2",
     "packages/core/src/recovery/offline-recovery.ts": "a86b919194f1062040b1776039a6ceb685932d28d994facce25477e419de954a",
     "packages/orm/src/repository/mutation.types.ts": "0268bc100f7991f3e9ccdc2985c7f015b6b187c9f8ce26a968655d05d194c44d",
     "packages/orm/src/decorators/column.decorator.ts": "ead26aafc0bd2058320744a2460410bb266c126ddd12b73b18ca2750e12c8a36",
@@ -1141,7 +1141,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/model/query.ts"],
       "signatures": [
-        "export interface LogicalQuery {\n    readonly relational?: RelationalSelection;\n    readonly alias?: string;\n    readonly joins?: readonly LogicalJoin[];\n    readonly joinBatchSize?: number;\n    readonly joinCacheEntries?: number;\n    readonly resultMode?: \"rows\" | \"roots\" | \"root-ids\";\n    readonly accessPolicy?: AccessPolicy;\n    readonly lock?: LockOptions;\n    readonly collection: string;\n    readonly where?: QueryPredicate;\n    readonly orderBy?: readonly QueryOrder[];\n    readonly projection?: readonly string[];\n    readonly limit?: number;\n    readonly cursor?: string;\n}"
+        "export interface LogicalQuery {\n    readonly relational?: RelationalSelection;\n    readonly alias?: string;\n    readonly joins?: readonly LogicalJoin[];\n    readonly joinBatchSize?: number;\n    readonly joinCacheEntries?: number;\n    readonly resultMode?: \"rows\" | \"roots\" | \"root-ids\";\n    readonly accessPolicy?: AccessPolicy;\n    readonly lock?: LockOptions;\n    readonly collection: string;\n    readonly where?: QueryPredicate;\n    readonly orderBy?: readonly QueryOrder[];\n    readonly projection?: readonly string[];\n    /** @experimental Decrypt selected encrypted fields in the result. */\n    readonly decrypt?: true | readonly string[];\n    readonly limit?: number;\n    readonly cursor?: string;\n}"
       ]
     },
     {
@@ -1512,7 +1512,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/context/query-context.ts"],
       "signatures": [
-        "class QueryContext {\n  resources: ResourceScope;\n  limits: Readonly<ResourceLimits>;\n  metrics: QueryMetrics;\n  get snapshot(): Snapshot;\n  get catalog(): ReadonlyMap<string, CollectionDefinition>;\n  constructor(storage: StorageDriver, snapshot: Snapshot, keys: StorageKeyManager, options?: QueryContextOptions);\n  get generation(): string;\n  get signal(): AbortSignal;\n  get isActive(): boolean;\n  bindCancellation(close: () => Promise<unknown>): () => void;\n  scanCollection(collection: string, options?: { readonly alias?: string; readonly direction?: \"ASC\" | \"DESC\"; readonly limit?: number; readonly signal?: AbortSignal; }): AsyncIterable<QueryRow>;\n  normalizeId(collection: string, id: PrimaryKeyValue): PrimaryKeyValue;\n  scanPrimaryRange(collection: string, range: LogicalIndexRange): AsyncIterable<QueryRow>;\n  scanIndex(collection: string, index: string, options?: SecondaryIndexScanOptions): AsyncIterable<QueryRow>;\n  scanPrimaryKeys(collection: string, range?: LogicalIndexRange, direction?: \"ASC\" | \"DESC\"): AsyncIterable<QueryRow>;\n  scanIndexOnly(collection: string, index: string, options?: SecondaryIndexScanOptions): AsyncIterable<QueryRow>;\n  close(reason?: unknown, cleanup?: () => Promise<unknown>): void;\n  cancel(reason?: unknown): void;\n  assertActive(): void;\n  setAnalysisBudget(requests: number, bytes: number, durationMs: number): void;\n  get supportsAuthenticatedRanges(): boolean;\n  prepareMaterialization(query: LogicalQuery, materializer: RecordMaterializer, statistics?: CollectionStatistics, collections?: ReadonlyMap<string, CollectionStatistics>): void;\n  sampleCollection(collection: string, count: number, seed: number): AsyncIterable<{ row?: QueryRow; weight: number; }>;\n  getDocument(collection: string, id: PrimaryKeyValue, alias?: string): Promise<DocumentRecord | null>;\n  getDocumentsMany(collection: string, ids: readonly PrimaryKeyValue[], keysOnly?: boolean, available?: ReadonlyMap<string, DocumentRecord>, alias?: string): AsyncIterable<QueryRow>;\n  lookupMany(collection: string, indexName: string, prefixes: readonly (readonly IndexScalar[])[], indexOnly?: boolean, scanFallback?: boolean, indexPredicate?: QueryPredicate, alias?: string): AsyncIterable<QueryRow>;\n}"
+        "class QueryContext {\n  resources: ResourceScope;\n  limits: Readonly<ResourceLimits>;\n  metrics: QueryMetrics;\n  get snapshot(): Snapshot;\n  get catalog(): ReadonlyMap<string, CollectionDefinition>;\n  constructor(storage: StorageDriver, snapshot: Snapshot, keys: StorageKeyManager, options?: QueryContextOptions);\n  get generation(): string;\n  get signal(): AbortSignal;\n  get isActive(): boolean;\n  bindCancellation(close: () => Promise<unknown>): () => void;\n  scanCollection(collection: string, options?: { readonly alias?: string; readonly direction?: \"ASC\" | \"DESC\"; readonly limit?: number; readonly signal?: AbortSignal; }): AsyncIterable<QueryRow>;\n  normalizeId(collection: string, id: PrimaryKeyValue): PrimaryKeyValue;\n  scanPrimaryRange(collection: string, range: LogicalIndexRange): AsyncIterable<QueryRow>;\n  scanIndex(collection: string, index: string, options?: SecondaryIndexScanOptions): AsyncIterable<QueryRow>;\n  scanPrimaryKeys(collection: string, range?: LogicalIndexRange, direction?: \"ASC\" | \"DESC\"): AsyncIterable<QueryRow>;\n  scanIndexOnly(collection: string, index: string, options?: SecondaryIndexScanOptions): AsyncIterable<QueryRow>;\n  close(reason?: unknown, cleanup?: () => Promise<unknown>): void;\n  cancel(reason?: unknown): void;\n  assertActive(): void;\n  setAnalysisBudget(requests: number, bytes: number, durationMs: number): void;\n  get supportsAuthenticatedRanges(): boolean;\n  prepareMaterialization(query: LogicalQuery, materializer: RecordMaterializer, statistics?: CollectionStatistics, collections?: ReadonlyMap<string, CollectionStatistics>): void;\n  sampleCollection(collection: string, count: number, seed: number): AsyncIterable<{ row?: QueryRow; weight: number; }>;\n  [QUERY_DECRYPTION](query: LogicalQuery): { rows(source: AsyncIterable<QueryRow>): AsyncIterable<QueryRow>; apply: (row: QueryRow) => QueryRow; };\n  getDocument(collection: string, id: PrimaryKeyValue, alias?: string): Promise<DocumentRecord | null>;\n  getDocumentsMany(collection: string, ids: readonly PrimaryKeyValue[], keysOnly?: boolean, available?: ReadonlyMap<string, DocumentRecord>, alias?: string): AsyncIterable<QueryRow>;\n  lookupMany(collection: string, indexName: string, prefixes: readonly (readonly IndexScalar[])[], indexOnly?: boolean, scanFallback?: boolean, indexPredicate?: QueryPredicate, alias?: string): AsyncIterable<QueryRow>;\n}"
       ]
     },
     {
@@ -1521,7 +1521,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/context/query-context.ts"],
       "signatures": [
-        "export interface QueryContextOptions {\n    readonly accessPolicy?: AccessPolicy;\n    readonly assertAccess?: () => void;\n    readonly resources?: ResourceScope;\n    readonly limits?: ResourceLimits;\n    readonly writes?: ReadonlyMap<string, PendingWrite>;\n    readonly catalog?: ReadonlyMap<string, CollectionDefinition>;\n    readonly onIteratorStart?: () => void;\n    readonly onIteratorEnd?: () => void;\n    readonly onClose?: () => void;\n    readonly onPendingCleanup?: (promise: Promise<unknown>) => void;\n    readonly onCleanupFailure?: (error: unknown) => void;\n}"
+        "export interface QueryContextOptions {\n    readonly fieldEncryption?: FieldEncryption;\n    readonly accessPolicy?: AccessPolicy;\n    readonly assertAccess?: () => void;\n    readonly resources?: ResourceScope;\n    readonly limits?: ResourceLimits;\n    readonly writes?: ReadonlyMap<string, PendingWrite>;\n    readonly catalog?: ReadonlyMap<string, CollectionDefinition>;\n    readonly onIteratorStart?: () => void;\n    readonly onIteratorEnd?: () => void;\n    readonly onClose?: () => void;\n    readonly onPendingCleanup?: (promise: Promise<unknown>) => void;\n    readonly onCleanupFailure?: (error: unknown) => void;\n}"
       ]
     },
     {

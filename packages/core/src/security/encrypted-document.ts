@@ -27,11 +27,12 @@ export function requireFieldKeys(schema: CollectionDefinition, encryption?: Fiel
 export function visibleDocument(
   schema: CollectionDefinition,
   document: DocumentRecord,
+  retain?: ReadonlySet<string>,
 ): DocumentRecord {
   const fields = encryptedFields(schema);
   if (!fields.length) return document;
   const result = { ...document };
-  for (const [name] of fields) delete result[name];
+  for (const [name] of fields) if (!retain?.has(name)) delete result[name];
   return result;
 }
 
@@ -50,6 +51,25 @@ export function storedSchema(
   return { ...schema, fields };
 }
 
+export function decryptField(
+  encryption: FieldEncryption,
+  namespace: string,
+  collection: string,
+  recordKey: string,
+  field: string,
+  value: unknown,
+): unknown {
+  const bytes = encryption.decrypt(
+    { namespace, collection, recordKey, field },
+    value as EncryptedField,
+  );
+  try {
+    return JSON.parse(bytes.toString("utf8"));
+  } finally {
+    bytes.fill(0);
+  }
+}
+
 export function previousValues(
   encryption: FieldEncryption,
   namespace: string,
@@ -66,15 +86,14 @@ export function previousValues(
       input[field] === undefined
     )
       continue;
-    const bytes = encryption.decrypt(
-      { namespace, collection: schema.name, recordKey, field },
-      previous[field] as EncryptedField,
+    result[field] = decryptField(
+      encryption,
+      namespace,
+      schema.name,
+      recordKey,
+      field,
+      previous[field],
     );
-    try {
-      result[field] = JSON.parse(bytes.toString("utf8"));
-    } finally {
-      bytes.fill(0);
-    }
   }
   return result;
 }

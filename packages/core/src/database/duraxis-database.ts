@@ -2638,6 +2638,7 @@ export class DuraxisDatabase {
 
     try {
       context = new QueryContext(owner.storage, snapshot, this.keys, {
+        fieldEncryption: this.#fieldEncryption,
         resources: owner.scope,
         limits: this.resourceLimits,
         assertAccess: () => {

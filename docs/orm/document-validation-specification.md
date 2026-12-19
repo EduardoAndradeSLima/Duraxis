@@ -48,6 +48,10 @@ When serializing a partial update, ORM omits absent and `undefined` properties. 
 
 Configure `DuraxisDatabase` with `encryption: { keys: { personal: keyBytes } }` using 32-byte keys. Supply the same keys when reopening the database. Fields without a key identifier use the first key in JavaScript object enumeration order for new writes. Keep keys available for as long as stored data or backups reference them.
 
-Core validates supplied values before encrypting them with AES-256-GCM. The authenticated context includes the namespace, collection, record key, field, format version and resolved key identifier. Unchanged fields retain their previous encrypted representation. Document reads and write results omit encrypted fields. Low-level snapshots expose the stored representation. Explicit query decryption is pending.
+Core validates supplied values before encrypting them with AES-256-GCM. The authenticated context includes the namespace, collection, record key, field, format version and resolved key identifier. Unchanged fields retain their previous encrypted representation. Document reads and write results omit encrypted fields by default. Low-level snapshots expose the stored representation.
+
+For a single-collection document query, pass `decrypt: ["notes"]` to read specific encrypted fields or `decrypt: true` to decrypt all selected encrypted fields. For example, `db.queryAll({ collection: "readers", projection: ["name"], decrypt: true })` returns only the name in each document. The projection limits which values can be decrypted. An empty decryption list selects none. Unknown, repeated or unencrypted field names are rejected.
+
+Core decrypts returned rows after projection and skips the extra row used for pagination. Keep the same decryption option across cursor pages. Joins, root ID selections and relational queries reject explicit decryption. Applications must authorize access before requesting plaintext.
 
 Use new collections or add a field with no existing values in a separate schema transaction. Changing an existing encrypted definition or enabling encryption on an existing plaintext definition requires a migration. Schema transformations involving encrypted documents are currently rejected.
