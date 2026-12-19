@@ -24,6 +24,8 @@ export interface FindOptions<TEntity extends object> {
   readonly where?: Where<TEntity>;
   readonly orderBy?: Partial<Record<ScalarProperty<TEntity>, SortDirection>>;
   readonly projection?: readonly EntityProperty<TEntity>[];
+  /** @experimental Decrypt selected encrypted properties of the root entity. */
+  readonly decrypt?: true | readonly EntityProperty<TEntity>[];
   readonly limit?: number;
   readonly cursor?: string;
   readonly signal?: AbortSignal;

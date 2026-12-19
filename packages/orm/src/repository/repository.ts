@@ -471,21 +471,17 @@ export class Repository<TEntity extends object> {
 
   public async findById(
     id: PrimaryKeyValue,
-    options: Pick<FindOptions<TEntity>, "relations" | "signal" | "lock"> = {},
+    options: Pick<FindOptions<TEntity>, "relations" | "signal" | "lock" | "decrypt"> = {},
   ): Promise<TEntity | null> {
     this.runtime.assertUsable();
-    if (options.relations) {
+    if (options.relations || options.decrypt !== undefined) {
       const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
 
       const rows = await this.queryRows(
         {
-          collection: this.metadata.collection,
-          alias: graph.rootAlias,
-          joins: graph.joins,
-          resultMode: "roots",
+          ...this.mapFind(options, graph),
           where: { type: "comparison", field: "$id", operator: "eq", value: id },
           limit: 1,
-          lock: options.lock,
         },
         options.signal,
       );
@@ -543,20 +539,24 @@ export class Repository<TEntity extends object> {
 
   public async findOne(options: FindOptions<TEntity> = {}): Promise<TEntity | null> {
     const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
-    const rows = await this.queryRows({ ...this.mapFind(options), limit: 1 }, options.signal);
+    const rows = await this.queryRows(
+      { ...this.mapFind(options, graph), limit: 1 },
+      options.signal,
+    );
     return graph.hydrate(rows, (row) => this.hydrate(row))[0] ?? null;
   }
 
   public async find(options: FindOptions<TEntity> = {}): Promise<readonly TEntity[]> {
     const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
-    return graph.hydrate(await this.queryRows(this.mapFind(options), options.signal), (row) =>
-      this.hydrate(row),
+    return graph.hydrate(
+      await this.queryRows(this.mapFind(options, graph), options.signal),
+      (row) => this.hydrate(row),
     );
   }
 
   public async findPage(options: FindOptions<TEntity>): Promise<FindPage<TEntity>> {
     const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
-    const page = await this.queryPage(this.mapFind(options), options.signal);
+    const page = await this.queryPage(this.mapFind(options, graph), options.signal);
 
     return {
       items: graph.hydrate(page.rows, (row) => this.hydrate(row)),
@@ -565,7 +565,7 @@ export class Repository<TEntity extends object> {
   }
 
   public async exists(options: FindOptions<TEntity> = {}): Promise<boolean> {
-    return (await this.findOne(options)) != null;
+    return (await this.findOne({ ...options, decrypt: undefined })) != null;
   }
 
   public async count(
@@ -668,12 +668,11 @@ export class Repository<TEntity extends object> {
     return this.#entityMapper.hydrate(row.id, row.document);
   }
 
-  private mapFind(options: FindOptions<TEntity>): LogicalQuery {
+  private mapFind(options: FindOptions<TEntity>, graph: JoinGraph): LogicalQuery {
     if (options.lock && !this.runtime.transaction)
       throw new InvalidQueryError("Record locking requires a transaction context");
 
     const query = this.#queryMapper.map(options);
-    const graph = relationGraph(this.metadata, this.runtime.registry, options.relations);
 
     return graph.joins.length
       ? { ...query, alias: graph.rootAlias, joins: graph.joins, resultMode: "roots" }

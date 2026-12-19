@@ -18,10 +18,33 @@ The following methods use the repository's entity mapping. Obtain a repository f
 | `save`, `upsert`       | A write input with an identity updates or inserts; `save` delegates to `upsert`. Generated identities may be omitted when creating. | The persisted entity.                                                         |
 | `update`, `updateById` | Primary identity and changes, plus optional mutation options.                                                                       | Mutation counts, including missing count; an absent identity is not inserted. |
 | `delete`               | Primary identity and optional mutation options.                                                                                     | Mutation counts; a missing identity is reported through the result.           |
-| `findById`             | Primary identity; optional relation, signal and lock settings.                                                                      | One hydrated entity or `null`.                                                |
+| `findById`             | Primary identity with optional relations, signal, lock and decryption settings.                                                     | One hydrated entity or `null`.                                                |
 | `findOne`              | Find options including where, relations and ordering.                                                                               | The first matching entity or `null`.                                          |
 | `find`                 | Find options including where, relations and pagination controls.                                                                    | A readonly array of hydrated entities, empty when none match.                 |
 | `count`                | Find options.                                                                                                                       | A number of matching roots.                                                   |
+
+### Experimental field decryption
+
+By default, the ORM omits encrypted properties. For a reader with an encrypted `cpf` property mapped to `personal_document`, both queries below request the same fields. Use entity property names in `decrypt`, including when the stored column name differs.
+
+```ts
+const readers = orm.getRepository(Reader);
+const byRepository = await readers.find({
+  projection: ["name", "cpf"],
+  decrypt: ["cpf"],
+});
+const byBuilder = await readers
+  .createQueryBuilder("r")
+  .select(["r.name", "r.cpf"])
+  .decrypt(["r.cpf"])
+  .getMany();
+```
+
+`find`, `findOne`, `findById` and `findPage` accept `decrypt`. Pass `true` to decrypt all selected encrypted properties. A projection still limits the result. Keep the same decryption request across cursor pages. Counts and existence checks skip decryption. Saving a partial entity preserves unloaded encrypted fields.
+
+Authorize the caller before requesting plaintext. Decryption currently supports single-collection entity queries. See [field encryption](./document-validation-specification.md#experimental-field-encryption-metadata) for key configuration and restrictions.
+
+### Repository operations
 
 This fragment uses the `User` class and initialized `orm` in [Duraxis Workspace](../examples/workspace.ts):
 
