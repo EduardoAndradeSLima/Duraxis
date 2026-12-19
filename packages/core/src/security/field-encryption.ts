@@ -61,6 +61,19 @@ export class FieldEncryption {
     return this.#keys.has(id);
   }
 
+  public associatedDataBudget(location: FieldLocation, keyId = this.#defaultKeyId): number {
+    // JSON escapes use at most six characters per code unit. Allow for the
+    // UTF-16 string and its UTF-8 buffer, including the fixed format labels.
+    if (typeof keyId !== "string") throw new Error("Invalid encrypted field");
+    const units =
+      keyId.length +
+      location.namespace.length +
+      location.collection.length +
+      location.recordKey.length +
+      location.field.length;
+    return (units * 6 + 64) * 3;
+  }
+
   #key(id: string): Buffer {
     const key = this.#keys.get(id);
     if (!key) throw new Error("Missing field encryption key");
@@ -96,9 +109,20 @@ export class FieldEncryption {
     decipher.setAAD(associatedData(location, value.keyId));
     decipher.setAuthTag(decode(value.tag, tagBytes));
     const ciphertext = decode(value.ciphertext);
+    let plaintext: Buffer | undefined;
     try {
-      return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+      plaintext = decipher.update(ciphertext);
+      // Transfer ownership only after authentication, avoiding a copy for an empty tail.
+      const tail = decipher.final();
+      if (!tail.length) return plaintext;
+      try {
+        return Buffer.concat([plaintext, tail]);
+      } finally {
+        plaintext.fill(0);
+        tail.fill(0);
+      }
     } catch {
+      plaintext?.fill(0);
       throw new Error(`Could not authenticate encrypted field: ${location.field}`);
     }
   }

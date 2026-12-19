@@ -6,6 +6,42 @@ import {
 } from "../catalog/collection-schema.js";
 import { jsonValuesEqual } from "../generation/generated-value.js";
 import type { EncryptedField, FieldEncryption } from "./field-encryption.js";
+import {
+  estimateBytes,
+  type ResourceScope,
+  type ResourceReservation,
+} from "../resources/resource-manager.js";
+
+// One reservation per write or output row. Only the current field needs scratch space.
+export class FieldMemory {
+  private readonly reservation: ResourceReservation;
+  private retained = 0;
+
+  public constructor(
+    scope: ResourceScope,
+    private readonly depth: number,
+  ) {
+    this.reservation = scope.reserve({});
+  }
+
+  public prepare(bytes: number): void {
+    this.reservation.resize({ workingBytes: this.retained + bytes });
+  }
+
+  public prepareJson(value: unknown): void {
+    // Escaping can expand a UTF-16 code unit to six characters.
+    this.prepare(estimateBytes(value, Number.MAX_SAFE_INTEGER, this.depth) * 6);
+  }
+
+  public retain(value: unknown): void {
+    this.retained += estimateBytes(value, Number.MAX_SAFE_INTEGER, this.depth);
+    this.prepare(0);
+  }
+
+  public release(): void {
+    this.reservation.release();
+  }
+}
 
 const policies = new WeakMap<CollectionDefinition, readonly [string, FieldDefinition][]>();
 
@@ -53,25 +89,32 @@ export function storedSchema(
 
 export function decryptField(
   encryption: FieldEncryption,
+  memory: FieldMemory,
   namespace: string,
   collection: string,
   recordKey: string,
   field: string,
   value: unknown,
 ): unknown {
-  const bytes = encryption.decrypt(
-    { namespace, collection, recordKey, field },
-    value as EncryptedField,
-  );
+  // Include base64 verification, decoded bytes, plaintext and UTF-16 JSON text.
+  const location = { namespace, collection, recordKey, field };
+  const envelope = value as EncryptedField;
+  const encoded = estimateBytes(value, Number.MAX_SAFE_INTEGER, 2);
+  memory.prepare(encoded * 4 + encryption.associatedDataBudget(location, envelope?.keyId));
+  const bytes = encryption.decrypt(location, envelope);
+  let result: unknown;
   try {
-    return JSON.parse(bytes.toString("utf8"));
+    result = JSON.parse(bytes.toString("utf8"));
   } finally {
     bytes.fill(0);
   }
+  memory.retain(result);
+  return result;
 }
 
 export function previousValues(
   encryption: FieldEncryption,
+  memory: FieldMemory,
   namespace: string,
   schema: CollectionDefinition,
   recordKey: string,
@@ -88,6 +131,7 @@ export function previousValues(
       continue;
     result[field] = decryptField(
       encryption,
+      memory,
       namespace,
       schema.name,
       recordKey,
@@ -100,6 +144,7 @@ export function previousValues(
 
 export function encryptDocument(
   encryption: FieldEncryption,
+  memory: FieldMemory,
   namespace: string,
   schema: CollectionDefinition,
   recordKey: string,
@@ -120,16 +165,25 @@ export function encryptDocument(
       result[field] = stored[field];
       continue;
     }
-    const bytes = Buffer.from(serializeDocumentJson(document[field], maximum));
+    memory.prepareJson(document[field]);
+    const json = serializeDocumentJson(document[field], maximum);
+    const length = Buffer.byteLength(json);
+    // JSON string, plaintext, cipher output and concatenation, and base64url text.
+    const location = { namespace, collection: schema.name, recordKey, field };
+    const keyId = definition.encrypted!.keyId;
+    memory.prepare(
+      json.length * 2 +
+        length * 3 +
+        Math.ceil(length / 3) * 8 +
+        encryption.associatedDataBudget(location, keyId),
+    );
+    const bytes = Buffer.from(json);
     try {
-      result[field] = encryption.encrypt(
-        { namespace, collection: schema.name, recordKey, field },
-        bytes,
-        definition.encrypted!.keyId,
-      );
+      result[field] = encryption.encrypt(location, bytes, keyId);
     } finally {
       bytes.fill(0);
     }
+    memory.retain(result[field]);
   }
   return result;
 }

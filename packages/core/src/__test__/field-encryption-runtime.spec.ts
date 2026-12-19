@@ -1,3 +1,4 @@
+import { createDecipheriv } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import {
@@ -8,6 +9,8 @@ import {
   recordKey,
 } from "../index.js";
 import { FieldEncryption } from "../security/field-encryption.js";
+import { decryptField, encryptDocument, FieldMemory } from "../security/encrypted-document.js";
+import { ResourceExhaustedError, ResourceScope } from "../resources/resource-manager.js";
 
 const location = {
   namespace: "__duraxis/v1",
@@ -163,6 +166,61 @@ describe("field keys in database transactions", () => {
       }
       expect((await db.queryAll({ ...query, limit: 1 }))[0]!.document.notes).toBe(notes);
       expect(working()).toBe(0);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("rejects insufficient field memory before invoking the cipher", () => {
+    const encryption = new FieldEncryption({ first });
+    const notes = "x".repeat(8192);
+    const value = encryption.encrypt(location, Buffer.from(JSON.stringify(notes)));
+    const scope = new ResourceScope({ workingBytes: 4096 });
+    const memory = new FieldMemory(scope, 64);
+    const encrypt = vi.spyOn(encryption, "encrypt");
+    const decrypt = vi.spyOn(encryption, "decrypt");
+    try {
+      expect(() =>
+        encryptDocument(encryption, memory, location.namespace, readers, "r1", { notes }, 65536),
+      ).toThrow(ResourceExhaustedError);
+      expect(() =>
+        decryptField(encryption, memory, location.namespace, "readers", "r1", "notes", value),
+      ).toThrow(ResourceExhaustedError);
+      expect(encrypt).not.toHaveBeenCalled();
+      expect(decrypt).not.toHaveBeenCalled();
+    } finally {
+      memory.release();
+      encryption.close();
+      scope.close();
+    }
+  });
+
+  it("accounts for decrypted fields until a stream releases its row", async () => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      encryption: { keys: { first } },
+    });
+    const notes = "x".repeat(64000);
+    try {
+      await db.defineCollection(readers);
+      await db.transaction((tx) => tx.insertDocument("readers", { id: "a", notes }));
+      let peak = 0;
+      for await (const row of db.query(
+        { collection: "readers", decrypt: true },
+        {
+          onMetrics: (metrics) => {
+            peak = metrics.peakWorkingBytes;
+          },
+        },
+      )) {
+        expect(row.document.notes).toBe(notes);
+        expect(db.getMetrics().resources.current.workingBytes).toBeGreaterThanOrEqual(
+          notes.length * 2,
+        );
+        break;
+      }
+      expect(peak).toBeGreaterThan(notes.length * 2);
+      expect(db.getMetrics().resources.current.workingBytes).toBe(0);
     } finally {
       await db.close();
     }
@@ -499,6 +557,34 @@ describe("field keys in database transactions", () => {
 });
 
 describe("randomized field encryption", () => {
+  it("clears the decipher output after parsing and after failed authentication", () => {
+    const encryption = new FieldEncryption({ first });
+    const scope = new ResourceScope({});
+    const memory = new FieldMemory(scope, 64);
+    const expected = Buffer.from(JSON.stringify("reserved"));
+    const value = encryption.encrypt(location, expected);
+    const prototype = Object.getPrototypeOf(
+      createDecipheriv("aes-256-gcm", first, Buffer.alloc(12)),
+    );
+    const update = vi.spyOn(prototype, "update");
+    try {
+      expect(
+        decryptField(encryption, memory, location.namespace, "readers", "r1", "notes", value),
+      ).toBe("reserved");
+      expect(() => encryption.decrypt({ ...location, field: "other" }, value)).toThrow(
+        /authenticate/,
+      );
+      expect(update).toHaveBeenCalledTimes(2);
+      for (const result of update.mock.results)
+        expect(result.value).toEqual(Buffer.alloc(expected.length));
+    } finally {
+      update.mockRestore();
+      memory.release();
+      scope.close();
+      encryption.close();
+    }
+  });
+
   it("persists the resolved key and uses a fresh nonce for each write", () => {
     const writer = new FieldEncryption({ first, second });
     const a = writer.encrypt(location, plaintext);

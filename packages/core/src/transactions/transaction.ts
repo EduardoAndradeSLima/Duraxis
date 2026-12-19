@@ -61,6 +61,7 @@ import type { FieldEncryption } from "../security/field-encryption.js";
 import {
   encryptedFields,
   encryptDocument,
+  FieldMemory,
   previousValues,
   requireFieldKeys,
   storedSchema,
@@ -1595,6 +1596,7 @@ export class Transaction {
     );
 
     const budget = this.resources.reserve({ workingBytes: inputBytes * 4 });
+    let fieldMemory: FieldMemory | undefined;
 
     try {
       for (const [name, value] of Object.entries(input))
@@ -1661,11 +1663,13 @@ export class Transaction {
       budget.resize({ workingBytes: generationBytes });
 
       const encrypted = encryptedFields(schema).length > 0;
+      if (encrypted) fieldMemory = new FieldMemory(this.resources, this.limits.maxDocumentDepth);
       const stored = previous;
       const logical = encrypted && previous ? storedSchema(schema, input) : schema;
       if (encrypted && previous)
         previous = previousValues(
           this.runtimeHooks.fieldEncryption!,
+          fieldMemory!,
           this.keys.namespace,
           schema,
           recordKey(collection, suppliedId!),
@@ -1709,6 +1713,7 @@ export class Transaction {
       const persisted = encrypted
         ? encryptDocument(
             this.runtimeHooks.fieldEncryption!,
+            fieldMemory!,
             this.keys.namespace,
             schema,
             key,
@@ -1749,6 +1754,7 @@ export class Transaction {
 
       return result;
     } finally {
+      fieldMemory?.release();
       budget.release();
     }
   }

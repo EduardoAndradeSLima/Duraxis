@@ -9,6 +9,7 @@ import { collectionSchemaSignature } from "../../catalog/collection-schema.js";
 import {
   decryptField,
   encryptedFields,
+  type FieldMemory,
   visibleDocument,
 } from "../../security/encrypted-document.js";
 import type { FieldEncryption } from "../../security/field-encryption.js";
@@ -803,13 +804,14 @@ export class QueryContext {
           if (!done) await iterator.return?.();
         }
       },
-      apply: (row: QueryRow): QueryRow => {
+      apply: (row: QueryRow, memory: FieldMemory): QueryRow => {
         const document = { ...row.document };
         const key = recordKey(collection, row.id);
         for (const field of fields)
           if (Object.hasOwn(document, field))
             document[field] = decryptField(
               encryption,
+              memory,
               this.keys.namespace,
               collection,
               key,
