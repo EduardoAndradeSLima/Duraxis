@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import {
   DuraxisDatabase,
@@ -301,6 +301,46 @@ describe("field keys in database transactions", () => {
       await db.close();
     }
   });
+
+  it.each(["json", "segmented"] as const)(
+    "decrypts only requested projected values with %s records",
+    async (recordFormat) => {
+      const db = new DuraxisDatabase({
+        storage: new MemoryStorageDriver(),
+        recordFormat,
+        encryption: { keys: { first } },
+        optimizer: { strategy: "cost-based", statistics: { autoAnalyze: false } },
+      });
+      const decrypt = vi.spyOn(FieldEncryption.prototype, "decrypt");
+      try {
+        await db.defineCollection({
+          ...readers,
+          fields: { ...readers.fields, address: readers.fields.notes },
+        });
+        await db.transaction((tx) =>
+          tx.insertDocument("readers", {
+            id: "r1",
+            name: "Ada",
+            notes: "reserved",
+            address: "x".repeat(120000),
+          }),
+        );
+        const query = { collection: "readers" };
+        const publicRows = await db.queryAll({ ...query, projection: ["name"], decrypt: true });
+        expect(publicRows[0]!.document).toEqual({ name: "Ada" });
+        const hidden = await db.queryAll({ ...query, projection: ["notes"] });
+        expect(hidden[0]!.document).toEqual({});
+        expect(decrypt).not.toHaveBeenCalled();
+        const selected = await db.queryAll({ ...query, projection: ["notes"], decrypt: true });
+        expect(selected[0]!.document).toEqual({ notes: "reserved" });
+        expect(decrypt).toHaveBeenCalledTimes(1);
+        expect(decrypt.mock.calls[0]![0].field).toBe("notes");
+      } finally {
+        decrypt.mockRestore();
+        await db.close();
+      }
+    },
+  );
 
   it("skips authentication for excluded fields and pagination lookahead", async () => {
     const storage = new MemoryStorageDriver();

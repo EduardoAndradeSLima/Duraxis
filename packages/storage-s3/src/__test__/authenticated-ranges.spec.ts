@@ -1,10 +1,74 @@
 import { createHash } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { DuraxisDatabase, type QueryMetrics } from "@duraxis/core";
 import { Readable } from "node:stream";
 import { S3StorageDriver } from "../index.js";
 import { FakeS3, testOptions, serviceError } from "./fake-s3.js";
 afterEach(() => vi.restoreAllMocks());
+it("reads public fields without fetching a large encrypted segment", async () => {
+  const fixture = new FakeS3();
+  fixture.install();
+  const db = new DuraxisDatabase({
+    storage: new S3StorageDriver(testOptions),
+    encryption: { keys: { personal: Buffer.alloc(32, 1) } },
+    recordFormat: "segmented",
+    optimizer: {
+      strategy: "cost-based",
+      objective: "memory",
+      storageProfile: "s3",
+      statistics: { autoAnalyze: false, persist: false },
+    },
+  });
+  try {
+    await db.defineCollection({
+      name: "readers",
+      fields: {
+        id: { type: "string", primary: true },
+        name: { type: "string" },
+        notes: { type: "string", encrypted: { mode: "randomized" } },
+      },
+      indexes: [],
+    });
+    const notes = "x".repeat(240000);
+    await db.transaction((tx) => tx.insertDocument("readers", { id: "r1", name: "Ada", notes }));
+    const read = async (projection?: string[], decrypt?: true) => {
+      let metrics!: Readonly<QueryMetrics>;
+      const start = fixture.calls.length;
+      const rows = await db.queryAll(
+        { collection: "readers", projection, decrypt },
+        {
+          onMetrics: (value) => {
+            metrics = value;
+          },
+        },
+      );
+      const ranges = fixture.calls
+        .slice(start)
+        .filter((command) => command instanceof GetObjectCommand && command.input.Range);
+      return { document: rows[0]!.document, metrics, ranges };
+    };
+    const cold = await read(["name"], true);
+    const warm = await read(["name"]);
+    const explicit = await read(["name"], true);
+    const full = await read(undefined, true);
+    expect(full.document).toEqual({ name: "Ada", notes });
+    expect(full.metrics.fullDocumentReads).toBe(1);
+    expect(cold.metrics.directoryReads).toBe(1);
+    expect(warm.metrics.directoryCacheHits).toBe(1);
+    expect(explicit.metrics.physicalStorageRequests).toBe(warm.metrics.physicalStorageRequests);
+    expect(explicit.metrics.physicalBytesRead).toBe(warm.metrics.physicalBytesRead);
+    for (const result of [cold, warm, explicit]) {
+      expect(result.document).toEqual({ name: "Ada" });
+      expect(result.metrics.projectedDocumentReads).toBe(1);
+      expect(result.metrics.fullDocumentReads).toBe(0);
+      expect(result.metrics.physicalBytesRead).toBeLessThan(notes.length);
+      expect(result.ranges.length).toBeGreaterThan(0);
+    }
+  } finally {
+    await db.close({ closeStorage: true });
+  }
+});
 it.each(["complete", "range"])(
   "accounts for consumed bytes and GET attempts across a retried %s read",
   async (mode) => {
