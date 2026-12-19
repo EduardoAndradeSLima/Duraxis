@@ -57,7 +57,7 @@ import type { StorageDriver } from "@duraxis/storage";
 import type { Snapshot } from "../commit/manifest.js";
 import { ManifestSnapshotReader, ImmutableSnapshotCache } from "../snapshots/snapshot-reader.js";
 import { StorageKeyManager } from "../security/storage-key-manager.js";
-import type { FieldEncryption } from "../security/field-encryption.js";
+import { FieldEncryption } from "../security/field-encryption.js";
 import {
   encryptedFields,
   encryptDocument,
@@ -262,7 +262,6 @@ export class Transaction {
     private readonly assertAccessScope?: () => void,
 
     private readonly runtimeHooks: {
-      readonly fieldEncryption?: FieldEncryption;
       readonly queryPlanning?: QueryPlanningService;
       readonly requestStatistics?: (collection: string) => void;
       readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;
@@ -430,7 +429,7 @@ export class Transaction {
       const names = new Set<string>();
 
       for (const definition of definitions) {
-        requireFieldKeys(definition, this.runtimeHooks.fieldEncryption);
+        requireFieldKeys(definition, FieldEncryption.forOperation(this));
         if (
           names.has(definition.name) ||
           this.schemas.has(definition.name) ||
@@ -879,7 +878,6 @@ export class Transaction {
     let context!: QueryContext;
 
     context = new QueryContext(this.storage, cloneSnapshot(this.capturedSnapshot), this.keys, {
-      fieldEncryption: this.runtimeHooks.fieldEncryption,
       accessPolicy,
       assertAccess: this.assertAccessScope,
       onPendingCleanup: (promise) => {
@@ -914,6 +912,7 @@ export class Transaction {
       },
     });
 
+    FieldEncryption.forOperation(this)?.bind(context);
     this.queryContexts.add(context);
 
     return context;
@@ -1663,12 +1662,14 @@ export class Transaction {
       budget.resize({ workingBytes: generationBytes });
 
       const encrypted = encryptedFields(schema).length > 0;
-      if (encrypted) fieldMemory = new FieldMemory(this.resources, this.limits.maxDocumentDepth);
+      const encryption = encrypted ? FieldEncryption.forOperation(this) : undefined;
+      if (encrypted && !encryption) throw new Error("Missing field encryption keys");
+      if (encryption) fieldMemory = new FieldMemory(this.resources, this.limits.maxDocumentDepth);
       const stored = previous;
       const logical = encrypted && previous ? storedSchema(schema, input) : schema;
-      if (encrypted && previous)
+      if (encryption && previous)
         previous = previousValues(
-          this.runtimeHooks.fieldEncryption!,
+          encryption,
           fieldMemory!,
           this.keys.namespace,
           schema,
@@ -1710,9 +1711,9 @@ export class Transaction {
 
       const normalized = normalizeOwnedDocument(logical, document, this.limits, true);
       const key = recordKey(collection, id);
-      const persisted = encrypted
+      const persisted = encryption
         ? encryptDocument(
-            this.runtimeHooks.fieldEncryption!,
+            encryption,
             fieldMemory!,
             this.keys.namespace,
             schema,
@@ -2188,7 +2189,7 @@ export class Transaction {
 
     try {
       const schema = normalizeCollection(definition, this.limits);
-      requireFieldKeys(schema, this.runtimeHooks.fieldEncryption);
+      requireFieldKeys(schema, FieldEncryption.forOperation(this));
       return schema;
     } finally {
       memory.release();

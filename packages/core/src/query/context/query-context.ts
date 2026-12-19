@@ -12,7 +12,7 @@ import {
   type FieldMemory,
   visibleDocument,
 } from "../../security/encrypted-document.js";
-import type { FieldEncryption } from "../../security/field-encryption.js";
+import { FieldEncryption } from "../../security/field-encryption.js";
 import { IndexRequiredError, hasLogicalRange } from "../planner/access-policy.js";
 import type { AccessPolicy, LogicalIndexRange } from "../model/query.js";
 import {
@@ -105,7 +105,6 @@ export interface QueryMetrics {
 }
 
 export interface QueryContextOptions {
-  readonly fieldEncryption?: FieldEncryption;
   readonly accessPolicy?: AccessPolicy;
   readonly assertAccess?: () => void;
   readonly resources?: ResourceScope;
@@ -133,14 +132,64 @@ function cloneWrites(
   return result;
 }
 
-export const QUERY_DECRYPTION = Symbol("Duraxis query decryption");
-
 // Retain ciphertext only while advancing this operator, never in the caller's async scope.
 const retained = new AsyncLocalStorage<{
   context: QueryContext;
   collection: string;
   fields: ReadonlySet<string>;
 }>();
+
+export function queryDecryption(context: QueryContext, query: LogicalQuery) {
+  const { collection, decrypt, projection } = query;
+  if (decrypt === undefined) return;
+  const schema = context.catalog.get(collection);
+  if (!schema) throw new Error(`Unknown collection: ${collection}`);
+  const fields = new Set(
+    decrypt === true ? encryptedFields(schema).map(([name]) => name) : decrypt,
+  );
+  if (projection) {
+    const selected = new Set(projection);
+    for (const field of fields) if (!selected.has(field)) fields.delete(field);
+  }
+  if (!fields.size) return;
+  const encryption = FieldEncryption.forOperation(context);
+  if (!encryption) throw new Error("Missing field encryption keys");
+  const scope = { context, collection, fields };
+  return {
+    async *rows(source: AsyncIterable<QueryRow>): AsyncIterable<QueryRow> {
+      const iterator = source[Symbol.asyncIterator]();
+      let done = false;
+      try {
+        while (true) {
+          const next = await retained.run(scope, () => iterator.next());
+          if (next.done) {
+            done = true;
+            return;
+          }
+          yield next.value;
+        }
+      } finally {
+        if (!done) await iterator.return?.();
+      }
+    },
+    apply: (row: QueryRow, memory: FieldMemory): QueryRow => {
+      const document = { ...row.document };
+      const key = recordKey(collection, row.id);
+      for (const field of fields)
+        if (Object.hasOwn(document, field))
+          document[field] = decryptField(
+            encryption,
+            memory,
+            encryption.namespace,
+            collection,
+            key,
+            field,
+            document[field],
+          );
+      return { ...row, document };
+    },
+  };
+}
 
 export class QueryContext {
   private readBudget?: {
@@ -771,56 +820,6 @@ export class QueryContext {
     } finally {
       this.end();
     }
-  }
-
-  public [QUERY_DECRYPTION](query: LogicalQuery) {
-    const { collection, decrypt, projection } = query;
-    if (decrypt === undefined) return;
-    const fields = new Set(
-      decrypt === true ? encryptedFields(this.schema(collection)).map(([name]) => name) : decrypt,
-    );
-    if (projection) {
-      const selected = new Set(projection);
-      for (const field of fields) if (!selected.has(field)) fields.delete(field);
-    }
-    if (!fields.size) return;
-    const encryption = this.options.fieldEncryption;
-    if (!encryption) throw new Error("Missing field encryption keys");
-    const scope = { context: this, collection, fields };
-    return {
-      async *rows(source: AsyncIterable<QueryRow>): AsyncIterable<QueryRow> {
-        const iterator = source[Symbol.asyncIterator]();
-        let done = false;
-        try {
-          while (true) {
-            const next = await retained.run(scope, () => iterator.next());
-            if (next.done) {
-              done = true;
-              return;
-            }
-            yield next.value;
-          }
-        } finally {
-          if (!done) await iterator.return?.();
-        }
-      },
-      apply: (row: QueryRow, memory: FieldMemory): QueryRow => {
-        const document = { ...row.document };
-        const key = recordKey(collection, row.id);
-        for (const field of fields)
-          if (Object.hasOwn(document, field))
-            document[field] = decryptField(
-              encryption,
-              memory,
-              this.keys.namespace,
-              collection,
-              key,
-              field,
-              document[field],
-            );
-        return { ...row, document };
-      },
-    };
   }
 
   private queryDocument(schema: CollectionDefinition, document: DocumentRecord): DocumentRecord {

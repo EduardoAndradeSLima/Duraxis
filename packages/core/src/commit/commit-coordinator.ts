@@ -211,7 +211,9 @@ export class CommitCoordinator {
 
         const scanCatalog = new Map(catalog);
 
-        const stored = storedSchema(schema ?? prepared.snapshot.manifest.catalog.get(name)!);
+        const definition = schema ?? previous;
+        if (!definition) throw new Error(`Unknown collection: ${name}`);
+        const stored = storedSchema(definition);
         const introduced =
           previous && schema
             ? encryptedFields(schema).filter(([field]) => !previous.fields?.[field]?.encrypted)

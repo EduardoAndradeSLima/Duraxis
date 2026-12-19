@@ -2409,10 +2409,6 @@ class QueryContext {
     count: number,
     seed: number,
   ): AsyncIterable<{ row?: QueryRow; weight: number }>;
-  [QUERY_DECRYPTION](query: LogicalQuery): {
-    rows(source: AsyncIterable<QueryRow>): AsyncIterable<QueryRow>;
-    apply: (row: QueryRow) => QueryRow;
-  };
   getDocument(
     collection: string,
     id: PrimaryKeyValue,
@@ -2443,7 +2439,6 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/query
 
 ```ts
 export interface QueryContextOptions {
-  readonly fieldEncryption?: FieldEncryption;
   readonly accessPolicy?: AccessPolicy;
   readonly assertAccess?: () => void;
   readonly resources?: ResourceScope;
@@ -3343,7 +3338,6 @@ class Transaction {
     onPublication?: () => void,
     assertAccessScope?: () => void,
     runtimeHooks?: {
-      readonly fieldEncryption?: FieldEncryption;
       readonly queryPlanning?: QueryPlanningService;
       readonly requestStatistics?: (collection: string) => void;
       readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;

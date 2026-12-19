@@ -1,5 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { EncryptedValueMetadata } from "../catalog/collection-schema.js";
+import type { QueryContext } from "../query/context/query-context.js";
+import type { Transaction } from "../transactions/transaction.js";
+
+type Operation = Transaction | QueryContext;
 
 export interface EncryptedField extends EncryptedValueMetadata {
   readonly nonce: string;
@@ -41,10 +45,24 @@ function decode(value: string, size?: number): Buffer {
 }
 
 export class FieldEncryption {
+  // Bind the database-owned keyring without exposing it in public constructor options.
+  static readonly #operations = new WeakMap<Operation, FieldEncryption>();
+
+  public static forOperation(operation: Operation): FieldEncryption | undefined {
+    return this.#operations.get(operation);
+  }
+
+  public bind(operation: Operation): void {
+    FieldEncryption.#operations.set(operation, this);
+  }
+
   readonly #keys = new Map<string, Buffer>();
   readonly #defaultKeyId: string;
 
-  public constructor(keys: Readonly<Record<string, Uint8Array>>) {
+  public constructor(
+    keys: Readonly<Record<string, Uint8Array>>,
+    public readonly namespace: string,
+  ) {
     if (!keys || typeof keys !== "object" || Array.isArray(keys))
       throw new TypeError("Invalid field encryption keys");
     const entries = Object.entries(keys);

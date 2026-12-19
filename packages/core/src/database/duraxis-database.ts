@@ -294,7 +294,8 @@ export class DuraxisDatabase {
 
     this.storage = options.storage;
     this.keys = new StorageKeyManager(options.namespace);
-    if (encryption !== undefined) this.#fieldEncryption = new FieldEncryption(encryption?.keys);
+    if (encryption !== undefined)
+      this.#fieldEncryption = new FieldEncryption(encryption?.keys, this.keys.namespace);
 
     if (this.storage.capabilities?.singleRuntime) {
       const coordination = storageCoordination(this.storage);
@@ -408,7 +409,6 @@ export class DuraxisDatabase {
         },
         {
           queryPlanning: this.queryPlanning,
-          fieldEncryption: this.#fieldEncryption,
           requestStatistics: (collection) => this.requestStatistics(collection),
           observeConcurrency: concurrency.record,
           observeMutation: (metric, amount) => {
@@ -490,6 +490,7 @@ export class DuraxisDatabase {
       throw error;
     }
 
+    this.#fieldEncryption?.bind(tx);
     const abort = () => tx.close();
     owner.signal.addEventListener("abort", abort, { once: true });
 
@@ -1453,7 +1454,6 @@ export class DuraxisDatabase {
         },
         {
           queryPlanning: this.queryPlanning,
-          fieldEncryption: this.#fieldEncryption,
           cursorEncryption: this.cursorEncryption,
           clock: this.options.clock,
           onPendingCleanup: (promise) => owner.holdCleanup(promise),
@@ -1470,6 +1470,7 @@ export class DuraxisDatabase {
       throw error;
     }
 
+    this.#fieldEncryption?.bind(tx);
     const abort = () => tx.close();
 
     owner.signal.addEventListener("abort", abort, { once: true });
@@ -2638,7 +2639,6 @@ export class DuraxisDatabase {
 
     try {
       context = new QueryContext(owner.storage, snapshot, this.keys, {
-        fieldEncryption: this.#fieldEncryption,
         resources: owner.scope,
         limits: this.resourceLimits,
         assertAccess: () => {
@@ -2657,6 +2657,7 @@ export class DuraxisDatabase {
           owner.finish();
         },
       });
+      this.#fieldEncryption?.bind(context);
     } catch (error) {
       owner.finish();
       throw error;

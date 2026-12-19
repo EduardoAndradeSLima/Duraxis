@@ -172,7 +172,7 @@ describe("field keys in database transactions", () => {
   });
 
   it("rejects insufficient field memory before invoking the cipher", () => {
-    const encryption = new FieldEncryption({ first });
+    const encryption = new FieldEncryption({ first }, location.namespace);
     const notes = "x".repeat(8192);
     const value = encryption.encrypt(location, Buffer.from(JSON.stringify(notes)));
     const scope = new ResourceScope({ workingBytes: 4096 });
@@ -223,6 +223,31 @@ describe("field keys in database transactions", () => {
       expect(db.getMetrics().resources.current.workingBytes).toBe(0);
     } finally {
       await db.close();
+    }
+  });
+
+  it("isolates concurrent databases using the same key identifier", async () => {
+    const open = (key: Buffer) =>
+      new DuraxisDatabase({
+        storage: new MemoryStorageDriver(),
+        encryption: { keys: { personal: key } },
+      });
+    const a = open(first);
+    const b = open(second);
+    const query = { collection: "readers", decrypt: true } as const;
+    const write = async (db: DuraxisDatabase, notes: string) => {
+      await db.defineCollection(readers);
+      await db.transaction((tx) => tx.insertDocument("readers", { id: "a", notes }));
+    };
+    try {
+      await Promise.all([write(a, "first"), write(b, "second")]);
+      const [left, right] = await Promise.all([a.queryAll(query), b.queryAll(query)]);
+      expect(left[0]!.document).toEqual({ notes: "first" });
+      expect(right[0]!.document).toEqual({ notes: "second" });
+      await a.close();
+      expect((await b.queryAll(query))[0]!.document).toEqual({ notes: "second" });
+    } finally {
+      await Promise.all([a.close(), b.close()]);
     }
   });
 
@@ -522,7 +547,9 @@ describe("field keys in database transactions", () => {
         expect(writes).toBeGreaterThan(0);
         expect(value).toMatchObject({ version: 1, keyId: "first" });
         expect(
-          new FieldEncryption({ first }).decrypt({ ...location, recordKey: key }, value).toString(),
+          new FieldEncryption({ first }, location.namespace)
+            .decrypt({ ...location, recordKey: key }, value)
+            .toString(),
         ).toBe(JSON.stringify(input.notes));
         await db.close();
         db = open();
@@ -558,7 +585,7 @@ describe("field keys in database transactions", () => {
 
 describe("randomized field encryption", () => {
   it("clears the decipher output after parsing and after failed authentication", () => {
-    const encryption = new FieldEncryption({ first });
+    const encryption = new FieldEncryption({ first }, location.namespace);
     const scope = new ResourceScope({});
     const memory = new FieldMemory(scope, 64);
     const expected = Buffer.from(JSON.stringify("reserved"));
@@ -586,13 +613,13 @@ describe("randomized field encryption", () => {
   });
 
   it("persists the resolved key and uses a fresh nonce for each write", () => {
-    const writer = new FieldEncryption({ first, second });
+    const writer = new FieldEncryption({ first, second }, location.namespace);
     const a = writer.encrypt(location, plaintext);
     const b = writer.encrypt(location, plaintext);
     expect(a).toMatchObject({ version: 1, keyId: "first" });
     expect(a.nonce).not.toBe(b.nonce);
     expect(a.ciphertext).not.toBe(b.ciphertext);
-    const reader = new FieldEncryption({ second, first });
+    const reader = new FieldEncryption({ second, first }, location.namespace);
     expect(reader.decrypt(location, JSON.parse(JSON.stringify(a)))).toEqual(plaintext);
     const explicit = writer.encrypt(location, plaintext, "second");
     expect(explicit.keyId).toBe("second");
@@ -600,7 +627,7 @@ describe("randomized field encryption", () => {
   });
 
   it("binds each value to its collection, record, field and key identifier", () => {
-    const encryption = new FieldEncryption({ first, alias: first });
+    const encryption = new FieldEncryption({ first, alias: first }, location.namespace);
     const value = encryption.encrypt(location, plaintext);
     for (const change of [
       { namespace: "tenant2" },
@@ -615,7 +642,7 @@ describe("randomized field encryption", () => {
   });
 
   it("rejects an unknown format, malformed data and modified ciphertext", () => {
-    const encryption = new FieldEncryption({ first });
+    const encryption = new FieldEncryption({ first }, location.namespace);
     const value = encryption.encrypt(location, plaintext);
     expect(() => encryption.decrypt(location, { ...value, version: 2 })).toThrow(/version/);
     for (const change of [{ tag: "" }, { nonce: "!" }, { ciphertext: value.ciphertext + "=" }])
@@ -628,24 +655,30 @@ describe("randomized field encryption", () => {
   });
 
   it("rejects missing and invalid keys on setup, write and read", () => {
-    expect(() => new FieldEncryption({})).toThrow(/requires a key/);
-    expect(() => new FieldEncryption({ first, second: Buffer.alloc(31) })).toThrow(/Invalid/);
-    expect(() => new FieldEncryption({ " ": first })).toThrow(/Invalid/);
-    const encryption = new FieldEncryption({ first });
+    expect(() => new FieldEncryption({}, location.namespace)).toThrow(/requires a key/);
+    expect(
+      () => new FieldEncryption({ first, second: Buffer.alloc(31) }, location.namespace),
+    ).toThrow(/Invalid/);
+    expect(() => new FieldEncryption({ " ": first }, location.namespace)).toThrow(/Invalid/);
+    const encryption = new FieldEncryption({ first }, location.namespace);
     expect(() => encryption.encrypt(location, plaintext, "missing")).toThrow(/Missing/);
     const value = encryption.encrypt(location, plaintext);
-    expect(() => new FieldEncryption({ second }).decrypt(location, value)).toThrow(/Missing/);
-    expect(() => new FieldEncryption({ first: second }).decrypt(location, value)).toThrow(
-      /authenticate/,
-    );
+    expect(() =>
+      new FieldEncryption({ second }, location.namespace).decrypt(location, value),
+    ).toThrow(/Missing/);
+    expect(() =>
+      new FieldEncryption({ first: second }, location.namespace).decrypt(location, value),
+    ).toThrow(/authenticate/);
   });
 
   it("owns its key copies and releases them on close", () => {
     const key = Buffer.from(first);
-    const encryption = new FieldEncryption({ key });
+    const encryption = new FieldEncryption({ key }, location.namespace);
     key.fill(3);
     const value = encryption.encrypt(location, plaintext);
-    expect(new FieldEncryption({ key: first }).decrypt(location, value)).toEqual(plaintext);
+    expect(
+      new FieldEncryption({ key: first }, location.namespace).decrypt(location, value),
+    ).toEqual(plaintext);
     encryption.close();
     expect(key).toEqual(Buffer.alloc(32, 3));
     expect(() => encryption.encrypt(location, plaintext)).toThrow(/Missing/);

@@ -19,6 +19,39 @@ const setup = async () => {
   return { db, storage };
 };
 describe("transactional schema evolution", () => {
+  it.each([false, true])(
+    "rejects creating and dropping a collection in one transaction (encrypted: %s)",
+    async (encrypted) => {
+      const db = new DuraxisDatabase({
+        storage: new MemoryStorageDriver(),
+        ...(encrypted ? { encryption: { keys: { first: Buffer.alloc(32, 1) } } } : {}),
+      });
+      try {
+        for (const insert of [false, true]) {
+          await expect(
+            db.transaction(async (tx) => {
+              tx.defineCollection({
+                name: "temporary",
+                fields: {
+                  id: { type: "string", primary: true },
+                  value: encrypted
+                    ? { type: "string", encrypted: { mode: "randomized" } }
+                    : { type: "string" },
+                },
+                indexes: [],
+              });
+              if (insert) await tx.insertDocument("temporary", { id: "1", value: "pending" });
+              tx.dropCollection("temporary");
+            }),
+          ).rejects.toThrow("Unknown collection: temporary");
+          expect(await db.getCollectionDefinitions()).toEqual([]);
+        }
+      } finally {
+        await db.close();
+      }
+    },
+  );
+
   it("validates old and pending documents against the final schema atomically", async () => {
     const { db } = await setup();
     await expect(

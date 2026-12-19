@@ -19,11 +19,7 @@ import { FieldMemory } from "../../security/encrypted-document.js";
 import { decodeQueryCursor, encodeQueryCursor, type CursorKeyring } from "../model/cursor.js";
 import { validateQuery } from "../validation/query-validator.js";
 
-import {
-  QUERY_DECRYPTION,
-  type QueryContext,
-  type QueryMetrics,
-} from "../context/query-context.js";
+import { queryDecryption, type QueryContext, type QueryMetrics } from "../context/query-context.js";
 import { compareIndexScalars } from "../../indexes/index-key.js";
 import { fieldDefinition, type IndexScalar } from "../../catalog/collection-schema.js";
 import type { QueryRow } from "./predicate.js";
@@ -250,7 +246,7 @@ export class QueryExecutor {
 
     if (query.projection) operator = new Projection(operator, query.projection);
 
-    const decryption = context[QUERY_DECRYPTION](query);
+    const decryption = queryDecryption(context, query);
     return (async function* () {
       const source = operator.execute(context);
       for await (const row of decryption ? decryption.rows(source) : source) {
@@ -354,7 +350,7 @@ export class QueryExecutor {
     const rows: QueryRow[] = [];
     let boundary: QueryRow | undefined;
     let nextCursor: string | null = null;
-    const decryption = context[QUERY_DECRYPTION](query);
+    const decryption = queryDecryption(context, query);
     const results = materialize<QueryRow>(context.resources, context.limits);
 
     try {
