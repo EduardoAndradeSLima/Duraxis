@@ -106,6 +106,68 @@ describe("field keys in database transactions", () => {
     }
   });
 
+  it.each([
+    ["maxDocumentBytes", "documentBytes"],
+    ["maxPendingWriteBytes", "writeBytes"],
+  ] as const)("charges the encrypted envelope against %s", async (limit, resource) => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      encryption: { keys: { first } },
+      resources: { [limit]: 256 },
+    });
+    try {
+      await db.defineCollection(readers);
+      const text = "x".repeat(160);
+      const insert = (field: "name" | "notes") =>
+        db.transaction((tx) => tx.insertDocument("readers", { id: "a", [field]: text }));
+      await expect(insert("notes")).rejects.toMatchObject({ resource, limit: 256 });
+      expect(db.getMetrics().resources.current.workingBytes).toBe(0);
+      expect(await db.getDocument("readers", "a")).toBeNull();
+      await insert("name");
+      expect(await db.getDocument("readers", "a")).toEqual({ name: text });
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("bounds decrypted results and releases reservations after errors and cancellation", async () => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      encryption: { keys: { first } },
+      resources: { maxResultBytes: 80000 },
+    });
+    const notes = "x".repeat(64000);
+    const query = { collection: "readers", decrypt: true } as const;
+    const working = () => db.getMetrics().resources.current.workingBytes;
+    try {
+      await db.defineCollection(readers);
+      await db.transaction(async (tx) => {
+        for (const id of ["a", "b"]) await tx.insertDocument("readers", { id, notes });
+      });
+      const error = { resource: "resultBytes", limit: 80000 };
+      await expect(db.queryAll(query)).rejects.toMatchObject(error);
+      expect(working()).toBe(0);
+      await expect(db.queryPage({ ...query, limit: 2 })).rejects.toMatchObject(error);
+      expect(working()).toBe(0);
+      const controller = new AbortController();
+      const decrypt = vi.spyOn(FieldEncryption.prototype, "decrypt");
+      try {
+        const stream = db.query(query, { signal: controller.signal })[Symbol.asyncIterator]();
+        expect((await stream.next()).value.document.notes).toBe(notes);
+        controller.abort(new Error("stop reading"));
+        await expect(stream.next()).rejects.toThrow("stop reading");
+        await expect.poll(working).toBe(0);
+        expect(decrypt).toHaveBeenCalledTimes(1);
+      } finally {
+        decrypt.mockRestore();
+      }
+      expect((await db.queryAll({ ...query, limit: 1 }))[0]!.document.notes).toBe(notes);
+      expect(working()).toBe(0);
+    } finally {
+      await db.close();
+    }
+  });
+
   it("rejects invalid keys before claiming storage", async () => {
     const storage = new MemoryStorageDriver();
     expect(
@@ -362,6 +424,7 @@ describe("field keys in database transactions", () => {
       expect(page.rows[0]!.document).toStrictEqual({ name: "Ada" });
       expect(await db.queryAll({ ...query, projection: ["name"] })).toHaveLength(2);
       await expect(db.queryAll(query)).rejects.toThrow(/authenticate/);
+      expect(db.getMetrics().resources.current.workingBytes).toBe(0);
       expect((await db.queryAll({ collection: "readers" }))[1]!.document).toStrictEqual({
         name: "Grace",
       });
