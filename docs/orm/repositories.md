@@ -25,24 +25,60 @@ The following methods use the repository's entity mapping. Obtain a repository f
 
 ### Experimental field decryption
 
-By default, the ORM omits encrypted properties. For a reader with an encrypted `cpf` property mapped to `personal_document`, both queries below request the same fields. Use entity property names in `decrypt`, including when the stored column name differs.
+Use entity property names in `decrypt`. In this example `cpf` maps to the stored field `personal_document`. Both queries return `id`, `name` and `cpf`. Authorize the caller before requesting plaintext.
 
 ```ts
-const readers = orm.getRepository(Reader);
-const byRepository = await readers.find({
-  projection: ["name", "cpf"],
-  decrypt: ["cpf"],
+import { randomBytes } from "node:crypto";
+import { DuraxisDatabase } from "@duraxis/core";
+import { Column, DuraxisORM, Entity, PrimaryColumn } from "@duraxis/orm";
+import { MemoryStorageDriver } from "@duraxis/storage-memory";
+
+@Entity("readers")
+class Reader {
+  @PrimaryColumn({ type: "string" }) id!: string;
+  @Column({ type: "string" }) name!: string;
+  @Column({
+    type: "string",
+    name: "personal_document",
+    encrypted: { mode: "randomized", keyId: "personal-data" },
+  })
+  cpf!: string;
+}
+
+const database = new DuraxisDatabase({
+  storage: new MemoryStorageDriver(),
+  encryption: { keys: { "personal-data": randomBytes(32) } },
 });
-const byBuilder = await readers
-  .createQueryBuilder("r")
-  .select(["r.name", "r.cpf"])
-  .decrypt(["r.cpf"])
-  .getMany();
+const orm = new DuraxisORM({ database, entities: [Reader], schema: { mode: "create" } });
+try {
+  await orm.initialize();
+  const readers = orm.getRepository(Reader);
+  await readers.save({ id: "r1", name: "Ada", cpf: "test-id" });
+
+  const summary = await readers.findById("r1");
+  // Only id and name are loaded. Saving the name preserves the stored cpf.
+  if (summary) {
+    summary.name = "Grace";
+    await readers.save(summary);
+  }
+
+  const byRepository = await readers.find({
+    projection: ["name", "cpf"],
+    decrypt: ["cpf"],
+  });
+  const byBuilder = await readers
+    .createQueryBuilder("r")
+    .select(["r.name", "r.cpf"])
+    .decrypt(["r.cpf"])
+    .getMany();
+} finally {
+  await orm.close();
+}
 ```
 
-`find`, `findOne`, `findById` and `findPage` accept `decrypt`. Pass `true` to decrypt all selected encrypted properties. A projection still limits the result. Keep the same decryption request across cursor pages. Counts and existence checks skip decryption. Saving a partial entity preserves unloaded encrypted fields.
+`find`, `findOne`, `findById` and `findPage` accept `decrypt`. Pass `true` to decrypt all selected encrypted properties. Keep the same decryption request across cursor pages. Counts and existence checks skip decryption. The ORM omits absent and `undefined` properties from partial updates. Explicit `null` updates a nullable field.
 
-Authorize the caller before requesting plaintext. Decryption currently supports single-collection entity queries. See [field encryption](./document-validation-specification.md#experimental-field-encryption-metadata) for key configuration and restrictions.
+This in-memory example uses a disposable key. For persistent databases, retain the keys used by existing records. Explicit decryption currently requires a single-collection entity query without joins. See [field encryption](./document-validation-specification.md#experimental-field-encryption) for key configuration, recovery and schema restrictions.
 
 ### Repository operations
 

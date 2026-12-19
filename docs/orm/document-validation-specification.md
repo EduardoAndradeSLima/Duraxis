@@ -36,22 +36,74 @@ Transactions writing against an older catalog conflict after schema publication.
 
 No new storage format, global lock, or resource manager is introduced. Live S3 integration tests require the repository's existing explicit credentials and opt-in; fake S3 transport tests exercise conditional-write races without an external service.
 
-## Experimental field encryption metadata
+## Experimental field encryption
 
-Core's `FieldDefinition` and ORM's `@Column` accept `encrypted: { mode: "randomized", keyId: "personal-data" }` for schema validation and export. The optional `keyId` identifies a key. Keep key material outside the schema. The experimental value metadata contract requires a format version and a resolved key identifier.
+Core encrypts individual fields before staging writes from Core or ORM. Memory, Disk and S3 use the same field policy. Other fields, record identifiers, schema metadata and key identifiers remain visible in stored data and backups. Low-level snapshots expose the stored representation.
 
-The value format version is independent of the schema version. Each encrypted value must identify the key used at write time, even when the schema omits `keyId`. Changing the default key must not change how existing values are read.
+### Configure keys and read a field
 
-Encrypted fields cannot use `generated` or `onUpdate`, or declare defaults (including `null`), primary keys, uniqueness, secondary indexes or foreign keys. Query validation rejects filtering, ordering, grouping, aggregation and joins that use encrypted values as keys. Entity projections can name encrypted fields. Raw relational selections of encrypted fields, including aliases, are unsupported.
+This example generates a disposable key for an in-memory database. For persistent storage, load the same 32-byte keys from your application's secret store on every startup. Keep key material outside the schema.
 
-When serializing a partial update, ORM omits absent and `undefined` properties. An explicit `null` for a nullable column remains an update.
+```ts
+import { randomBytes } from "node:crypto";
+import { DuraxisDatabase } from "@duraxis/core";
+import { MemoryStorageDriver } from "@duraxis/storage-memory";
 
-Configure `DuraxisDatabase` with `encryption: { keys: { personal: keyBytes } }` using 32-byte keys. Supply the same keys when reopening the database. Fields without a key identifier use the first key in JavaScript object enumeration order for new writes. Keep keys available for as long as stored data or backups reference them.
+const db = new DuraxisDatabase({
+  storage: new MemoryStorageDriver(),
+  encryption: { keys: { "personal-data": randomBytes(32) } },
+});
 
-Core validates supplied values before encrypting them with AES-256-GCM. The authenticated context includes the namespace, collection, record key, field, format version and resolved key identifier. Unchanged fields retain their previous encrypted representation. Document reads and write results omit encrypted fields by default. Low-level snapshots expose the stored representation.
+try {
+  await db.defineCollection({
+    name: "readers",
+    fields: {
+      id: { type: "string", primary: true },
+      name: { type: "string" },
+      notes: { type: "string", encrypted: { mode: "randomized", keyId: "personal-data" } },
+    },
+    indexes: [],
+  });
+  await db.transaction((tx) =>
+    tx.insertDocument("readers", { id: "r1", name: "Ada", notes: "Reserved copy" }),
+  );
 
-For a single-collection document query, pass `decrypt: ["notes"]` to read specific encrypted fields or `decrypt: true` to decrypt all selected encrypted fields. For example, `db.queryAll({ collection: "readers", projection: ["name"], decrypt: true })` returns only the name in each document. The projection limits which values can be decrypted. An empty decryption list selects none. Unknown, repeated or unencrypted field names are rejected.
+  const query = { collection: "readers", projection: ["name", "notes"] };
+  const summary = await db.queryAll(query);
+  // summary[0].document contains only name.
+  const detail = await db.queryAll({ ...query, decrypt: ["notes"] });
+  // detail[0].document contains name and notes.
+} finally {
+  await db.close();
+}
+```
 
-Core decrypts returned rows after projection and skips the extra row used for pagination. Keep the same decryption option across cursor pages. Joins, root ID selections and relational queries reject explicit decryption. Applications must authorize access before requesting plaintext.
+Authorize the caller in the application before requesting plaintext. Document reads and write results omit encrypted fields by default. Use `queryAll`, `queryPage` or `query` for explicit decryption. See [repository and Query Builder examples](./repositories.md#experimental-field-decryption) for ORM property mapping.
 
-Use new collections or add a field with no existing values in a separate schema transaction. Changing an existing encrypted definition or enabling encryption on an existing plaintext definition requires a migration. Schema transformations involving encrypted documents are currently rejected.
+| Query option             | Returned encrypted fields                            |
+| ------------------------ | ---------------------------------------------------- |
+| Omitted or `decrypt: []` | None, even when named in the projection.             |
+| `decrypt: ["notes"]`     | Only `notes`, if selected and present.               |
+| `decrypt: true`          | All selected encrypted fields present in the record. |
+
+Unknown, repeated or unencrypted names in `decrypt` are rejected. Keep the same decryption option across cursor pages. Core decrypts after projection and skips the extra row used to detect the next page. Joins, root ID selections and relational queries reject explicit decryption, even when the join keys are public.
+
+### Persistence and recovery
+
+Core validates supplied values and encrypts them with AES-256-GCM using a fresh nonce. The authenticated context binds each value to its namespace, collection, record key, field, format version and resolved key identifier. The value format version is independent of the schema version.
+
+When `keyId` is omitted, new writes use the first configured key in JavaScript object enumeration order. Reads use the identifier stored with each value. Changing the default leaves existing ciphertext unchanged. Keep historical keys available for every record and backup that references them. Automatic key rotation and re-encryption are outside the experimental scope.
+
+Missing configured schema keys prevent access to the encrypted catalog. If a historical default key is absent, public reads and unrelated partial updates can still succeed. Reading or replacing a value that needs that key fails explicitly. Incorrect key material fails authentication. Core never falls back to writing plaintext.
+
+For [S3 ownership recovery](../reference/s3-details.md), pass the database encryption configuration to the offline verifier, for example `validate: (reader) => verifyOfflineRecovery(reader, { encryption })`. Structural integrity checks can succeed without reading every encrypted value. During restore testing, explicitly decrypt representative records for each historical key before resuming traffic.
+
+### Schema and resource limits
+
+Use a new collection or add a field with no existing values. Commit the schema change before populating the field in a second transaction. Adding and populating it together fails validation and rolls back both changes. Core rejects changes to an encrypted definition, conversion of a declared plaintext field and schema transformations involving encrypted documents. These transitions require a separate migration strategy.
+
+Encrypted fields cannot use `generated`, `onUpdate`, defaults (including `null`), primary keys, uniqueness, secondary indexes or foreign keys. Filtering, ordering, grouping, aggregation and join keys cannot depend on encrypted values. Raw relational selections of encrypted fields, including aliases, are unsupported. Analysis omits encrypted fields from field statistics.
+
+The stored envelope and Base64URL encoding count toward document and pending write limits. Temporary buffers and retained values consume working memory. Decrypted results count toward materialized result limits. A value that fits in plaintext can exceed the configured limit after encryption.
+
+Projection limits decryption. Physical reads depend on the record format, driver and cost model. Segmented records can use authenticated ranges. Reading the directory can require an additional request, so the optimizer may choose a full read. JSON records require complete verification.
