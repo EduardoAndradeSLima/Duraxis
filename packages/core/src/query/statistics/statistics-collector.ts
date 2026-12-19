@@ -48,11 +48,13 @@ export async function collectStatistics(
   )
     throw new RangeError("Invalid statistics analysis limits");
 
-  const fields = Object.keys(schema.fields ?? {});
+  const declared = Object.keys(schema.fields ?? {});
 
-  if (fields.length > 256 || schema.indexes.length > 128)
+  if (declared.length > 256 || schema.indexes.length > 128)
     throw new ResourceExhaustedError("statisticsSchemaEntries", 256);
 
+  // Scans omit encrypted values. Counting them as missing would skew field statistics.
+  const fields = declared.filter((field) => !schema.fields?.[field]?.encrypted);
   const state = fields.map((field) => ({
     field,
     bytes: 0,

@@ -102,7 +102,8 @@ export function decodeStatistics(
     )
       continue;
 
-    const signature = collectionSchemaSignature(catalog.get(item.collection));
+    const schema = catalog.get(item.collection);
+    const signature = collectionSchemaSignature(schema);
 
     if (!signature || sha256(Buffer.from(signature)) !== item.schemaSignature) continue;
 
@@ -127,6 +128,8 @@ export function decodeStatistics(
         invalid = true;
         break;
       }
+
+      if (schema?.fields?.[field.field]?.encrypted) continue;
 
       fields.push({
         field: field.field,
