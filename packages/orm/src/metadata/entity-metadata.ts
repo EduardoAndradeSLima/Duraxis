@@ -92,6 +92,7 @@ export class EntityMetadata<TEntity extends object = object> {
             ? { default: cloneDefaultValue(column.default) }
             : {}),
           ...(column.onUpdate ? { onUpdate: Object.freeze({ ...column.onUpdate }) } : {}),
+          ...(column.encrypted ? { encrypted: Object.freeze({ ...column.encrypted }) } : {}),
         }),
       ),
     );

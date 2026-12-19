@@ -35,3 +35,15 @@ A schema-only transaction can advance to a newer data generation if the catalog 
 Transactions writing against an older catalog conflict after schema publication. A failed publication CAS returns through snapshot validation before retrying. Prepared candidates are reused only for the same data generation, so a newer generation cannot skip schema validation by reusing a previous candidate. Record-level rebasing remains available to unrelated data writes. A data writer that has only observed its own collections can advance past an unrelated collection schema change. Full-catalog observations, schema mutations and foreign-key dependencies retain conservative catalog conflict detection.
 
 No new storage format, global lock, or resource manager is introduced. Live S3 integration tests require the repository's existing explicit credentials and opt-in; fake S3 transport tests exercise conditional-write races without an external service.
+
+## Experimental field encryption metadata
+
+Core's `FieldDefinition` and ORM's `@Column` accept `encrypted: { mode: "randomized", keyId: "personal-data" }` for schema validation and export. The optional `keyId` identifies a key. Keep key material outside the schema. The experimental value metadata contract requires a format version and a resolved key identifier.
+
+The value format version is independent of the schema version. Each encrypted value must identify the key used at write time, even when the schema omits `keyId`. Changing the default key must not change how existing values are read.
+
+Encrypted fields cannot use `generated` or `onUpdate`, or declare defaults (including `null`), primary keys, uniqueness, secondary indexes or foreign keys. Query validation rejects filtering, ordering, grouping, aggregation and joins that use encrypted values as keys. Entity projections can name encrypted fields. Raw relational selections of encrypted fields, including aliases, are unsupported.
+
+When serializing a partial update, ORM omits absent and `undefined` properties. An explicit `null` for a nullable column remains an update.
+
+Runtime activation is blocked until encryption and decryption are implemented. Creating or altering a collection with this policy fails, including through ORM initialization. Exporting a schema does not encrypt existing records. Existing plaintext fields require a future explicit migration.

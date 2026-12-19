@@ -1029,6 +1029,20 @@ function encodeSecondaryKey(
 ): Uint8Array;
 ```
 
+## EncryptedValueMetadata
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+
+```ts
+/** @experimental Identifies the format and resolved key of an encrypted value. */
+export interface EncryptedValueMetadata {
+  /** Version of the encrypted value format, independent of the schema version. */
+  readonly version: number;
+  /** Key used at write time, even when the field uses the default key. */
+  readonly keyId: string;
+}
+```
+
 ## EntityDiscoveryOptions
 
 Engine/extension or supporting type. [Declaration](../../packages/core/src/config.ts).
@@ -1193,6 +1207,20 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/catal
 ```ts
 export interface FieldDefinition extends GenerationRule {
   readonly unique?: boolean;
+  /** @experimental */
+  readonly encrypted?: FieldEncryptionOptions;
+}
+```
+
+## FieldEncryptionOptions
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+
+```ts
+/** @experimental Schema metadata only. Runtime encryption is not available yet. */
+export interface FieldEncryptionOptions {
+  readonly mode: "randomized";
+  readonly keyId?: string;
 }
 ```
 

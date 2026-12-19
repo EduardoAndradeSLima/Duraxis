@@ -191,6 +191,7 @@ export function validateGenerationRule(
           "required",
           "primary",
           "unique",
+          "encrypted",
           "immutable",
           "default",
           "generated",

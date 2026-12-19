@@ -65,6 +65,7 @@ import {
   collectionSchemaSignature,
   validateCollection,
   validateCollectionList,
+  assertRuntimeSchemaSupported,
   normalizeOwnedDocument,
   encodeOwnedDocument,
   measureDocumentEncoding,
@@ -419,6 +420,7 @@ export class Transaction {
       const names = new Set<string>();
 
       for (const definition of definitions) {
+        assertRuntimeSchemaSupported(definition);
         if (
           names.has(definition.name) ||
           this.schemas.has(definition.name) ||
@@ -2127,7 +2129,9 @@ export class Transaction {
     const memory = this.resources.reserve({ workingBytes: size * 4 });
 
     try {
-      return normalizeCollection(definition, this.limits);
+      const schema = normalizeCollection(definition, this.limits);
+      assertRuntimeSchemaSupported(schema);
+      return schema;
     } finally {
       memory.release();
     }

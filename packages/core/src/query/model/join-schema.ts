@@ -88,6 +88,8 @@ export function planJoins(
       const a = fieldDefinition(source, key.source),
         b = fieldDefinition(target, key.target);
 
+      if (a?.encrypted || b?.encrypted)
+        throw new Error("Encrypted fields cannot be used as join keys");
       if (!a || !b || a.type !== b.type || a.type === "json" || targets.has(key.target))
         throw new Error("Invalid or incompatible join keys");
       targets.add(key.target);

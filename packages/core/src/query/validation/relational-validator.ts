@@ -45,6 +45,7 @@ export function validateRelational(
     if (typeof name !== "string") throw new Error("Invalid relational field");
 
     const field = fieldDefinition(schema, name);
+    if (field?.encrypted) throw new Error("Unsupported relational operation on an encrypted field");
 
     if (!field || field.type === "json")
       throw new Error(`Unknown or unsupported relational field: ${name}`);
