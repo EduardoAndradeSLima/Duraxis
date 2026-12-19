@@ -46,6 +46,7 @@ async function link(root: string) {
     await symlink(
       resolve(import.meta.dirname, "../../../", name),
       join(root, "node_modules/@duraxis", name),
+      process.platform === "win32" ? "junction" : "dir",
     );
   const require = createRequire(resolve(import.meta.dirname, "../../../nestjs/package.json"));
   await mkdir(join(root, "node_modules/@nestjs"), { recursive: true });
@@ -53,6 +54,7 @@ async function link(root: string) {
     await symlink(
       resolve(require.resolve(`@nestjs/${name}/package.json`), ".."),
       join(root, "node_modules/@nestjs", name),
+      process.platform === "win32" ? "junction" : "dir",
     );
 }
 const initializationArgs = [
