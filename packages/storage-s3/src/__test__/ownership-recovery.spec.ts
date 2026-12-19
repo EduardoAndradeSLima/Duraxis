@@ -52,6 +52,61 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+it("recovers exclusive ownership without rewriting encrypted records", async () => {
+  const encryption = { keys: { personal: Buffer.alloc(32, 1) } };
+  const storage = driver();
+  const db = new DuraxisDatabase({ storage, encryption });
+  const notes = "reserved for the next reading group";
+  try {
+    await db.defineCollection({
+      name: "readers",
+      fields: {
+        id: { type: "string", primary: true },
+        notes: { type: "string", encrypted: { mode: "randomized", keyId: "personal" } },
+      },
+      indexes: [],
+    });
+    await db.transaction((tx) => tx.insertDocument("readers", { id: "r1", notes }));
+    service.after = (command) => {
+      if (command instanceof PutObjectCommand && command.input.Key?.endsWith("/uncertain"))
+        throw new Error("lost response");
+    };
+    await expect(put(storage, "uncertain")).rejects.toMatchObject({ code: "OUTCOME_UNKNOWN" });
+  } finally {
+    service.after = undefined;
+    await db.close({ closeStorage: true });
+  }
+
+  const recovery = admin();
+  const observed = await recovery.inspect();
+  expect(observed.state).toBe("active");
+  const expectedVersion = observed.version;
+  const entries = new Map(service.entries);
+  for (const entry of entries.values())
+    expect(Buffer.from(entry.body).includes(Buffer.from(notes))).toBe(false);
+  await expect(recovery.validate({ expectedVersion, validate })).rejects.toThrow(
+    /Missing field encryption key/,
+  );
+  expect(await recovery.inspect()).toMatchObject({ state: "active", version: expectedVersion });
+  await recovery.recover({
+    expectedVersion,
+    confirmOffline: true,
+    validate: (reader) => verifyOfflineRecovery(reader, { encryption }),
+  });
+  for (const [key, entry] of entries)
+    if (!key.endsWith("/runtime")) expect(service.entries.get(key)).toEqual(entry);
+
+  const reopened = new DuraxisDatabase({ storage: driver(), encryption });
+  try {
+    await reopened.verifyIntegrity();
+    expect(await reopened.getDocument("readers", "r1")).toEqual({});
+    const rows = await reopened.queryAll({ collection: "readers", decrypt: ["notes"] });
+    expect(rows.map((row) => row.document)).toEqual([{ notes }]);
+  } finally {
+    await reopened.close({ closeStorage: true });
+  }
+});
+
 it("inspects without claiming or releasing; recovers the original prefix and preserves all data bytes", async () => {
   const id = await interrupted();
   const recovery = admin();
