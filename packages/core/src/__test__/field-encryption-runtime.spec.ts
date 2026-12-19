@@ -30,6 +30,82 @@ describe("field keys in database transactions", () => {
     indexes: [],
   } as const;
 
+  it("keeps decrypted values out of index reads, statistics and diagnostics", async () => {
+    const storage = new MemoryStorageDriver();
+    const notes = "private-reading-list-4827";
+    const put = storage.put.bind(storage);
+    const writes: string[] = [];
+    storage.put = async (key, bytes, options) => {
+      writes.push(key);
+      expect(key).not.toContain(notes);
+      expect(Buffer.from(bytes).includes(Buffer.from(notes))).toBe(false);
+      return put(key, bytes, options);
+    };
+    const db = new DuraxisDatabase({
+      storage,
+      encryption: { keys: { first } },
+      optimizer: { strategy: "cost-based", statistics: { autoAnalyze: false, persist: true } },
+    });
+    try {
+      await db.defineCollection({
+        ...readers,
+        indexes: [{ name: "by_name", field: "name", unique: false }],
+      });
+      await db.transaction((tx) => tx.insertDocument("readers", { id: "r1", name: "Ada", notes }));
+      const raw = await db.snapshot((reader) => reader.get(recordKey("readers", "r1")));
+      const { ciphertext } = decodeDocument(raw!).notes as ReturnType<FieldEncryption["encrypt"]>;
+      const query = { collection: "readers", decrypt: ["notes"] };
+      const metrics: unknown[] = [];
+      const result = await db.queryAll(query, { onMetrics: (value) => metrics.push(value) });
+      expect(result[0]!.document).toEqual({ name: "Ada", notes });
+      expect(metrics.length).toBeGreaterThan(0);
+      const indexed = await db.findByIndex("readers", "by_name", "Ada");
+      const scanned = await db.scanCollection("readers");
+      for (const rows of [indexed, scanned])
+        expect(rows.map((row) => row.document)).toEqual([{ name: "Ada" }]);
+      const statistics = await db.analyze("readers");
+      expect(statistics.fields.find((field) => field.field === "notes")?.valueCounts ?? []).toEqual(
+        [],
+      );
+      expect(writes.some((key) => key.endsWith("/statistics/catalog-v1"))).toBe(true);
+      const diagnostics = JSON.stringify([
+        statistics,
+        metrics,
+        db.getMetrics(),
+        await db.explain(query),
+        await db.verifyIntegrity(),
+      ]);
+      expect(diagnostics).not.toContain(notes);
+      expect(diagnostics).not.toContain(ciphertext);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("does not echo sensitive input in rejected filters or writes", async () => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      encryption: { keys: { first } },
+    });
+    const notes = "private-reading-list-4827";
+    try {
+      await db.defineCollection(readers);
+      const filter = db.queryAll({
+        collection: "readers",
+        where: { type: "comparison", field: "notes", operator: "eq", value: notes },
+      });
+      await expect(filter).rejects.toThrow(/encrypted field/);
+      await expect(filter).rejects.not.toThrow(notes);
+      const write = db.transaction((tx) =>
+        tx.insertDocument("readers", { id: "r1", notes: { text: notes } }),
+      );
+      await expect(write).rejects.toThrow(/notes/);
+      await expect(write).rejects.not.toThrow(notes);
+    } finally {
+      await db.close();
+    }
+  });
+
   it("rejects invalid keys before claiming storage", async () => {
     const storage = new MemoryStorageDriver();
     expect(
