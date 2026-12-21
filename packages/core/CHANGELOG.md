@@ -2,6 +2,12 @@
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
 
+## 1.2.0
+
+### Minor Changes
+
+- c61f99e: Add experimental randomized field encryption metadata for schema validation and export. Runtime activation is blocked until encrypted persistence is available.
+
 ## 1.1.3
 
 ### Patch Changes
