@@ -83,7 +83,7 @@ Run `pnpm format:check` for every change. The following checks supplement that b
 | Runtime, declarations or integration behavior    | `pnpm build`, `pnpm typecheck:only`, `pnpm test:run` (focused projects during iteration, relevant cross-package coverage before review)                              |
 | Public exports or signatures                     | Runtime checks, regenerate API documentation as below, `pnpm validate:docs`, `pnpm validate:docs:examples`                                                           |
 | Manifests, exports, dependencies or packaging    | `pnpm validate:manifests`; after build, `pnpm validate:artifacts` and `pnpm pack:check:built`                                                                        |
-| CI, release or security tooling                  | `node --test scripts/ci/*.test.mjs`, `node scripts/check-release-security.mjs`, plus checks for affected tooling                                                     |
+| CI, release or security tooling                  | `node --test scripts/ci/*.test.mjs`, `node scripts/security/check-release-security.mjs`, plus checks for affected tooling                                            |
 | Performance claims                               | Relevant correctness tests and reproducible [benchmark methodology](docs/performance/methodology.md), including baseline, repetitions and driver/environment details |
 
 `pnpm pack:check:built` exercises packed packages in an external consumer and can need network/cache access. Ordinary documentation fixes do not need that packaging check. CI may conservatively run broader validation for executable configuration or unknown paths. Keep **CI / ci-gate** as the aggregate check; see [CI/CD](docs/contributing/ci-cd.md).

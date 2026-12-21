@@ -36,6 +36,16 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./codecs": {
+      "types": "./dist/physical/codecs/index.d.ts",
+      "import": "./dist/codecs.js",
+      "require": "./dist/codecs.cjs"
+    },
+    "./physical-storage": {
+      "types": "./dist/physical/composition/index.d.ts",
+      "import": "./dist/physical-storage.js",
+      "require": "./dist/physical-storage.cjs"
     }
   },
   "files": [

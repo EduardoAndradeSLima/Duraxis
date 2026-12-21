@@ -6,19 +6,18 @@ import type { StorageDriver } from "@duraxis/storage";
 
 import {
   parseRecordKey,
-  decodeDocument,
   indexedValue,
   indexFields,
   fieldDefinition,
   indexId,
-} from "../catalog/collection-schema.js";
-import type { Manifest } from "../commit/manifest.js";
+} from "../catalog/collection-schema-model.js";
+import type { Manifest } from "../commit/metadata-models.js";
 import { encodeSecondaryKey } from "./index-key.js";
 import { PrimaryIndex } from "./primary/primary-index.js";
 import { BPlusTree } from "./bptree/bptree.js";
 import { BPlusTreeNodeStore } from "./bptree/bptree-node-store.js";
 import { BPlusTreeValidator } from "./bptree/bptree-validator.js";
-import { StorageKeyManager } from "../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
 
 const decoder = new TextDecoder();
 
@@ -28,7 +27,7 @@ export class IndexConsistencyChecker {
 
   public constructor(
     private readonly storage: StorageDriver,
-    private readonly keys: StorageKeyManager,
+    private readonly keys: PhysicalStorageContext,
   ) {
     this.primary = new PrimaryIndex(storage, keys);
     this.nodes = new BPlusTreeNodeStore(storage, keys);
@@ -54,15 +53,26 @@ export class IndexConsistencyChecker {
       (root): root is string => typeof root == "string",
     );
 
-    const validator = new BPlusTreeValidator(this.nodes);
+    const validator = new BPlusTreeValidator(
+      this.nodes,
+      undefined,
+      undefined,
+      this.keys.physical.indexes,
+    );
 
     for (const root of roots) {
       const result = await validator.validate(root, { signal: budget.signal }, budget.resources);
       if (!result.valid) throw new Error(`Invalid index tree ${root}: ${result.errors.join("; ")}`);
     }
 
-    const cache = new BPlusTreeNodeCache(this.nodes, 128, 2 * 1024 * 1024, budget.resources);
-    const tree = new BPlusTree(cache);
+    const cache = new BPlusTreeNodeCache(
+      this.nodes,
+      128,
+      2 * 1024 * 1024,
+      budget.resources,
+      this.keys.physical.indexes,
+    );
+    const tree = new BPlusTree(cache, {}, this.keys.physical.indexes);
 
     let checked = 0;
 
@@ -81,7 +91,7 @@ export class IndexConsistencyChecker {
 
           if (!parsed || parsed.collection != collection) continue;
 
-          const document = decodeDocument(
+          const document = this.keys.physical.records.decode(
             await this.primary.readObject(record.ref, { document: true }),
           );
 

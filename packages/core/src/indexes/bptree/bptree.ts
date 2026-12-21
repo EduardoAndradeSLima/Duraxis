@@ -1,8 +1,11 @@
+import { standaloneIndexes } from "../../physical/public-boundary.js";
+import type { IndexStorageStrategy } from "../../physical/contracts/index-storage-strategy.js";
 import type {
   BatchOperation,
   BPlusTreeNode,
   BPlusTreeNodeIO,
   EncodedKey,
+  EncodedValue,
   IndexEntry,
   InternalNode,
   LeafNode,
@@ -10,25 +13,23 @@ import type {
   ScanOptions,
   ScanMetrics,
 } from "./bptree-node.js";
+import { BPlusTreeCapacityError } from "./bptree-node.js";
 
 import {
   decodeIndexKey,
   decodeIndexValue,
   encodeIndexKey,
   encodeIndexValue,
+  compareKeys,
+  equalKeys,
+  equalValues,
   lowerBound,
-  MAX_NODE_BYTES,
-  nodeSize,
   upperBound,
-} from "./bptree-codec.js";
+} from "./bptree-keys.js";
 
 import { BPlusTreeBatchStore } from "./bptree-batch-store.js";
 
-export interface BPlusTreeOptions {
-  readonly maxKeys?: number;
-  readonly maxNodeBytes?: number;
-}
-
+import type { BPlusTreeOptions } from "./bptree-node.js";
 interface Change {
   readonly ref: NodeId;
   readonly changed: boolean;
@@ -40,26 +41,91 @@ interface Change {
 
 const MAX_DEPTH = 128;
 
+interface TraversalVisited extends Set<NodeId> {
+  readonly exclusiveLower: boolean;
+  readonly exclusiveUpper: boolean;
+}
+
+function encodedByteLength(value: EncodedKey | EncodedValue): number {
+  const encoded = value as unknown;
+  return typeof encoded === "string" ? Buffer.byteLength(encoded) : (encoded as Uint8Array).length;
+}
+
 export class BPlusTree {
+  private readonly indexes: IndexStorageStrategy;
   private readonly maxKeys: number;
   private readonly maxNodeBytes: number;
+  private readonly pagePolicy;
+
+  private encodeKey(key: Uint8Array): EncodedKey {
+    return this.indexes.pages.keyRepresentation.kind === "encoded"
+      ? (this.indexes.pages.keyRepresentation.encode(key) as unknown as EncodedKey)
+      : encodeIndexKey(key);
+  }
+
+  private decodeKey(key: EncodedKey): Uint8Array {
+    return this.indexes.pages.keyRepresentation.kind === "encoded"
+      ? this.indexes.pages.keyRepresentation.decode(key)
+      : decodeIndexKey(key);
+  }
+
+  private encodeValue(value: Uint8Array): EncodedValue {
+    return this.indexes.pages.valueRepresentation.kind === "encoded"
+      ? (this.indexes.pages.valueRepresentation.encode(value) as unknown as EncodedValue)
+      : encodeIndexValue(value);
+  }
+
+  private decodeValue(value: EncodedValue): Uint8Array {
+    return this.indexes.pages.valueRepresentation.kind === "encoded"
+      ? this.indexes.pages.valueRepresentation.decode(value)
+      : decodeIndexValue(value);
+  }
+
+  constructor(nodes: BPlusTreeNodeIO, options?: BPlusTreeOptions);
+
+  /** @internal */
+  constructor(
+    nodes: BPlusTreeNodeIO,
+    options: BPlusTreeOptions | undefined,
+    indexes: IndexStorageStrategy,
+  );
 
   public constructor(
     private readonly nodes: BPlusTreeNodeIO,
     options: BPlusTreeOptions = {},
+    indexes?: IndexStorageStrategy,
   ) {
-    this.maxKeys = options.maxKeys ?? 32;
-    this.maxNodeBytes = options.maxNodeBytes ?? 64 * 1024;
+    if (arguments.length >= 3 && !indexes)
+      throw new Error("Missing physical index storage context");
 
-    if (!Number.isSafeInteger(this.maxKeys) || this.maxKeys < 3 || this.maxKeys > 4096)
-      throw new Error("Invalid B+tree maximum key count");
+    this.indexes = indexes ?? standaloneIndexes();
 
-    if (
-      !Number.isSafeInteger(this.maxNodeBytes) ||
-      this.maxNodeBytes < 2048 ||
-      this.maxNodeBytes > MAX_NODE_BYTES
-    )
-      throw new Error("Invalid B+tree page byte limit");
+    const policy = this.indexes.resolvePagePolicy(options);
+
+    this.maxKeys = policy.maxKeys;
+    this.maxNodeBytes = policy.maxNodeBytes;
+    this.pagePolicy = policy;
+  }
+
+  private async readNode(
+    ref: NodeId,
+    options?: import("@duraxis/storage").StorageReadOptions,
+  ): Promise<BPlusTreeNode> {
+    const cached = this.indexes.observe ? this.nodes.hasCached?.(ref) === true : false;
+
+    const node = await this.nodes.read(ref, options);
+
+    if (this.indexes.observe) {
+      const cost = this.nodes.readCost?.(node);
+
+      this.indexes.observe({
+        cacheHit: cached,
+        pageReads: cached ? 0 : (cost?.requests ?? 1),
+        readBytes: cached ? 0 : (cost?.bytes ?? 0),
+      });
+    }
+
+    return node;
   }
 
   public async get(
@@ -67,7 +133,8 @@ export class BPlusTree {
     key: Uint8Array,
     metrics?: ScanMetrics,
   ): Promise<Uint8Array | null> {
-    const target = encodeIndexKey(key);
+    this.indexes.observe?.({ pointReads: 1 });
+    const target = this.encodeKey(key);
 
     if (root == null) return null;
 
@@ -79,12 +146,14 @@ export class BPlusTree {
 
       seen.add(cursor);
 
-      const node = await this.nodes.read(cursor);
+      const node = await this.readNode(cursor);
       if (metrics) metrics.nodesVisited++;
 
       if (node.type == "leaf") {
         const position = lowerBound(node.keys, target);
-        return node.keys[position] == target ? decodeIndexValue(node.values[position]!) : null;
+        return node.keys[position] !== undefined && equalKeys(node.keys[position]!, target)
+          ? this.decodeValue(node.values[position]!)
+          : null;
       }
 
       cursor = node.children[upperBound(node.keys, target)]!;
@@ -102,8 +171,8 @@ export class BPlusTree {
   ): Promise<{ entries: readonly IndexEntry[]; probability: number }> {
     if (!root) return { entries: [], probability: 1 };
 
-    const lo = encodeIndexKey(lower),
-      hi = upper && encodeIndexKey(upper);
+    const lo = this.encodeKey(lower),
+      hi = upper && this.encodeKey(upper);
 
     let cursor = root,
       probability = 1;
@@ -117,14 +186,14 @@ export class BPlusTree {
 
       seen.add(cursor);
 
-      const node = await this.nodes.read(cursor, { signal: options.signal });
+      const node = await this.readNode(cursor, { signal: options.signal });
 
       if (options.metrics) options.metrics.nodesVisited++;
 
       if (node.type === "leaf") {
         const entries = node.keys.flatMap((key, i) =>
-          key >= lo && (!hi || key < hi)
-            ? [{ key: decodeIndexKey(key), value: decodeIndexValue(node.values[i]!) }]
+          compareKeys(key, lo) >= 0 && (!hi || compareKeys(key, hi) < 0)
+            ? [{ key: this.decodeKey(key), value: this.decodeValue(node.values[i]!) }]
             : [],
         );
 
@@ -162,8 +231,8 @@ export class BPlusTree {
       if (!range.gte || (!range.lt && !range.lte))
         throw new Error("Multi-lookup requires bounded ranges");
       return {
-        lower: encodeIndexKey(range.gte),
-        upper: encodeIndexKey((range.lt ?? range.lte)!),
+        lower: this.encodeKey(range.gte),
+        upper: this.encodeKey((range.lt ?? range.lte)!),
         inclusive: range.lt === undefined,
       };
     });
@@ -185,13 +254,16 @@ export class BPlusTree {
             if (
               !active.some(
                 (range) =>
-                  key >= range.lower && (range.inclusive ? key <= range.upper : key < range.upper),
+                  compareKeys(key, range.lower) >= 0 &&
+                  (range.inclusive
+                    ? compareKeys(key, range.upper) <= 0
+                    : compareKeys(key, range.upper) < 0),
               )
             )
               continue;
             options.signal?.throwIfAborted();
             if (options.metrics) options.metrics.entriesExamined++;
-            yield { key: decodeIndexKey(key), value: decodeIndexValue(node.values[i]!) };
+            yield { key: tree.decodeKey(key), value: tree.decodeValue(node.values[i]!) };
           }
         } else {
           for (let i = 0; i < node.children.length; i++) {
@@ -199,8 +271,11 @@ export class BPlusTree {
               high = node.keys[i];
             const selected = active.filter(
               (range) =>
-                (high === undefined || range.lower < high) &&
-                (low === undefined || (range.inclusive ? range.upper >= low : range.upper > low)),
+                (high === undefined || compareKeys(range.lower, high) < 0) &&
+                (low === undefined ||
+                  (range.inclusive
+                    ? compareKeys(range.upper, low) >= 0
+                    : compareKeys(range.upper, low) > 0)),
             );
             if (selected.length) yield* visit(node.children[i]!, selected, depth + 1, ancestors);
           }
@@ -239,21 +314,49 @@ export class BPlusTree {
     root: NodeId | null,
     operations: readonly BatchOperation[],
   ): Promise<NodeId | null> {
-    const stage = new BPlusTreeBatchStore(this.nodes);
+    const sampled = operations.slice(0, 64).filter((op) => op.type === "put");
 
-    const working = new BPlusTree(stage, {
-      maxKeys: this.maxKeys,
-      maxNodeBytes: this.maxNodeBytes,
+    const average = sampled.length
+      ? sampled.reduce(
+          (sum, op) => sum + op.key.length + (op.type === "put" ? op.value.length : 0),
+          0,
+        ) / sampled.length
+      : undefined;
+
+    this.indexes.observe?.({
+      writes: operations.length,
+      entryBytes: average,
+      keyBytes: sampled.length
+        ? sampled.reduce((sum, op) => sum + op.key.length, 0) / sampled.length
+        : undefined,
+      valueBytes: sampled.length
+        ? sampled.reduce((sum, op) => sum + (op.type === "put" ? op.value.length : 0), 0) /
+          sampled.length
+        : undefined,
     });
+
+    const indexes = this.indexes.forRoot?.(root, average) ?? this.indexes;
+    const policy = this.indexes.forRoot ? indexes.resolvePagePolicy() : this.pagePolicy;
+
+    const stage = new BPlusTreeBatchStore(this.nodes, indexes);
+
+    const working = new BPlusTree(
+      stage,
+      {
+        maxKeys: policy.maxKeys,
+        maxNodeBytes: policy.maxNodeBytes,
+      },
+      indexes,
+    );
 
     try {
       let next = root;
       for (const op of operations) {
         if (op.type == "put") {
-          const key = encodeIndexKey(op.key);
-          const value = encodeIndexValue(op.value);
+          const key = working.encodeKey(op.key);
+          const value = working.encodeValue(op.value);
           next = await working.insertRoot(next, key, value);
-        } else next = await working.removeRoot(next, encodeIndexKey(op.key));
+        } else next = await working.removeRoot(next, working.encodeKey(op.key));
       }
       return await stage.flush(next);
     } finally {
@@ -270,16 +373,16 @@ export class BPlusTree {
 
     const lower =
       options.gt != undefined
-        ? encodeIndexKey(options.gt)
+        ? this.encodeKey(options.gt)
         : options.gte != undefined
-          ? encodeIndexKey(options.gte)
+          ? this.encodeKey(options.gte)
           : null;
 
     const upper =
       options.lt != undefined
-        ? encodeIndexKey(options.lt)
+        ? this.encodeKey(options.lt)
         : options.lte != undefined
-          ? encodeIndexKey(options.lte)
+          ? this.encodeKey(options.lte)
           : null;
 
     const limit = options.limit ?? Number.MAX_SAFE_INTEGER;
@@ -288,13 +391,19 @@ export class BPlusTree {
 
     if (options.direction != null && options.direction != "ASC" && options.direction != "DESC")
       throw new Error("Invalid scan direction");
-    if (lower != null && upper != null && lower > upper) throw new Error("Invalid scan range");
+    if (lower != null && upper != null && compareKeys(lower, upper) > 0)
+      throw new Error("Invalid scan range");
     if (root == null || limit == 0) return;
     const direction = options.direction ?? "ASC";
     const signal = options.signal;
     if (signal?.aborted) throw signal.reason ?? new Error("Scan cancelled");
 
     let count = 0;
+    const visited = new Set<NodeId>() as TraversalVisited;
+    Object.defineProperties(visited, {
+      exclusiveLower: { value: options.gt !== undefined },
+      exclusiveUpper: { value: options.lt !== undefined },
+    });
 
     for await (const entry of this.traverse(
       root,
@@ -304,20 +413,11 @@ export class BPlusTree {
       signal,
       options.metrics,
       0,
-      new Set(),
+      visited,
     )) {
       if (signal?.aborted) throw signal.reason ?? new Error("Scan cancelled");
-      const key = encodeIndexKey(entry.key);
       options.metrics && options.metrics.entriesExamined++;
-      if (lower != null && (key < lower || (key == lower && options.gt != undefined))) {
-        if (direction == "DESC") return;
-        continue;
-      }
-      if (upper != null && (key > upper || (key == upper && options.lt != undefined))) {
-        if (direction == "ASC") return;
-        continue;
-      }
-
+      this.indexes.observe?.({ rangeRows: 1 });
       yield entry;
       if (++count >= limit) return;
     }
@@ -327,19 +427,60 @@ export class BPlusTree {
     if (node.keys.length > this.maxKeys) return false;
 
     try {
-      return nodeSize(node) <= this.maxNodeBytes;
+      const size = this.indexes.pages.measure(node);
+
+      const target =
+        node.type === "leaf" ? this.pagePolicy.leafBytes : this.pagePolicy.internalBytes;
+
+      return size <= this.maxNodeBytes && (!target || size <= target || node.keys.length <= 1);
     } catch (error) {
-      if (error instanceof Error && error.message.includes("size limit")) return false;
+      if (error instanceof BPlusTreeCapacityError) return false;
       throw error;
     }
   }
 
-  private async persist(node: BPlusTreeNode): Promise<NodeId> {
-    if (!this.fits(node)) throw new Error("B+tree node exceeds configured page capacity");
-    return this.nodes.write(node);
+  private leafSplitCuts(keys: readonly EncodedKey[], values: readonly EncodedValue[]): number[] {
+    const prefix = [0];
+    for (let i = 0; i < keys.length; i++)
+      prefix.push(prefix[i]! + encodedByteLength(keys[i]!) + encodedByteLength(values[i]!));
+    const total = prefix.at(-1)!;
+
+    return Array.from({ length: keys.length - 1 }, (_, i) => i + 1).sort(
+      (a, b) => Math.abs(prefix[a]! * 2 - total) - Math.abs(prefix[b]! * 2 - total),
+    );
   }
 
-  private async insertRoot(root: NodeId | null, key: EncodedKey, value: string): Promise<NodeId> {
+  private internalSplitCuts(keys: readonly EncodedKey[], children: readonly NodeId[]): number[] {
+    const keyPrefix = [0],
+      childPrefix = [0];
+    for (const key of keys) keyPrefix.push(keyPrefix.at(-1)! + encodedByteLength(key));
+    for (const child of children) childPrefix.push(childPrefix.at(-1)! + Buffer.byteLength(child));
+    const keyTotal = keyPrefix.at(-1)!,
+      childTotal = childPrefix.at(-1)!;
+
+    return Array.from({ length: Math.max(0, keys.length - 2) }, (_, i) => i + 1).sort((a, b) => {
+      const leftA = keyPrefix[a]! + childPrefix[a + 1]!,
+        rightA = keyTotal - keyPrefix[a + 1]! + childTotal - childPrefix[a + 1]!,
+        leftB = keyPrefix[b]! + childPrefix[b + 1]!,
+        rightB = keyTotal - keyPrefix[b + 1]! + childTotal - childPrefix[b + 1]!;
+      return Math.abs(leftA - rightA) - Math.abs(leftB - rightB);
+    });
+  }
+
+  private async persist(node: BPlusTreeNode, knownToFit = false): Promise<NodeId> {
+    if (!knownToFit && !this.fits(node))
+      throw new Error("B+tree node exceeds configured page capacity");
+
+    return this.nodes.writeWithPolicy
+      ? this.nodes.writeWithPolicy(node, this.pagePolicy)
+      : this.nodes.write(node);
+  }
+
+  private async insertRoot(
+    root: NodeId | null,
+    key: EncodedKey,
+    value: EncodedValue,
+  ): Promise<NodeId> {
     if (root == null)
       return this.persist({
         type: "leaf",
@@ -361,14 +502,14 @@ export class BPlusTree {
   private async insert(
     ref: NodeId,
     key: EncodedKey,
-    value: string,
+    value: EncodedValue,
     depth: number,
     ancestors: Set<NodeId>,
   ): Promise<Change> {
     this.enter(ref, depth, ancestors);
 
     try {
-      const node = await this.nodes.read(ref);
+      const node = await this.readNode(ref);
 
       if (node.type == "leaf") {
         const keys = [...node.keys];
@@ -376,8 +517,8 @@ export class BPlusTree {
 
         const pos = lowerBound(keys, key);
 
-        if (keys[pos] == key) {
-          if (values[pos] == value)
+        if (keys[pos] !== undefined && equalKeys(keys[pos]!, key)) {
+          if (equalValues(values[pos]!, value))
             return {
               ref,
               changed: false,
@@ -397,13 +538,11 @@ export class BPlusTree {
 
         if (this.fits(updated))
           return {
-            ref: await this.persist(updated),
+            ref: await this.persist(updated, true),
             changed: true,
           };
 
-        const cuts = Array.from({ length: keys.length - 1 }, (_, i) => i + 1).sort(
-          (a, b) => Math.abs(a - keys.length / 2) - Math.abs(b - keys.length / 2),
-        );
+        const cuts = this.leafSplitCuts(keys, values);
 
         for (const cut of cuts) {
           const left: LeafNode = {
@@ -422,10 +561,10 @@ export class BPlusTree {
 
           return {
             changed: true,
-            ref: await this.persist(left),
+            ref: await this.persist(left, true),
             split: {
               separator: right.keys[0]!,
-              right: await this.persist(right),
+              right: await this.persist(right, true),
             },
           };
         }
@@ -460,13 +599,11 @@ export class BPlusTree {
 
       if (this.fits(updated))
         return {
-          ref: await this.persist(updated),
+          ref: await this.persist(updated, true),
           changed: true,
         };
 
-      const cuts = Array.from({ length: keys.length - 2 }, (_, i) => i + 1).sort(
-        (a, b) => Math.abs(a - keys.length / 2) - Math.abs(b - keys.length / 2),
-      );
+      const cuts = this.internalSplitCuts(keys, children);
 
       for (const cut of cuts) {
         const left: InternalNode = {
@@ -485,10 +622,10 @@ export class BPlusTree {
 
         return {
           changed: true,
-          ref: await this.persist(left),
+          ref: await this.persist(left, true),
           split: {
             separator: keys[cut]!,
-            right: await this.persist(right),
+            right: await this.persist(right, true),
           },
         };
       }
@@ -509,7 +646,7 @@ export class BPlusTree {
     let ref = changed.ref;
 
     for (let depth = 0; depth < MAX_DEPTH; depth++) {
-      const node = await this.nodes.read(ref);
+      const node = await this.readNode(ref);
 
       if (node.type == "leaf") return node.keys.length ? ref : null;
 
@@ -530,12 +667,12 @@ export class BPlusTree {
     this.enter(ref, depth, ancestors);
 
     try {
-      const node = await this.nodes.read(ref);
+      const node = await this.readNode(ref);
 
       if (node.type == "leaf") {
         const index = lowerBound(node.keys, key);
 
-        if (node.keys[index] != key)
+        if (node.keys[index] === undefined || !equalKeys(node.keys[index]!, key))
           return {
             ref,
             changed: false,
@@ -570,7 +707,7 @@ export class BPlusTree {
 
       children[index] = changed.ref;
 
-      const child = await this.nodes.read(changed.ref);
+      const child = await this.readNode(changed.ref);
 
       if (child.keys.length == 0 && children.length > 1) await this.rebalance(children, index);
 
@@ -587,8 +724,9 @@ export class BPlusTree {
 
   private async rebalance(children: NodeId[], index: number): Promise<void> {
     const leftIndex = index > 0 ? index - 1 : 0;
-    const left = await this.nodes.read(children[leftIndex]!);
-    const right = await this.nodes.read(children[leftIndex + 1]!);
+
+    const left = await this.readNode(children[leftIndex]!);
+    const right = await this.readNode(children[leftIndex + 1]!);
 
     if (left.type != right.type) throw new Error("B+tree sibling type mismatch");
 
@@ -678,7 +816,7 @@ export class BPlusTree {
 
       seen.add(cursor);
 
-      const node = await this.nodes.read(cursor);
+      const node = await this.readNode(cursor);
 
       if (node.type == "leaf") {
         if (!node.keys.length) throw new Error("Empty B+tree subtree");
@@ -707,36 +845,62 @@ export class BPlusTree {
     signal: AbortSignal | undefined,
     metrics: ScanOptions["metrics"],
     depth: number,
-    seen: Set<NodeId>,
+    seen: TraversalVisited,
   ): AsyncIterable<IndexEntry> {
+    const { exclusiveLower, exclusiveUpper } = seen;
     if (signal?.aborted) throw signal.reason ?? new Error("Scan cancelled");
     if (depth >= MAX_DEPTH) throw new Error("B+tree maximum depth exceeded");
     if (seen.has(ref)) throw new Error("B+tree repeated reference or cycle detected");
+
     seen.add(ref);
-    const node = await this.nodes.read(ref);
+
+    const node = await this.readNode(ref);
+
     metrics && metrics.nodesVisited++;
 
     if (node.type == "leaf") {
       if (direction == "ASC") {
-        const start = lower == null ? 0 : lowerBound(node.keys, lower);
+        let start = lower == null ? 0 : lowerBound(node.keys, lower);
+        if (
+          exclusiveLower &&
+          lower !== null &&
+          node.keys[start] &&
+          equalKeys(node.keys[start]!, lower)
+        )
+          start++;
 
         for (let i = start; i < node.keys.length; i++) {
           const key = node.keys[i]!;
 
-          if (upper != null && key > upper) return;
+          if (
+            upper != null &&
+            (compareKeys(key, upper) > 0 || (exclusiveUpper && equalKeys(key, upper)))
+          )
+            return;
 
           yield {
-            key: decodeIndexKey(key),
-            value: decodeIndexValue(node.values[i]!),
+            key: this.decodeKey(key),
+            value: this.decodeValue(node.values[i]!),
           };
         }
         return;
       }
-      const start = upper == null ? node.keys.length - 1 : upperBound(node.keys, upper) - 1;
+      let start = upper == null ? node.keys.length - 1 : upperBound(node.keys, upper) - 1;
+      if (
+        exclusiveUpper &&
+        upper !== null &&
+        node.keys[start] &&
+        equalKeys(node.keys[start]!, upper)
+      )
+        start--;
       for (let i = start; i >= 0; i--) {
         const key = node.keys[i]!;
-        if (lower != null && key < lower) return;
-        yield { key: decodeIndexKey(key), value: decodeIndexValue(node.values[i]!) };
+        if (
+          lower != null &&
+          (compareKeys(key, lower) < 0 || (exclusiveLower && equalKeys(key, lower)))
+        )
+          return;
+        yield { key: this.decodeKey(key), value: this.decodeValue(node.values[i]!) };
       }
       return;
     }
@@ -745,7 +909,7 @@ export class BPlusTree {
       const start = lower == null ? 0 : upperBound(node.keys, lower);
 
       for (let i = start; i < node.children.length; i++) {
-        if (upper != null && i > 0 && node.keys[i - 1]! > upper) return;
+        if (upper != null && i > 0 && compareKeys(node.keys[i - 1]!, upper) > 0) return;
 
         yield* this.traverse(
           node.children[i]!,
@@ -762,7 +926,7 @@ export class BPlusTree {
     }
     const start = upper == null ? node.children.length - 1 : upperBound(node.keys, upper);
     for (let i = start; i >= 0; i--) {
-      if (lower != null && i < node.keys.length && node.keys[i]! < lower) return;
+      if (lower != null && i < node.keys.length && compareKeys(node.keys[i]!, lower) < 0) return;
       yield* this.traverse(
         node.children[i]!,
         lower,

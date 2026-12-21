@@ -1,4 +1,4 @@
-import type { IndexScalar } from "../../catalog/collection-schema.js";
+import type { IndexScalar } from "../../catalog/collection-schema-model.js";
 
 export interface FieldStatistics {
   readonly field: string;
@@ -51,4 +51,57 @@ export interface AnalyzeOptions {
   readonly maxBytes?: number;
   readonly maxDistinctValues?: number;
   readonly signal?: AbortSignal;
+}
+
+export interface PersistedStatistics extends CollectionStatistics {
+  readonly analyzedGeneration: string;
+  readonly analyzedAt: number;
+  readonly mutationCount: number;
+  readonly revision: number;
+  readonly recordCountExact: boolean;
+  readonly lifecycle: {
+    readonly baseConfidence: number;
+    readonly baseExact: boolean;
+    readonly mutations: number;
+    readonly puts: number;
+    readonly deletes: number;
+    readonly unknown: boolean;
+  };
+}
+
+export interface PhysicalPageObservation {
+  readonly samples: number;
+  readonly pointReads: number;
+  readonly rangeRows: number;
+  readonly writes: number;
+  readonly entryBytes: number;
+  readonly keyBytes: number;
+  readonly valueBytes: number;
+  readonly sizeSamples: number;
+  readonly cacheHits: number;
+  readonly cacheMisses: number;
+  readonly pageReads: number;
+  readonly readBytes: number;
+}
+
+export interface PhysicalRecordObservation {
+  readonly reads: number;
+  readonly requests: number;
+  readonly bytes: number;
+  readonly decodedBytes: number;
+  readonly cacheHits: number;
+  readonly fields: readonly string[] | null;
+}
+
+export interface PhysicalStatisticsSnapshot {
+  readonly indexes: {
+    readonly identity: string;
+    readonly entries: readonly (readonly [string, PhysicalPageObservation])[];
+  };
+  readonly records: readonly (readonly [string, PhysicalRecordObservation])[];
+}
+
+export interface StatisticsMetadata {
+  readonly entries: readonly PersistedStatistics[];
+  readonly physical: PhysicalStatisticsSnapshot | null;
 }

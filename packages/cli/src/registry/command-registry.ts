@@ -59,6 +59,11 @@ export const options = {
   "application-id": { type: "string" },
   "resources-file": { type: "string" },
   "cursor-key-env": { type: "string" },
+  destination: { type: "string" },
+  "batch-records": { type: "string" },
+  "batch-bytes": { type: "string" },
+  cutover: { type: "boolean" },
+  "target-page-bytes": { type: "string" },
 } as const;
 export type OptionName = keyof typeof options;
 export interface CommandDefinition {
@@ -149,6 +154,31 @@ function command(
   };
 }
 export const commands: readonly CommandDefinition[] = [
+  command(
+    "physical:migrate",
+    "STORAGE",
+    "Copy and verify one bounded physical migration batch; --cutover explicitly completes a ready destination",
+    "admin",
+    {
+      options: ["destination", "batch-records", "batch-bytes", "cutover", "yes"],
+      required: ["destination", "yes"],
+      configuration: "migration",
+      database: true,
+    },
+  ),
+  command(
+    "physical:reorganize-index",
+    "STORAGE",
+    "Rebuild an APSE index only when workload evidence amortizes maintenance",
+    "admin",
+    {
+      positional: ["index"],
+      options: ["target-page-bytes", "batch-records", "batch-bytes", "yes"],
+      required: ["target-page-bytes", "yes"],
+      configuration: "migration",
+      database: true,
+    },
+  ),
   command("init", "SETUP", "Initialize and configure Duraxis", "init", {
     options: initOptions,
     interactive: true,

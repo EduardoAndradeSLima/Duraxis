@@ -1,5 +1,7 @@
+import { standaloneIndexes } from "../../physical/public-boundary.js";
+import type { IndexStorageStrategy } from "../../physical/contracts/index-storage-strategy.js";
 import type { BPlusTreeNodeIO, EncodedKey, NodeId } from "./bptree-node.js";
-import { MAX_NODE_BYTES, nodeSize } from "./bptree-codec.js";
+import { compareKeys, equalKeys } from "./bptree-keys.js";
 import {
   ResourceExhaustedError,
   estimateBytes,
@@ -27,16 +29,38 @@ interface Bounds {
 }
 
 export class BPlusTreeValidator {
+  private readonly indexes: IndexStorageStrategy;
+  private readonly maxKeys: number;
+  private readonly maxNodeBytes: number;
+
+  constructor(nodes: BPlusTreeNodeIO, maxKeys?: number, maxNodeBytes?: number);
+
+  /** @internal */
+  constructor(
+    nodes: BPlusTreeNodeIO,
+    maxKeys: number | undefined,
+    maxNodeBytes: number | undefined,
+    indexes: IndexStorageStrategy,
+  );
+
   public constructor(
     private readonly nodes: BPlusTreeNodeIO,
-    private readonly maxKeys = 32,
-    private readonly maxNodeBytes = 64 * 1024,
+    maxKeys: number | undefined = undefined,
+    maxNodeBytes: number | undefined = undefined,
+    indexes?: IndexStorageStrategy,
   ) {
-    if (!Number.isSafeInteger(maxKeys) || maxKeys < 3 || maxKeys > 4096)
-      throw new Error("Invalid B+tree maximum key count");
+    if (arguments.length >= 4 && !indexes)
+      throw new Error("Missing physical index storage context");
 
-    if (!Number.isSafeInteger(maxNodeBytes) || maxNodeBytes < 2048 || maxNodeBytes > MAX_NODE_BYTES)
-      throw new Error("Invalid B+tree page byte limit");
+    this.indexes = indexes ?? standaloneIndexes();
+
+    const policy = this.indexes.resolvePagePolicy({
+      maxKeys: maxKeys === null ? NaN : maxKeys,
+      maxNodeBytes: maxNodeBytes === null ? NaN : maxNodeBytes,
+    });
+
+    this.maxKeys = policy.maxKeys;
+    this.maxNodeBytes = policy.maxNodeBytes;
   }
 
   public async validate(
@@ -44,6 +68,14 @@ export class BPlusTreeValidator {
     options: TraversalOptions = {},
     resources: ResourceScope | undefined = this.nodes.resources,
   ): Promise<BPlusTreeValidationResult> {
+    if (this.indexes.forRoot)
+      return new BPlusTreeValidator(
+        this.nodes,
+        undefined,
+        undefined,
+        this.indexes.forRoot(root),
+      ).validate(root, options, resources);
+
     const budget = new TraversalBudget(undefined, options, resources);
 
     const errors: string[] = [];
@@ -83,8 +115,12 @@ export class BPlusTreeValidator {
 
       try {
         node = await budget.readOperation(
-          () => this.nodes.read(ref, { signal: budget.signal, maxBytes: MAX_NODE_BYTES }),
-          MAX_NODE_BYTES * 3,
+          () =>
+            this.nodes.read(ref, {
+              signal: budget.signal,
+              maxBytes: this.indexes.pages.maxBytes,
+            }),
+          this.indexes.pages.maxBytes * 3,
           false,
         );
       } catch (cause) {
@@ -98,7 +134,7 @@ export class BPlusTreeValidator {
       let size;
 
       try {
-        size = nodeSize(node);
+        size = this.indexes.pages.measure(node);
       } catch (cause) {
         error(`Invalid page ${ref}: ${String(cause).slice(0, 1024)}`);
         return null;
@@ -122,7 +158,10 @@ export class BPlusTreeValidator {
           entryCount += node.keys.length;
 
           for (const key of node.keys)
-            if ((lower != null && key < lower) || (upper != null && key >= upper))
+            if (
+              (lower != null && compareKeys(key, lower) < 0) ||
+              (upper != null && compareKeys(key, upper) >= 0)
+            )
               error(`Leaf key outside subtree bounds: ${ref}`);
 
           return { min: node.keys[0]!, max: node.keys[node.keys.length - 1]!, height: 1 };
@@ -150,10 +189,10 @@ export class BPlusTreeValidator {
           if (!first) first = child;
           if (child.height != first.height) error(`Unequal leaf depth at ${ref}`);
 
-          if (i > 0 && child.min != node.keys[i - 1])
+          if (i > 0 && !equalKeys(child.min, node.keys[i - 1]!))
             error(`Incorrect separator at ${ref} index ${i - 1}`);
 
-          if (previous && previous.max >= child.min)
+          if (previous && compareKeys(previous.max, child.min) >= 0)
             error(`Overlapping child key ranges at ${ref}`);
 
           previous = child;
@@ -201,12 +240,16 @@ export class BPlusTreeValidator {
       found.add(ref);
 
       const node = await budget.readOperation(
-        () => this.nodes.read(ref, { signal: budget.signal, maxBytes: MAX_NODE_BYTES }),
-        MAX_NODE_BYTES * 3,
+        () =>
+          this.nodes.read(ref, {
+            signal: budget.signal,
+            maxBytes: this.indexes.pages.maxBytes,
+          }),
+        this.indexes.pages.maxBytes * 3,
         false,
       );
 
-      budget.consumeBytes(nodeSize(node));
+      budget.consumeBytes(this.indexes.pages.measure(node));
 
       const retained = budget.resources.reserve({ workingBytes: estimateBytes(node) });
 

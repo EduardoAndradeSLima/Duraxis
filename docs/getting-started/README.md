@@ -4,13 +4,18 @@
 
 <p align="center"><strong>Your application. Your storage. Your database.</strong></p>
 
-# Getting Started
+# Start
 
-Choose a topic to move from application decisions to the corresponding implementation and operating contract.
+Use this section to get a first database running. Core is the smallest dependency surface; the standalone ORM adds entity mapping, and NestJS adds dependency injection and transaction propagation.
 
-- [Choose your adoption path](introduction.md): Start with the application layer you need.
-- [Install Duraxis](installation.md): Install compatible packages and configure TypeScript for your adoption path.
-- [Core quick start](quick-start.md): Create, query and transact on document collections.
-- [Standalone ORM](standalone.md): Use shared configuration and typed repositories without a framework.
-- [NestJS application](nestjs.md): Inject repositories and execute native queries inside service transactions.
-- [Build the first project workspace](first-application.md): Grow a working example into a document collaboration service.
+## Prerequisites
+
+Use Node.js 24.15.0 or newer, npm or pnpm, and a TypeScript project configured for ESM/NodeNext. The [installation guide](installation.md) gives the compiler settings and package commands. Save examples as `src/main.ts`; compile with `npx tsc` and run `node dist/main.js`.
+
+## Choose a path
+
+- [Core](quick-start.md): collections, transactions and native queries without an ORM.
+- [Standalone ORM](standalone.md): entities and repositories in a plain Node application.
+- [NestJS](nestjs.md): injected repositories in a Nest application context; use the [HTTP application guide](../guides/nestjs-application.md) for a real request.
+
+Each complete example states its package requirements, file/run steps, expected output and cleanup. Memory is volatile. For data that must survive process exit, use the [Disk close/reopen guide](../guides/disk-applications.md).

@@ -19,6 +19,6 @@ Required fields alone are insufficient for sparse indexes. Some global aggregate
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/planner/relational-planning.ts)
-- [Tests](../../packages/core/src/__test__/aggregate.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/aggregate.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

@@ -663,11 +663,6 @@
       "path": "docs/reference/errors.md"
     },
     {
-      "id": "reference-metadata",
-      "slug": "/docs/reference/metadata",
-      "path": "docs/reference/metadata.md"
-    },
-    {
       "id": "reference-migrations-api",
       "slug": "/docs/reference/migrations-api",
       "path": "docs/reference/migrations-api.md"

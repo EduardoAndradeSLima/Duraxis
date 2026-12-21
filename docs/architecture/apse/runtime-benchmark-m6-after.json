@@ -1,0 +1,3239 @@
+{
+  "date": "2026-12-18T13:59:32.475Z",
+  "runtime": "v26.13.1",
+  "platform": "linux/x64",
+  "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+  "iterations": 5,
+  "records": 64,
+  "fingerprints": {
+    "packages/core/src/catalog/collection-schema-model.ts": "a2db99a09b8f10d74e3e92d3448cbb553ef153eba3e752d62be81f60aac4f1e0",
+    "packages/core/src/commit/commit-coordinator.ts": "1a5400ed02d1674140b9eba98e5747fef54de9ed174e918b45fdc4d3c6d1952f",
+    "packages/core/src/commit/commit-record.ts": "dc255e1b239f9d5183a8f3118e16c4b78117ad76c6cae1c355cb7edc592e8dd1",
+    "packages/core/src/commit/metadata-models.ts": "eddf484de7002cbe0f47f8855b8c533dcb6cb0aee0be278d091d14d24ec7aced",
+    "packages/core/src/commit/metadata-validation.ts": "eef3a54e52f31142259e0a105bb2b52a2a296d74105b921070470436c85ea3e1",
+    "packages/core/src/commit/publish-control-head.ts": "c53f618234549e9e0ab441b5de03b5ca585b3301bdc4164e5cb13ee5c64a6628",
+    "packages/core/src/concurrency/ownership-tables.ts": "dc44330c5206e5bfcf4c50474b0179bb9b140f4930cc8e38ef0966a302080b3f",
+    "packages/core/src/concurrency/ownership-validation.ts": "2c16601df134a9ed15deefb1520201924e7c666036ffc9263e27b3b256640ff2",
+    "packages/core/src/concurrency/record-lock-manager.ts": "b682de18466b9b6190074db484a2de9b78cb006914bdb1a4b8677e7ac7302ff6",
+    "packages/core/src/config.ts": "b0754a1a2c843938aefee99216918963687ed2f5f217fd9c3af450ade30d3c80",
+    "packages/core/src/database/duraxis-database.ts": "dcaa1c4fae7eadceac41bd67f06615171ea052fd34533feef8e4b0e4f676e3dd",
+    "packages/core/src/errors/commit-outcome-unknown.error.ts": "197338055b4362bc758ccac9b18c92944c17dbbfec0354fd0a012d1e65504d85",
+    "packages/core/src/errors/foreign-key.error.ts": "71902f51087f976b30d822f8ff9d0e0f898022469f696a69f1b6a4bf7d2699ec",
+    "packages/core/src/errors/transaction-conflict.error.ts": "577fb40c837fa68463a30a444ac2c9738a6f42ad7953000293d62b6273ead259",
+    "packages/core/src/errors/transaction-state.error.ts": "2c7e208a618b6c43613f4f4132d6d4c98dcac75a2f9175a8ce4a886a1690397f",
+    "packages/core/src/gc/garbage-collector.ts": "2ae810e719e45f434febff4ae6db74abbc4b8aadf4121ce847a4d5442e2991fd",
+    "packages/core/src/gc/reachability-scanner.ts": "fb83ae3afc82c6d7b27974b797f874362c00a00486c3f355804edd66a654898b",
+    "packages/core/src/gc/storage-coordination.ts": "4d94855769f4c9bc5fd905810477092718a4de5f941d184ad22b673dc6b2b4bf",
+    "packages/core/src/generation/generated-value.ts": "2748ac8c939837bf24a086ca4f0b79a1f445ac5b351410fd50257cc55b49a103",
+    "packages/core/src/generation/primary-key.ts": "77647741ed1759678d7217bc5013b9276c6750042c2158b31ad252a292919201",
+    "packages/core/src/index.ts": "ec5c7b13b4533d181e714fc7b54efa61d5af3fa06d23918626930b02515afbf2",
+    "packages/core/src/indexes/bptree/bptree-batch-store.ts": "72ec720823763dd241e69809473ca2248833f90bba0ecb46ced0add62b0204a2",
+    "packages/core/src/indexes/bptree/bptree-keys.ts": "a6cd4d8c32e0d56eb5122e67af60104f17c80d229c4dc4f395c49a52981b8bda",
+    "packages/core/src/indexes/bptree/bptree-node-cache.ts": "62d4fecd986e2651d4ebea7d3b1535969e2a9689af2ca478d78a4006a3d593eb",
+    "packages/core/src/indexes/bptree/bptree-node-store.ts": "982c5bbd720fe2e946481a0afa2c6d073f866d05765dac8d0d1a12d76a713832",
+    "packages/core/src/indexes/bptree/bptree-node.ts": "c77e1768537abe43ceed73e0f3a798ef658924909c900c8ba85c779c55ecde1c",
+    "packages/core/src/indexes/bptree/bptree-validator.ts": "22323100d06a2fd732e73c29697e9b6e413da1baea969708bdaf492a15df6b9e",
+    "packages/core/src/indexes/bptree/bptree.ts": "8eb09c54f436268854708f6a5f3f9db4c20edcd5b318009b7737b58b3dfe9fb8",
+    "packages/core/src/indexes/index-consistency-checker.ts": "d119a468a3e9ee5872e427072db00621b4ee7873d3c667171b60fae11678d112",
+    "packages/core/src/indexes/index-key.ts": "5d1ad794daaf1a6042668225edb8d34b5ca48bf91b2021b962796f79bb439042",
+    "packages/core/src/indexes/primary/primary-index.ts": "eacce24c7d8e20abf5f230d8986277e211dfa69452eeb43a045ab35050da0e33",
+    "packages/core/src/indexes/secondary/secondary-index-manager.ts": "fa7a0b90322325c8ef6575f342cfc7e36711e4d2bc66b2141bc03113c1763bff",
+    "packages/core/src/integrity/integrity.ts": "8ec93385385871fb4127d4bc8d186fd57481525b712849bf8506c378b615c5c9",
+    "packages/core/src/mutations/mutation-batch.ts": "51c8eadf9330da0f47b4ed622a6a43e6627a98b2f6dad12223228eba5c3ea142",
+    "packages/core/src/mutations/mutation-executor.ts": "6e7533640e09313a49dbaa85560ce4544037d8bcd10e87324d02df91374b800b",
+    "packages/core/src/mutations/mutation-explain.ts": "52535b58f2d948cfece4e7d785153c6c6f479d04a18b55c3ac4c3ed79f58cf77",
+    "packages/core/src/mutations/mutation-metrics.ts": "eadfb8a1b57d3c94b0c39dbdf8d2bdaa2ef70ede3aa90e46a2ad0fc13b2ff703",
+    "packages/core/src/mutations/mutation.types.ts": "ad2c07938ffd03fba34ef4800e2b8849f4e341238b047cae4df9083491aa9609",
+    "packages/core/src/physical/composition/physical-storage-factory.ts": "8ee9c5fc6a450db2d2787eee720f46e1fba2fbd30807c0e3e0b47538572e6c0e",
+    "packages/core/src/physical/contracts/index-storage-strategy.ts": "cb39acd248077d4ffe7c673ff54191d2306d784752e36a21590e7c4d7b031531",
+    "packages/core/src/physical/contracts/metadata-storage-strategy.ts": "b9dca299ab889e1d408d56c7b2bb6e4ad9f51ec09a923c48766a36dd64d04705",
+    "packages/core/src/physical/contracts/physical-reference-strategy.ts": "09fa030b209c0ae104f37274fa3a751121724a83ab907c43e445f3f4679ad896",
+    "packages/core/src/physical/contracts/physical-storage-context.ts": "0b4f939eb6ba0d7a3fedbf820899b8e714f6d8c7c88a9c65b85903d165177b2f",
+    "packages/core/src/physical/contracts/physical-storage-strategy.ts": "14898040df4548cbcd1b1888599e0c4a31ee662829ec2c46a2d52dc88700e2bb",
+    "packages/core/src/physical/contracts/record-storage-strategy.ts": "c697c922d248ee5dd6dee4d912b113afcdd500a1991c6a51daa300f327b61d0a",
+    "packages/core/src/physical/physical-storage-options.ts": "09b1ef15880c9d62e35a6b862b1a9389fb74c5b7be17c023c9737b38247dcf72",
+    "packages/core/src/physical/public-boundary.ts": "6a28a635e7601a454cb90906aeb635206f319f7b31b7aa7ad41c9cf7a63c486f",
+    "packages/core/src/physical/strategies/adaptive/adaptive-engine.ts": "5a6774dfaf81e84c241709fdf34d078d65851df8baf24a63fa67ac649d00f139",
+    "packages/core/src/physical/strategies/adaptive/adaptive-indexes.ts": "32d5ef99d68b757fa26c6dc5875a508655d62a9618ad089935955d26c7574659",
+    "packages/core/src/physical/strategies/adaptive/binary.ts": "b949a1489679c549a084b4a7a37d210cc173342a1be2021c348e703a409b913e",
+    "packages/core/src/physical/strategies/adaptive/indexes.ts": "160d4760d16a148bb0dca469e6a9daae7126e3d0aa3d9e1509b46f9fc9a3d6c2",
+    "packages/core/src/physical/strategies/adaptive/layout-store.ts": "6629c9b84cb183015bfacd708c3c152ea624b7f451209f3b137e5f8228b25a76",
+    "packages/core/src/physical/strategies/adaptive/layout.ts": "7ab5221c4fc588a6865214032dd10bba73a1b7c3fd5eb3135456c0270d0eddcf",
+    "packages/core/src/physical/strategies/adaptive/metadata.ts": "cb11993bcedb11cb595f299248071fdb26f919a85f1d4f54f7f0821e459e9b5c",
+    "packages/core/src/physical/strategies/adaptive/page-policy.ts": "118a7707f75b6885d61d145b5756eb2a8b4333ff0eb8a758fbef1d65b4526828",
+    "packages/core/src/physical/strategies/adaptive/pages.ts": "cb6264af56bca70145669543e3a146ca27abb3558aaae7d518d387d70f92fef7",
+    "packages/core/src/physical/strategies/adaptive/physical-design-optimizer.ts": "bde517cfb92c7445ba91bb15bd4c05eeb4622a40e411c02da94a2e71d12a0d4b",
+    "packages/core/src/physical/strategies/adaptive/record-storage.ts": "c8e41d72b5f298e4cb75af776b8f681cab3c35034b65d6cfee7623037a5c5a04",
+    "packages/core/src/physical/strategies/adaptive/record-workload.ts": "7759ccd9a21d2b8dfeca9ee91088ee4380019b427e1db3cf6b76ba421b95168c",
+    "packages/core/src/physical/strategies/adaptive/records.ts": "2ce000bada3309b220e54f1e5df477a0e35441eebdc058b258e2a54d7dbb9d49",
+    "packages/core/src/physical/strategies/adaptive/references.ts": "9bd933ce9b415b1a149a7860631133af19e260334acc9215c89f983f08759d12",
+    "packages/core/src/physical/strategies/adaptive/values.ts": "4b5a8b5f49309d9bcf79299bfef6e761d26484414e70afe58bd156326736a692",
+    "packages/core/src/physical/strategies/adaptive/workload.ts": "a6833418be3d5a31a48340dfe822b431dec0b0f511717714260879470a741547",
+    "packages/core/src/physical/strategies/classic/classic-engine.ts": "647240b1f2fbee2b0b8b95513549e4a29540da592bd0fb5503530a87d62675bf",
+    "packages/core/src/physical/strategies/classic/indexes/index-storage.ts": "e94eb2ddf434626ec13b246240247a8c918c63acf79134f9e6887ffd4b8cf889",
+    "packages/core/src/physical/strategies/classic/indexes/page-codec.ts": "1c54295f861e4aadd3f0381de2c418be0622f076b22d91397aa5658061927b2a",
+    "packages/core/src/physical/strategies/classic/metadata/commit-codec.ts": "046b10da2ddeb821268cdf1a1886cc3e20d6ce1c038e63cce37c451a6f20bde1",
+    "packages/core/src/physical/strategies/classic/metadata/ledger-codec.ts": "b7b9ade723a3c29100c6fddaa7926468afd5d2ae87e1b97c2b019a5875cc1170",
+    "packages/core/src/physical/strategies/classic/metadata/manifest-codec.ts": "c538dcc8a6ef4b67f67aa8c68121cd7e786c7cb0271349b8404b8c241b4636de",
+    "packages/core/src/physical/strategies/classic/metadata/metadata-storage.ts": "1d3fbf688c9f5330edd5f159cdd61e931f36e787d03f0e80188fb359cae856cd",
+    "packages/core/src/physical/strategies/classic/metadata/outcome-codec.ts": "fb58e74afe0b99ae06bf8e33f4eb8c376b71a04ef0ec9b93442126ee32ee7443",
+    "packages/core/src/physical/strategies/classic/metadata/ownership-codec.ts": "360c754c6fe7ec94ddf86462309818bfbe4a462d31b120a076ef3caf519c2048",
+    "packages/core/src/physical/strategies/classic/metadata/statistics-codec.ts": "d4db8bfb8917b90fecfd4d927aef620ef954e79dcb0249b7284159be533ea537",
+    "packages/core/src/physical/strategies/classic/policies/page-policy.ts": "b830d325aed07e96ab536d83452db01ff7cdd898493164137e7c39c064b84be9",
+    "packages/core/src/physical/strategies/classic/records/record-storage.ts": "d716d03d837396a301c982bcec96a3a575c62952d4a39f11f68c3c0f301b10ee",
+    "packages/core/src/physical/strategies/classic/records/segmented-record.ts": "ce3b76a96af4a34806c454f3891cacec1f4ef514af4773153e6b367faec86692",
+    "packages/core/src/physical/strategies/classic/references/reference-storage.ts": "a6c1f5a1af571268b830b737f2c8adae79a85ba076dcc61bb3c3f276eda4f191",
+    "packages/core/src/query/aggregation/kernels.ts": "53071d4dcbddab21594fc836e994010fc1f443847ccf9619dc8161da2264a913",
+    "packages/core/src/query/context/query-context.ts": "1bc4383d86acd73eb39f1140c793e87b7c10040049688ec94fad53c2db746c15",
+    "packages/core/src/query/context/record-materializer.ts": "562ee4ac1aa87dadc609c36561e76dec0ac949628a2ec3260c147744ba0cd16e",
+    "packages/core/src/query/executor/operators/batched-index-join.ts": "384ce2a6f43d3ddc2e3647caca575ce12c68b1a929b30a195c8ed408c9d8c73f",
+    "packages/core/src/query/executor/operators/index-only.ts": "21a3364494d36229fdc1c3bfa925c9b165cd927227b0c09ab5bf9778b86b7a7b",
+    "packages/core/src/query/executor/operators/operators.ts": "ab59d7dbfda3e3ed3a86d57877eb35606b392ea706cd3679cfd2c31db224ba18",
+    "packages/core/src/query/executor/operators/relational-operators.ts": "127b747d9177a69bdf490637c6c5db1ae365d533054d194e78630ea6c5bcc92d",
+    "packages/core/src/query/executor/predicate.ts": "4002ac98175e3d44f50ddf606f0ca7b089043a8d844942f48c519a09619ad653",
+    "packages/core/src/query/executor/query-executor.ts": "252f099267bdac0b87379d6c3c68050015e521f865cc83fab8324f12972b61f0",
+    "packages/core/src/query/model/cursor.ts": "21a08ddf002e5b29d8b4a288c6609b172517ec7c394085a247141515cfee32ca",
+    "packages/core/src/query/model/join-schema.ts": "4e88c5111ca2c06daff1803d51d208b1ba978d1095701ee981e207a98a60403b",
+    "packages/core/src/query/model/query.ts": "b5b796426669ab467eed8c3136848d3e2be155e9de3bbbee4bfbcc15b3a6d54c",
+    "packages/core/src/query/model/relational.ts": "ca7374f80727f31af38ed4be0d34dcbee629a757f32b13381d68f1a30a93ca94",
+    "packages/core/src/query/planner/access-path-enumerator.ts": "bcf4005cfd86161525220a30ee7a72e9164b1ce90a2b3b961776ccc13fe8cda1",
+    "packages/core/src/query/planner/access-policy.ts": "82193e9cb7f9cedb27bd3302a322a1b8cabb5a3bed8402614b7ff06e914ad13f",
+    "packages/core/src/query/planner/cost-based-planner.ts": "41914760949437cf47ae7f0b0c2f970cb2ee63c7a3051080f9043a7bea66ade6",
+    "packages/core/src/query/planner/cost-model.ts": "581b9a27f8d6d2d74656fd78ebb74a8a8a3ae090a29abb62657a9fcd7d0705e9",
+    "packages/core/src/query/planner/entity-coverage.ts": "a932dc71d50cb026bbf26c37fb9b6e17b40dd0194e10be91eba3166048c3991f",
+    "packages/core/src/query/planner/explain.ts": "3dd9f50180b7c9af1cc5c2fc7cec2691e92f9cc10128c52e89c4ce53a534b5c6",
+    "packages/core/src/query/planner/field-requirements.ts": "64bba00cc5c32d70e5782669c77760f1a4fa9ce217dcfb4a97da48e5f835c1e0",
+    "packages/core/src/query/planner/join-cost.ts": "ca6a9e6bc817aa7763da803341777a24edd6cadeb574f09bed9bf3404e26be6e",
+    "packages/core/src/query/planner/materialization-cost.ts": "70b85521f05468d31c7712b01aa8dbca5125cb3c497744ba83785b2ef10eb7b0",
+    "packages/core/src/query/planner/materialization-estimate.ts": "dc15b4961d69febe5f2642154bfc87d5c86ac9b7830eb7455f58c8c1b54ac4b6",
+    "packages/core/src/query/planner/optimizer-options.ts": "25e2a00683b338af01971f95d7a666e88664ad41c35f4d9e4dbefaf426e58a94",
+    "packages/core/src/query/planner/physical-plan.ts": "ed239ef5b040aa098d810ed66783c2a99c7137de93d0a5fb13a9cb10897a33b7",
+    "packages/core/src/query/planner/plan-compiler.ts": "b4b4f15cfd3e2a6cb3b6be0b975597fba8499cedc1f95bd9fe85a684cb1a406f",
+    "packages/core/src/query/planner/predicate-analyzer.ts": "42983314f78ea49da17295c0d9bdd41169554c9224ab094f0a98cc9a14bb650a",
+    "packages/core/src/query/planner/query-planner.ts": "718ca5eb3c6630860697b73ba9f77e9facc7e5b791223abc412609f5c436c52d",
+    "packages/core/src/query/planner/query-planning-service.ts": "fcfce676323d754a090b2e521db71e4139cf0d47c4b49e451fe11d04b9bea12a",
+    "packages/core/src/query/planner/relational-planning.ts": "d5f7d6a44f670d273668df702e76a4bd56ad77c254ac11f740980a2c012362ba",
+    "packages/core/src/query/planner/rule-based-planner.ts": "0e882573748fb1327b6a842f09ba4704eac8b86d55b9e6b733b496083a533a69",
+    "packages/core/src/query/statistics/persisted-statistics-validation.ts": "efb3d9597eba81f076de918846419aadf4484db4eb96773cfa2a99c5cde19ebe",
+    "packages/core/src/query/statistics/selectivity-estimator.ts": "327512eef7584c27e68d841b062472d35332922cfe858b306da129f8c959e5e9",
+    "packages/core/src/query/statistics/statistics-catalog.ts": "29613b139d387d0a89d2147ad6cfba8733172fcfd00918982c969e9e435029dd",
+    "packages/core/src/query/statistics/statistics-collector.ts": "ba5355086465f06e48a3ba69dff42d1e8fc87000297ba21afdb4cf979d330951",
+    "packages/core/src/query/statistics/statistics.types.ts": "a0f0eb3636e1d07afa4daf26e58be4fb4aa14d82447c7442bd24c75f5dd7353f",
+    "packages/core/src/query/testing/reference-query-executor.ts": "dce6970b74b7b1171c3bb337262f766c29c7d0bf3892913dcc3e90c3ac0bfc8a",
+    "packages/core/src/query/validation/query-validator.ts": "63beb90823d97c1f24b4243f289be9471108737c10188ad19b626dcc46db0578",
+    "packages/core/src/query/validation/relational-validator.ts": "c43afe9cb8840c19b7c97ec1c2004d848446d15d6ac5a7df16f893385f8610c4",
+    "packages/core/src/recovery/offline-recovery.ts": "8748d0e4da8152d24f68fb4603f5609f827b612907e505ba1e507a10617168e5",
+    "packages/core/src/recovery/outcome-table.ts": "d2585789f6e1100a9edefa7a6f1dbf7fc4a307db7753faec975a4190d40bcc09",
+    "packages/core/src/recovery/recovery-manager.ts": "bca4efe0ff7ca9b323347f1d7819c7d90694175284daf563b7b7a1a9f8adf8cb",
+    "packages/core/src/relations/foreign-key-manager.ts": "8da092beb944d4c40e71f57311db6dc94fe06ec7dc34d3514cc3e83bdabb93f6",
+    "packages/core/src/resources/json-serialization.ts": "d2322af2c881b739ec35982f8a09becb0f3fc4520c333f53e24102b141f538d2",
+    "packages/core/src/resources/operation-owner.ts": "240c18693d59c53c73e4a9436ea0ef0d421470302f4285f8ad9c990dac089c00",
+    "packages/core/src/resources/prepared-writes.ts": "75f2d866cee65d7d34297321a3c968a72e65a55d5fa6aaf6b9a8f1e018b5b94a",
+    "packages/core/src/resources/resource-manager.ts": "e5eb871efeabb778669d8d4b2c8344a275b943f4d11425f54aba9572114ea354",
+    "packages/core/src/resources/traversal-budget.ts": "41cb469ec445430c48a838ecfbba945c3246ae6dd2a42a8b6e9fedda06d0b670",
+    "packages/core/src/security/storage-key-manager.ts": "85bbee7ea1618e0b7dc5a99b57f13f65940a22d17e1efd20835ac692065a853a",
+    "packages/core/src/security/storage-namespace.ts": "04052ecef67c2d8128f1036be6b28abfa3ff6db8fbb2bcc0243e5fb234b74ae1",
+    "packages/core/src/snapshots/snapshot-reader.ts": "cafcbf45c572fef113f30eec0ebbcd64830d14226911e7c7b3d7f895ebd79ab9",
+    "packages/core/src/transactions/transaction.ts": "540a2dcfd64eee12da9f150bfeb0fce8aa360e767f6381b33bd3502623ed7646",
+    "scripts/bench-apse-runtime.mjs": "1df9b6c47725e69eb11e3dc8de2752fe444254a3ef30f8270af48223832a1a7b",
+    "scripts/apse-runtime-benchmark-entry.ts": "3399c7626d6cfc0baea632bb386d00db485d856d15f160c544521462b611ec80",
+    "packages/core/dist/index.js": "4aa383146b7c778abfd5dd5ab8f2c9e7d81f46d58671401737ae1b589d512580",
+    "packages/storage-memory/dist/index.js": "bd199bd7152d065369b3822ee67bcc459fd63a1246f883dc34ddb955bd433ddc",
+    "packages/storage-disk/dist/index.js": "9ef9f823a01bc5a2bc090af9c1a02fdcdb2bd32ea95ce7fddadc5bb25931a205",
+    "packages/storage-s3/dist/index.js": "7b15bb65d91f144614ecf80a57115c2055877e565109658cbb42f72e728cc02d"
+  },
+  "methodology": "Sequential owners, default equal resource limits, bounded 64-row seed transactions, complete immutable SHA-256 verification for full reads; authenticated selected groups/fields for projections. Up to 64 rows use the original mixed small/sparse/Unicode/wide/64KiB distribution. Larger scale runs retain all categories with 1% 64KiB records and 1% 64-field records to bound the working set. Warm caches, no timed validation/inventory. Percentiles are empirical operation samples; process CPU includes all engine/driver work. s3-test-transport is an in-process SDK test transport with no network latency or real billing; s3-live is separately opt-in and identifies custom endpoints. Core bytes exclude driver envelopes; physical read/write byte deltas include driver envelopes. Amplification divides physical bytes by returned logical JSON bytes (reads) or operation input JSON bytes (writes; deletes use identifier bytes); includes indexes and retained CoW history. Common-workload storage is inventoried before APSE-only maintenance. No GC.",
+  "pricing": {
+    "readRequestUsd": 4e-7,
+    "writeRequestUsd": 0.000005,
+    "transferredGbUsd": 0.09,
+    "note": "Illustrative explicit assumptions, not a provider quote or measured billing; estimates only for S3 test transport."
+  },
+  "results": [
+    {
+      "backend": "memory",
+      "mode": "cpse-json",
+      "workloads": [
+        {
+          "name": "point",
+          "samples": 5,
+          "p50Ms": 5.151548999999932,
+          "p95Ms": 5.549988999999982,
+          "p99Ms": 5.549988999999982,
+          "operationsPerSecond": 201.68858524089887,
+          "cpuUs": 36526,
+          "logicalResultBytes": 76807,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.681318109026521,
+          "peakRssBytes": 288088064,
+          "peakHeapBytes": 34954712,
+          "requests": 20,
+          "reads": 20,
+          "writes": 0,
+          "readBytes": 129137,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "range",
+          "samples": 5,
+          "p50Ms": 8.407265000000052,
+          "p95Ms": 8.452549999999974,
+          "p99Ms": 8.452549999999974,
+          "operationsPerSecond": 95.50589923703579,
+          "cpuUs": 68378,
+          "logicalResultBytes": 614540,
+          "logicalInputBytes": 0,
+          "readAmplification": 2.105355225046376,
+          "peakRssBytes": 290185216,
+          "peakHeapBytes": 36912880,
+          "requests": 117,
+          "reads": 117,
+          "writes": 0,
+          "readBytes": 1293825,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 80,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1663,
+            "physicalBytesRead": 1264950
+          }
+        },
+        {
+          "name": "projection",
+          "samples": 5,
+          "p50Ms": 5.361421000000064,
+          "p95Ms": 5.987152000000037,
+          "p99Ms": 5.987152000000037,
+          "operationsPerSecond": 198.16810235493404,
+          "cpuUs": 29013,
+          "logicalResultBytes": 165,
+          "logicalInputBytes": 0,
+          "readAmplification": 782.6484848484848,
+          "peakRssBytes": 298835968,
+          "peakHeapBytes": 44011704,
+          "requests": 20,
+          "reads": 20,
+          "writes": 0,
+          "readBytes": 129137,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 5,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 104,
+            "physicalBytesRead": 100262
+          }
+        },
+        {
+          "name": "join",
+          "samples": 5,
+          "p50Ms": 10.324248000000011,
+          "p95Ms": 21.924097999999958,
+          "p99Ms": 21.924097999999958,
+          "operationsPerSecond": 66.69162711964317,
+          "cpuUs": 100355,
+          "logicalResultBytes": 2728,
+          "logicalInputBytes": 0,
+          "readAmplification": 502.4310850439883,
+          "peakRssBytes": 309714944,
+          "peakHeapBytes": 44516368,
+          "requests": 122,
+          "reads": 122,
+          "writes": 0,
+          "readBytes": 1370632,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 85,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1767,
+            "physicalBytesRead": 1341757
+          }
+        },
+        {
+          "name": "aggregate",
+          "samples": 5,
+          "p50Ms": 12.302872000000093,
+          "p95Ms": 13.978093000000058,
+          "p99Ms": 13.978093000000058,
+          "operationsPerSecond": 77.36068130376121,
+          "cpuUs": 92231,
+          "logicalResultBytes": 115,
+          "logicalInputBytes": 0,
+          "readAmplification": 41570.65217391304,
+          "peakRssBytes": 314040320,
+          "peakHeapBytes": 50428096,
+          "requests": 345,
+          "reads": 345,
+          "writes": 0,
+          "readBytes": 4780625,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 320,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 6710,
+            "physicalBytesRead": 4751750
+          }
+        },
+        {
+          "name": "insert",
+          "samples": 5,
+          "p50Ms": 11.008403000000044,
+          "p95Ms": 11.251365999999962,
+          "p99Ms": 11.251365999999962,
+          "operationsPerSecond": 89.6419674719419,
+          "cpuUs": 68724,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 76924,
+          "writeAmplification": 2.050062399251209,
+          "peakRssBytes": 314564608,
+          "peakHeapBytes": 46843704,
+          "requests": 76,
+          "reads": 35,
+          "writes": 41,
+          "readBytes": 105657,
+          "writeBytes": 157699,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "update-index",
+          "samples": 5,
+          "p50Ms": 11.316099000000008,
+          "p95Ms": 13.21192300000007,
+          "p99Ms": 13.21192300000007,
+          "operationsPerSecond": 85.968397982514,
+          "cpuUs": 69555,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 150,
+          "writeAmplification": 1072.1933333333334,
+          "peakRssBytes": 314826752,
+          "peakHeapBytes": 47454176,
+          "requests": 92,
+          "reads": 49,
+          "writes": 43,
+          "readBytes": 199699,
+          "writeBytes": 160829,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "delete",
+          "samples": 5,
+          "p50Ms": 9.961667999999918,
+          "p95Ms": 10.141762000000085,
+          "p99Ms": 10.141762000000085,
+          "operationsPerSecond": 103.26028446101878,
+          "cpuUs": 52555,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 10,
+          "writeAmplification": 8378.6,
+          "peakRssBytes": 314826752,
+          "peakHeapBytes": 46699800,
+          "requests": 92,
+          "reads": 57,
+          "writes": 35,
+          "readBytes": 243070,
+          "writeBytes": 83786,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "batch",
+          "samples": 5,
+          "p50Ms": 13.855438999999933,
+          "p95Ms": 14.165891000000101,
+          "p99Ms": 14.165891000000101,
+          "operationsPerSecond": 73.81437650723409,
+          "cpuUs": 81360,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 307661,
+          "writeAmplification": 1.4073834512661663,
+          "peakRssBytes": 316006400,
+          "peakHeapBytes": 47433296,
+          "requests": 112,
+          "reads": 45,
+          "writes": 67,
+          "readBytes": 145025,
+          "writeBytes": 432997,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        }
+      ],
+      "commonWorkloadsPersisted": {
+        "coreBytes": 1683453,
+        "objects": 243,
+        "pages": 126,
+        "pageBytes": 277730,
+        "recordAndAdministrativeObjectBytes": 1394832
+      },
+      "logicalBytes": 1242980,
+      "logicalStateSha256": "12cd24e764593b65b656eb270f12e8769e4ae68621838a2a39a82c2118a9e024",
+      "resources": {
+        "current": {
+          "workingBytes": 0,
+          "snapshots": 0,
+          "pendingOperations": 0,
+          "transactions": 0,
+          "queuedOperations": 0,
+          "queries": 0,
+          "iterators": 0,
+          "writes": 0,
+          "writeBytes": 0
+        },
+        "highWater": {
+          "workingBytes": 20206844,
+          "snapshots": 1,
+          "pendingOperations": 5,
+          "transactions": 1,
+          "queuedOperations": 1,
+          "queries": 1,
+          "iterators": 2,
+          "writes": 64,
+          "writeBytes": 933593
+        }
+      },
+      "structure": {
+        "indexes": [
+          {
+            "name": "primary",
+            "policy": {
+              "maxKeys": 32,
+              "maxNodeBytes": 65536
+            },
+            "valid": true,
+            "height": 2,
+            "nodeCount": 6,
+            "leafCount": 5,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 16.8,
+            "pageBytes": 22303,
+            "byteOccupancy": 0.056719462076822914
+          },
+          {
+            "name": "rows/group",
+            "policy": {
+              "maxKeys": 32,
+              "maxNodeBytes": 65536
+            },
+            "valid": true,
+            "height": 2,
+            "nodeCount": 5,
+            "leafCount": 4,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 21,
+            "pageBytes": 8510,
+            "byteOccupancy": 0.025970458984375
+          }
+        ]
+      },
+      "persisted": {
+        "coreBytes": 1683453,
+        "objects": 243,
+        "pages": 126,
+        "pageBytes": 277730,
+        "recordAndAdministrativeObjectBytes": 1394832
+      },
+      "driverMetrics": {
+        "reads": 2245,
+        "writes": 264,
+        "deletes": 0,
+        "lists": 0,
+        "bytesRead": 18862603,
+        "bytesWritten": 1804476,
+        "synchronizationWaitMs": 0
+      }
+    },
+    {
+      "backend": "memory",
+      "mode": "cpse-segmented",
+      "workloads": [
+        {
+          "name": "point",
+          "samples": 5,
+          "p50Ms": 3.1325100000000248,
+          "p95Ms": 4.186780999999996,
+          "p99Ms": 4.186780999999996,
+          "operationsPerSecond": 279.34588590832243,
+          "cpuUs": 24560,
+          "logicalResultBytes": 76807,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.9391201322796099,
+          "peakRssBytes": 285384704,
+          "peakHeapBytes": 35265048,
+          "requests": 20,
+          "reads": 20,
+          "writes": 0,
+          "readBytes": 148938,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "range",
+          "samples": 5,
+          "p50Ms": 13.086634000000004,
+          "p95Ms": 15.453595999999948,
+          "p99Ms": 15.453595999999948,
+          "operationsPerSecond": 71.12975836211037,
+          "cpuUs": 91247,
+          "logicalResultBytes": 614540,
+          "logicalInputBytes": 0,
+          "readAmplification": 2.4655888957594296,
+          "peakRssBytes": 295739392,
+          "peakHeapBytes": 46416288,
+          "requests": 117,
+          "reads": 117,
+          "writes": 0,
+          "readBytes": 1515203,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 80,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1663,
+            "physicalBytesRead": 1486328
+          }
+        },
+        {
+          "name": "projection",
+          "samples": 5,
+          "p50Ms": 5.012924999999996,
+          "p95Ms": 5.424750000000017,
+          "p99Ms": 5.424750000000017,
+          "operationsPerSecond": 206.87162155368947,
+          "cpuUs": 28037,
+          "logicalResultBytes": 165,
+          "logicalInputBytes": 0,
+          "readAmplification": 443.26060606060605,
+          "peakRssBytes": 304390144,
+          "peakHeapBytes": 44480368,
+          "requests": 23,
+          "reads": 23,
+          "writes": 0,
+          "readBytes": 73138,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 3,
+            "fullDocumentReads": 2,
+            "directoryCacheHits": 0,
+            "rangeRequests": 6,
+            "fieldsDecoded": 13,
+            "physicalBytesRead": 44263
+          }
+        },
+        {
+          "name": "join",
+          "samples": 5,
+          "p50Ms": 10.47548699999993,
+          "p95Ms": 13.440227999999934,
+          "p99Ms": 13.440227999999934,
+          "operationsPerSecond": 82.61795410747843,
+          "cpuUs": 91572,
+          "logicalResultBytes": 2728,
+          "logicalInputBytes": 0,
+          "readAmplification": 120.95014662756599,
+          "peakRssBytes": 306749440,
+          "peakHeapBytes": 46420560,
+          "requests": 153,
+          "reads": 153,
+          "writes": 0,
+          "readBytes": 329952,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 45,
+            "fullDocumentReads": 40,
+            "directoryCacheHits": 14,
+            "rangeRequests": 76,
+            "fieldsDecoded": 277,
+            "physicalBytesRead": 301077
+          }
+        },
+        {
+          "name": "aggregate",
+          "samples": 5,
+          "p50Ms": 12.772395999999958,
+          "p95Ms": 13.636641999999938,
+          "p99Ms": 13.636641999999938,
+          "operationsPerSecond": 78.15529616785358,
+          "cpuUs": 85047,
+          "logicalResultBytes": 115,
+          "logicalInputBytes": 0,
+          "readAmplification": 2464.2608695652175,
+          "peakRssBytes": 308584448,
+          "peakHeapBytes": 47157192,
+          "requests": 345,
+          "reads": 345,
+          "writes": 0,
+          "readBytes": 283390,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 170,
+            "fullDocumentReads": 150,
+            "directoryCacheHits": 170,
+            "rangeRequests": 170,
+            "fieldsDecoded": 1020,
+            "physicalBytesRead": 254515
+          }
+        },
+        {
+          "name": "insert",
+          "samples": 5,
+          "p50Ms": 10.601836999999932,
+          "p95Ms": 10.800967999999898,
+          "p99Ms": 10.800967999999898,
+          "operationsPerSecond": 91.84520057210042,
+          "cpuUs": 65058,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 76924,
+          "writeAmplification": 2.347472830326036,
+          "peakRssBytes": 309108736,
+          "peakHeapBytes": 47132656,
+          "requests": 76,
+          "reads": 35,
+          "writes": 41,
+          "readBytes": 116177,
+          "writeBytes": 180577,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "update-index",
+          "samples": 5,
+          "p50Ms": 11.942293000000063,
+          "p95Ms": 12.156901000000062,
+          "p99Ms": 12.156901000000062,
+          "operationsPerSecond": 85.1743325241032,
+          "cpuUs": 69436,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 150,
+          "writeAmplification": 1205.66,
+          "peakRssBytes": 309108736,
+          "peakHeapBytes": 48128128,
+          "requests": 92,
+          "reads": 49,
+          "writes": 43,
+          "readBytes": 219500,
+          "writeBytes": 180849,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "delete",
+          "samples": 5,
+          "p50Ms": 10.382580000000075,
+          "p95Ms": 10.85442999999998,
+          "p99Ms": 10.85442999999998,
+          "operationsPerSecond": 101.37089538600624,
+          "cpuUs": 53519,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 10,
+          "writeAmplification": 9271.8,
+          "peakRssBytes": 309239808,
+          "peakHeapBytes": 46886672,
+          "requests": 92,
+          "reads": 57,
+          "writes": 35,
+          "readBytes": 280220,
+          "writeBytes": 92718,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "batch",
+          "samples": 5,
+          "p50Ms": 14.197141000000101,
+          "p95Ms": 15.070150000000012,
+          "p99Ms": 15.070150000000012,
+          "operationsPerSecond": 70.76423376919328,
+          "cpuUs": 83578,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 307661,
+          "writeAmplification": 1.6067424860479553,
+          "peakRssBytes": 310419456,
+          "peakHeapBytes": 48278688,
+          "requests": 112,
+          "reads": 45,
+          "writes": 67,
+          "readBytes": 156933,
+          "writeBytes": 494332,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        }
+      ],
+      "commonWorkloadsPersisted": {
+        "coreBytes": 1955975,
+        "objects": 243,
+        "pages": 126,
+        "pageBytes": 325858,
+        "recordAndAdministrativeObjectBytes": 1619226
+      },
+      "logicalBytes": 1242980,
+      "logicalStateSha256": "12cd24e764593b65b656eb270f12e8769e4ae68621838a2a39a82c2118a9e024",
+      "resources": {
+        "current": {
+          "workingBytes": 608944,
+          "snapshots": 0,
+          "pendingOperations": 0,
+          "transactions": 0,
+          "queuedOperations": 0,
+          "queries": 0,
+          "iterators": 0,
+          "writes": 0,
+          "writeBytes": 0
+        },
+        "highWater": {
+          "workingBytes": 20219540,
+          "snapshots": 1,
+          "pendingOperations": 5,
+          "transactions": 1,
+          "queuedOperations": 1,
+          "queries": 1,
+          "iterators": 2,
+          "writes": 64,
+          "writeBytes": 933593
+        }
+      },
+      "structure": {
+        "indexes": [
+          {
+            "name": "primary",
+            "policy": {
+              "maxKeys": 32,
+              "maxNodeBytes": 65536
+            },
+            "valid": true,
+            "height": 2,
+            "nodeCount": 6,
+            "leafCount": 5,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 16.8,
+            "pageBytes": 30635,
+            "byteOccupancy": 0.07790883382161458
+          },
+          {
+            "name": "rows/group",
+            "policy": {
+              "maxKeys": 32,
+              "maxNodeBytes": 65536
+            },
+            "valid": true,
+            "height": 2,
+            "nodeCount": 5,
+            "leafCount": 4,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 21,
+            "pageBytes": 8510,
+            "byteOccupancy": 0.025970458984375
+          }
+        ]
+      },
+      "persisted": {
+        "coreBytes": 1955975,
+        "objects": 243,
+        "pages": 126,
+        "pageBytes": 325858,
+        "recordAndAdministrativeObjectBytes": 1619226
+      },
+      "driverMetrics": {
+        "reads": 2279,
+        "writes": 264,
+        "deletes": 0,
+        "lists": 0,
+        "bytesRead": 15280429,
+        "bytesWritten": 2076998,
+        "synchronizationWaitMs": 0
+      }
+    },
+    {
+      "backend": "memory",
+      "mode": "apse-compact",
+      "workloads": [
+        {
+          "name": "point",
+          "samples": 5,
+          "p50Ms": 4.16397900000004,
+          "p95Ms": 4.631158000000028,
+          "p99Ms": 4.631158000000028,
+          "operationsPerSecond": 235.64925493596542,
+          "cpuUs": 33264,
+          "logicalResultBytes": 76807,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.8443631439842723,
+          "peakRssBytes": 290295808,
+          "peakHeapBytes": 42723320,
+          "requests": 15,
+          "reads": 15,
+          "writes": 0,
+          "readBytes": 141660,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "range",
+          "samples": 5,
+          "p50Ms": 12.54627400000004,
+          "p95Ms": 13.110559999999964,
+          "p99Ms": 13.110559999999964,
+          "operationsPerSecond": 75.81790268423438,
+          "cpuUs": 86668,
+          "logicalResultBytes": 614540,
+          "logicalInputBytes": 0,
+          "readAmplification": 2.0102613336804764,
+          "peakRssBytes": 301305856,
+          "peakHeapBytes": 46823248,
+          "requests": 95,
+          "reads": 95,
+          "writes": 0,
+          "readBytes": 1235386,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 80,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1663,
+            "physicalBytesRead": 1211761
+          }
+        },
+        {
+          "name": "projection",
+          "samples": 5,
+          "p50Ms": 2.7043350000000146,
+          "p95Ms": 2.7528670000000375,
+          "p99Ms": 2.7528670000000375,
+          "operationsPerSecond": 361.9332505326539,
+          "cpuUs": 17387,
+          "logicalResultBytes": 165,
+          "logicalInputBytes": 0,
+          "readAmplification": 858.5454545454545,
+          "peakRssBytes": 301830144,
+          "peakHeapBytes": 41249264,
+          "requests": 15,
+          "reads": 15,
+          "writes": 0,
+          "readBytes": 141660,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 5,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 104,
+            "physicalBytesRead": 118035
+          }
+        },
+        {
+          "name": "join",
+          "samples": 5,
+          "p50Ms": 11.02016500000002,
+          "p95Ms": 11.351457000000096,
+          "p99Ms": 11.351457000000096,
+          "operationsPerSecond": 80.94304475033343,
+          "cpuUs": 85463,
+          "logicalResultBytes": 2728,
+          "logicalInputBytes": 0,
+          "readAmplification": 480.78115835777123,
+          "peakRssBytes": 304582656,
+          "peakHeapBytes": 42757600,
+          "requests": 100,
+          "reads": 100,
+          "writes": 0,
+          "readBytes": 1311571,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 85,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1767,
+            "physicalBytesRead": 1287946
+          }
+        },
+        {
+          "name": "aggregate",
+          "samples": 5,
+          "p50Ms": 21.928466999999955,
+          "p95Ms": 22.143084000000044,
+          "p99Ms": 22.143084000000044,
+          "operationsPerSecond": 44.59415077432212,
+          "cpuUs": 160363,
+          "logicalResultBytes": 115,
+          "logicalInputBytes": 0,
+          "readAmplification": 40804,
+          "peakRssBytes": 306417664,
+          "peakHeapBytes": 43779128,
+          "requests": 330,
+          "reads": 330,
+          "writes": 0,
+          "readBytes": 4692460,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 320,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 6710,
+            "physicalBytesRead": 4668835
+          }
+        },
+        {
+          "name": "insert",
+          "samples": 5,
+          "p50Ms": 10.874476000000072,
+          "p95Ms": 11.211438999999928,
+          "p99Ms": 11.211438999999928,
+          "operationsPerSecond": 91.94180466242766,
+          "cpuUs": 75924,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 76924,
+          "writeAmplification": 2.1465602412771045,
+          "peakRssBytes": 306548736,
+          "peakHeapBytes": 48809648,
+          "requests": 55,
+          "reads": 25,
+          "writes": 30,
+          "readBytes": 109800,
+          "writeBytes": 165122,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "update-index",
+          "samples": 5,
+          "p50Ms": 10.988433999999984,
+          "p95Ms": 11.240044000000012,
+          "p99Ms": 11.240044000000012,
+          "operationsPerSecond": 93.06954297716966,
+          "cpuUs": 69045,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 150,
+          "writeAmplification": 1137.9,
+          "peakRssBytes": 306810880,
+          "peakHeapBytes": 47509736,
+          "requests": 60,
+          "reads": 30,
+          "writes": 30,
+          "readBytes": 192480,
+          "writeBytes": 170685,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "delete",
+          "samples": 5,
+          "p50Ms": 8.297464999999988,
+          "p95Ms": 9.208492000000092,
+          "p99Ms": 9.208492000000092,
+          "operationsPerSecond": 112.96252676025745,
+          "cpuUs": 55644,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 10,
+          "writeAmplification": 9562,
+          "peakRssBytes": 306941952,
+          "peakHeapBytes": 47720520,
+          "requests": 55,
+          "reads": 30,
+          "writes": 25,
+          "readBytes": 194602,
+          "writeBytes": 95620,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "batch",
+          "samples": 5,
+          "p50Ms": 16.511310999999978,
+          "p95Ms": 17.82656800000018,
+          "p99Ms": 17.82656800000018,
+          "operationsPerSecond": 59.1316274521088,
+          "cpuUs": 116349,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 307661,
+          "writeAmplification": 1.3434851996190613,
+          "peakRssBytes": 308908032,
+          "peakHeapBytes": 48184832,
+          "requests": 70,
+          "reads": 25,
+          "writes": 45,
+          "readBytes": 126615,
+          "writeBytes": 413338,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "record-reorganization",
+          "samples": 1,
+          "p50Ms": 184.38890199999992,
+          "p95Ms": 184.38890199999992,
+          "p99Ms": 184.38890199999992,
+          "operationsPerSecond": 5.423319891562674,
+          "cpuUs": 241256,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 0,
+          "peakRssBytes": 320573440,
+          "peakHeapBytes": 55072640,
+          "requests": 316,
+          "reads": 183,
+          "writes": 133,
+          "readBytes": 1383841,
+          "writeBytes": 616288,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "index-reorganization",
+          "samples": 1,
+          "p50Ms": 26.961920999999847,
+          "p95Ms": 26.961920999999847,
+          "p99Ms": 26.961920999999847,
+          "operationsPerSecond": 37.08934537713413,
+          "cpuUs": 33984,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 0,
+          "peakRssBytes": 358191104,
+          "peakHeapBytes": 59224760,
+          "requests": 23,
+          "reads": 12,
+          "writes": 11,
+          "readBytes": 41511,
+          "writeBytes": 25140,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "point-after-reorganization",
+          "samples": 5,
+          "p50Ms": 1.9475720000000365,
+          "p95Ms": 1.9643429999998716,
+          "p99Ms": 1.9643429999998716,
+          "operationsPerSecond": 502.83892801982677,
+          "cpuUs": 13017,
+          "logicalResultBytes": 76854,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.4825253077263383,
+          "peakRssBytes": 358453248,
+          "peakHeapBytes": 64805264,
+          "requests": 20,
+          "reads": 20,
+          "writes": 0,
+          "readBytes": 113938,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "projection-after-reorganization",
+          "samples": 5,
+          "p50Ms": 2.4416329999999107,
+          "p95Ms": 2.504854000000023,
+          "p99Ms": 2.504854000000023,
+          "operationsPerSecond": 385.8746419855066,
+          "cpuUs": 19972,
+          "logicalResultBytes": 210,
+          "logicalInputBytes": 0,
+          "readAmplification": 183.6809523809524,
+          "peakRssBytes": 358584320,
+          "peakHeapBytes": 70644688,
+          "requests": 23,
+          "reads": 23,
+          "writes": 0,
+          "readBytes": 38573,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 3,
+            "fullDocumentReads": 2,
+            "directoryCacheHits": 0,
+            "rangeRequests": 6,
+            "fieldsDecoded": 15,
+            "physicalBytesRead": 14713
+          }
+        }
+      ],
+      "commonWorkloadsPersisted": {
+        "coreBytes": 1694115,
+        "objects": 182,
+        "pages": 64,
+        "pageBytes": 300721,
+        "recordAndAdministrativeObjectBytes": 1382872
+      },
+      "logicalBytes": 1242980,
+      "logicalStateSha256": "12cd24e764593b65b656eb270f12e8769e4ae68621838a2a39a82c2118a9e024",
+      "recordReorganization": {
+        "converted": 32,
+        "policy": "grouped",
+        "continuation": 31,
+        "reason": "Measured authenticated ranges amortize bounded conversion over the explicit read forecast"
+      },
+      "indexReorganization": {
+        "changed": true,
+        "reason": "minimum modeled physical cost",
+        "entries": 84
+      },
+      "resources": {
+        "current": {
+          "workingBytes": 239172,
+          "snapshots": 0,
+          "pendingOperations": 0,
+          "transactions": 0,
+          "queuedOperations": 0,
+          "queries": 0,
+          "iterators": 0,
+          "writes": 0,
+          "writeBytes": 0
+        },
+        "highWater": {
+          "workingBytes": 22070511,
+          "snapshots": 1,
+          "pendingOperations": 5,
+          "transactions": 1,
+          "queuedOperations": 1,
+          "queries": 2,
+          "iterators": 2,
+          "writes": 64,
+          "writeBytes": 925397
+        }
+      },
+      "physical": {
+        "layouts": {
+          "hits": 1714,
+          "misses": 0,
+          "entries": 3,
+          "bytes": 152848
+        },
+        "recordObservations": [
+          [
+            "rows:name",
+            {
+              "reads": 5,
+              "requests": 8,
+              "bytes": 1783,
+              "decodedBytes": 1716,
+              "cacheHits": 0,
+              "fields": ["name"]
+            }
+          ]
+        ],
+        "observations": {
+          "identity": "f074b536aff36474102efac09a9088fce4f0e5ef7ee4b2379475251f6ea13e00",
+          "entries": [
+            [
+              "primary",
+              {
+                "samples": 10,
+                "pointReads": 10,
+                "rangeRows": 0,
+                "writes": 0,
+                "entryBytes": 128,
+                "keyBytes": 32,
+                "valueBytes": 96,
+                "sizeSamples": 0,
+                "cacheHits": 0,
+                "cacheMisses": 20,
+                "pageReads": 20,
+                "readBytes": 25860
+              }
+            ]
+          ]
+        },
+        "decisions": {
+          "primary": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 4096,
+              "internalBytes": 4096,
+              "targetOccupancy": 0.75
+            },
+            "identity": "996b18fb0262be4fad6243a0903dca825dd31ae8f6d8e5d2396c7995acbe4567",
+            "candidates": [
+              {
+                "identity": "996b18fb0262be4fad6243a0903dca825dd31ae8f6d8e5d2396c7995acbe4567",
+                "score": 23.22243496921574,
+                "readRequests": 256,
+                "writeRequests": 0,
+                "bytes": 763392,
+                "cpuWork": 1124.4332602313627,
+                "memoryBytes": 12096,
+                "fanout": 21,
+                "height": 2,
+                "persistedBytes": 15036
+              },
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 29.940035828888128,
+                "readRequests": 128,
+                "writeRequests": 0,
+                "bytes": 1566720,
+                "cpuWork": 820.4020398256258,
+                "memoryBytes": 24480,
+                "fanout": 87,
+                "height": 1,
+                "persistedBytes": 12240
+              }
+            ],
+            "reason": "minimum modeled physical cost",
+            "reorganize": true
+          },
+          "coordination": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+            "candidates": [
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 23.962809623826264,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 24462,
+                "cpuWork": 12.679700005769249,
+                "memoryBytes": 24462,
+                "fanout": 85,
+                "height": 1,
+                "persistedBytes": 12231
+              }
+            ],
+            "reason": "conservative policy: insufficient workload evidence",
+            "reorganize": false
+          },
+          "rows/group": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+            "candidates": [
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 24.071726145357637,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 24564,
+                "cpuWork": 16.12139186337511,
+                "memoryBytes": 24570,
+                "fanout": 135,
+                "height": 1,
+                "persistedBytes": 12282
+              }
+            ],
+            "reason": "conservative policy: insufficient workload evidence",
+            "reorganize": false
+          }
+        }
+      },
+      "structure": {
+        "indexes": [
+          {
+            "name": "primary",
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 4096,
+              "internalBytes": 4096,
+              "targetOccupancy": 0.75
+            },
+            "valid": true,
+            "height": 2,
+            "nodeCount": 6,
+            "leafCount": 5,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 16.8,
+            "pageBytes": 12786,
+            "byteOccupancy": 0.520263671875
+          },
+          {
+            "name": "rows/group",
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "valid": true,
+            "height": 1,
+            "nodeCount": 1,
+            "leafCount": 1,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 84,
+            "pageBytes": 4082,
+            "byteOccupancy": 0.2491455078125
+          }
+        ]
+      },
+      "persisted": {
+        "coreBytes": 2196484,
+        "objects": 229,
+        "pages": 75,
+        "pageBytes": 336446,
+        "recordAndAdministrativeObjectBytes": 1846329
+      },
+      "driverMetrics": {
+        "reads": 2543,
+        "writes": 348,
+        "deletes": 0,
+        "lists": 0,
+        "bytesRead": 24722496,
+        "bytesWritten": 2434906,
+        "synchronizationWaitMs": 0
+      }
+    },
+    {
+      "backend": "memory",
+      "mode": "apse-grouped",
+      "workloads": [
+        {
+          "name": "point",
+          "samples": 5,
+          "p50Ms": 3.205410000000029,
+          "p95Ms": 3.4473110000000133,
+          "p99Ms": 3.4473110000000133,
+          "operationsPerSecond": 298.6606265541557,
+          "cpuUs": 25077,
+          "logicalResultBytes": 76807,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.9897665577356232,
+          "peakRssBytes": 289308672,
+          "peakHeapBytes": 37422896,
+          "requests": 15,
+          "reads": 15,
+          "writes": 0,
+          "readBytes": 152828,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "range",
+          "samples": 5,
+          "p50Ms": 13.25759000000005,
+          "p95Ms": 14.578960999999936,
+          "p99Ms": 14.578960999999936,
+          "operationsPerSecond": 65.27266021990356,
+          "cpuUs": 98888,
+          "logicalResultBytes": 614540,
+          "logicalInputBytes": 0,
+          "readAmplification": 2.051085364663,
+          "peakRssBytes": 305561600,
+          "peakHeapBytes": 45119856,
+          "requests": 95,
+          "reads": 95,
+          "writes": 0,
+          "readBytes": 1260474,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 80,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1663,
+            "physicalBytesRead": 1236849
+          }
+        },
+        {
+          "name": "projection",
+          "samples": 5,
+          "p50Ms": 4.351333999999952,
+          "p95Ms": 4.463747999999896,
+          "p99Ms": 4.463747999999896,
+          "operationsPerSecond": 267.25794100847986,
+          "cpuUs": 22948,
+          "logicalResultBytes": 165,
+          "logicalInputBytes": 0,
+          "readAmplification": 469.06666666666666,
+          "peakRssBytes": 307396608,
+          "peakHeapBytes": 46741384,
+          "requests": 17,
+          "reads": 17,
+          "writes": 0,
+          "readBytes": 77396,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 3,
+            "fullDocumentReads": 2,
+            "directoryCacheHits": 0,
+            "rangeRequests": 5,
+            "fieldsDecoded": 13,
+            "physicalBytesRead": 53771
+          }
+        },
+        {
+          "name": "join",
+          "samples": 5,
+          "p50Ms": 11.60792600000002,
+          "p95Ms": 13.459308999999962,
+          "p99Ms": 13.459308999999962,
+          "operationsPerSecond": 78.63338448906792,
+          "cpuUs": 91581,
+          "logicalResultBytes": 2728,
+          "logicalInputBytes": 0,
+          "readAmplification": 69.42008797653959,
+          "peakRssBytes": 308576256,
+          "peakHeapBytes": 46016760,
+          "requests": 119,
+          "reads": 119,
+          "writes": 0,
+          "readBytes": 189378,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 50,
+            "fullDocumentReads": 35,
+            "directoryCacheHits": 15,
+            "rangeRequests": 69,
+            "fieldsDecoded": 232,
+            "physicalBytesRead": 165753
+          }
+        },
+        {
+          "name": "aggregate",
+          "samples": 5,
+          "p50Ms": 18.045213999999987,
+          "p95Ms": 20.19949500000007,
+          "p99Ms": 20.19949500000007,
+          "operationsPerSecond": 56.87227057888137,
+          "cpuUs": 122835,
+          "logicalResultBytes": 115,
+          "logicalInputBytes": 0,
+          "readAmplification": 982.5652173913044,
+          "peakRssBytes": 309755904,
+          "peakHeapBytes": 46021040,
+          "requests": 330,
+          "reads": 330,
+          "writes": 0,
+          "readBytes": 112995,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 190,
+            "fullDocumentReads": 130,
+            "directoryCacheHits": 190,
+            "rangeRequests": 190,
+            "fieldsDecoded": 840,
+            "physicalBytesRead": 89370
+          }
+        },
+        {
+          "name": "insert",
+          "samples": 5,
+          "p50Ms": 10.669825999999944,
+          "p95Ms": 11.024142999999981,
+          "p99Ms": 11.024142999999981,
+          "operationsPerSecond": 93.06065667545147,
+          "cpuUs": 78708,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 76924,
+          "writeAmplification": 2.2979824242109093,
+          "peakRssBytes": 311783424,
+          "peakHeapBytes": 48587816,
+          "requests": 55,
+          "reads": 25,
+          "writes": 30,
+          "readBytes": 120360,
+          "writeBytes": 176770,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "update-index",
+          "samples": 5,
+          "p50Ms": 11.152033999999958,
+          "p95Ms": 12.020522000000028,
+          "p99Ms": 12.020522000000028,
+          "operationsPerSecond": 88.75427429490732,
+          "cpuUs": 72304,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 150,
+          "writeAmplification": 1217.6866666666667,
+          "peakRssBytes": 312176640,
+          "peakHeapBytes": 48594208,
+          "requests": 60,
+          "reads": 30,
+          "writes": 30,
+          "readBytes": 204448,
+          "writeBytes": 182653,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "delete",
+          "samples": 5,
+          "p50Ms": 8.452820999999972,
+          "p95Ms": 9.289085999999998,
+          "p99Ms": 9.289085999999998,
+          "operationsPerSecond": 116.09298890524865,
+          "cpuUs": 49084,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 10,
+          "writeAmplification": 10618,
+          "peakRssBytes": 312307712,
+          "peakHeapBytes": 46942320,
+          "requests": 55,
+          "reads": 30,
+          "writes": 25,
+          "readBytes": 206250,
+          "writeBytes": 106180,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "batch",
+          "samples": 5,
+          "p50Ms": 17.624573000000055,
+          "p95Ms": 17.912190999999893,
+          "p99Ms": 17.912190999999893,
+          "operationsPerSecond": 57.89956944490576,
+          "cpuUs": 115744,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 307661,
+          "writeAmplification": 1.395074448825168,
+          "peakRssBytes": 313225216,
+          "peakHeapBytes": 47953936,
+          "requests": 70,
+          "reads": 25,
+          "writes": 45,
+          "readBytes": 138135,
+          "writeBytes": 429210,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "record-reorganization",
+          "samples": 1,
+          "p50Ms": 113.52178800000002,
+          "p95Ms": 113.52178800000002,
+          "p99Ms": 113.52178800000002,
+          "operationsPerSecond": 8.808881692384901,
+          "cpuUs": 159086,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 0,
+          "peakRssBytes": 322662400,
+          "peakHeapBytes": 44387688,
+          "requests": 212,
+          "reads": 148,
+          "writes": 64,
+          "readBytes": 1349056,
+          "writeBytes": 87296,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "index-reorganization",
+          "samples": 1,
+          "p50Ms": 32.20544999999993,
+          "p95Ms": 32.20544999999993,
+          "p99Ms": 32.20544999999993,
+          "operationsPerSecond": 31.050645154779772,
+          "cpuUs": 42793,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 0,
+          "peakRssBytes": 360935424,
+          "peakHeapBytes": 70857352,
+          "requests": 25,
+          "reads": 13,
+          "writes": 12,
+          "readBytes": 44366,
+          "writeBytes": 26360,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "point-after-reorganization",
+          "samples": 5,
+          "p50Ms": 1.8091589999999087,
+          "p95Ms": 1.8486340000001746,
+          "p99Ms": 1.8486340000001746,
+          "operationsPerSecond": 562.3981918673186,
+          "cpuUs": 10482,
+          "logicalResultBytes": 76854,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.4876649231009447,
+          "peakRssBytes": 361066496,
+          "peakHeapBytes": 56794912,
+          "requests": 20,
+          "reads": 20,
+          "writes": 0,
+          "readBytes": 114333,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "projection-after-reorganization",
+          "samples": 5,
+          "p50Ms": 2.1489859999999226,
+          "p95Ms": 2.1984299999999166,
+          "p99Ms": 2.1984299999999166,
+          "operationsPerSecond": 488.50183911171973,
+          "cpuUs": 11319,
+          "logicalResultBytes": 210,
+          "logicalInputBytes": 0,
+          "readAmplification": 185.56190476190477,
+          "peakRssBytes": 361066496,
+          "peakHeapBytes": 62526472,
+          "requests": 23,
+          "reads": 23,
+          "writes": 0,
+          "readBytes": 38968,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 3,
+            "fullDocumentReads": 2,
+            "directoryCacheHits": 0,
+            "rangeRequests": 6,
+            "fieldsDecoded": 15,
+            "physicalBytesRead": 15253
+          }
+        }
+      ],
+      "commonWorkloadsPersisted": {
+        "coreBytes": 1758179,
+        "objects": 182,
+        "pages": 64,
+        "pageBytes": 347249,
+        "recordAndAdministrativeObjectBytes": 1400408
+      },
+      "logicalBytes": 1242980,
+      "logicalStateSha256": "12cd24e764593b65b656eb270f12e8769e4ae68621838a2a39a82c2118a9e024",
+      "recordReorganization": {
+        "converted": 0,
+        "policy": "grouped",
+        "continuation": null,
+        "reason": "Retained current records: insufficient forecast, hysteresis or unamortized maintenance"
+      },
+      "indexReorganization": {
+        "changed": true,
+        "reason": "minimum modeled physical cost",
+        "entries": 84
+      },
+      "resources": {
+        "current": {
+          "workingBytes": 1100484,
+          "snapshots": 0,
+          "pendingOperations": 0,
+          "transactions": 0,
+          "queuedOperations": 0,
+          "queries": 0,
+          "iterators": 0,
+          "writes": 0,
+          "writeBytes": 0
+        },
+        "highWater": {
+          "workingBytes": 20338464,
+          "snapshots": 1,
+          "pendingOperations": 5,
+          "transactions": 1,
+          "queuedOperations": 1,
+          "queries": 2,
+          "iterators": 2,
+          "writes": 64,
+          "writeBytes": 937365
+        }
+      },
+      "physical": {
+        "layouts": {
+          "hits": 1374,
+          "misses": 0,
+          "entries": 3,
+          "bytes": 152848
+        },
+        "recordObservations": [
+          [
+            "rows:name",
+            {
+              "reads": 5,
+              "requests": 8,
+              "bytes": 1783,
+              "decodedBytes": 1716,
+              "cacheHits": 0,
+              "fields": ["name"]
+            }
+          ]
+        ],
+        "observations": {
+          "identity": "9f6e1c9dd86f94ca4abc8e530ba4ebff2ad44bc115aa55150b3a4806e8122c85",
+          "entries": [
+            [
+              "primary",
+              {
+                "samples": 10,
+                "pointReads": 10,
+                "rangeRows": 0,
+                "writes": 0,
+                "entryBytes": 128,
+                "keyBytes": 32,
+                "valueBytes": 96,
+                "sizeSamples": 0,
+                "cacheHits": 0,
+                "cacheMisses": 20,
+                "pageReads": 20,
+                "readBytes": 26940
+              }
+            ]
+          ]
+        },
+        "decisions": {
+          "primary": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 4096,
+              "internalBytes": 4096,
+              "targetOccupancy": 0.75
+            },
+            "identity": "996b18fb0262be4fad6243a0903dca825dd31ae8f6d8e5d2396c7995acbe4567",
+            "candidates": [
+              {
+                "identity": "996b18fb0262be4fad6243a0903dca825dd31ae8f6d8e5d2396c7995acbe4567",
+                "score": 38.25574506162148,
+                "readRequests": 513.8796296296297,
+                "writeRequests": 70,
+                "bytes": 1761116.2592592593,
+                "cpuWork": 4320.589167394985,
+                "memoryBytes": 12160,
+                "fanout": 28,
+                "height": 2,
+                "persistedBytes": 18196
+              },
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 75.80864371397195,
+                "readRequests": 504.4722222222223,
+                "writeRequests": 70,
+                "bytes": 6991538.314814815,
+                "cpuWork": 6164.589167394985,
+                "memoryBytes": 48792,
+                "fanout": 114,
+                "height": 2,
+                "persistedBytes": 36518
+              }
+            ],
+            "reason": "minimum modeled physical cost",
+            "reorganize": true
+          },
+          "coordination": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+            "candidates": [
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 23.962809623826264,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 24462,
+                "cpuWork": 12.679700005769249,
+                "memoryBytes": 24462,
+                "fanout": 85,
+                "height": 1,
+                "persistedBytes": 12231
+              }
+            ],
+            "reason": "conservative policy: insufficient workload evidence",
+            "reorganize": false
+          },
+          "rows/group": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+            "candidates": [
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 24.071726145357637,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 24564,
+                "cpuWork": 16.12139186337511,
+                "memoryBytes": 24570,
+                "fanout": 135,
+                "height": 1,
+                "persistedBytes": 12282
+              }
+            ],
+            "reason": "conservative policy: insufficient workload evidence",
+            "reorganize": false
+          }
+        }
+      },
+      "structure": {
+        "indexes": [
+          {
+            "name": "primary",
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 4096,
+              "internalBytes": 4096,
+              "targetOccupancy": 0.75
+            },
+            "valid": true,
+            "height": 2,
+            "nodeCount": 7,
+            "leafCount": 6,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 14,
+            "pageBytes": 14608,
+            "byteOccupancy": 0.5094866071428571
+          },
+          {
+            "name": "rows/group",
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "valid": true,
+            "height": 1,
+            "nodeCount": 1,
+            "leafCount": 1,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 84,
+            "pageBytes": 4082,
+            "byteOccupancy": 0.2491455078125
+          }
+        ]
+      },
+      "persisted": {
+        "coreBytes": 1782542,
+        "objects": 195,
+        "pages": 74,
+        "pageBytes": 368660,
+        "recordAndAdministrativeObjectBytes": 1400408
+      },
+      "driverMetrics": {
+        "reads": 2501,
+        "writes": 280,
+        "deletes": 0,
+        "lists": 0,
+        "bytesRead": 19161734,
+        "bytesWritten": 1971198,
+        "synchronizationWaitMs": 0
+      }
+    },
+    {
+      "backend": "memory",
+      "mode": "apse-selective",
+      "workloads": [
+        {
+          "name": "point",
+          "samples": 5,
+          "p50Ms": 3.6924080000000004,
+          "p95Ms": 4.050721000000067,
+          "p99Ms": 4.050721000000067,
+          "operationsPerSecond": 262.4870744802339,
+          "cpuUs": 30322,
+          "logicalResultBytes": 76807,
+          "logicalInputBytes": 0,
+          "readAmplification": 2.0205970809952216,
+          "peakRssBytes": 295202816,
+          "peakHeapBytes": 42042736,
+          "requests": 15,
+          "reads": 15,
+          "writes": 0,
+          "readBytes": 155196,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "range",
+          "samples": 5,
+          "p50Ms": 13.240898000000016,
+          "p95Ms": 14.90906700000005,
+          "p99Ms": 14.90906700000005,
+          "operationsPerSecond": 64.46209648709805,
+          "cpuUs": 101723,
+          "logicalResultBytes": 614540,
+          "logicalInputBytes": 0,
+          "readAmplification": 2.112685911413415,
+          "peakRssBytes": 309620736,
+          "peakHeapBytes": 46446456,
+          "requests": 95,
+          "reads": 95,
+          "writes": 0,
+          "readBytes": 1298330,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 80,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1663,
+            "physicalBytesRead": 1274705
+          }
+        },
+        {
+          "name": "projection",
+          "samples": 5,
+          "p50Ms": 3.393999000000008,
+          "p95Ms": 3.582448999999997,
+          "p99Ms": 3.582448999999997,
+          "operationsPerSecond": 312.4083081615552,
+          "cpuUs": 20165,
+          "logicalResultBytes": 165,
+          "logicalInputBytes": 0,
+          "readAmplification": 482.8484848484849,
+          "peakRssBytes": 310145024,
+          "peakHeapBytes": 41807808,
+          "requests": 17,
+          "reads": 17,
+          "writes": 0,
+          "readBytes": 79670,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 3,
+            "fullDocumentReads": 2,
+            "directoryCacheHits": 0,
+            "rangeRequests": 5,
+            "fieldsDecoded": 13,
+            "physicalBytesRead": 56045
+          }
+        },
+        {
+          "name": "join",
+          "samples": 5,
+          "p50Ms": 10.888985000000048,
+          "p95Ms": 12.387671000000068,
+          "p99Ms": 12.387671000000068,
+          "operationsPerSecond": 80.76268271729124,
+          "cpuUs": 90847,
+          "logicalResultBytes": 2728,
+          "logicalInputBytes": 0,
+          "readAmplification": 55.36180351906158,
+          "peakRssBytes": 312373248,
+          "peakHeapBytes": 42415992,
+          "requests": 127,
+          "reads": 127,
+          "writes": 0,
+          "readBytes": 151027,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 50,
+            "fullDocumentReads": 35,
+            "directoryCacheHits": 9,
+            "rangeRequests": 77,
+            "fieldsDecoded": 232,
+            "physicalBytesRead": 127402
+          }
+        },
+        {
+          "name": "aggregate",
+          "samples": 5,
+          "p50Ms": 20.089120999999977,
+          "p95Ms": 21.511371999999938,
+          "p99Ms": 21.511371999999938,
+          "operationsPerSecond": 48.52142552338197,
+          "cpuUs": 143115,
+          "logicalResultBytes": 115,
+          "logicalInputBytes": 0,
+          "readAmplification": 2652.5304347826086,
+          "peakRssBytes": 313421824,
+          "peakHeapBytes": 45393152,
+          "requests": 496,
+          "reads": 496,
+          "writes": 0,
+          "readBytes": 305041,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 190,
+            "fullDocumentReads": 130,
+            "directoryCacheHits": 24,
+            "rangeRequests": 356,
+            "fieldsDecoded": 840,
+            "physicalBytesRead": 281416
+          }
+        },
+        {
+          "name": "insert",
+          "samples": 5,
+          "p50Ms": 12.046171000000072,
+          "p95Ms": 12.629350000000045,
+          "p99Ms": 12.629350000000045,
+          "operationsPerSecond": 87.52667200275903,
+          "cpuUs": 80131,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 76924,
+          "writeAmplification": 2.3291820498154023,
+          "peakRssBytes": 314863616,
+          "peakHeapBytes": 45196808,
+          "requests": 55,
+          "reads": 25,
+          "writes": 30,
+          "readBytes": 120360,
+          "writeBytes": 179170,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "update-index",
+          "samples": 5,
+          "p50Ms": 11.136225999999965,
+          "p95Ms": 11.94688199999996,
+          "p99Ms": 11.94688199999996,
+          "operationsPerSecond": 89.65338763125024,
+          "cpuUs": 70048,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 150,
+          "writeAmplification": 1234.1133333333332,
+          "peakRssBytes": 315518976,
+          "peakHeapBytes": 50670776,
+          "requests": 60,
+          "reads": 30,
+          "writes": 30,
+          "readBytes": 206816,
+          "writeBytes": 185117,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "delete",
+          "samples": 5,
+          "p50Ms": 8.479251999999974,
+          "p95Ms": 9.555731999999807,
+          "p99Ms": 9.555731999999807,
+          "operationsPerSecond": 113.97516517622903,
+          "cpuUs": 50056,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 10,
+          "writeAmplification": 10618,
+          "peakRssBytes": 315781120,
+          "peakHeapBytes": 50801920,
+          "requests": 55,
+          "reads": 30,
+          "writes": 25,
+          "readBytes": 208650,
+          "writeBytes": 106180,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "batch",
+          "samples": 5,
+          "p50Ms": 18.076344000000063,
+          "p95Ms": 19.06624099999999,
+          "p99Ms": 19.06624099999999,
+          "operationsPerSecond": 55.85201619578892,
+          "cpuUs": 115528,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 307661,
+          "writeAmplification": 1.4257575708328323,
+          "peakRssBytes": 316698624,
+          "peakHeapBytes": 51293376,
+          "requests": 70,
+          "reads": 25,
+          "writes": 45,
+          "readBytes": 138135,
+          "writeBytes": 438650,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "record-reorganization",
+          "samples": 1,
+          "p50Ms": 221.78591099999994,
+          "p95Ms": 221.78591099999994,
+          "p99Ms": 221.78591099999994,
+          "operationsPerSecond": 4.5088526836134335,
+          "cpuUs": 300836,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 0,
+          "peakRssBytes": 351039488,
+          "peakHeapBytes": 48154128,
+          "requests": 316,
+          "reads": 183,
+          "writes": 133,
+          "readBytes": 1442305,
+          "writeBytes": 617952,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "index-reorganization",
+          "samples": 1,
+          "p50Ms": 30.317105999999967,
+          "p95Ms": 30.317105999999967,
+          "p99Ms": 30.317105999999967,
+          "operationsPerSecond": 32.984678682721274,
+          "cpuUs": 41841,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 0,
+          "peakRssBytes": 370962432,
+          "peakHeapBytes": 74630896,
+          "requests": 25,
+          "reads": 13,
+          "writes": 12,
+          "readBytes": 44577,
+          "writeBytes": 26542,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "point-after-reorganization",
+          "samples": 5,
+          "p50Ms": 1.894350999999915,
+          "p95Ms": 1.977098000000069,
+          "p99Ms": 1.977098000000069,
+          "operationsPerSecond": 527.0334981437207,
+          "cpuUs": 13630,
+          "logicalResultBytes": 76854,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.4895516173523824,
+          "peakRssBytes": 370962432,
+          "peakHeapBytes": 60564984,
+          "requests": 20,
+          "reads": 20,
+          "writes": 0,
+          "readBytes": 114478,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "projection-after-reorganization",
+          "samples": 5,
+          "p50Ms": 2.002717000000075,
+          "p95Ms": 2.0032780000001367,
+          "p99Ms": 2.0032780000001367,
+          "operationsPerSecond": 476.97908160539953,
+          "cpuUs": 10561,
+          "logicalResultBytes": 210,
+          "logicalInputBytes": 0,
+          "readAmplification": 186.25238095238095,
+          "peakRssBytes": 371093504,
+          "peakHeapBytes": 66362528,
+          "requests": 23,
+          "reads": 23,
+          "writes": 0,
+          "readBytes": 39113,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 3,
+            "fullDocumentReads": 2,
+            "directoryCacheHits": 0,
+            "rangeRequests": 6,
+            "fieldsDecoded": 15,
+            "physicalBytesRead": 15253
+          }
+        }
+      ],
+      "commonWorkloadsPersisted": {
+        "coreBytes": 1803043,
+        "objects": 182,
+        "pages": 64,
+        "pageBytes": 347249,
+        "recordAndAdministrativeObjectBytes": 1445272
+      },
+      "logicalBytes": 1242980,
+      "logicalStateSha256": "12cd24e764593b65b656eb270f12e8769e4ae68621838a2a39a82c2118a9e024",
+      "recordReorganization": {
+        "converted": 32,
+        "policy": "grouped",
+        "continuation": 31,
+        "reason": "Measured authenticated ranges amortize bounded conversion over the explicit read forecast"
+      },
+      "indexReorganization": {
+        "changed": true,
+        "reason": "minimum modeled physical cost",
+        "entries": 84
+      },
+      "resources": {
+        "current": {
+          "workingBytes": 1216832,
+          "snapshots": 0,
+          "pendingOperations": 0,
+          "transactions": 0,
+          "queuedOperations": 0,
+          "queries": 0,
+          "iterators": 0,
+          "writes": 0,
+          "writeBytes": 0
+        },
+        "highWater": {
+          "workingBytes": 23333135,
+          "snapshots": 1,
+          "pendingOperations": 5,
+          "transactions": 1,
+          "queuedOperations": 1,
+          "queries": 2,
+          "iterators": 2,
+          "writes": 64,
+          "writeBytes": 967925
+        }
+      },
+      "physical": {
+        "layouts": {
+          "hits": 1471,
+          "misses": 0,
+          "entries": 3,
+          "bytes": 152848
+        },
+        "recordObservations": [
+          [
+            "rows:name",
+            {
+              "reads": 5,
+              "requests": 8,
+              "bytes": 1783,
+              "decodedBytes": 1716,
+              "cacheHits": 0,
+              "fields": ["name"]
+            }
+          ]
+        ],
+        "observations": {
+          "identity": "a933922ffced4a722449f675f57429740848e67f4eee12b76cb835585c0157b3",
+          "entries": [
+            [
+              "primary",
+              {
+                "samples": 10,
+                "pointReads": 10,
+                "rangeRows": 0,
+                "writes": 0,
+                "entryBytes": 128,
+                "keyBytes": 32,
+                "valueBytes": 96,
+                "sizeSamples": 0,
+                "cacheHits": 0,
+                "cacheMisses": 20,
+                "pageReads": 20,
+                "readBytes": 26940
+              }
+            ]
+          ]
+        },
+        "decisions": {
+          "primary": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 4096,
+              "internalBytes": 4096,
+              "targetOccupancy": 0.75
+            },
+            "identity": "996b18fb0262be4fad6243a0903dca825dd31ae8f6d8e5d2396c7995acbe4567",
+            "candidates": [
+              {
+                "identity": "996b18fb0262be4fad6243a0903dca825dd31ae8f6d8e5d2396c7995acbe4567",
+                "score": 23.248245810629058,
+                "readRequests": 256,
+                "writeRequests": 0,
+                "bytes": 768000,
+                "cpuWork": 1087.4694434415578,
+                "memoryBytes": 12160,
+                "fanout": 20,
+                "height": 2,
+                "persistedBytes": 18160
+              },
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 60.01033736336343,
+                "readRequests": 256,
+                "writeRequests": 0,
+                "bytes": 3128832,
+                "cpuWork": 1599.4694434415578,
+                "memoryBytes": 49136,
+                "fanout": 83,
+                "height": 2,
+                "persistedBytes": 36604
+              }
+            ],
+            "reason": "minimum modeled physical cost",
+            "reorganize": true
+          },
+          "coordination": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+            "candidates": [
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 23.962809623826264,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 24462,
+                "cpuWork": 12.679700005769249,
+                "memoryBytes": 24462,
+                "fanout": 85,
+                "height": 1,
+                "persistedBytes": 12231
+              }
+            ],
+            "reason": "conservative policy: insufficient workload evidence",
+            "reorganize": false
+          },
+          "rows/group": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+            "candidates": [
+              {
+                "identity": "ccbfc2cb30fddb7effabe70a474b2f8e34ce02221ea07aee7169ce95180c3cf0",
+                "score": 24.071726145357637,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 24564,
+                "cpuWork": 16.12139186337511,
+                "memoryBytes": 24570,
+                "fanout": 135,
+                "height": 1,
+                "persistedBytes": 12282
+              }
+            ],
+            "reason": "conservative policy: insufficient workload evidence",
+            "reorganize": false
+          }
+        }
+      },
+      "structure": {
+        "indexes": [
+          {
+            "name": "primary",
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 4096,
+              "internalBytes": 4096,
+              "targetOccupancy": 0.75
+            },
+            "valid": true,
+            "height": 2,
+            "nodeCount": 7,
+            "leafCount": 6,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 14,
+            "pageBytes": 14608,
+            "byteOccupancy": 0.5094866071428571
+          },
+          {
+            "name": "rows/group",
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 262144,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "valid": true,
+            "height": 1,
+            "nodeCount": 1,
+            "leafCount": 1,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 84,
+            "pageBytes": 4082,
+            "byteOccupancy": 0.2491455078125
+          }
+        ]
+      },
+      "persisted": {
+        "coreBytes": 2308478,
+        "objects": 230,
+        "pages": 76,
+        "pageBytes": 386040,
+        "recordAndAdministrativeObjectBytes": 1908729
+      },
+      "driverMetrics": {
+        "reads": 2747,
+        "writes": 349,
+        "deletes": 0,
+        "lists": 0,
+        "bytesRead": 20184793,
+        "bytesWritten": 2546900,
+        "synchronizationWaitMs": 0
+      }
+    },
+    {
+      "backend": "memory",
+      "mode": "apse-adaptive",
+      "workloads": [
+        {
+          "name": "point",
+          "samples": 5,
+          "p50Ms": 4.088492999999971,
+          "p95Ms": 4.195696999999996,
+          "p99Ms": 4.195696999999996,
+          "operationsPerSecond": 245.4760603154312,
+          "cpuUs": 30656,
+          "logicalResultBytes": 76807,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.8443631439842723,
+          "peakRssBytes": 290779136,
+          "peakHeapBytes": 43705392,
+          "requests": 15,
+          "reads": 15,
+          "writes": 0,
+          "readBytes": 141660,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "range",
+          "samples": 5,
+          "p50Ms": 13.78747999999996,
+          "p95Ms": 15.864598,
+          "p99Ms": 15.864598,
+          "operationsPerSecond": 69.10339901514669,
+          "cpuUs": 95018,
+          "logicalResultBytes": 614540,
+          "logicalInputBytes": 0,
+          "readAmplification": 2.0102613336804764,
+          "peakRssBytes": 302051328,
+          "peakHeapBytes": 45937224,
+          "requests": 95,
+          "reads": 95,
+          "writes": 0,
+          "readBytes": 1235386,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 80,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1663,
+            "physicalBytesRead": 1211761
+          }
+        },
+        {
+          "name": "projection",
+          "samples": 5,
+          "p50Ms": 3.349644000000012,
+          "p95Ms": 3.405309999999986,
+          "p99Ms": 3.405309999999986,
+          "operationsPerSecond": 302.8225667495136,
+          "cpuUs": 18991,
+          "logicalResultBytes": 165,
+          "logicalInputBytes": 0,
+          "readAmplification": 858.5454545454545,
+          "peakRssBytes": 302051328,
+          "peakHeapBytes": 40379648,
+          "requests": 15,
+          "reads": 15,
+          "writes": 0,
+          "readBytes": 141660,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 5,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 104,
+            "physicalBytesRead": 118035
+          }
+        },
+        {
+          "name": "join",
+          "samples": 5,
+          "p50Ms": 13.340658000000076,
+          "p95Ms": 18.258606999999984,
+          "p99Ms": 18.258606999999984,
+          "operationsPerSecond": 64.548148245305,
+          "cpuUs": 104302,
+          "logicalResultBytes": 2728,
+          "logicalInputBytes": 0,
+          "readAmplification": 480.78115835777123,
+          "peakRssBytes": 304148480,
+          "peakHeapBytes": 42037128,
+          "requests": 100,
+          "reads": 100,
+          "writes": 0,
+          "readBytes": 1311571,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 85,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 1767,
+            "physicalBytesRead": 1287946
+          }
+        },
+        {
+          "name": "aggregate",
+          "samples": 5,
+          "p50Ms": 21.05330200000003,
+          "p95Ms": 23.999473999999964,
+          "p99Ms": 23.999473999999964,
+          "operationsPerSecond": 40.47812272829183,
+          "cpuUs": 169762,
+          "logicalResultBytes": 115,
+          "logicalInputBytes": 0,
+          "readAmplification": 40804,
+          "peakRssBytes": 306114560,
+          "peakHeapBytes": 42850032,
+          "requests": 330,
+          "reads": 330,
+          "writes": 0,
+          "readBytes": 4692460,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 320,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 6710,
+            "physicalBytesRead": 4668835
+          }
+        },
+        {
+          "name": "insert",
+          "samples": 5,
+          "p50Ms": 11.04400099999998,
+          "p95Ms": 11.541671999999949,
+          "p99Ms": 11.541671999999949,
+          "operationsPerSecond": 93.52800076827661,
+          "cpuUs": 75908,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 76924,
+          "writeAmplification": 2.1465602412771045,
+          "peakRssBytes": 306507776,
+          "peakHeapBytes": 48068304,
+          "requests": 55,
+          "reads": 25,
+          "writes": 30,
+          "readBytes": 109800,
+          "writeBytes": 165122,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "update-index",
+          "samples": 5,
+          "p50Ms": 10.351369999999974,
+          "p95Ms": 11.618665999999962,
+          "p99Ms": 11.618665999999962,
+          "operationsPerSecond": 93.59616534264332,
+          "cpuUs": 64571,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 150,
+          "writeAmplification": 1137.9,
+          "peakRssBytes": 306769920,
+          "peakHeapBytes": 46858312,
+          "requests": 60,
+          "reads": 30,
+          "writes": 30,
+          "readBytes": 192480,
+          "writeBytes": 170685,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "delete",
+          "samples": 5,
+          "p50Ms": 7.986992999999984,
+          "p95Ms": 9.264006999999992,
+          "p99Ms": 9.264006999999992,
+          "operationsPerSecond": 118.14643461352182,
+          "cpuUs": 52989,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 10,
+          "writeAmplification": 9562,
+          "peakRssBytes": 307163136,
+          "peakHeapBytes": 46991192,
+          "requests": 55,
+          "reads": 30,
+          "writes": 25,
+          "readBytes": 194602,
+          "writeBytes": 95620,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "batch",
+          "samples": 5,
+          "p50Ms": 15.462392000000136,
+          "p95Ms": 16.957652000000053,
+          "p99Ms": 16.957652000000053,
+          "operationsPerSecond": 61.82451386240982,
+          "cpuUs": 108478,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 307661,
+          "writeAmplification": 1.3434851996190613,
+          "peakRssBytes": 308604928,
+          "peakHeapBytes": 47653536,
+          "requests": 70,
+          "reads": 25,
+          "writes": 45,
+          "readBytes": 126615,
+          "writeBytes": 413338,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "record-reorganization",
+          "samples": 1,
+          "p50Ms": 209.58904300000017,
+          "p95Ms": 209.58904300000017,
+          "p99Ms": 209.58904300000017,
+          "operationsPerSecond": 4.77124178671878,
+          "cpuUs": 274125,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 0,
+          "peakRssBytes": 321318912,
+          "peakHeapBytes": 44485920,
+          "requests": 316,
+          "reads": 183,
+          "writes": 133,
+          "readBytes": 1383841,
+          "writeBytes": 630784,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "index-reorganization",
+          "samples": 1,
+          "p50Ms": 30.569074,
+          "p95Ms": 30.569074,
+          "p99Ms": 30.569074,
+          "operationsPerSecond": 32.71279987087604,
+          "cpuUs": 40108,
+          "logicalResultBytes": 0,
+          "logicalInputBytes": 0,
+          "peakRssBytes": 358674432,
+          "peakHeapBytes": 69190672,
+          "requests": 23,
+          "reads": 12,
+          "writes": 11,
+          "readBytes": 41511,
+          "writeBytes": 25140,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "point-after-reorganization",
+          "samples": 5,
+          "p50Ms": 1.7866149999999834,
+          "p95Ms": 1.9908140000000003,
+          "p99Ms": 1.9908140000000003,
+          "operationsPerSecond": 539.851748072352,
+          "cpuUs": 12212,
+          "logicalResultBytes": 76854,
+          "logicalInputBytes": 0,
+          "readAmplification": 1.514586098316288,
+          "peakRssBytes": 358936576,
+          "peakHeapBytes": 55464416,
+          "requests": 20,
+          "reads": 20,
+          "writes": 0,
+          "readBytes": 116402,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 0,
+            "fullDocumentReads": 0,
+            "directoryCacheHits": 0,
+            "rangeRequests": 0,
+            "fieldsDecoded": 0,
+            "physicalBytesRead": 0
+          }
+        },
+        {
+          "name": "projection-after-reorganization",
+          "samples": 5,
+          "p50Ms": 2.378944000000047,
+          "p95Ms": 2.9075920000000224,
+          "p99Ms": 2.9075920000000224,
+          "operationsPerSecond": 389.53293832095926,
+          "cpuUs": 18737,
+          "logicalResultBytes": 210,
+          "logicalInputBytes": 0,
+          "readAmplification": 194.64761904761906,
+          "peakRssBytes": 359067648,
+          "peakHeapBytes": 61355096,
+          "requests": 23,
+          "reads": 23,
+          "writes": 0,
+          "readBytes": 40876,
+          "writeBytes": 0,
+          "metrics": {
+            "projectedDocumentReads": 3,
+            "fullDocumentReads": 2,
+            "directoryCacheHits": 0,
+            "rangeRequests": 6,
+            "fieldsDecoded": 15,
+            "physicalBytesRead": 17016
+          }
+        }
+      ],
+      "commonWorkloadsPersisted": {
+        "coreBytes": 1694115,
+        "objects": 182,
+        "pages": 64,
+        "pageBytes": 300721,
+        "recordAndAdministrativeObjectBytes": 1382872
+      },
+      "logicalBytes": 1242980,
+      "logicalStateSha256": "12cd24e764593b65b656eb270f12e8769e4ae68621838a2a39a82c2118a9e024",
+      "recordReorganization": {
+        "converted": 32,
+        "policy": "selective",
+        "continuation": 31,
+        "reason": "Measured authenticated ranges amortize bounded conversion over the explicit read forecast"
+      },
+      "indexReorganization": {
+        "changed": true,
+        "reason": "minimum modeled physical cost",
+        "entries": 84
+      },
+      "resources": {
+        "current": {
+          "workingBytes": 256836,
+          "snapshots": 0,
+          "pendingOperations": 0,
+          "transactions": 0,
+          "queuedOperations": 0,
+          "queries": 0,
+          "iterators": 0,
+          "writes": 0,
+          "writeBytes": 0
+        },
+        "highWater": {
+          "workingBytes": 22331439,
+          "snapshots": 1,
+          "pendingOperations": 5,
+          "transactions": 1,
+          "queuedOperations": 1,
+          "queries": 2,
+          "iterators": 2,
+          "writes": 64,
+          "writeBytes": 925397
+        }
+      },
+      "physical": {
+        "layouts": {
+          "hits": 1714,
+          "misses": 0,
+          "entries": 3,
+          "bytes": 152848
+        },
+        "recordObservations": [
+          [
+            "rows:name",
+            {
+              "reads": 5,
+              "requests": 8,
+              "bytes": 4086,
+              "decodedBytes": 1716,
+              "cacheHits": 0,
+              "fields": ["name"]
+            }
+          ]
+        ],
+        "observations": {
+          "identity": "06ac6d46708bdc27c2693ef108b3ba2fb0be5aba10e2a3b1e18689abcfce119c",
+          "entries": [
+            [
+              "primary",
+              {
+                "samples": 10,
+                "pointReads": 10,
+                "rangeRows": 0,
+                "writes": 0,
+                "entryBytes": 128,
+                "keyBytes": 32,
+                "valueBytes": 96,
+                "sizeSamples": 0,
+                "cacheHits": 0,
+                "cacheMisses": 20,
+                "pageReads": 20,
+                "readBytes": 25860
+              }
+            ]
+          ]
+        },
+        "decisions": {
+          "primary": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 65536,
+              "leafBytes": 4096,
+              "internalBytes": 4096,
+              "targetOccupancy": 0.75
+            },
+            "identity": "a8a1f59db181a394b0f7fbb505d4aef7be240000ce8f61d123d4cb6442ac6cb7",
+            "candidates": [
+              {
+                "identity": "a8a1f59db181a394b0f7fbb505d4aef7be240000ce8f61d123d4cb6442ac6cb7",
+                "score": 23.22243496921574,
+                "readRequests": 256,
+                "writeRequests": 0,
+                "bytes": 763392,
+                "cpuWork": 1124.4332602313627,
+                "memoryBytes": 12096,
+                "fanout": 21,
+                "height": 2,
+                "persistedBytes": 15036
+              },
+              {
+                "identity": "d759c888968cd736d68047d97ef0a873520125d8436bce44cfb15a418117a2f2",
+                "score": 29.940035828888128,
+                "readRequests": 128,
+                "writeRequests": 0,
+                "bytes": 1566720,
+                "cpuWork": 820.4020398256258,
+                "memoryBytes": 24480,
+                "fanout": 87,
+                "height": 1,
+                "persistedBytes": 12240
+              }
+            ],
+            "reason": "minimum modeled physical cost",
+            "reorganize": true
+          },
+          "coordination": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 65536,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "identity": "d759c888968cd736d68047d97ef0a873520125d8436bce44cfb15a418117a2f2",
+            "candidates": [
+              {
+                "identity": "a8a1f59db181a394b0f7fbb505d4aef7be240000ce8f61d123d4cb6442ac6cb7",
+                "score": 5.967441368244218,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 6040,
+                "cpuWork": 8.643856189774725,
+                "memoryBytes": 6040,
+                "fanout": 21,
+                "height": 1,
+                "persistedBytes": 3020
+              },
+              {
+                "identity": "d759c888968cd736d68047d97ef0a873520125d8436bce44cfb15a418117a2f2",
+                "score": 23.962809623826264,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 24462,
+                "cpuWork": 12.679700005769249,
+                "memoryBytes": 24462,
+                "fanout": 85,
+                "height": 1,
+                "persistedBytes": 12231
+              },
+              {
+                "identity": "9151af04405898fbcfcfa3778be5481cfae1eb23b2a0121421ca2357b0bf65a7",
+                "score": 95.93605441270054,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 98150,
+                "cpuWork": 16.688591815831632,
+                "memoryBytes": 98154,
+                "fanout": 342,
+                "height": 1,
+                "persistedBytes": 49075
+              }
+            ],
+            "reason": "conservative policy: insufficient workload evidence",
+            "reorganize": false
+          },
+          "rows/group": {
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 65536,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "identity": "d759c888968cd736d68047d97ef0a873520125d8436bce44cfb15a418117a2f2",
+            "candidates": [
+              {
+                "identity": "a8a1f59db181a394b0f7fbb505d4aef7be240000ce8f61d123d4cb6442ac6cb7",
+                "score": 6.002138207641793,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 6072,
+                "cpuWork": 12.088788238716907,
+                "memoryBytes": 6072,
+                "fanout": 33,
+                "height": 1,
+                "persistedBytes": 3036
+              },
+              {
+                "identity": "d759c888968cd736d68047d97ef0a873520125d8436bce44cfb15a418117a2f2",
+                "score": 24.071726145357637,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 24564,
+                "cpuWork": 16.12139186337511,
+                "memoryBytes": 24570,
+                "fanout": 135,
+                "height": 1,
+                "persistedBytes": 12282
+              },
+              {
+                "identity": "9151af04405898fbcfcfa3778be5481cfae1eb23b2a0121421ca2357b0bf65a7",
+                "score": 96.06254040584042,
+                "readRequests": 1,
+                "writeRequests": 1,
+                "bytes": 98256,
+                "cpuWork": 20.12139186337511,
+                "memoryBytes": 98280,
+                "fanout": 540,
+                "height": 1,
+                "persistedBytes": 49128
+              }
+            ],
+            "reason": "conservative policy: insufficient workload evidence",
+            "reorganize": false
+          }
+        }
+      },
+      "structure": {
+        "indexes": [
+          {
+            "name": "primary",
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 65536,
+              "leafBytes": 4096,
+              "internalBytes": 4096,
+              "targetOccupancy": 0.75
+            },
+            "valid": true,
+            "height": 2,
+            "nodeCount": 6,
+            "leafCount": 5,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 16.8,
+            "pageBytes": 12786,
+            "byteOccupancy": 0.520263671875
+          },
+          {
+            "name": "rows/group",
+            "policy": {
+              "maxKeys": 4096,
+              "maxNodeBytes": 65536,
+              "leafBytes": 16384,
+              "internalBytes": 16384,
+              "targetOccupancy": 0.75
+            },
+            "valid": true,
+            "height": 1,
+            "nodeCount": 1,
+            "leafCount": 1,
+            "entryCount": 84,
+            "errors": [],
+            "averageLeafEntries": 84,
+            "pageBytes": 4082,
+            "byteOccupancy": 0.2491455078125
+          }
+        ]
+      },
+      "persisted": {
+        "coreBytes": 2210980,
+        "objects": 229,
+        "pages": 75,
+        "pageBytes": 336446,
+        "recordAndAdministrativeObjectBytes": 1860825
+      },
+      "driverMetrics": {
+        "reads": 2543,
+        "writes": 348,
+        "deletes": 0,
+        "lists": 0,
+        "bytesRead": 24814239,
+        "bytesWritten": 2449402,
+        "synchronizationWaitMs": 0
+      }
+    }
+  ],
+  "processIsolation": "one fresh Node process per backend and physical mode"
+}

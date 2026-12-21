@@ -39,7 +39,7 @@ export type { ReachabilityScanner } from "./gc/reachability-scanner.js";
 
 export { BPlusTree } from "./indexes/bptree/bptree.js";
 
-export type { BPlusTreeOptions } from "./indexes/bptree/bptree.js";
+export type { BPlusTreeOptions } from "./indexes/bptree/bptree-node.js";
 
 export { BPlusTreeNodeStore } from "./indexes/bptree/bptree-node-store.js";
 export { BPlusTreeNodeCache } from "./indexes/bptree/bptree-node-cache.js";
@@ -97,9 +97,8 @@ export {
   parseRecordKey,
   indexId,
   encodeDocument,
-  decodeDocument,
   indexedValue,
-} from "./catalog/collection-schema.js";
+} from "./catalog/collection-schema-model.js";
 
 export type {
   IndexScalar,
@@ -114,7 +113,7 @@ export type {
   DocumentRecord,
   ReferentialAction,
   ForeignKeyDefinition,
-} from "./catalog/collection-schema.js";
+} from "./catalog/collection-schema-model.js";
 
 export type { CollectionRow } from "./database/duraxis-database.js";
 
@@ -255,7 +254,7 @@ export type {
   DefaultExpression,
   GeneratedStrategy,
 } from "./generation/generated-value.js";
-export { primaryColumn, primaryType } from "./catalog/collection-schema.js";
+export { primaryColumn, primaryType } from "./catalog/collection-schema-model.js";
 
 export { primaryIdentity, decodePrimaryIdentity } from "./generation/primary-key.js";
 
@@ -305,3 +304,5 @@ export type {
 } from "./query/model/relational.js";
 
 export { verifyOfflineRecovery } from "./recovery/offline-recovery.js";
+
+export { decodeDocument } from "./physical/codecs/json/json-codec.js";

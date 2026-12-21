@@ -5,7 +5,7 @@ import {
   type CollectionDefinition,
   type DocumentRecord,
   type IndexScalar,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import { compareIndexScalars } from "../../indexes/index-key.js";
 import type { QueryOrder, QueryPredicate } from "../model/query.js";
 

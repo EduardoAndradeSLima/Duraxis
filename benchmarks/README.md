@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Benchmarks
 
 ## Storage-aware optimizer
@@ -120,13 +126,13 @@ four concurrent projections, bounded analysis, relevant mutations and JSON/segme
 Choose `BENCH_DRIVER=memory|disk|s3-fixture`, `BENCH_REPEATS` and `BENCH_OUTPUT`. The SDK fixture
 is local. Analyses and per-record writes are measured separately from controlled query samples.
 
-`node scripts/check-segmented-compatibility.mjs` builds reference commit Core in a temporary
+`node scripts/qualification/check-segmented-compatibility.mjs` builds reference commit Core in a temporary
 directory, checks JSON compatibility and verifies that older runtimes can open and mutate mixed V1
 namespaces before rejecting segmented references. Set
 `BENCH_COMPAT_PERF=1` for three alternating rounds of 100 KB primary lookups (800 warmups and
 400 samples/case); `BENCH_COMPAT_OUTPUT` changes the performance artifact destination.
 `BENCH_PROFILE_DIR` enables separate 100 us inspector CPU captures of measured loops. Profiling
-overhead is excluded from the ordinary timing artifact. `node scripts/check-segmented-disk-recovery.mjs`
+overhead is excluded from the ordinary timing artifact. `node scripts/qualification/check-segmented-disk-recovery.mjs`
 qualifies closed Disk backup/restore, journal replay, interrupted/resumed conversion, integrity,
 checkpoint, GC and mixed V1 reopen in disposable directories. Neither command mutates an application
 database, publishes packages or uses cloud credentials.

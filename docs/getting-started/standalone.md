@@ -39,6 +39,8 @@ The transaction callback obtains a transaction-bound Comment repository, inserts
 
 ## Complete runnable example
 
+<!-- docs-example: standalone -->
+
 ```ts
 import assert from "node:assert/strict";
 import { defineDuraxisConfig } from "@duraxis/core";

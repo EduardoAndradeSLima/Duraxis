@@ -19,7 +19,7 @@ Counts ignore null/missing except COUNT(*); empty global aggregation emits one r
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/executor/operators/relational-operators.ts)
-- [Tests](../../packages/core/src/__test__/aggregate.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/aggregate.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

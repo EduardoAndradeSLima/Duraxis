@@ -50,6 +50,58 @@ function redact(value: unknown, seen = new WeakSet<object>(), depth = 0): unknow
 }
 export async function administer(parsed: ParsedCommand, io: CLIIO): Promise<unknown> {
   const { values, definition } = parsed;
+  if (definition.name.startsWith("physical:")) {
+    if (values.yes !== true) throw new Error("Physical administration requires --yes");
+    const cwd = values.directory
+      ? resolve(io.cwd ?? process.cwd(), values.directory)
+      : (io.cwd ?? process.cwd());
+    const { loadConfig } = await import("../config.js");
+    const source = await (
+      await loadConfig(cwd, values.config, values.database)
+    ).config.createDatabase();
+    let destination: import("@duraxis/core").DuraxisDatabase | undefined;
+    const integer = (value: string | undefined) => {
+      if (value === undefined) return undefined;
+      const number = Number(value);
+      if (!Number.isSafeInteger(number) || number < 1)
+        throw new Error("Invalid physical administration budget");
+      return number;
+    };
+    try {
+      if (definition.name === "physical:reorganize-index")
+        return await source.reorganizePhysicalIndex({
+          authorize: true,
+          index: parsed.positionals[0]!,
+          targetPageBytes: integer(values["target-page-bytes"])!,
+          maxEntries: integer(values["batch-records"]),
+          maxBytes: integer(values["batch-bytes"]),
+          signal: io.signal,
+        });
+      if (!values.destination || values.destination === values.database)
+        throw new Error("Select a distinct destination connection");
+      destination = await (
+        await loadConfig(cwd, values.config, values.destination)
+      ).config.createDatabase();
+      return await source.migratePhysicalStorage(destination, {
+        authorize: true,
+        maxRecords: integer(values["batch-records"]),
+        maxBytes: integer(values["batch-bytes"]),
+        cutover: values.cutover,
+        signal: io.signal,
+      });
+    } finally {
+      const cleanup = await Promise.allSettled([
+        source.close({ closeStorage: true }),
+        ...(destination ? [destination.close({ closeStorage: true })] : []),
+      ]);
+      const failures = cleanup.filter((result) => result.status === "rejected");
+      if (failures.length)
+        throw new AggregateError(
+          failures.map((result) => result.reason),
+          "Physical administration cleanup failed",
+        );
+    }
+  }
   if (definition.name.startsWith("ownership:"))
     return (await import("./ownership.command.js")).administerOwnership(parsed, io);
   const cwd = values.directory

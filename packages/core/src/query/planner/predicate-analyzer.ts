@@ -2,7 +2,7 @@ import {
   fieldDefinition,
   type CollectionDefinition,
   type IndexScalar,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import { compareIndexScalars } from "../../indexes/index-key.js";
 import type { QueryPredicate } from "../model/query.js";
 

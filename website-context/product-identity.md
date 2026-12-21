@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Product identity
 
 **Name:** Duraxis. **Category:** Embedded Database Framework. **Ecosystem:** TypeScript and Node.js. **Model:** open-source framework under ISC. **Audience:** software engineers, backend developers and software architects.

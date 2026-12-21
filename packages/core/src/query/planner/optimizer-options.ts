@@ -13,6 +13,8 @@ export interface StorageCostProfile {
   readonly pageBytes: number;
   readonly entriesPerPage: number;
   readonly requestPriceUsd?: number;
+  readonly writeRequestPriceUsd?: number;
+  readonly storagePricePerGbMonthUsd?: number;
   readonly transferPricePerGbUsd?: number;
   readonly monetaryUnitUsd?: number;
 }
@@ -204,6 +206,8 @@ export function resolveOptimizerOptions(
     ) ||
     [
       profile.requestPriceUsd,
+      profile.writeRequestPriceUsd,
+      profile.storagePricePerGbMonthUsd,
       profile.transferPricePerGbUsd,
       profile.monetaryUnitUsd,
       profile.readEnvelopeBytes,

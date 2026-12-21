@@ -7,29 +7,28 @@ useDefault = true
 id = "generic-api-key"
 
 [[rules.allowlists]]
-description = "Verified SHA-256 API source fingerprints"
+description = "SHA-256 source fingerprints in the generated API catalog"
 condition = "AND"
 regexTarget = "line"
-paths = [
-    '''(?:^|[/\\])website-context[/\\]api-catalog\.json$'''
-]
+paths = ['''(?:^|[/\\])website-context[/\\]api-catalog\.json$''']
 regexes = [
-    '''^\s*"packages/core/src/query/planner/access-path-enumerator\.ts":\s*"acf39a6a6987efc09ce4b31b931849fa9c0d2862f1ec2856527281ac3d96e417",?\s*$''',
-    '''^\s*"packages/core/src/query/planner/access-path-enumerator\.ts":\s*"1e81b83e25712264632fb596e7092bd7761202ce4459cf9f30ccd462c87aa010",?\s*$''',
-    '''^\s*"packages/core/src/query/planner/access-path-enumerator\.ts":\s*"bed640836bf3948a1324dc748bad3efb0c167857eddb66bc319e83d70c7435e9",?\s*$''',
-    '''^\s*"packages/core/src/indexes/index-key\.ts":\s*"399e2f8ba707156ca787c9d8a6132461078530326bbc1ebf5f7ed8d731258590",?\s*$''',
-    '''^\s*"packages/core/src/query/planner/access-policy\.ts":\s*"82193e9cb7f9cedb27bd3302a322a1b8cabb5a3bed8402614b7ff06e914ad13f",?\s*$''',
-    '''^\s*"packages/nestjs/src/duraxis\.tokens\.ts":\s*"f161ea39f4dff337d01db9e6d1a0e41990997d712a0a21e889bc3c4055f05e90",?\s*$''',
-    '''^\s*"packages/storage/src/utils/assert-storage-key\.ts":\s*"6a7cb34fc3348a43f74e1472167cb39272d89e5972f9018a2f6ade15183a8acd",?\s*$'''
+  '''^\s*"(?:packages/core/src/(?:indexes/index-key|query/planner/(?:access-path-enumerator|access-policy))|packages/nestjs/src/duraxis\.tokens|packages/storage/src/utils/assert-storage-key)\.ts":\s*"[0-9a-f]{64}",?\s*$''',
 ]
 
 [[rules.allowlists]]
-description = "Verified SHA-256 documentation example fingerprint"
+description = "SHA-256 source fingerprints in APSE runtime benchmark artifacts"
 condition = "AND"
 regexTarget = "line"
-paths = [
-    '''(?:^|[/\\])website-context[/\\]example-validation\.json$'''
-]
+paths = ['''(?:^|[/\\])docs[/\\]architecture[/\\]apse[/\\]runtime-(?:benchmark|m[0-9]+)(?:-[a-z0-9]+)*\.json$''']
 regexes = [
-    '''^\s*"docs/examples/rest-api\.ts":\s*"db7ad543c420c2b13af6cbbac3c5001151d6ba75a724bf43f44c01342986eede",?\s*$'''
+  '''^\s*"packages/core/src/(?:indexes/(?:bptree/bptree-keys|index-key)|query/planner/(?:access-path-enumerator|access-policy)|security/storage-key-manager)\.ts":\s*"[0-9a-f]{64}",?\s*$''',
+]
+
+[[rules.allowlists]]
+description = "SHA-256 documentation example fingerprint"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|[/\\])website-context[/\\]example-validation\.json$''']
+regexes = [
+  '''^\s*"docs/examples/rest-api\.ts":\s*"[0-9a-f]{64}",?\s*$''',
 ]

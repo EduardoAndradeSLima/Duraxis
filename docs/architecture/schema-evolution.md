@@ -19,6 +19,6 @@ No callback replay or implicit partial commit occurs. Required backfills/type co
 ## Implementation evidence
 
 - [Source](../../packages/migrations/src/runner.ts)
-- [Tests](../../packages/core/src/__test__/schema-evolution.spec.ts)
+- [Tests](../../packages/core/src/__test__/schema/schema-evolution.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

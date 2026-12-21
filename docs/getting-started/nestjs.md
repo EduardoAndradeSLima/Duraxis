@@ -35,6 +35,8 @@ The application context invokes the service and asserts the count. `app.close()`
 
 ## Complete runnable example
 
+<!-- docs-example: nestjs -->
+
 ```ts
 import "reflect-metadata";
 import assert from "node:assert/strict";

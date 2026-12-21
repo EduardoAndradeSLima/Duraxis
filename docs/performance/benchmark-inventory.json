@@ -396,6 +396,77 @@
       "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
     },
     {
+      "path": "benchmarks/results/cpse-boundaries.json",
+      "sha256": "519b2c6c82b4eb325d6c461fb62e12e7351b5dbab0e9dda0d4e1d9d3ee5a9771",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": null,
+        "platform": null,
+        "configuration": null,
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "baselineCommit",
+        "runtime",
+        "driver",
+        "noiseThresholdPercent",
+        "method",
+        "settings",
+        "validation",
+        "measurements",
+        "pairedFollowup",
+        "conclusion"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/cpse-composition.json",
+      "sha256": "bf236b5abbea737267eebfed53dd516711798094b7bc8b971695a85cf0778d6d",
+      "metadata": {
+        "runtime": null,
+        "commit": null,
+        "platform": null,
+        "configuration": null,
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "baselineCommit",
+        "noiseThresholdPercent",
+        "screeningMethod",
+        "screening",
+        "pairedTrial",
+        "qualification",
+        "conclusion"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
+      "path": "benchmarks/results/cpse-qualification.json",
+      "sha256": "170a048f8566cfdc14a2ae2192d0634a390893513433e8e86d8d5918e04c6117",
+      "metadata": {
+        "runtime": "v24.21.0",
+        "commit": null,
+        "platform": "win32",
+        "configuration": null,
+        "sourceMetadata": null
+      },
+      "rootKeys": [
+        "baseline",
+        "runtime",
+        "platform",
+        "cpu",
+        "driver",
+        "noiseThresholdPercent",
+        "method",
+        "pathSettings",
+        "adaptiveSettings",
+        "paths",
+        "projections",
+        "targetedFollowup"
+      ],
+      "interpretation": "Original recorded file; null metadata means not recorded at this level. Inspect source metadata and raw samples, never infer absent values."
+    },
+    {
       "path": "benchmarks/results/document-security.json",
       "sha256": "112b5ccd4919fc28e31acc60e96c7a5611c363e9501843aaf93337403c0b8c03",
       "metadata": {

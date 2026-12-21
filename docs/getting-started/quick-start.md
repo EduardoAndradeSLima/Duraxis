@@ -35,6 +35,8 @@ The `finally` block closes owned resources. The expected output is `Core example
 
 ## Complete runnable example
 
+<!-- docs-example: core -->
+
 ```ts
 import assert from "node:assert/strict";
 import { createDatabase, defineDuraxisConfig } from "@duraxis/core";

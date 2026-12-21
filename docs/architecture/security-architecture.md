@@ -21,6 +21,6 @@ Checksums are not authentication; namespaces are not tenant authorization agains
 ## Implementation evidence
 
 - [Source](../../packages/core/src/security/storage-key-manager.ts)
-- [Tests](../../packages/core/src/__test__/security-hardening.spec.ts)
+- [Tests](../../packages/core/src/__test__/resources/security-hardening.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

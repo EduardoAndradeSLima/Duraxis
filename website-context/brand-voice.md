@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Editorial voice
 
 Lead with what a developer can build, demonstrate the public API, then explain the mechanism and operating conditions. Use familiar verbs and precise nouns. Name the relevant driver and transaction model. Centralize version maturity in compatibility guidance.

@@ -58,40 +58,17 @@ export function validateMetadata(records, schema, packages) {
 }
 export function validateNavigation(nav, records) {
   const byId = new Map(records.map((record) => [record.id, record]));
-  const expected = [
-    "getting-started",
-    "fundamentals",
-    "orm",
-    "queries",
-    "transactions",
-    "storage",
-    "migrations",
-    "cli",
-    "integrations",
-    "guides",
-    "operations",
-    "architecture",
-    "reference",
-    "product",
-    "performance",
-    "contributing",
-    "decisions",
-    "engineering-reports",
-  ];
   assert.deepEqual(
     nav.documentation.map((group) => group.category),
-    expected.filter((category) =>
-      records.some(
-        (record) =>
-          record.path.startsWith("docs/") &&
-          record.category === category &&
-          record.visibility === "public" &&
-          !["historical", "contributor", "decision"].includes(record.documentType),
-      ),
-    ),
+    ["Start", "Build", "Deploy & Operate", "Reference"],
     "Invalid navigation order",
   );
-  for (const group of nav.documentation) {
+  assert.deepEqual(
+    nav.secondary.map((group) => group.category),
+    ["Architecture", "Contributing"],
+    "Invalid secondary navigation order",
+  );
+  for (const group of [...nav.documentation, ...nav.secondary]) {
     assert.ok(group.documents.length > 0, `Empty navigation group ${group.category}`);
     const members = group.documents.map((id) => {
       const record = byId.get(id);
@@ -109,7 +86,7 @@ export function validateNavigation(nav, records) {
         !["historical", "contributor", "decision"].includes(member.documentType),
         `Non-developer navigation entry ${member.id}`,
       );
-      assert.equal(member.category, group.category, `Incorrect group for ${member.id}`);
+      assert.equal(member.navigationGroup, group.category, `Incorrect group for ${member.id}`);
     }
     const index = members.findIndex((item) => item.path.endsWith("/README.md"));
     if (index >= 0) assert.equal(index, 0, `Overview must lead ${group.category}`);

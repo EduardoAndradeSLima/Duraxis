@@ -2,7 +2,7 @@ import {
   indexFields,
   primaryColumn,
   type CollectionDefinition,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import type { LogicalQuery, QueryPredicate } from "../model/query.js";
 import { estimateSelectivity } from "../statistics/selectivity-estimator.js";
 import type { CollectionStatistics } from "../statistics/statistics.types.js";

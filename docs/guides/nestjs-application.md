@@ -44,7 +44,7 @@ before [administrative recovery](../operations/s3-offline-recovery.md).
 
 In a separate invocation, run `node dist/nestjs-http.js` for the automated self-test. The example starts a server on an ephemeral loopback port, makes real HTTP requests, asserts results and shuts down. Expected output: `NestJS HTTP example passed`.
 
-It checks POST `/users` → 201, GET `/users/u1` → 200, PATCH → 200 with the new email, DELETE → 200, subsequent GET → 404 and invalid POST → 400. The service enables Nest shutdown hooks and awaits `app.close()` in `finally`; the framework-owned Memory driver closes with the application.
+It checks POST `/users` → 201, GET `/users/u1` → 200, PATCH → 200 with the new email, DELETE → 200, subsequent GET → 404 and invalid POST → 400. It also calls `/users/rollback-check`: the transactional service inserts a record and throws, the HTTP request returns 500, and a following GET returns 404. This confirms the failed callback did not publish its staged insert. The service enables Nest shutdown hooks and awaits `app.close()` in `finally`; the framework-owned Memory driver closes with the application.
 
 The requests performed by the self-test are equivalent to the following sequence against a running instance (replace `PORT` with its listening port):
 

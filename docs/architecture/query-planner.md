@@ -54,7 +54,7 @@ Plan selection is deterministic and does not depend on invented statistics. Cove
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/planner/rule-based-planner.ts)
-- [Tests](../../packages/core/src/__test__/query-planner.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/query-planner.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

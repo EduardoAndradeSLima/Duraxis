@@ -21,7 +21,7 @@ Layer-specific ownership prevents an ORM query from bypassing snapshot or resour
 ## Implementation evidence
 
 - [Source](../../packages/core/src/database/duraxis-database.ts)
-- [Tests](../../packages/core/src/__test__/duraxis-database.spec.ts)
+- [Tests](../../packages/core/src/__test__/transactions/duraxis-database.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

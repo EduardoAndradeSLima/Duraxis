@@ -19,7 +19,7 @@ Unique validation and index consistency checks guard agreement with documents. N
 ## Implementation evidence
 
 - [Source](../../packages/core/src/indexes/secondary/secondary-index-manager.ts)
-- [Tests](../../packages/core/src/__test__/indexed-engine.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/indexed-engine.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

@@ -6,26 +6,19 @@
 
 # Reference
 
-Choose a topic to move from application decisions to the corresponding implementation and operating contract.
+Use these pages to check exact exported signatures, supported options, compatibility and failure behavior after choosing a task guide.
 
-- [Compatibility and release status](compatibility.md): Select compatible independently versioned packages and storage formats.
-- [Application error reference](errors.md): Map explicit failures to deliberate application recovery.
-- [Portable content metadata](metadata.md): Keep website content reproducible without coupling to a renderer.
-- [core detailed contracts](core-details.md): Detailed preserved API and operational contracts for @duraxis/core.
-- [migrations detailed contracts](migrations-details.md): Detailed preserved API and operational contracts for @duraxis/migrations.
-- [storage-disk detailed contracts](disk-details.md): Detailed preserved API and operational contracts for @duraxis/storage-disk.
-- [storage-s3 detailed contracts](s3-details.md): Detailed preserved API and operational contracts for @duraxis/storage-s3.
+## Public APIs
 
-## Public package APIs
+- [Core](core-api.md) · [ORM](orm-api.md) · [NestJS](nestjs-api.md)
+- [Migrations](migrations-api.md) · [CLI](cli-api.md)
+- [Storage contract](storage-api.md) · [Memory](storage-memory-api.md) · [Disk](storage-disk-api.md) · [S3](storage-s3-api.md)
 
-- [@duraxis/core](core-api.md)
-- [@duraxis/orm](orm-api.md)
-- [@duraxis/nestjs](nestjs-api.md)
-- [@duraxis/migrations](migrations-api.md)
-- [@duraxis/cli](cli-api.md)
-- [@duraxis/storage](storage-api.md)
-- [@duraxis/storage-memory](storage-memory-api.md)
-- [@duraxis/storage-disk](storage-disk-api.md)
-- [@duraxis/storage-s3](storage-s3-api.md)
+## Compatibility and errors
 
-- [Stability and General Availability](stability.md): Stable contracts, experimental opt-ins and supported scope.
+- [Compatibility and release status](compatibility.md): package baseline, supported formats and known migration boundaries.
+- [Stability contract](stability.md): stable and experimental capabilities.
+- [Errors](errors.md): failure taxonomy and recovery expectations.
+- [Core detailed contracts](core-details.md), [migration contracts](migrations-details.md), [Disk details](disk-details.md) and [S3 details](s3-details.md).
+
+For a user workflow, return to [Start](../getting-started/README.md), [Build](../guides/README.md) or [Deploy & Operate](../operations/README.md). Website catalog maintenance belongs to the [website content handoff](../../website-context/README.md), not the application API reference.

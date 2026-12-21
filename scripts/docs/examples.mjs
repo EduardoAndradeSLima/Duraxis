@@ -1,4 +1,10 @@
-import { exampleFingerprints, exampleNames, readmeFiles } from "./example-sources.mjs";
+import {
+  embeddedExamples,
+  getExampleCatalog,
+  exampleFingerprints,
+  exampleNames,
+  readmeFiles,
+} from "./example-sources.mjs";
 import {
   mkdtemp,
   mkdir,
@@ -15,6 +21,7 @@ import { join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 const root = process.cwd(),
   temp = await mkdtemp(join(tmpdir(), "duraxis-doc-examples-"));
+const exampleCatalog = getExampleCatalog(root);
 const execute = (args, cwd = temp) => {
   const result = spawnSync(process.execPath, args, {
     cwd,
@@ -58,6 +65,22 @@ try {
   );
   await mkdir(join(temp, "src"));
   const names = exampleNames;
+  for (const { id, document, source } of embeddedExamples) {
+    const text = await readFile(join(root, document), "utf8");
+    const blocks = [
+      ...text.matchAll(
+        new RegExp(
+          `<!-- docs-example: ${id} -->\\s*\\n\\x60\\x60\\x60(?:ts|typescript)\\s*\\n([\\s\\S]*?)^\\x60\\x60\\x60`,
+          "gm",
+        ),
+      ),
+    ];
+    if (blocks.length !== 1)
+      throw Error(`${document}: expected exactly one canonical runnable block tagged ${id}`);
+    const canonical = await readFile(join(root, source), "utf8");
+    if (blocks[0][1] !== canonical)
+      throw Error(`${document}: runnable example ${id} drifted from ${source}`);
+  }
   for (const name of names)
     await copyFile(join(root, `docs/examples/${name}.ts`), join(temp, `src/${name}.ts`));
   await copyFile(
@@ -172,7 +195,7 @@ try {
     await copyFile(join(root, "scripts/fixtures", name), join(cliProject, name));
   console.log(execute(["migration-smoke.mjs"], cliProject).trim());
   console.log(
-    `Typechecked ${names.length} executable examples and ${blocks} README blocks; all ${names.length} ran successfully. CLI help/offline init passed. No cloud access or package installation.`,
+    `Typechecked and ran ${names.length} runnable examples; compiled ${exampleCatalog.filter((item) => item.kind === "compile-only").length} compile-only examples; checked ${embeddedExamples.length} canonical rendered examples; classified ${exampleCatalog.filter((item) => item.kind === "excerpt").length} rendered code blocks as excerpts; typechecked ${blocks} package README blocks. CLI smoke passed. No cloud access or package installation.`,
   );
   if (process.argv.includes("--record"))
     await writeFile(
@@ -186,7 +209,8 @@ try {
           sourceFingerprints: exampleFingerprints(root),
           checks: [
             "strict TypeScript compilation",
-            `${names.length} local executable examples`,
+            `${names.length} local runnable examples and ${embeddedExamples.length} canonical rendered examples`,
+            "compile-only S3 and NestJS server examples",
             "CLI help and offline initialization",
             "isolated CLI migration lifecycle on temporary disk",
           ],

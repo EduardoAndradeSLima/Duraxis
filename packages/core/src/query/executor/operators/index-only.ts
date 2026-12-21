@@ -6,7 +6,7 @@ import type { QueryRow } from "../predicate.js";
 import { encodeScalar } from "../../../indexes/index-key.js";
 import { PrimaryKeyValue } from "../../../generation/primary-key.js";
 import { primaryIdentity } from "../../../generation/primary-key.js";
-import type { DocumentRecord } from "../../../catalog/collection-schema.js";
+import type { DocumentRecord } from "../../../catalog/collection-schema-model.js";
 
 export class PrimaryKeyOnlyScan implements QueryOperator {
   public readonly name: string = "PrimaryKeyOnlyScan";

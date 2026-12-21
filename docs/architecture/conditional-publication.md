@@ -19,6 +19,6 @@ Storage conditions must be real atomic comparisons, not read-then-write emulatio
 ## Implementation evidence
 
 - [Source](../../packages/core/src/commit/publish-control-head.ts)
-- [Tests](../../packages/core/src/__test__/core-preparation.spec.ts)
+- [Tests](../../packages/core/src/__test__/persistence/core-preparation.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

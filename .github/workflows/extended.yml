@@ -38,13 +38,13 @@ jobs:
         run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=2 --reporter=default --reporter=json --outputFile=.cache/vitest.json --coverage
       - if: runner.os != 'Linux'
         run: node scripts/ci/run.mjs pnpm test:run --maxWorkers=2 --reporter=default --reporter=json --outputFile=.cache/vitest.json
-      - run: node scripts/ci/run.mjs node scripts/qualify-nest-watch.mjs
+      - run: node scripts/ci/run.mjs node scripts/qualification/qualify-nest-watch.mjs
       - run: node scripts/ci/run.mjs pnpm pack:check:built
       - if: runner.os == 'Linux' && !cancelled()
         run: |
           node scripts/ci/install-gitleaks.mjs
           node scripts/ci/scan-history.mjs --full
-          node scripts/scan-secrets.mjs "$RUNNER_TEMP/gitleaks"
+          node scripts/security/scan-secrets.mjs "$RUNNER_TEMP/gitleaks"
           pnpm audit --audit-level high
   external-s3:
     if: github.event_name == 'workflow_dispatch' && inputs.live-s3 && github.ref == 'refs/heads/main'

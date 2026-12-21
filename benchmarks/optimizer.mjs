@@ -24,7 +24,7 @@ else if (driver === "disk") {
   storage = await AsyncDiskStorageDriver.open({ directory });
 } else if (driver === "s3-fixture") {
   const { FakeS3Transport } =
-    await import("../packages/storage-s3/src/__test__/fake-s3.transport.ts");
+    await import("../packages/storage-s3/src/__test__/driver/fake-s3.transport.ts");
   const require = createRequire(new URL("../packages/storage-s3/package.json", import.meta.url));
   const { S3Client, GetObjectCommand } = require("@aws-sdk/client-s3");
   const { S3StorageDriver } = await import("../packages/storage-s3/dist/index.js");

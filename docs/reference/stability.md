@@ -44,6 +44,8 @@ Memory is stable volatile process-local storage. Disk is stable local persistenc
 
 ## Experimental capabilities
 
+APSE is an experimental opt-in physical engine; CPSE remains the default. Performance qualification has not shown it to outperform CPSE across storage, CPU and workload latency. The current source also supports independent codec selection and custom codecs through the `@duraxis/core/codecs` extension contracts. Verify the generated API reference and release notes for the installed Core version because branch capabilities may not be present in every published release. Existing data is not converted when selection changes; supported compositions are checked by persisted identity.
+
 Concurrent shared S3 writers remain experimental and use the same stable V1 representation. Shared ownership itself is the default and supports ordinary hot reload and reopening after abrupt termination. Experimental concurrent-writer contracts can change; isolate their use and review the documented restrictions before upgrades. See [experimental shared concurrency](../transactions/distributed-concurrency.md).
 
 ## Unsupported and future scope
@@ -52,7 +54,7 @@ Distributed garbage collection is not supported; distributed snapshot/preparatio
 
 ## Compatibility guarantees and boundaries
 
-- Supported public APIs follow Semantic Versioning. Compatible fixes and additions preserve existing supported use; breaking public contracts require a major version and documented migration guidance. Internal implementation details are not public extension contracts.
+- Supported public APIs follow Semantic Versioning. Compatible fixes and additions preserve existing supported use; breaking public contracts require a major version and documented migration guidance. The explicitly exported codec extension contracts under `@duraxis/core/codecs` are public; internal engine and transaction contracts are not. Check the generated API reference for the installed package version before using branch-only capabilities.
 - [Stable persistence families](../architecture/physical-formats.md) start at V1 with distinct identities. Incompatible representations require explicit format version changes and deliberate migration procedures. Package versions and format versions are independent. Beta 0.x storage has no stable compatibility guarantee; initialize fresh stable storage rather than assuming conversion or downgrade support.
 - [Transaction guarantees](../transactions/isolation.md) depend on documented operation and mode. There is no universal serializable-isolation or hardware power-loss guarantee. External side effects remain outside database transactions; reconcile unknown commit outcomes before retrying non-idempotent work.
 - [Storage contracts](../architecture/storage-contract.md) preserve conditional/version semantics, ownership, bounded operations and corruption handling. Driver-specific durability and recovery boundaries remain applicable.

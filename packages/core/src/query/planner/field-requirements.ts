@@ -1,4 +1,4 @@
-import { primaryColumn, type CollectionDefinition } from "../../catalog/collection-schema.js";
+import { primaryColumn, type CollectionDefinition } from "../../catalog/collection-schema-model.js";
 import type { LogicalQuery, QueryPredicate } from "../model/query.js";
 
 export interface FieldRequirements {

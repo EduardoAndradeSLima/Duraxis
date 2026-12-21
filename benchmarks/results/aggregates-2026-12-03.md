@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Native aggregate measurements — 2026-12-03
 
 Actual local measurements from the final benchmark suite, using Node 26.13.1. Each case contains three repetitions; p95/p99 with three repetitions are only the observed maximum, not reliable production tail estimates. All four workload configurations ran sequentially with a 256 MiB Node old-space limit on a shared 8 GB host. Timings are observations, not portable performance promises.
@@ -116,7 +122,7 @@ The index-key decoder and its decoding tests were existing prerequisites, preser
 - [benchmarks/results/aggregates-2026-12-03.md](aggregates-2026-12-03.md)
 - [benchmarks/run.mjs](../run.mjs)
 - [packages/core/README.md](../../packages/core/README.md)
-- [packages/core/src/\_\_test\_\_/aggregate.spec.ts](../../packages/core/src/__test__/aggregate.spec.ts)
+- [packages/core/src/\_\_test\_\_/aggregate.spec.ts](../../packages/core/src/__test__/query/aggregate.spec.ts)
 - [packages/core/src/database/duraxis-database.ts](../../packages/core/src/database/duraxis-database.ts)
 - [packages/core/src/index.ts](../../packages/core/src/index.ts)
 - [packages/core/src/indexes/\_\_test\_\_/index-key-decoding.spec.ts](../../packages/core/src/indexes/__test__/index-key-decoding.spec.ts)
@@ -147,8 +153,8 @@ The index-key decoder and its decoding tests were existing prerequisites, preser
 - [packages/orm/src/\_\_test\_\_/aggregates.spec.ts](../../packages/orm/src/__test__/aggregates.spec.ts)
 - [packages/orm/src/query/query-builder.ts](../../packages/orm/src/query/query-builder.ts)
 - [packages/orm/src/repository/repository.ts](../../packages/orm/src/repository/repository.ts)
-- [packages/storage-s3/src/\_\_test\_\_/aggregate.spec.ts](../../packages/storage-s3/src/__test__/aggregate.spec.ts)
-- [packages/storage-s3/src/\_\_test\_\_/fake-s3.transport.ts](../../packages/storage-s3/src/__test__/fake-s3.transport.ts)
-- [packages/storage-s3/src/\_\_test\_\_/fake-s3.ts](../../packages/storage-s3/src/__test__/fake-s3.ts)
+- [packages/storage-s3/src/\_\_test\_\_/aggregate.spec.ts](../../packages/storage-s3/src/__test__/driver/aggregate.spec.ts)
+- [packages/storage-s3/src/\_\_test\_\_/fake-s3.transport.ts](../../packages/storage-s3/src/__test__/driver/fake-s3.transport.ts)
+- [packages/storage-s3/src/\_\_test\_\_/fake-s3.ts](../../packages/storage-s3/src/__test__/driver/fake-s3.ts)
 - [scripts/fixtures/nestjs-aggregation-smoke.mjs](../../scripts/fixtures/nestjs-aggregation-smoke.mjs)
-- [scripts/validate-packages.mjs](../../scripts/validate-packages.mjs)
+- [scripts/packaging/validate-packages.mjs](../../scripts/packaging/validate-packages.mjs)

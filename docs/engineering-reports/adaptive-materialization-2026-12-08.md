@@ -69,7 +69,7 @@ Successful explicit admission publishes manifest V2; later writers retain V2 eve
 option is omitted. Existing JSON references coexist with segmented references. Storage envelopes,
 control heads, B+Tree pages and commit records keep their independent V1 identities. Old Core is
 blocked by its actual manifest decoder before publication, rather than by a mutable feature flag.
-The [compatibility script](../../scripts/check-segmented-compatibility.mjs) builds the reference
+The [compatibility script](../../scripts/qualification/check-segmented-compatibility.mjs) builds the reference
 commit's Core in an isolated temporary directory. Its
 [result](../../benchmarks/results/segmented-compatibility.json) proves old-runtime V1 reads/writes,
 V2 read/write rejection, **zero writes** during rejected operations, and new-runtime mixed-V2 reopen.
@@ -81,7 +81,7 @@ leaves a readable mixed snapshot. It does not run update defaults or regenerate 
 Rollback to an old runtime requires a pre-admission backup or logical reconstruction into a
 fresh JSON namespace; editing the manifest version is unsupported.
 
-The [Disk recovery check](../../scripts/check-segmented-disk-recovery.mjs) covers compacted
+The [Disk recovery check](../../scripts/qualification/check-segmented-disk-recovery.mjs) covers compacted
 journal replay, closed-directory backup/restore, mixed records, persisted statistics reuse,
 resumed conversion, integrity verification, checkpoint, destructive GC under exclusive
 maintenance, and default-writer V2 reopen. Its
@@ -321,9 +321,9 @@ Created:
 - `benchmarks/adaptive-materialization.mjs`
 - `benchmarks/optimizer-workloads.mjs`
 - `docs/engineering-reports/adaptive-materialization-2026-12-08.md`
-- `packages/core/src/__test__/adaptive-materialization.spec.ts`
-- `packages/core/src/__test__/segmented-qualification.spec.ts`
-- `packages/core/src/__test__/statistics-lifecycle.spec.ts`
+- `packages/core/src/__test__/query/adaptive-materialization.spec.ts`
+- `packages/core/src/__test__/physical/migration/segmented-qualification.spec.ts`
+- `packages/core/src/__test__/query/statistics-lifecycle.spec.ts`
 - `packages/core/src/catalog/segmented-record.ts`
 - `packages/core/src/query/context/record-materializer.ts`
 - `packages/core/src/query/planner/entity-coverage.ts`
@@ -332,12 +332,12 @@ Created:
 - `packages/core/src/query/planner/materialization-cost.ts`
 - `packages/core/src/query/planner/materialization-estimate.ts`
 - `packages/core/src/query/statistics/statistics-persistence.ts`
-- `packages/storage-disk/src/__test__/authenticated-ranges.spec.ts`
+- `packages/storage-disk/src/__test__/driver/authenticated-ranges.spec.ts`
 - `packages/storage-memory/src/__test__/authenticated-ranges.spec.ts`
-- `packages/storage-s3/src/__test__/authenticated-ranges.spec.ts`
+- `packages/storage-s3/src/__test__/driver/authenticated-ranges.spec.ts`
 - `packages/storage/src/utils/storage-range.ts`
-- `scripts/check-segmented-compatibility.mjs`
-- `scripts/check-segmented-disk-recovery.mjs`
+- `scripts/qualification/check-segmented-compatibility.mjs`
+- `scripts/qualification/check-segmented-disk-recovery.mjs`
 
 Modified:
 
@@ -358,7 +358,7 @@ Modified:
 - `docs/reference/storage-memory-api.md`
 - `docs/reference/storage-s3-api.md`
 - `packages/core/README.md`
-- `packages/core/src/__test__/cost-based-planner.spec.ts`
+- `packages/core/src/__test__/query/cost-based-planner.spec.ts`
 - `packages/core/src/catalog/collection-schema.ts`
 - `packages/core/src/commit/commit-coordinator.ts`
 - `packages/core/src/commit/manifest.ts`
@@ -390,7 +390,7 @@ Modified:
 - `packages/storage-memory/README.md`
 - `packages/storage-memory/src/memory-storage.driver.ts`
 - `packages/storage-s3/README.md`
-- `packages/storage-s3/src/__test__/fake-s3.transport.ts`
+- `packages/storage-s3/src/__test__/driver/fake-s3.transport.ts`
 - `packages/storage-s3/src/s3-storage.driver.ts`
 - `packages/storage/README.md`
 - `packages/storage/src/contracts/storage-driver.interface.ts`

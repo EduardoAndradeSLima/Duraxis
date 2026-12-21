@@ -3,22 +3,29 @@ import { randomUUID } from "node:crypto";
 
 import type { BPlusTreeNode, BPlusTreeNodeIO, NodeId } from "./bptree-node.js";
 
-import { encodeNode } from "./bptree-codec.js";
+import type { IndexStorageStrategy } from "../../physical/contracts/index-storage-strategy.js";
 import { estimateBytes, type ResourceReservation } from "../../resources/resource-manager.js";
+import { addBPlusTreeProfileCount as profile } from "./profile-counters.js";
 
 export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
   private readonly staged = new Map<NodeId, BPlusTreeNode>();
+  private readonly policies = new Map<NodeId, import("./bptree-node.js").BPlusTreeOptions>();
 
   private readonly prefix = `@duraxis-staged:${randomUUID()}:`;
   private readonly reservation?: ResourceReservation;
   private bytes = 0;
 
-  public constructor(private readonly backing: BPlusTreeNodeIO) {
+  public constructor(
+    private readonly backing: BPlusTreeNodeIO,
+    private readonly indexes: IndexStorageStrategy,
+  ) {
+    if (!indexes) throw new Error("Missing physical index storage context");
     this.reservation = backing.resources?.reserve({});
   }
 
   public dispose(): void {
     this.staged.clear();
+    this.policies.clear();
     this.bytes = 0;
     this.reservation?.release();
   }
@@ -26,7 +33,7 @@ export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
   public async read(ref: NodeId, options: StorageReadOptions = {}): Promise<BPlusTreeNode> {
     options.signal?.throwIfAborted();
 
-    if (ref.startsWith("@duraxis-staged:")) {
+    if (this.staged.has(ref) || ref.startsWith("@duraxis-staged:")) {
       const node = this.staged.get(ref);
       if (!node) throw new Error("Unknown or foreign staged B+tree node");
       return node;
@@ -36,13 +43,21 @@ export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
   }
 
   public async write(node: BPlusTreeNode): Promise<NodeId> {
-    const clone = JSON.parse(Buffer.from(encodeNode(node)).toString("utf8")) as BPlusTreeNode;
-    const id = `${this.prefix}${randomUUID()}`;
+    return this.stage(node);
+  }
+
+  private stage(node: BPlusTreeNode, policy?: import("./bptree-node.js").BPlusTreeOptions): NodeId {
+    const clone = this.indexes.pages.cloneForStaging(node);
+
+    const id =
+      (policy && this.backing.stagedReference?.(policy)) ?? `${this.prefix}${randomUUID()}`;
+
     const size = estimateBytes(clone) + id.length * 2 + 128;
 
     this.reservation?.resize({ workingBytes: this.bytes + size });
     this.staged.set(id, clone);
     this.bytes += size;
+    profile("stagedNodes");
 
     return id;
   }
@@ -54,7 +69,7 @@ export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
     const visiting = new Set<NodeId>();
 
     const resolve = async (id: NodeId): Promise<NodeId> => {
-      if (!id.startsWith("@duraxis-staged:")) return id;
+      if (!this.staged.has(id) && !id.startsWith("@duraxis-staged:")) return id;
 
       const cached = memo.get(id);
 
@@ -83,7 +98,12 @@ export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
                 children,
               };
 
-        const physical = await this.backing.write(persisted);
+        const policy = this.policies.get(id);
+
+        const physical =
+          policy && this.backing.writeWithPolicy
+            ? await this.backing.writeWithPolicy(persisted, policy)
+            : await this.backing.write(persisted);
 
         memo.set(id, physical);
 
@@ -93,6 +113,22 @@ export class BPlusTreeBatchStore implements BPlusTreeNodeIO {
       }
     };
 
-    return resolve(root);
+    const physicalRoot = await resolve(root);
+    profile("persistedStagedNodes", memo.size);
+    profile("discardedStagedNodes", Math.max(0, this.staged.size - memo.size));
+
+    return physicalRoot;
+  }
+
+  /** @internal */
+  public async writeWithPolicy(
+    node: BPlusTreeNode,
+    policy: import("./bptree-node.js").BPlusTreeOptions,
+  ): Promise<NodeId> {
+    const ref = this.stage(node, policy);
+
+    this.policies.set(ref, policy);
+
+    return ref;
   }
 }

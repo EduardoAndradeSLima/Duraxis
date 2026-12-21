@@ -21,7 +21,7 @@ Wait-Die prevents unbounded cyclic waits, NOWAIT fails and SKIP_LOCKED excludes 
 ## Implementation evidence
 
 - [Source](../../packages/core/src/concurrency/record-lock-manager.ts)
-- [Tests](../../packages/core/src/__test__/ownership-tables.spec.ts)
+- [Tests](../../packages/core/src/__test__/transactions/ownership-tables.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

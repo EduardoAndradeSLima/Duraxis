@@ -51,6 +51,22 @@ export interface DuraxisConnectionsOptions {
 
 export type DuraxisConfiguration = DuraxisConnectionOptions | DuraxisConnectionsOptions;
 
+type NormalizedDuraxisConnectionOptions = Omit<
+  DuraxisConnectionOptions,
+  "database" | "schema" | "migrations"
+> & {
+  readonly context: DuraxisDriverContext;
+  readonly database: Omit<DuraxisDatabaseOptions, "storage">;
+  readonly schema: NonNullable<DuraxisConnectionOptions["schema"]>;
+  readonly migrations:
+    | {
+        readonly directory: string;
+        readonly snapshots: string;
+        readonly format: "ts" | "js" | "mts" | "mjs";
+      }
+    | undefined;
+};
+
 const CONFIGURATION = Symbol.for("@duraxis/core/configuration");
 
 export function isDuraxisConfiguration(value: unknown): value is DuraxisConfiguration {
@@ -182,7 +198,9 @@ export function duraxisDriverContext(options: DuraxisConnectionOptions): Duraxis
   };
 }
 
-export function normalizeDuraxisConnection(options: DuraxisConnectionOptions) {
+export function normalizeDuraxisConnection(
+  options: DuraxisConnectionOptions,
+): NormalizedDuraxisConnectionOptions {
   if (
     !options ||
     (typeof options.driver !== "function" &&

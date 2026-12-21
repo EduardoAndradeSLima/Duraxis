@@ -19,6 +19,6 @@ Keep application imports on public package exports. Internal extension exports d
 ## Implementation evidence
 
 - [Source](../../packages/core/package.json)
-- [Tests](../../scripts/validate-packages.mjs)
+- [Tests](../../scripts/packaging/validate-packages.mjs)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

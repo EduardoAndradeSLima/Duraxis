@@ -1,8 +1,13 @@
+import type { StorageKeyManager } from "../security/storage-key-manager.js";
+import {
+  normalizePhysicalStorage,
+  type PublicStorageContext,
+} from "../physical/public-boundary.js";
 import { TraversalBudget, type TraversalOptions } from "../resources/traversal-budget.js";
 import type { StorageDriver } from "@duraxis/storage";
-import { decodeControlHead } from "../commit/manifest.js";
-import type { Snapshot } from "../commit/manifest.js";
-import { StorageKeyManager } from "../security/storage-key-manager.js";
+
+import type { Snapshot } from "../commit/metadata-models.js";
+import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
 import { BPlusTreeNodeStore } from "../indexes/bptree/bptree-node-store.js";
 import { PrimaryIndex } from "../indexes/primary/primary-index.js";
 import { ResourceExhaustedError, estimateBytes } from "../resources/resource-manager.js";
@@ -21,10 +26,21 @@ export interface ReachabilityScanner {
 }
 
 export class ManifestReachabilityScanner implements ReachabilityScanner {
+  private readonly keys: PhysicalStorageContext;
+
+  constructor(keys: StorageKeyManager, storage: StorageDriver);
+
+  /** @internal */
+  constructor(keys: PublicStorageContext, storage: StorageDriver);
+
   public constructor(
-    private readonly keys: StorageKeyManager,
+    keys: PublicStorageContext,
     private readonly storage: StorageDriver,
-  ) {}
+  ) {
+    keys = normalizePhysicalStorage(keys);
+
+    this.keys = keys;
+  }
 
   public async scan(
     snapshot: Snapshot,
@@ -68,7 +84,7 @@ export class ManifestReachabilityScanner implements ReachabilityScanner {
 
         if (reachable.has(ref)) return;
 
-        this.keys.validateIndexNodeKey(ref);
+        this.keys.physical.references.validateIndexNodeKey(ref);
         add(ref, depth);
         path.add(ref);
 
@@ -90,7 +106,7 @@ export class ManifestReachabilityScanner implements ReachabilityScanner {
       const control = await budget.storage.get(this.keys.manifestKey);
 
       if (control) {
-        const head = decodeControlHead(control.data, this.keys);
+        const head = this.keys.physical.metadata.decodeControlHead(control.data);
 
         if (head.lockRoot) await visit(head.lockRoot, 0);
         if (head.leaseRoot) await visit(head.leaseRoot, 0);
@@ -98,6 +114,7 @@ export class ManifestReachabilityScanner implements ReachabilityScanner {
       }
 
       if (snapshot.manifest.primaryRoot) await visit(snapshot.manifest.primaryRoot, 0);
+      for (const reference of snapshot.manifest.physicalLayouts?.values() ?? []) add(reference);
 
       for (const root of snapshot.manifest.indexRoots.values()) if (root) await visit(root, 0);
 
@@ -105,7 +122,11 @@ export class ManifestReachabilityScanner implements ReachabilityScanner {
         signal: budget.signal,
       })) {
         budget.check();
+
         add(entry.ref);
+
+        for (const reference of this.keys.physical.records.referencedLayouts?.(entry.ref) ?? [])
+          add(reference);
       }
 
       return reachable;

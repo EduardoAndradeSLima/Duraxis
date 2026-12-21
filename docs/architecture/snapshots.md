@@ -19,6 +19,6 @@ Ownership, deadlines and close/cancellation guard access, including cached reads
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/context/query-context.ts)
-- [Tests](../../packages/core/src/__test__/schema-concurrency.spec.ts)
+- [Tests](../../packages/core/src/__test__/schema/schema-concurrency.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

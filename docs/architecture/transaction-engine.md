@@ -19,7 +19,7 @@ Published roots agree with documents and final schema. Conflicting dependencies 
 ## Implementation evidence
 
 - [Source](../../packages/core/src/commit/commit-coordinator.ts)
-- [Tests](../../packages/core/src/__test__/record-rebase.spec.ts)
+- [Tests](../../packages/core/src/__test__/transactions/record-rebase.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

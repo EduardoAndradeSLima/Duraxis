@@ -1,4 +1,4 @@
-import type { IndexScalar } from "../../catalog/collection-schema.js";
+import type { IndexScalar } from "../../catalog/collection-schema-model.js";
 import type { QueryPredicate } from "../model/query.js";
 import type { CollectionStatistics } from "./statistics.types.js";
 

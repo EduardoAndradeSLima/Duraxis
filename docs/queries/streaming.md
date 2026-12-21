@@ -11,6 +11,7 @@ database.aggregate and transaction.aggregate return AsyncIterable relational row
 In the [Workspace analytics fixture](../examples/analytics.ts), consume the raw projection as it arrives:
 
 ```ts
+// Excerpt: `comments` is the initialized transaction-bound Workspace repository.
 for await (const row of comments
   .createQueryBuilder("c")
   .select({ node: "c.nodeId" })

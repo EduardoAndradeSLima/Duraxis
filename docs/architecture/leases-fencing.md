@@ -21,6 +21,6 @@ Expiry recovery requires an explicit clock-skew assumption and authoritative CAS
 ## Implementation evidence
 
 - [Source](../../packages/core/src/concurrency/ownership-tables.ts)
-- [Tests](../../packages/core/src/__test__/control-head.spec.ts)
+- [Tests](../../packages/core/src/__test__/transactions/control-head.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

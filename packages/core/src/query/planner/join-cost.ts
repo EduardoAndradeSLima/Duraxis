@@ -1,4 +1,4 @@
-import { collectionSchemaSignature, indexFields } from "../../catalog/collection-schema.js";
+import { collectionSchemaSignature, indexFields } from "../../catalog/collection-schema-model.js";
 import type { PhysicalPlan } from "./physical-plan.js";
 import type { PlanningContext } from "./query-planner.js";
 import { materializationCost } from "./materialization-cost.js";

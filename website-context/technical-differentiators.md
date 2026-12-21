@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Technical differentiators
 
 Conditional publication makes prepared documents and index roots visible through one authoritative head. Copy-on-write B+Trees retain old readable roots. Dependency validation permits compatible unrelated commits; record leases and fencing protect dynamically selected identities.

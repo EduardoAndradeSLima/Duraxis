@@ -19,6 +19,6 @@ Missing or expired transient evidence never proves rollback. Durable outcomes ha
 ## Implementation evidence
 
 - [Source](../../packages/core/src/recovery/recovery-manager.ts)
-- [Tests](../../packages/core/src/__test__/outcome-recovery.spec.ts)
+- [Tests](../../packages/core/src/__test__/recovery/outcome-recovery.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

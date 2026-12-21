@@ -21,6 +21,6 @@ Destructive shared-storage GC is unsupported because remote snapshot/preparation
 ## Implementation evidence
 
 - [Source](../../packages/core/src/gc/garbage-collector.ts)
-- [Tests](../../packages/core/src/__test__/maintenance-production.spec.ts)
+- [Tests](../../packages/core/src/__test__/recovery/maintenance-production.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

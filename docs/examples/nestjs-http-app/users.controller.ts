@@ -6,6 +6,9 @@ export class UsersController {
   @Post() create(@Body() body: unknown) {
     return this.service.create(body);
   }
+  @Post("rollback-check") createThenFail(@Body() body: unknown) {
+    return this.service.createThenFail(body);
+  }
   @Get(":id") get(@Param("id") id: string) {
     return this.service.get(id);
   }

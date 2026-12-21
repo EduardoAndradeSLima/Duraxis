@@ -19,6 +19,6 @@ ResourceExhaustedError ends execution explicitly. Streams can emit earlier group
 ## Implementation evidence
 
 - [Source](../../packages/core/src/resources/resource-manager.ts)
-- [Tests](../../packages/core/src/__test__/resource-governance.spec.ts)
+- [Tests](../../packages/core/src/__test__/resources/resource-governance.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

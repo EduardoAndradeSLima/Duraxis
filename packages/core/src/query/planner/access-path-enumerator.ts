@@ -3,7 +3,7 @@ import {
   primaryColumn,
   type CollectionDefinition,
   type IndexScalar,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import type { LogicalQuery, QueryOrder, QueryPredicate } from "../model/query.js";
 import type { PhysicalAccess } from "./physical-plan.js";
 import { PredicateAnalyzer, type FieldConstraint } from "./predicate-analyzer.js";

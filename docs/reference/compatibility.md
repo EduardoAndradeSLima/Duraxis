@@ -23,3 +23,5 @@ namespace-wide rejection barrier or permanent encoding admission. Use compatible
 writers and administrative tools for namespaces containing segmented records. Returning to an
 older runtime requires logical reconstruction into a fresh JSON namespace or a verified backup
 without segmented records. See [conversion and operations](../queries/optimization.md#compatibility-and-operations).
+
+The current source checkout also supports selecting a physical engine and codec independently through `physicalStorage` and `physicalCodec`; APSE remains experimental. New compositions bind engine and codec format identities before codec-specific decoding. Supported markerless CPSE data and historical APSE Binary V1 can reopen under their compatible composition. Other markerless experimental compositions are rejected. This is not a downgrade or implicit conversion mechanism. Package releases may expose a smaller surface than the current checkout; check the generated API reference and release notes for the exact installed version.

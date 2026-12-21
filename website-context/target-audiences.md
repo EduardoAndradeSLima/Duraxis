@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+
 # Developer audiences
 
 Backend engineers need working initialization, typed CRUD, query examples, transaction errors and cleanup. Send them to the three getting-started paths and application guides.

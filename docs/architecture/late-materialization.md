@@ -19,6 +19,6 @@ Only proven covered predicates move earlier; OR/NOT are retained conservatively.
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/executor/operators/index-only.ts)
-- [Tests](../../packages/core/src/__test__/aggregate.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/aggregate.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

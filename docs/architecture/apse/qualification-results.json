@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-18T23:59:49.000Z",
+  "runtime": "v24.21.0",
+  "platform": "win32/x64",
+  "sourceBase": "c5b4a930cc2616544707c76a970c88e3535994fb",
+  "coreBuildSha256": "23009e47b64aea70d83b24f8d9eea8c5895289278a60b7b495d05a4851a8e335",
+  "validation": [
+    {
+      "command": "pnpm build",
+      "result": "passed"
+    },
+    {
+      "command": "pnpm typecheck:only",
+      "result": "passed"
+    },
+    {
+      "command": "pnpm exec vitest run --no-file-parallelism",
+      "result": "passed",
+      "filesPassed": 119,
+      "filesSkipped": 2,
+      "testsPassed": 1205,
+      "testsSkipped": 49,
+      "durationSeconds": 141.81
+    },
+    {
+      "command": "pnpm exec vitest run apse-runtime physical-design --no-file-parallelism",
+      "result": "passed",
+      "testsPassed": 12
+    },
+    {
+      "command": "node scripts/check-cpse-public-api.mjs",
+      "result": "passed",
+      "baseline": "main 51989ee",
+      "existingExportsChecked": 231
+    },
+    {
+      "command": "node --experimental-strip-types scripts/qualify-cpse-compatibility.mjs",
+      "result": "passed",
+      "backends": ["Memory", "Disk", "S3 SDK test transport"]
+    },
+    {
+      "command": "node scripts/qualify-apse-admission.mjs",
+      "result": "passed",
+      "publishedCore": {
+        "version": "1.1.2",
+        "tarball": "https://registry.npmjs.org/@duraxis/core/-/core-1.1.2.tgz",
+        "integrity": "sha512-9iAJt1xbr2oecK2Xe1oYjQaBjpXNlOc1d/MTRq46ZmCE+a6SNOQAanq/hDUsyGOJQFV/LW6w4Lb0w5KgqjWM9A=="
+      },
+      "cases": [
+        "existing APSE namespace rejects historical writes",
+        "forced historical initialization winner",
+        "10 competing initialization races"
+      ]
+    },
+    {
+      "command": "pnpm validate:docs",
+      "result": "passed",
+      "testsPassed": 13,
+      "markdownFiles": 245,
+      "publicExports": 422
+    },
+    {
+      "command": "node scripts/docs/examples.mjs --record",
+      "result": "passed",
+      "executableExamples": 11,
+      "readmeBlocks": 12
+    },
+    {
+      "command": "pnpm pack:check:built",
+      "result": "passed",
+      "tarballs": 9,
+      "consumers": ["ESM", "CommonJS", "TypeScript", "NestJS lifecycle", "CLI migration/setup"]
+    },
+    {
+      "command": "pnpm build",
+      "result": "passed"
+    },
+    {
+      "command": "pnpm typecheck:only",
+      "result": "passed"
+    },
+    {
+      "command": "pnpm exec vitest run --no-file-parallelism",
+      "result": "passed",
+      "filesPassed": 119,
+      "filesSkipped": 2,
+      "testsPassed": 1207,
+      "testsSkipped": 49,
+      "durationSeconds": 142.17
+    },
+    {
+      "command": "CPSE_BASELINE_CORE_PATH=.cache/cpse-baseline-51989ee/packages/core/dist/index.js node scripts/check-cpse-public-api.mjs",
+      "result": "passed",
+      "baseline": "main 51989ee",
+      "existingExportsChecked": 231
+    },
+    {
+      "command": "CPSE_BASELINE_CORE_PATH=.cache/cpse-baseline-51989ee/packages/core/dist/index.js node --experimental-strip-types scripts/qualify-cpse-compatibility.mjs",
+      "result": "passed",
+      "backends": ["Memory", "Disk", "S3 SDK test transport"]
+    },
+    {
+      "command": "pnpm validate:docs",
+      "result": "passed",
+      "testsPassed": 13,
+      "markdownFiles": 245,
+      "publicExports": 422
+    },
+    {
+      "command": "pnpm pack:check:built",
+      "result": "passed",
+      "tarballs": 9,
+      "consumers": ["ESM", "CommonJS", "TypeScript", "NestJS lifecycle", "CLI migration/setup"]
+    }
+  ],
+  "benchmark": {
+    "artifact": "runtime-benchmark.json",
+    "beforeArtifact": "runtime-benchmark-before.json",
+    "configurations": 18,
+    "samples": 30,
+    "initialRecords": 64,
+    "verifiedFingerprints": 135,
+    "matchingLogicalStates": true,
+    "logicalStateSha256": "ed0b76d1208f49ec0155001ecb1641d1e518ca1423f096a52b420479c73ebdfb",
+    "backends": ["actual Memory", "actual Disk", "S3 SDK test transport"],
+    "liveS3Measured": false,
+    "cpuEvidence": [
+      "integrated process CPU",
+      "V8 sampled encode/decode/authentication stacks; inclusive estimates overlap"
+    ],
+    "memoryProjection": [
+      {
+        "mode": "cpse-json",
+        "p95Ms": 2.0317000000000007,
+        "operations": 30,
+        "readBytes": 775102,
+        "retainedCoreBytes": 3955154
+      },
+      {
+        "mode": "cpse-segmented",
+        "p95Ms": 2.6942000000003645,
+        "operations": 30,
+        "readBytes": 441198,
+        "retainedCoreBytes": 4549127
+      },
+      {
+        "mode": "apse-compact",
+        "p95Ms": 1.3797999999997046,
+        "operations": 30,
+        "readBytes": 850224,
+        "retainedCoreBytes": 4807031
+      },
+      {
+        "mode": "apse-grouped",
+        "p95Ms": 1.0713999999998123,
+        "operations": 30,
+        "readBytes": 464470,
+        "retainedCoreBytes": 5109365
+      },
+      {
+        "mode": "apse-selective",
+        "p95Ms": 1.3332999999993262,
+        "operations": 30,
+        "readBytes": 478028,
+        "retainedCoreBytes": 5187861
+      },
+      {
+        "mode": "apse-adaptive",
+        "p95Ms": 1.5478000000002794,
+        "operations": 30,
+        "readBytes": 850224,
+        "retainedCoreBytes": 4807031
+      }
+    ]
+  },
+  "limitations": [
+    "No real S3 credentials, target bucket or live-provider evidence supplied; reproducible opt-in command documented.",
+    "S3 migrations reject: no verified-exclusive driver capability or qualified distributed exclusion protocol.",
+    "Cyclic migrations must fit one caller-bounded atomic batch; source generation must remain fixed across resumptions.",
+    "Only current experimental format versions are supported; unknown formats reject.",
+    "Cost-model CPU/authentication calibration, independent encode/decode per-call timers, production-scale/tail and exhaustive fault/concurrency qualification remain pending.",
+    "Automatic background physical reorganization remains disabled."
+  ],
+  "verdict": "APSE remains experimental and opt-in; competitive performance and complete reliability qualification gates remain open.",
+  "liveAws": "not run; S3 SDK test transport is not live AWS qualification."
+}

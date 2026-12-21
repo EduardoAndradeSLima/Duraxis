@@ -1,4 +1,4 @@
-import type { IndexScalar } from "../../catalog/collection-schema.js";
+import type { IndexScalar } from "../../catalog/collection-schema-model.js";
 import { compareIndexScalars, encodeScalar } from "../../indexes/index-key.js";
 import type { AggregateFunction } from "../model/relational.js";
 
