@@ -885,6 +885,8 @@ export class QueryContext {
     available?: DocumentRecord,
     alias?: string,
   ): Promise<DocumentRecord> {
+    this.assertActive();
+    const schema = this.schema(collection);
     const startBytes = this.metrics.physicalBytesRead,
       startRequests = this.metrics.physicalStorageRequests,
       startHits = this.metrics.directoryCacheHits;
@@ -901,7 +903,7 @@ export class QueryContext {
         cacheHits: this.metrics.directoryCacheHits - startHits,
       });
 
-      return this.queryDocument(this.schema(collection), document);
+      return this.queryDocument(schema, document);
     };
 
     const readPlan = await this.keys.physical.records.planRead(
@@ -913,7 +915,7 @@ export class QueryContext {
         resources: this.resources,
         signal: this.signal,
         entity: collection,
-        schema: this.schema(collection),
+        schema,
         limits: {
           logicalDocumentBytes: this.limits.maxDocumentBytes,
           persistedBytes: this.limits.maxStorageReadBytes,
@@ -923,6 +925,7 @@ export class QueryContext {
       },
     );
 
+    this.assertActive();
     const reference = readPlan.projection;
 
     const full = () =>
@@ -931,7 +934,7 @@ export class QueryContext {
         entity: collection,
         maxBytes: readPlan.maxBytes,
         maxDocumentBytes: this.limits.maxDocumentBytes,
-        schema: this.schema(collection),
+        schema,
         decoding: readPlan.decoding,
         resources: this.resources,
       });
@@ -969,6 +972,7 @@ export class QueryContext {
         this.collectionStatistics?.get(collection),
         readPlan,
       );
+      this.assertActive();
 
       if (usable && Object.keys(usable).length && this.metrics.projectedDocumentReads > before)
         this.metrics.combinedMaterializations++;
@@ -978,17 +982,23 @@ export class QueryContext {
 
     this.metrics.fullDocumentReads++;
 
-    const result = this.keys.physical.records.decode(
-      await full(),
-      this.limits.maxDocumentBytes,
-      readPlan.decoding,
-      this.resources,
-    );
+    const bytes = await full();
+    try {
+      this.assertActive();
+      const result = this.keys.physical.records.decode(
+        bytes,
+        this.limits.maxDocumentBytes,
+        readPlan.decoding,
+        this.resources,
+      );
 
-    this.metrics.fieldsDecoded += Object.keys(result).length;
-    this.metrics.lastMaterializationReason = "complete read selected by execution plan";
+      this.metrics.fieldsDecoded += Object.keys(result).length;
+      this.metrics.lastMaterializationReason = "complete read selected by execution plan";
 
-    return finish(result);
+      return finish(result);
+    } finally {
+      this.keys.physical.records.releaseValidation?.(bytes);
+    }
   }
 
   public async getDocument(

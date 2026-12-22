@@ -57,7 +57,7 @@
     "packages/core/src/query/planner/plan-compiler.ts": "b4b4f15cfd3e2a6cb3b6be0b975597fba8499cedc1f95bd9fe85a684cb1a406f",
     "packages/core/src/query/planner/query-planner.ts": "718ca5eb3c6630860697b73ba9f77e9facc7e5b791223abc412609f5c436c52d",
     "packages/core/src/indexes/primary/primary-index.ts": "cc5ad4c928f1a9e2b66bc30c0a2d6732fe8953cc96a17d6709e47d2692663d65",
-    "packages/core/src/query/context/query-context.ts": "56ef99cf2a49a066e8c74770b6a76e267cd9e034d198ff640bddd1ea13e5391b",
+    "packages/core/src/query/context/query-context.ts": "866a8375f486449cad85328b0f4ea5c0a831d9f6922addb2372ed2049f933405",
     "packages/core/src/query/executor/query-executor.ts": "746536eea74262e7a94173518ea5a95382974cf30bb3a9f523b5f6a5ae1d799a",
     "packages/core/src/query/testing/reference-query-executor.ts": "dce6970b74b7b1171c3bb337262f766c29c7d0bf3892913dcc3e90c3ac0bfc8a",
     "packages/core/src/query/planner/rule-based-planner.ts": "0e882573748fb1327b6a842f09ba4704eac8b86d55b9e6b733b496083a533a69",
