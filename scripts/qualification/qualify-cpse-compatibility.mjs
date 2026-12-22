@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { assertRuntimeExportsCompatible } from "./cpse-public-api-policy.mjs";
 import * as current from "../../packages/core/dist/index.js";
 import { MemoryStorageDriver } from "../../packages/storage-memory/dist/index.js";
 import { AsyncDiskStorageDriver } from "../../packages/storage-disk/dist/index.js";
@@ -18,11 +19,7 @@ import {
 if (!process.env.CPSE_BASELINE_CORE_PATH)
   throw Error("Set CPSE_BASELINE_CORE_PATH to the pinned baseline ESM module");
 const baseline = await import(pathToFileURL(resolve(process.env.CPSE_BASELINE_CORE_PATH)).href);
-assert.deepEqual(
-  Object.keys(current).sort(),
-  Object.keys(baseline).sort(),
-  "Public runtime exports changed",
-);
+assertRuntimeExportsCompatible(Object.keys(baseline), Object.keys(current));
 const requireS3 = createRequire(new URL("../../packages/storage-s3/package.json", import.meta.url));
 const { S3Client } = requireS3("@aws-sdk/client-s3");
 const originalSend = S3Client.prototype.send;

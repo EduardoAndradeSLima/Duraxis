@@ -1,6 +1,8 @@
 export type OptimizerStrategy = "rule-based" | "cost-based" | "shadow";
 export type OptimizationObjective =
   "balanced" | "latency" | "throughput" | "memory" | "monetary-cost";
+/** Named presets that resolve to existing cost-based objectives. */
+export type OptimizerProfile = "balanced" | "latency" | "throughput" | "memory" | "storage-cost";
 
 export interface StorageCostProfile {
   readonly readEnvelopeBytes?: number;
@@ -58,6 +60,8 @@ export const STORAGE_COST_PROFILES: Readonly<
 });
 
 export interface OptimizerOptions {
+  /** Opt-in preset. Existing explicit fields below override its defaults. */
+  readonly profile?: OptimizerProfile;
   readonly statistics?: {
     readonly autoAnalyze?: boolean;
     readonly persist?: boolean;
@@ -86,6 +90,7 @@ export interface OptimizerOptions {
 }
 
 export interface ResolvedOptimizerOptions {
+  readonly profile?: OptimizerProfile;
   readonly statistics: {
     readonly autoAnalyze: boolean;
     readonly persist: boolean;
@@ -144,7 +149,15 @@ export function resolveOptimizerOptions(
   )
     throw new RangeError("Invalid optimizer materialization or improvement policy");
 
-  const strategy = options.strategy ?? "rule-based";
+  if (
+    options.profile !== undefined &&
+    !["balanced", "latency", "throughput", "memory", "storage-cost"].includes(options.profile)
+  )
+    throw new TypeError("Invalid optimizer profile");
+
+  const profileObjective: OptimizationObjective | undefined =
+      options.profile === "storage-cost" ? "monetary-cost" : options.profile,
+    strategy = options.strategy ?? (options.profile ? "cost-based" : "rule-based");
 
   const statistics = Object.freeze({
     autoAnalyze: options.statistics?.autoAnalyze ?? strategy !== "rule-based",
@@ -178,7 +191,7 @@ export function resolveOptimizerOptions(
   )
     throw new RangeError("Invalid optimizer statistics lifecycle configuration");
 
-  const objective = options.objective ?? "balanced";
+  const objective = options.objective ?? profileObjective ?? "balanced";
 
   if (
     !["rule-based", "cost-based", "shadow"].includes(strategy) ||
@@ -239,6 +252,7 @@ export function resolveOptimizerOptions(
     throw new RangeError("Invalid optimizer budgets");
 
   return Object.freeze({
+    ...(options.profile ? { profile: options.profile } : {}),
     statistics,
     minimumImprovement,
     materialization,

@@ -221,6 +221,13 @@ export const commands: readonly CommandDefinition[] = [
     "admin",
     { options: ["evaluate"], configuration: "static" },
   ),
+  command(
+    "config:explain",
+    "CONFIGURATION",
+    "Explain effective physical choices and maturity",
+    "admin",
+    { options: ["evaluate"], configuration: "static" },
+  ),
   command("config:set", "CONFIGURATION", "Safely edit literal connection settings", "admin", {
     positional: ["key", "value"],
     options: ["dry-run"],

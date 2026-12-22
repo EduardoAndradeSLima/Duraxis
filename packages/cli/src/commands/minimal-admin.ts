@@ -32,6 +32,10 @@ export async function minimalAdmin(
 ): Promise<unknown> {
   const source = await readFile(path, "utf8");
   const { values, positionals, definition } = parsed;
+  if (definition.name === "config:explain")
+    throw new Error(
+      "Effective configuration inspection evaluates the trusted driver factory; pass --evaluate to continue",
+    );
   let inspected: ReturnType<typeof inspectStaticConfig>;
   try {
     inspected = inspectStaticConfig(source, path);

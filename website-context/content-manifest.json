@@ -3993,7 +3993,21 @@
       "validation": "pnpm validate:docs:examples"
     },
     {
+      "id": "example-excerpt-docs-architecture-apse-operations-md-7",
+      "path": "docs/architecture/apse/operations.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
       "id": "example-excerpt-docs-architecture-apse-qualification-md-0",
+      "path": "docs/architecture/apse/qualification.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-architecture-apse-qualification-md-1",
       "path": "docs/architecture/apse/qualification.md",
       "kind": "excerpt",
       "execution": "excerpt",
@@ -4198,6 +4212,13 @@
     {
       "id": "example-excerpt-docs-fundamentals-collections-md-0",
       "path": "docs/fundamentals/collections.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-fundamentals-configuration-md-0",
+      "path": "docs/fundamentals/configuration.md",
       "kind": "excerpt",
       "execution": "excerpt",
       "validation": "pnpm validate:docs:examples"
@@ -6185,6 +6206,90 @@
     },
     {
       "id": "example-excerpt-docs-reference-core-api-md-232",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-233",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-234",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-235",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-236",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-237",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-238",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-239",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-240",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-241",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-242",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-243",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-244",
       "path": "docs/reference/core-api.md",
       "kind": "excerpt",
       "execution": "excerpt",

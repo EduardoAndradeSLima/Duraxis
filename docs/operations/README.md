@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Deploy & Operate
 
@@ -30,4 +30,4 @@ Duraxis runs inside your Node.js application and uses a storage driver you confi
 - [Reconcile unknown commit outcomes](unknown-outcomes.md) before repeating a non-idempotent action.
 - [Protect cursor operations](cursor-security.md) when continuing paged queries.
 
-The [CLI guide](../cli/README.md) covers setup and migrations. APSE-specific experimental limitations are documented in [APSE operations](../architecture/apse/operations.md).
+The [CLI guide](../cli/README.md) covers setup and migrations. APSE automatic-maintenance and custom-composition limitations are documented in [APSE operations](../architecture/apse/operations.md).

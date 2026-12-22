@@ -6,9 +6,10 @@ export type { IndexPageCodec, IndexPagePolicy } from "./physical-codec.js";
 export interface IndexStorageStrategy {
   validateNodePolicy?(reference: string, node: BPlusTreeNode): void;
   withPolicy?(policy: IndexPagePolicy): IndexStorageStrategy;
+  candidatePolicies?(): readonly IndexPagePolicy[];
   planReorganization?(
     root: string,
-    candidate: IndexPagePolicy,
+    candidates: IndexPagePolicy | readonly IndexPagePolicy[],
     workload: {
       entries: number;
       entryBytes: number;
@@ -18,7 +19,14 @@ export interface IndexStorageStrategy {
       horizon: number;
       horizonMonths?: number;
     },
-  ): { approved: boolean; policy: IndexPagePolicy; reason: string };
+  ): {
+    approved: boolean;
+    policy: IndexPagePolicy;
+    reason: string;
+    confidence?: number;
+    expectedBenefit?: number;
+    candidates?: readonly unknown[];
+  };
   observe?(event: {
     readonly pointReads?: number;
     readonly rangeRows?: number;

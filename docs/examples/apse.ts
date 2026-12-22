@@ -15,10 +15,16 @@ const source = new DuraxisDatabase({ storage, namespace: "classic-example" });
 const destination = new DuraxisDatabase({
   storage,
   namespace: "adaptive-example",
+  physicalCodec: "binary",
   physicalStorage: {
     strategy: "adaptive",
-    records: { policy: "selective" },
-    indexes: { policy: "adaptive", maintenance: { mode: "manual" } },
+    records: { policy: "compact" },
+    indexes: {
+      policy: "fixed",
+      leafBytes: 4 * 1024,
+      internalBytes: 4 * 1024,
+      maintenance: { mode: "manual" },
+    },
   },
 });
 const sourceOrm = new DuraxisORM({

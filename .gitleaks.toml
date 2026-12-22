@@ -32,3 +32,21 @@ paths = ['''(?:^|[/\\])website-context[/\\]example-validation\.json$''']
 regexes = [
   '''^\s*"docs/examples/rest-api\.ts":\s*"[0-9a-f]{64}",?\s*$''',
 ]
+
+[[rules.allowlists]]
+description = "SHA-256 source fingerprints recorded by named APSE qualification artifacts"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|[/\\])benchmarks[/\\]results[/\\]apse-(?:engine-comparison(?:-policy)?-smoke(?:-v[23])?-2026-12-21|maintenance-pilot-1k-wide-memory-warm(?:-v[2-4])?|maintenance-runtime-smoke-64)\.json(?:\.raw[/\\]1000-wide-sparse-memory-warm[/\\]0-(?:apse-(?:adaptive|compact|grouped|observation-off|observation-only|selective)|cpse-(?:json|segmented))\.json)?$''']
+regexes = [
+  '''^\s*"packages/core/src/(?:indexes/(?:bptree/bptree-keys|index-key)|query/planner/(?:access-path-enumerator|access-policy)|security/storage-key-manager)\.ts":\s*"[0-9a-f]{64}",?\s*$''',
+]
+
+[[rules.allowlists]]
+description = "Deterministic SHA-256 resumeKey metadata in named APSE maintenance pilot results"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|[/\\])benchmarks[/\\]results[/\\]apse-maintenance-pilot-1k-wide-memory-warm(?:-v[2-4])?\.json$''']
+regexes = [
+  '''^\s*"resumeKey":\s*"[0-9a-f]{64}",?\s*$''',
+]

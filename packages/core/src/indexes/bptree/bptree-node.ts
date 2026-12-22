@@ -37,6 +37,8 @@ export interface ScanOptions {
   readonly lt?: Uint8Array;
   readonly lte?: Uint8Array;
   readonly limit?: number;
+  /** @internal Maximum distinct pages inspected by a scan. */
+  readonly maxNodes?: number;
   readonly direction?: "ASC" | "DESC";
   readonly signal?: AbortSignal;
   readonly metrics?: ScanMetrics;

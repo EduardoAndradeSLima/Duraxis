@@ -6,6 +6,10 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { classify, changedFiles } from "./detect-changes.mjs";
 import { trustedRun, validGate } from "./release-eligibility.mjs";
+import {
+  assertPublicMethodArities,
+  assertRuntimeExportsCompatible,
+} from "../qualification/cpse-public-api-policy.mjs";
 function assertDiagnosticPath(stderr, path) {
   assert.ok(stderr.replaceAll("\\", "/").includes(path), `Missing diagnostic path: ${path}`);
 }
@@ -77,6 +81,47 @@ test("release trust and gate fail closed", () => {
       false,
     );
   assert.equal(validGate([]), false);
+});
+
+test("CPSE runtime compatibility permits only declared additive exports", () => {
+  const baseline = ["DuraxisDatabase", "createDatabase", "legacyValue"],
+    allowed = [...baseline, "PHYSICAL_COMPOSITION_CATALOG", "physicalCompositionMaturity"];
+  assert.doesNotThrow(() => assertRuntimeExportsCompatible(baseline, allowed));
+  assert.throws(
+    () => assertRuntimeExportsCompatible(baseline, [...allowed, "unexpectedPublicExport"]),
+    /Unexpected runtime exports were added/,
+  );
+  assert.throws(
+    () =>
+      assertRuntimeExportsCompatible(
+        baseline,
+        allowed.filter((name) => name !== "createDatabase"),
+      ),
+    /Existing CPSE runtime exports were removed/,
+  );
+  assert.throws(
+    () => assertRuntimeExportsCompatible(baseline, [...baseline, "physicalCompositionMaturity"]),
+    /An intended additive runtime export is missing/,
+  );
+  assert.throws(
+    () => assertRuntimeExportsCompatible([...baseline, "PHYSICAL_COMPOSITION_CATALOG"], allowed),
+    /already exists in the CPSE baseline/,
+  );
+});
+
+test("CPSE runtime compatibility checks public method arity and ignores private implementation methods", () => {
+  const baseline = { publicRead(value) {}, privateTraverse(a, b) {} },
+    current = { publicRead(value) {}, privateTraverse(a, b, internalContext) {} };
+  assert.doesNotThrow(() =>
+    assertPublicMethodArities("Example", baseline, current, ["publicRead"]),
+  );
+  assert.throws(
+    () =>
+      assertPublicMethodArities("Example", baseline, { publicRead(value, options) {} }, [
+        "publicRead",
+      ]),
+    /Example.publicRead: public method arity/,
+  );
 });
 test("permanent docs reject existing and consumed Changesets, retain README/config", () => {
   const dir = mkdtempSync(join(tmpdir(), "duraxis-docs-"));
@@ -157,7 +202,7 @@ test("structural publication policy rejects unsafe workflow changes", async () =
 });
 
 test("CI gate permits only intentional documentation skips", async () => {
-  const { evaluate } = await import("./gate.mjs");
+  const { evaluate, gateReport } = await import("./gate.mjs");
   const jobs = Object.fromEntries(
     [
       "changes",
@@ -174,6 +219,12 @@ test("CI gate permits only intentional documentation skips", async () => {
   };
   assert.equal(evaluate(jobs), true);
   assert.equal(evaluate({ ...jobs, "docs-examples": { result: "skipped" } }), true);
+  const examplesSkipped = gateReport(
+    { ...jobs, "docs-examples": { result: "skipped" } },
+    { eventName: "push" },
+  );
+  assert.equal(examplesSkipped.passed, true);
+  assert.match(examplesSkipped.lines.join("\n"), /validate already ran validate:docs:examples/);
   const docs = {
     ...jobs,
     changes: {
@@ -196,6 +247,12 @@ test("CI gate permits only intentional documentation skips", async () => {
     evaluate({ ...docs, "quality-security": { result: "failure" } }, { eventName: "pull_request" }),
     false,
   );
+  const failedJob = gateReport(
+    { ...jobs, "quality-security": { result: "failure" } },
+    { eventName: "push" },
+  );
+  assert.match(failedJob.lines.join("\n"), /Root job failure\(s\): quality-security \(failure\)/);
+  assert.match(failedJob.lines.join("\n"), /Downstream gate failure/);
   for (const result of ["skipped", "failure", "cancelled"])
     assert.equal(evaluate({ ...jobs, validate: { result } }), false);
   assert.equal(evaluate({}), false);

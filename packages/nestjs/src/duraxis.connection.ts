@@ -1,5 +1,6 @@
 import type { OnApplicationShutdown, OnModuleDestroy } from "@nestjs/common";
 import { DuraxisDatabase } from "@duraxis/core";
+import type { EffectivePhysicalConfiguration } from "@duraxis/core";
 import { DuraxisORM } from "@duraxis/orm";
 import type { StorageDriver } from "@duraxis/storage";
 import type { DuraxisModuleOptions } from "./duraxis.interfaces.js";
@@ -21,6 +22,10 @@ export class DuraxisNestConnection implements OnModuleDestroy, OnApplicationShut
     public readonly orm: DuraxisORM,
     private readonly onClosed: () => void,
   ) {}
+
+  public explainConfiguration(): EffectivePhysicalConfiguration {
+    return this.database.explainConfiguration();
+  }
 
   public static async create(
     name: string,

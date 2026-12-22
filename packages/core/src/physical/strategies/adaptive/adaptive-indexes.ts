@@ -91,17 +91,30 @@ export function createAdaptiveIndexes(
     withPolicy(requested) {
       return createAdaptiveIndexStrategy(normalizeIndexPagePolicy(requested), pages);
     },
-    planReorganization(root, candidate, input) {
+    candidatePolicies() {
+      return [...new Set([min, target, max])].map((size) =>
+        normalizeIndexPagePolicy({
+          ...policy,
+          leafBytes: Math.min(size, options.leafBytes ?? size),
+          internalBytes: Math.min(size, options.internalBytes ?? size),
+        }),
+      );
+    },
+    planReorganization(root, requested, input) {
       const current = normalizeIndexPagePolicy(references.nodePolicy(root)),
         observed = statistics?.(name),
         samples = observed?.samples ?? 0;
 
-      const normalizedCandidate = normalizeIndexPagePolicy(candidate);
-      if (normalizedCandidate.maxNodeBytes < min || normalizedCandidate.maxNodeBytes > max)
+      const candidates = (Array.isArray(requested) ? requested : [requested]).map((candidate) =>
+        normalizeIndexPagePolicy(candidate),
+      );
+      if (
+        candidates.some((candidate) => candidate.maxNodeBytes < min || candidate.maxNodeBytes > max)
+      )
         throw new RangeError("Reorganization policy exceeds configured page limits");
 
       const decision = choosePhysicalDesign(
-        [current, normalizedCandidate],
+        [current, ...candidates],
         {
           samples,
           confidence: Math.min(0.95, samples / 128),
@@ -131,7 +144,14 @@ export function createAdaptiveIndexes(
 
       report?.(name, decision);
 
-      return { approved: decision.reorganize, policy: decision.policy, reason: decision.reason };
+      return {
+        approved: decision.reorganize,
+        policy: decision.policy,
+        reason: decision.reason,
+        confidence: decision.confidence,
+        expectedBenefit: decision.expectedBenefit,
+        candidates: decision.candidates,
+      };
     },
     observe(event) {
       observe?.(name, event);

@@ -188,8 +188,24 @@ export type {
   ResolvedOptimizerOptions,
   OptimizerStrategy,
   OptimizationObjective,
+  OptimizerProfile,
   StorageCostProfile,
 } from "./query/planner/optimizer-options.js";
+export {
+  PHYSICAL_COMPOSITION_CATALOG,
+  physicalCompositionMaturity,
+} from "./physical/configuration-model.js";
+export type {
+  ConfigurationMaturity,
+  BuiltInCodecName,
+  PhysicalCompositionCatalogEntry,
+  PhysicalCompositionMaturity,
+  PhysicalCompositionMaturityInput,
+  PhysicalPolicyProfile,
+  EffectivePhysicalConfiguration,
+  PhysicalEngineName,
+  PhysicalDriverName,
+} from "./physical/configuration-model.js";
 export { estimatePlanCost } from "./query/planner/cost-model.js";
 export type { PlanCost, MaterializationStrategy } from "./query/planner/cost-model.js";
 export { StatisticsCatalog } from "./query/statistics/statistics-catalog.js";

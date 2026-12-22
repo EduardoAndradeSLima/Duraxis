@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { defineStorageConformanceSuite } from "@duraxis/storage-testkit";
 import { AsyncDiskStorageDriver, type DiskFaultPoint } from "../../async-disk-storage.driver.js";
 import { DuraxisDatabase } from "@duraxis/core";
+import { builtInStorageDriverName } from "@duraxis/storage/internal/driver-provenance";
 
 const directories: string[] = [];
 const driverDirectories = new WeakMap<object, string>();
@@ -22,6 +23,13 @@ async function directory(): Promise<string> {
 
 afterEach(async () => {
   for (const path of directories.splice(0)) await rm(path, { recursive: true, force: true });
+});
+
+it("establishes official Disk provenance independently of its cost profile", async () => {
+  const storage = await AsyncDiskStorageDriver.open({ directory: await directory() });
+  expect(builtInStorageDriverName(storage)).toBe("disk");
+  expect(new DuraxisDatabase({ storage }).explainConfiguration().maturity.status).toBe("stable");
+  await storage.close();
 });
 
 defineStorageConformanceSuite({

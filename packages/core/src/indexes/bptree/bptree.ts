@@ -14,6 +14,7 @@ import type {
   ScanMetrics,
 } from "./bptree-node.js";
 import { BPlusTreeCapacityError } from "./bptree-node.js";
+import { ResourceExhaustedError } from "../../resources/resource-manager.js";
 
 import {
   decodeIndexKey,
@@ -388,6 +389,11 @@ export class BPlusTree {
     const limit = options.limit ?? Number.MAX_SAFE_INTEGER;
 
     if (!Number.isSafeInteger(limit) || limit < 0) throw new Error("Invalid scan limit");
+    if (
+      options.maxNodes !== undefined &&
+      (!Number.isSafeInteger(options.maxNodes) || options.maxNodes < 1)
+    )
+      throw new Error("Invalid scan node budget");
 
     if (options.direction != null && options.direction != "ASC" && options.direction != "DESC")
       throw new Error("Invalid scan direction");
@@ -414,6 +420,7 @@ export class BPlusTree {
       options.metrics,
       0,
       visited,
+      options.maxNodes ?? Number.MAX_SAFE_INTEGER,
     )) {
       if (signal?.aborted) throw signal.reason ?? new Error("Scan cancelled");
       options.metrics && options.metrics.entriesExamined++;
@@ -846,6 +853,7 @@ export class BPlusTree {
     metrics: ScanOptions["metrics"],
     depth: number,
     seen: TraversalVisited,
+    maxNodes: number,
   ): AsyncIterable<IndexEntry> {
     const { exclusiveLower, exclusiveUpper } = seen;
     if (signal?.aborted) throw signal.reason ?? new Error("Scan cancelled");
@@ -853,6 +861,7 @@ export class BPlusTree {
     if (seen.has(ref)) throw new Error("B+tree repeated reference or cycle detected");
 
     seen.add(ref);
+    if (seen.size > maxNodes) throw new ResourceExhaustedError("scanNodes", maxNodes);
 
     const node = await this.readNode(ref);
 
@@ -920,6 +929,7 @@ export class BPlusTree {
           metrics,
           depth + 1,
           seen,
+          maxNodes,
         );
       }
       return;
@@ -936,6 +946,7 @@ export class BPlusTree {
         metrics,
         depth + 1,
         seen,
+        maxNodes,
       );
     }
   }

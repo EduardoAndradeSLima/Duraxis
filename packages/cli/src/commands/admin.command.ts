@@ -257,6 +257,18 @@ export async function administer(parsed: ParsedCommand, io: CLIIO): Promise<unkn
     const { config } = await (
       await import("../config.js")
     ).loadConfig(cwd, values.config, values.database);
+    if (definition.name === "config:explain") {
+      const database = await config.createDatabase();
+      try {
+        return {
+          trustedCodeEvaluated: true,
+          databaseOpened: false,
+          effective: database.explainConfiguration(),
+        };
+      } finally {
+        await database.close();
+      }
+    }
     if (definition.name === "config:show")
       return { trustedCodeEvaluated: true, configuration: redact(config) };
     if (definition.name === "config:validate")

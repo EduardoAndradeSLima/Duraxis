@@ -2,11 +2,11 @@
   <img src="../../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Adaptive Physical Storage Engine (APSE)
 
-APSE is an experimental, opt-in physical engine for applications that need its configurable page and record policies. CPSE remains the default and stable engine. APSE uses the same logical database and transaction APIs, but it does not currently outperform CPSE across storage, CPU and workload latency; review the [measured qualification evidence](qualification.md) before choosing it.
+APSE is a stable, opt-in physical engine for applications that need its configurable page and record policies. CPSE remains the default. Supported built-in codecs, record/index policies and official Memory, Disk and S3 drivers have functional stability; automatic maintenance and custom codecs/drivers remain experimental. APSE performance varies by workload and may regress against CPSE; review the [measured qualification evidence](qualification.md) before choosing it.
 
 ## Choose an engine and a codec
 
@@ -38,7 +38,7 @@ Existing markerless CPSE JSON and supported JSON/Segmented mixed records remain 
 
 ## Operational limits
 
-- APSE remains experimental. The [qualification page](qualification.md) reports conformance separately from performance; its S3 driver cases use a test transport, not AWS.
+- Fixed/manual APSE is stable under its documented functional contract. The [qualification page](qualification.md) reports functional support separately from workload performance; its S3 driver cases use a test transport, not AWS.
 - Automatic background reorganization is disabled. Index and record reorganization require explicit authorization, budgets and transactional publication.
 - Physical migration currently requires exclusive ownership and supports Memory and Disk. S3 migration is rejected because the driver does not establish distributed write exclusion.
 - Destructive S3 garbage collection is unsupported. Shared ownership is not a stable concurrent shared-writer guarantee.

@@ -6,6 +6,10 @@ const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest(
 
 export type CodecName = "json" | "segmented" | "binary" | "custom";
 export type PhysicalStrategyName = "classic" | "adaptive";
+export interface AdaptiveConformancePolicy {
+  readonly records: "compact" | "grouped" | "selective";
+  readonly indexes: "fixed" | "adaptive";
+}
 
 interface ConformanceTransaction {
   insertDocument(collection: string, value: Record<string, unknown>): Promise<unknown>;
@@ -34,6 +38,7 @@ interface ConformanceDatabase {
     };
     projection?: readonly string[];
   }): Promise<readonly unknown[]>;
+  aggregateAll(query: any): Promise<readonly unknown[]>;
   verifyIntegrity(): Promise<unknown>;
   close(): Promise<void>;
 }
@@ -111,8 +116,9 @@ export function createPhysicalCodecDatabaseAdapter(
   namespace: string,
   codec: CodecName,
   strategy: PhysicalStrategyName,
+  policy?: AdaptiveConformancePolicy,
 ) => ConformanceDatabase {
-  return (storage, namespace, codec, strategy) => {
+  return (storage, namespace, codec, strategy, policy) => {
     const database = new Database({
       storage,
       namespace,
@@ -125,7 +131,14 @@ export function createPhysicalCodecDatabaseAdapter(
         ? {
             physicalStorage: {
               strategy: "adaptive",
-              indexes: { maxEntries: 3 },
+              records: { policy: policy?.records ?? "compact" },
+              indexes: {
+                policy: policy?.indexes ?? "fixed",
+                leafBytes: 4096,
+                internalBytes: 4096,
+                maxEntries: 3,
+              },
+              maintenance: { mode: "manual" },
             },
           }
         : {}),
@@ -136,6 +149,7 @@ export function createPhysicalCodecDatabaseAdapter(
         database.transaction((tx: ConformanceTransaction) => operation(tx)),
       getDocument: (collection, id) => database.getDocument(collection, id),
       queryAll: (query) => database.queryAll(query),
+      aggregateAll: (query) => database.aggregateAll(query),
       verifyIntegrity: () => database.verifyIntegrity(),
       close: () => database.close(),
     };
@@ -150,6 +164,7 @@ export function definePhysicalCodecDriverSuite(
     namespace: string,
     codec: CodecName,
     strategy: PhysicalStrategyName,
+    policy?: AdaptiveConformancePolicy,
   ) => ConformanceDatabase,
 ): void {
   it(`${driverName}: competing compositions race from empty storage and leave one consistent identity`, async () => {
@@ -226,119 +241,165 @@ export function definePhysicalCodecDriverSuite(
     }
   });
 
+  const adaptivePolicies: readonly AdaptiveConformancePolicy[] = [
+    { records: "compact", indexes: "fixed" },
+    { records: "compact", indexes: "adaptive" },
+    { records: "grouped", indexes: "fixed" },
+    { records: "grouped", indexes: "adaptive" },
+    { records: "selective", indexes: "fixed" },
+    { records: "selective", indexes: "adaptive" },
+  ];
   for (const strategy of ["classic", "adaptive"] as const)
     for (const codec of ["json", "segmented", "binary", "custom"] as const)
-      it(`${driverName}: ${strategy} + ${codec} creates, reopens, mutates and queries`, async () => {
-        const storage = await createStorage(),
-          namespace = "codec-conformance",
-          database = createDatabase(storage, namespace, codec, strategy);
-        try {
-          await database.defineCollection({
-            name: "matrix",
-            fields: {
-              id: { type: "number", primary: true },
-              value: { type: "string" },
-              payload: { type: "string" },
-            },
-            indexes: [{ name: "by_value", field: "value", unique: false }],
-          });
-          await database.transaction(async (tx) => {
-            for (let id = 0; id < 40; id++)
-              await tx.insertDocument("matrix", {
-                id,
-                value: id === 1 ? "héllo" : `value-${id}`,
-                payload: `p-${id}`,
-              });
-          });
-          expect(await database.getDocument("matrix", 1)).toEqual({
-            value: "héllo",
-            payload: "p-1",
-          });
-          expect(
-            await database.queryAll({
-              collection: "matrix",
-              where: { type: "comparison", field: "$id", operator: "gte", value: 38 },
-              projection: ["value"],
-            }),
-          ).toEqual([
-            { id: 38, document: { value: "value-38" } },
-            { id: 39, document: { value: "value-39" } },
-          ]);
-          await database.transaction((tx) => tx.updateDocument("matrix", 2, { value: "changed" }));
-          await expect(
-            database.transaction(async (tx) => {
-              await tx.updateDocument("matrix", 2, { value: "rolled-back" });
-              throw new Error("rollback");
-            }),
-          ).rejects.toThrow("rollback");
-          expect(await database.getDocument("matrix", 2)).toMatchObject({ value: "changed" });
-          await database.verifyIntegrity();
-        } finally {
-          await database.close();
-        }
-
-        const reopened = createDatabase(storage, namespace, codec, strategy);
-        try {
-          expect(await reopened.getDocument("matrix", 1)).toEqual({
-            value: "héllo",
-            payload: "p-1",
-          });
-          expect(await reopened.queryAll({ collection: "matrix" })).toHaveLength(40);
-        } finally {
-          await reopened.close();
-        }
-
-        if (strategy === "classic" && codec === "binary") {
-          const records = await storage.list(`${namespace}/objects/`);
-          expect(records.length).toBeGreaterThan(0);
-          let verifiedRecords = 0;
-          for (const record of records) {
-            const stored = await storage.get(record.key);
-            expect(stored).not.toBeNull();
-            expect(new TextDecoder().decode(stored!.data.subarray(0, 4))).toBe("DBF1");
-            verifiedRecords++;
-          }
-          expect(verifiedRecords).toBe(records.length);
-        }
-        if (strategy === "adaptive") {
-          const incompatible = createDatabase(
-            storage,
-            namespace,
-            codec === "binary" ? "json" : "binary",
-            strategy,
-          );
+      for (const policy of strategy === "adaptive" ? adaptivePolicies : [undefined])
+        it(`${driverName}: ${strategy} + ${codec}${policy ? ` + ${policy.records}/${policy.indexes}/manual` : ""} creates, reopens, mutates and queries`, async () => {
+          const storage = await createStorage(),
+            namespace = "codec-conformance",
+            database = createDatabase(storage, namespace, codec, strategy, policy);
           try {
-            await expect(incompatible.getDocument("matrix", 1)).rejects.toThrow(/codec|layout/i);
-          } finally {
-            await incompatible.close();
-          }
-        }
-        if (strategy === "adaptive" && (codec === "json" || codec === "segmented")) {
-          const compatible = createDatabase(
-            storage,
-            namespace,
-            codec === "json" ? "segmented" : "json",
-            strategy,
-          );
-          try {
-            expect(await compatible.getDocument("matrix", 1)).toEqual({
+            await database.defineCollection({
+              name: "matrix",
+              fields: {
+                id: { type: "number", primary: true },
+                value: { type: "string" },
+                payload: { type: "string" },
+              },
+              indexes: [{ name: "by_value", field: "value", unique: false }],
+            });
+            await database.transaction(async (tx) => {
+              for (let id = 0; id < 40; id++)
+                await tx.insertDocument("matrix", {
+                  id,
+                  value: id === 1 ? "héllo" : `value-${id}`,
+                  payload: `p-${id}`,
+                });
+            });
+            expect(await database.getDocument("matrix", 1)).toEqual({
               value: "héllo",
               payload: "p-1",
             });
+            expect(
+              await database.queryAll({
+                collection: "matrix",
+                where: { type: "comparison", field: "$id", operator: "gte", value: 38 },
+                projection: ["value"],
+              }),
+            ).toEqual([
+              { id: 38, document: { value: "value-38" } },
+              { id: 39, document: { value: "value-39" } },
+            ]);
+            expect(
+              await database.aggregateAll({
+                collection: "matrix",
+                relational: {
+                  select: [{ type: "aggregate", function: "count", field: "*", alias: "count" }],
+                },
+              }),
+            ).toEqual([{ count: 40 }]);
+            expect(
+              await database.aggregateAll({
+                collection: "matrix",
+                alias: "left",
+                where: { type: "comparison", field: "left.$id", operator: "gte", value: 39 },
+                joins: [
+                  {
+                    type: "inner",
+                    collection: "matrix",
+                    alias: "right",
+                    source: "left",
+                    keys: [{ source: "value", target: "value" }],
+                  },
+                ],
+                relational: {
+                  select: [
+                    { type: "field", field: "left.value", alias: "value" },
+                    { type: "field", field: "right.payload", alias: "payload" },
+                  ],
+                },
+              }),
+            ).toEqual([{ value: "value-39", payload: "p-39" }]);
+            await database.transaction((tx) =>
+              tx.updateDocument("matrix", 2, { value: "changed" }),
+            );
+            await expect(
+              database.transaction(async (tx) => {
+                await tx.updateDocument("matrix", 2, { value: "rolled-back" });
+                throw new Error("rollback");
+              }),
+            ).rejects.toThrow("rollback");
+            expect(await database.getDocument("matrix", 2)).toMatchObject({ value: "changed" });
+            await database.verifyIntegrity();
           } finally {
-            await compatible.close();
+            await database.close();
           }
-        }
-        if (strategy === "classic" && codec === "custom") {
-          const before = await storage.list(""),
-            incompatible = createDatabase(storage, namespace, "json", strategy);
+
+          const reopened = createDatabase(storage, namespace, codec, strategy, policy);
           try {
-            await expect(incompatible.getDocument("matrix", 1)).rejects.toThrow(/codec identity/i);
-            expect(await storage.list("")).toEqual(before);
+            expect(await reopened.getDocument("matrix", 1)).toEqual({
+              value: "héllo",
+              payload: "p-1",
+            });
+            expect(await reopened.queryAll({ collection: "matrix" })).toHaveLength(40);
+            await reopened.verifyIntegrity();
           } finally {
-            await incompatible.close();
+            await reopened.close();
           }
-        }
-        await storage.close?.();
-      });
+
+          if (strategy === "classic" && codec === "binary") {
+            const records = await storage.list(`${namespace}/objects/`);
+            expect(records.length).toBeGreaterThan(0);
+            let verifiedRecords = 0;
+            for (const record of records) {
+              const stored = await storage.get(record.key);
+              expect(stored).not.toBeNull();
+              expect(new TextDecoder().decode(stored!.data.subarray(0, 4))).toBe("DBF1");
+              verifiedRecords++;
+            }
+            expect(verifiedRecords).toBe(records.length);
+          }
+          if (strategy === "adaptive") {
+            const incompatible = createDatabase(
+              storage,
+              namespace,
+              codec === "binary" ? "json" : "binary",
+              strategy,
+              policy,
+            );
+            try {
+              await expect(incompatible.getDocument("matrix", 1)).rejects.toThrow(/codec|layout/i);
+            } finally {
+              await incompatible.close();
+            }
+          }
+          if (strategy === "adaptive" && (codec === "json" || codec === "segmented")) {
+            const compatible = createDatabase(
+              storage,
+              namespace,
+              codec === "json" ? "segmented" : "json",
+              strategy,
+              policy,
+            );
+            try {
+              expect(await compatible.getDocument("matrix", 1)).toEqual({
+                value: "héllo",
+                payload: "p-1",
+              });
+            } finally {
+              await compatible.close();
+            }
+          }
+          if (strategy === "classic" && codec === "custom") {
+            const before = await storage.list(""),
+              incompatible = createDatabase(storage, namespace, "json", strategy);
+            try {
+              await expect(incompatible.getDocument("matrix", 1)).rejects.toThrow(
+                /codec identity/i,
+              );
+              expect(await storage.list("")).toEqual(before);
+            } finally {
+              await incompatible.close();
+            }
+          }
+          await storage.close?.();
+        });
 }

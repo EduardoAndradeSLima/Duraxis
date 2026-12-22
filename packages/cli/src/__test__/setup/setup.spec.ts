@@ -1081,6 +1081,29 @@ describe("administrative trust and update boundaries", () => {
     expect(evaluated.output).toContain("REDACTED");
     expect(await readdir(root)).toContain("evaluated");
   });
+  it("explains effective physical configuration only after explicit trusted evaluation", async () => {
+    const root = await temporary();
+    await linkPackages(root);
+    await writeFile(
+      join(root, "duraxis.config.mjs"),
+      `import { MemoryStorageDriver } from "@duraxis/storage-memory"; export default { driver: () => new MemoryStorageDriver(), database: { optimizer: { profile: "latency" } } };`,
+    );
+    const inert = await invoke(root, ["config:explain", "--json"]);
+    expect(inert.code).toBe(1);
+    expect(inert.errors).toContain("pass --evaluate");
+    const explained = await invoke(root, ["config:explain", "--evaluate", "--json"]);
+    expect(explained.code, explained.errors).toBe(0);
+    expect(JSON.parse(explained.output)).toMatchObject({
+      trustedCodeEvaluated: true,
+      databaseOpened: false,
+      effective: {
+        engine: "cpse",
+        driver: { kind: "memory", boundedReads: true },
+        optimizer: { profile: "latency", objective: "latency" },
+        maturity: { status: "stable" },
+      },
+    });
+  });
   it("offers help/version outside a project without touching registry or storage", async () => {
     const root = await temporary();
     const unavailable: typeof fetch = async () => {

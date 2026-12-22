@@ -23,10 +23,14 @@ export interface PhysicalWorkload {
 
 export interface PhysicalDecision {
   readonly policy: IndexPagePolicy;
+  readonly currentPolicy?: IndexPagePolicy;
   readonly identity: string;
   readonly reason: string;
+  readonly confidence: number;
+  readonly expectedBenefit: number;
   readonly candidates: readonly {
     readonly identity: string;
+    readonly policy: IndexPagePolicy;
     readonly score: number;
     readonly readRequests: number;
     readonly writeRequests: number;
@@ -40,6 +44,24 @@ export interface PhysicalDecision {
     readonly monetaryCostUsd?: number;
   }[];
   readonly reorganize: boolean;
+}
+
+export function estimatePhysicalCodecCpuCost(
+  measuredMs: number | undefined,
+  encodedBytes: number,
+  cpuUnitCost: number,
+): number {
+  if (
+    (measuredMs !== undefined && (!Number.isFinite(measuredMs) || measuredMs < 0)) ||
+    !Number.isSafeInteger(encodedBytes) ||
+    encodedBytes < 0 ||
+    !Number.isFinite(cpuUnitCost) ||
+    cpuUnitCost < 0
+  )
+    throw new RangeError("Invalid physical codec cost input");
+  return (
+    (measuredMs !== undefined && measuredMs > 0 ? measuredMs : encodedBytes / 64) * cpuUnitCost
+  );
 }
 
 export function choosePhysicalDesign(
@@ -168,6 +190,7 @@ export function choosePhysicalDesign(
 
     return {
       identity,
+      policy,
       score,
       readRequests,
       writeRequests,
@@ -196,9 +219,11 @@ export function choosePhysicalDesign(
     : "conservative policy: insufficient workload evidence";
 
   let reorganize = false;
+  let expectedBenefit = 0;
 
   if (current && current.identity !== selected.identity) {
     const improvement = current.score - selected.score;
+    expectedBenefit = improvement / Math.max(1, current.score);
 
     const maintenance =
       objective === "monetary-cost" &&
@@ -235,8 +260,11 @@ export function choosePhysicalDesign(
   return Object.freeze({
     policy: policies[candidates.indexOf(selected)]!,
     identity: selected.identity,
+    ...(current ? { currentPolicy: current.policy } : {}),
     candidates: Object.freeze(ranked),
     reason,
+    confidence: workload.confidence,
+    expectedBenefit,
     reorganize,
   });
 }

@@ -10,9 +10,15 @@ export default defineConfig({
     minify: false,
 
     lib: {
-      entry: resolve(import.meta.dirname, "src/index.ts"),
+      entry: {
+        index: resolve(import.meta.dirname, "src/index.ts"),
+        driverProvenance: resolve(import.meta.dirname, "src/internal/driver-provenance.ts"),
+      },
       formats: ["es", "cjs"],
-      fileName: (format) => (format == "es" ? "index.js" : "index.cjs"),
+      fileName: (format, entryName) => {
+        const stem = entryName === "index" ? "index" : "driver-provenance";
+        return format === "es" ? `${stem}.js` : `${stem}.cjs`;
+      },
     },
 
     rolldownOptions: {

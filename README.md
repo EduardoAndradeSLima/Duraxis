@@ -2,7 +2,7 @@
   <img src="assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 Duraxis is an embedded database framework for TypeScript and Node.js. It brings a transactional document engine, typed ORM, native queries, schema migrations and pluggable storage into your application; it is not a hosted database server.
 
@@ -60,7 +60,7 @@ This exact block is validated against and executed from [its canonical example s
 
 ## Stability
 
-CPSE is the default physical engine. APSE is experimental and must be selected explicitly. Built-in codecs can be selected independently, but changing codec configuration does not convert existing data. S3 SDK test transport is not live AWS qualification; consult [compatibility and maturity](docs/reference/compatibility.md) before relying on a capability.
+CPSE is the default physical engine. APSE fixed/manual built-in compositions are stable and must be selected explicitly; automatic maintenance and custom codec/driver combinations remain experimental. Built-in codecs can be selected independently, but changing codec configuration does not convert existing data. S3 SDK test transport establishes functional driver integration, not live AWS performance or service qualification; consult [compatibility and maturity](docs/reference/compatibility.md) before relying on a capability.
 
 ## Community
 

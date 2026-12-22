@@ -26,6 +26,7 @@ export function createAdaptiveRecords(
   codec: PhysicalCodec,
   observeRead?: RecordStorageStrategy["observeRead"],
   workload?: RecordStorageStrategy["workload"],
+  observeWrite?: RecordStorageStrategy["observeWrite"],
 ): RecordStorageStrategy {
   const lifecycle = new RecordLifecycle(codec);
 
@@ -83,6 +84,7 @@ export function createAdaptiveRecords(
 
   return {
     workload,
+    observeWrite,
     async policyForLayout(reference, context) {
       const layout = await layouts.load(
         reference,
@@ -303,6 +305,7 @@ export function createAdaptivePlainRecords(
   codec: PhysicalCodec,
   observeRead?: RecordStorageStrategy["observeRead"],
   workload?: RecordStorageStrategy["workload"],
+  observeWrite?: RecordStorageStrategy["observeWrite"],
 ): RecordStorageStrategy {
   if (recordEncodingRequiresLayout(codec))
     throw new TypeError("Record encoding requires the layout-backed record adapter");
@@ -310,6 +313,7 @@ export function createAdaptivePlainRecords(
   return Object.freeze<RecordStorageStrategy>({
     workload,
     observeRead,
+    observeWrite,
     copyBytes(bytes) {
       return lifecycle.copy(bytes);
     },

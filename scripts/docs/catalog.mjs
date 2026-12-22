@@ -6,6 +6,44 @@ import { baseline, documents } from "./metadata.mjs";
 import { deriveEvidence } from "./evidence.mjs";
 import { getExampleCatalog } from "./example-sources.mjs";
 import { brandingHeader } from "./branding.mjs";
+import { PHYSICAL_COMPOSITION_CATALOG } from "../../packages/core/dist/index.js";
+
+export function physicalCompositionMatrix() {
+  const rows = PHYSICAL_COMPOSITION_CATALOG.map((entry) => {
+    const engine = entry.engine === "cpse" ? "CPSE" : "APSE",
+      fixed = entry.maturity,
+      automatic = entry.engine === "apse" ? "experimental" : "unsupported",
+      profiles = entry.policyProfiles
+        .map(
+          (profile) =>
+            `${profile.records}/${profile.indexes}/${profile.maintenance}: ${profile.status}`,
+        )
+        .join("; ");
+    return `| ${engine} | ${entry.codec} | ${entry.driver} | ${fixed} | ${automatic} | ${entry.recordPolicies.join(", ")} | ${entry.indexPolicies.join(", ")} | ${profiles} |`;
+  });
+  return [
+    "## Supported physical composition maturity",
+    "",
+    "This table is generated from Core's exported `PHYSICAL_COMPOSITION_CATALOG`; the Core runtime diagnostic uses the same source. Policy profile status is specific to engine, codec, driver, record policy, index policy and maintenance mode. APSE automatic maintenance remains experimental even when the selected fixed policy is stable.",
+    "",
+    "| Engine | Codec | Driver | Composition status | Automatic maintenance | Record policies | Index policies | Policy profile maturity |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...rows,
+  ].join("\n");
+}
+
+export function updatePhysicalCompositionSection(root = process.cwd()) {
+  const path = join(root, "docs/reference/compatibility.md"),
+    start = "<!-- BEGIN GENERATED PHYSICAL COMPOSITIONS -->",
+    end = "<!-- END GENERATED PHYSICAL COMPOSITIONS -->",
+    text = readFileSync(path, "utf8"),
+    section = `${start}\n${physicalCompositionMatrix()}\n${end}`;
+  const next =
+    text.includes(start) && text.includes(end)
+      ? text.replace(new RegExp(`${start}[\\s\\S]*?${end}`), section)
+      : `${text.trimEnd()}\n\n${section}\n`;
+  writeFileSync(path, next);
+}
 export function derived(root = process.cwd()) {
   const docs = documents(root);
   const capabilityData = JSON.parse(
@@ -182,6 +220,7 @@ export function featureCatalog(data) {
   );
 }
 if (process.argv[1]?.endsWith("catalog.mjs")) {
+  updatePhysicalCompositionSection();
   // Adoption pages embed the executable source; keep one code authority.
   for (const [page, name] of [
     ["quick-start", "core"],

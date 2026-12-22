@@ -112,6 +112,8 @@ jobs:
       - if: ${{ !cancelled() }}
         run: node scripts/ci/run.mjs pnpm format:check
       - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs pnpm build
+      - if: ${{ !cancelled() }}
         run: node scripts/ci/run.mjs pnpm validate:docs
       - if: ${{ !cancelled() }}
         run: node scripts/ci/run.mjs pnpm audit --audit-level high
@@ -119,6 +121,8 @@ jobs:
         run: node scripts/ci/run.mjs node scripts/security/check-release-security.mjs
       - if: ${{ !cancelled() }}
         run: node scripts/ci/run.mjs node scripts/ci/install-gitleaks.mjs
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/run.mjs node scripts/security/test-gitleaks-allowlist.mjs "$RUNNER_TEMP/gitleaks"
       - if: ${{ !cancelled() }}
         run: node scripts/ci/run.mjs node scripts/ci/scan-history.mjs
       - if: ${{ !cancelled() }}

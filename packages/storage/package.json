@@ -36,6 +36,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./internal/driver-provenance": {
+      "types": "./dist/internal/driver-provenance.d.ts",
+      "import": "./dist/driver-provenance.js",
+      "require": "./dist/driver-provenance.cjs"
     }
   },
   "files": [

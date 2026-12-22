@@ -39,6 +39,9 @@ export interface RecordStorageStrategy {
   workload?(entity: string): {
     samples: number;
     confidence: number;
+    writes: number;
+    writeBytes: number;
+    codecMs: number;
     groups: readonly { fields: readonly string[] | undefined; weight: number }[];
   };
   policyForLayout?(
@@ -50,6 +53,7 @@ export interface RecordStorageStrategy {
     fields: readonly string[] | undefined,
     event: { requests: number; bytes: number; decodedBytes: number; cacheHits: number },
   ): void;
+  observeWrite?(entity: string, bytes: number, codecMs: number): void;
   estimateRead?(
     bytes: Uint8Array,
     fields?: readonly string[],

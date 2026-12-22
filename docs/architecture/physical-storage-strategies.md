@@ -2,13 +2,14 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Physical storage strategies
 
-**Status:** CPSE remains the default. APSE is experimental. Both engines accept an
-injected physical codec; qualification limits are recorded in
-[APSE architecture](apse/README.md).
+**Status:** CPSE remains the default. Supported APSE fixed/manual built-in
+compositions are stable; automatic maintenance and custom codecs/drivers remain
+experimental. Both engines accept an injected physical codec; contracts are
+recorded in [APSE architecture](apse/README.md).
 
 **Scope:** Internal Core refactoring; stable V1 persistence compatibility  
 **Physical engines:** Classic (CPSE) and Adaptive (APSE)
@@ -22,8 +23,8 @@ These physical representations are currently distributed across the Core. Record
 This coupling makes it difficult to evolve physical storage independently of transaction processing, query execution, schema management and storage drivers.
 
 The runtime composes an engine and a physical codec independently. CPSE remains
-the stable default. APSE remains opt-in and experimental; see
-[APSE qualification](apse/qualification.md).
+the stable default. APSE fixed/manual built-in compositions are opt-in and stable;
+see [APSE qualification](apse/qualification.md).
 
 ## Goals
 

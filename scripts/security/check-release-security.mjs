@@ -142,6 +142,29 @@ export function validatePolicy(workflows, setup) {
     1,
     "CI orchestration self-tests run once in quality-security",
   );
+  const qualitySteps = ci.jobs["quality-security"].steps,
+    buildIndex = qualitySteps.findIndex(
+      (step) => step.run === "node scripts/ci/run.mjs pnpm build",
+    ),
+    docsIndex = qualitySteps.findIndex(
+      (step) => step.run === "node scripts/ci/run.mjs pnpm validate:docs",
+    );
+  assert.ok(buildIndex >= 0 && docsIndex > buildIndex, "Docs validation builds Core first");
+  const allowlistTestIndex = qualitySteps.findIndex((step) =>
+      step.run?.includes("scripts/security/test-gitleaks-allowlist.mjs"),
+    ),
+    historyScanIndex = qualitySteps.findIndex((step) =>
+      step.run?.includes("scripts/ci/scan-history.mjs"),
+    ),
+    workingTreeScanIndex = qualitySteps.findIndex((step) =>
+      step.run?.includes("scripts/security/scan-secrets.mjs"),
+    );
+  assert.ok(
+    allowlistTestIndex > 0 &&
+      allowlistTestIndex < historyScanIndex &&
+      allowlistTestIndex < workingTreeScanIndex,
+    "Gitleaks allowlist regression test must run before both secret scans",
+  );
   for (const script of [
     "node scripts/qualification/check-cpse-public-api.mjs",
     "node --experimental-strip-types scripts/qualification/qualify-cpse-compatibility.mjs",

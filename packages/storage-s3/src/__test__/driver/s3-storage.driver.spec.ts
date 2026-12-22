@@ -7,6 +7,8 @@ import {
 } from "@aws-sdk/client-s3";
 import { defineStorageConformanceSuite } from "@duraxis/storage-testkit";
 import { StorageError } from "@duraxis/storage";
+import { builtInStorageDriverName } from "@duraxis/storage/internal/driver-provenance";
+import { DuraxisDatabase } from "@duraxis/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { S3StorageDriver } from "../../index.js";
 import { FakeS3, serviceError, testOptions } from "./fake-s3.js";
@@ -36,6 +38,14 @@ defineStorageConformanceSuite({
 });
 
 describe("S3-specific behavior", () => {
+  it("establishes official S3 provenance without making live AWS requests", async () => {
+    const driver = create();
+    expect(builtInStorageDriverName(driver)).toBe("s3");
+    expect(new DuraxisDatabase({ storage: driver }).explainConfiguration().maturity.status).toBe(
+      "stable",
+    );
+  });
+
   it("creates an internal client without making requests and closes it once", async () => {
     const destroy = vi.spyOn(S3Client.prototype, "destroy");
     const driver = new S3StorageDriver({ bucket: "duraxis-tests", client: { maxAttempts: 9 } });

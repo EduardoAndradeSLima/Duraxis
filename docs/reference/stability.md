@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Stability and General Availability
 
@@ -44,7 +44,7 @@ Memory is stable volatile process-local storage. Disk is stable local persistenc
 
 ## Experimental capabilities
 
-APSE is an experimental opt-in physical engine; CPSE remains the default. Performance qualification has not shown it to outperform CPSE across storage, CPU and workload latency. The current source also supports independent codec selection and custom codecs through the `@duraxis/core/codecs` extension contracts. Verify the generated API reference and release notes for the installed Core version because branch capabilities may not be present in every published release. Existing data is not converted when selection changes; supported compositions are checked by persisted identity.
+APSE fixed/manual built-in compositions are stable and opt-in; CPSE remains the default. Stable combinations include the built-in JSON, Segmented and Binary codecs with supported APSE record/index policies on official Memory, Disk and S3 drivers. This is a functional support statement and makes no performance superiority claim. Opt-in automatic APSE maintenance remains experimental. Custom codecs and custom drivers remain experimental unless separately qualified. Maturity belongs to an exact engine, codec, driver and policy composition; see the generated [physical composition matrix](compatibility.md#supported-physical-composition-maturity) and inspect an effective runtime choice with `DuraxisDatabase.explainConfiguration()`. The current source also supports independent codec selection and custom codecs through the `@duraxis/core/codecs` extension contracts. Verify the generated API reference and release notes for the installed Core version because branch capabilities may not be present in every published release. Existing data is not converted when selection changes; supported compositions are checked by persisted identity.
 
 Concurrent shared S3 writers remain experimental and use the same stable V1 representation. Shared ownership itself is the default and supports ordinary hot reload and reopening after abrupt termination. Experimental concurrent-writer contracts can change; isolate their use and review the documented restrictions before upgrades. See [experimental shared concurrency](../transactions/distributed-concurrency.md).
 

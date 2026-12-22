@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # @duraxis/orm API reference
 
@@ -203,6 +203,7 @@ class DuraxisORM {
     options?: LockOptions & { concurrency?: TransactionConcurrency },
   ): Promise<TResult>;
   resolveCommitOutcome(transactionId: string): Promise<"COMMITTED" | "NOT_COMMITTED" | "UNKNOWN">;
+  explainConfiguration(): EffectivePhysicalConfiguration;
   close(): Promise<void>;
   get metadata(): MetadataRegistry;
 }

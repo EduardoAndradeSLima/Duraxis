@@ -17,6 +17,10 @@ type PhysicalStorageFactoryOptions = Pick<
   Partial<Pick<DuraxisDatabaseOptions, "storage">>;
 
 const builtInCodecs = { json: JSONCodec, segmented: SegmentedCodec, binary: BinaryCodec } as const;
+const codecProvenance = new WeakMap<
+  PhysicalStorageContext,
+  keyof typeof builtInCodecs | "custom"
+>();
 const metadataFamilies = [
   "outcomes",
   "commits",
@@ -52,10 +56,27 @@ export function createPhysicalStorage(
         : options.physicalStorage?.strategy === "adaptive"
           ? "binary"
           : "json");
-  const Codec = typeof selected === "string" ? builtInCodecs[selected] : selected;
-  if (typeof Codec !== "function") throw new TypeError("Invalid physical codec selection");
+  const Codec =
+    typeof selected === "string"
+      ? Object.hasOwn(builtInCodecs, selected)
+        ? builtInCodecs[selected as keyof typeof builtInCodecs]
+        : undefined
+      : selected;
+  if (typeof Codec !== "function")
+    throw new TypeError(
+      `Unsupported physical codec ${String(selected)}; choose json, segmented, binary, or a codec constructor`,
+    );
   const codec: PhysicalCodec = new Codec();
   validateCodec(codec);
+  const selectedCodecProvenance =
+    typeof selected === "string" && Object.hasOwn(builtInCodecs, selected)
+      ? (selected as keyof typeof builtInCodecs)
+      : "custom";
+
+  const withProvenance = (context: PhysicalStorageContext): PhysicalStorageContext => {
+    codecProvenance.set(context, selectedCodecProvenance);
+    return context;
+  };
 
   if (options.physicalStorage?.strategy === "adaptive") {
     if (options.recordFormat !== undefined)
@@ -63,20 +84,31 @@ export function createPhysicalStorage(
 
     if (!options.storage) throw new Error("APSE requires an explicit storage context");
 
-    return createAdaptiveEngine(
-      { ...options, storage: options.storage, physicalStorage: options.physicalStorage },
-      codec,
-      resources,
+    return withProvenance(
+      createAdaptiveEngine(
+        { ...options, storage: options.storage, physicalStorage: options.physicalStorage },
+        codec,
+        resources,
+      ),
     );
   }
 
   if (options.physicalStorage && options.physicalStorage.strategy !== "classic")
     throw new TypeError("Invalid physical storage strategy");
 
-  return createClassicEngine(
-    { namespace: options.namespace, storage: options.storage, resources },
-    codec,
+  return withProvenance(
+    createClassicEngine(
+      { namespace: options.namespace, storage: options.storage, resources },
+      codec,
+    ),
   );
+}
+
+/** Internal factory provenance; codec identity strings do not establish built-in status. */
+export function physicalCodecProvenance(
+  context: PhysicalStorageContext,
+): keyof typeof builtInCodecs | "custom" {
+  return codecProvenance.get(context) ?? "custom";
 }
 
 function validateCodec(codec: PhysicalCodec): void {

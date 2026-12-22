@@ -1,0 +1,151 @@
+{
+  "metadata": {
+    "schemaVersion": 1,
+    "runId": "1c9f7cd8-80b4-47af-8c0c-20b9836dbb50",
+    "recordedAt": "2026-12-21T17:17:38.745Z",
+    "commit": "3da314ce38bd31498bf537eff6d4bb65e7e796ac",
+    "runtime": "v26.13.1",
+    "platform": "linux/x64",
+    "fingerprint": "560109f6460a7a99067225954d71988c019d1b7ddd4ebbeda8e6ee4d99a7f6d6",
+    "benchmarkReports": [
+      {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "cacheCondition": "warm",
+        "driver": "memory",
+        "repetitions": 1,
+        "artifact": "/home/jojo/projects/ts/Duraxis/benchmarks/results/apse-maintenance-campaign-subset-2026-12-21.json.1000-wide-sparse-memory-warm.json",
+        "failed": true,
+        "exitCode": 1,
+        "stderr": "file:///home/jojo/projects/ts/Duraxis/benchmarks/bench-apse-runtime.mjs:234\n        if (child.status !== 0) throw Error(`Isolated benchmark failed: ${backend}/${mode.name}`);\n                                      ^\n\nError: Isolated benchmark failed: memory/apse-adaptive\n    at file:///home/jojo/projects/ts/Duraxis/benchmarks/bench-apse-runtime.mjs:234:39\n\nNode.js v26.13.1\n"
+      }
+    ],
+    "repetitions": 1,
+    "samplesPerWorkload": 5,
+    "scales": [1000],
+    "distributions": ["wide-sparse"],
+    "cacheConditions": ["warm"],
+    "drivers": ["memory"],
+    "selectedModes": [
+      "cpse-json",
+      "cpse-segmented",
+      "apse-compact",
+      "apse-grouped",
+      "apse-selective",
+      "apse-adaptive",
+      "apse-observation-only",
+      "apse-observation-off"
+    ],
+    "objective": "latency",
+    "amortizationHorizonOperations": 1000,
+    "modeOrder": "rotated deterministically by run index",
+    "evidenceClass": "local driver only",
+    "cells": [
+      {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "cacheCondition": "warm",
+        "driver": "memory",
+        "repetitions": 1
+      }
+    ]
+  },
+  "results": [
+    {
+      "records": 1000,
+      "distribution": "wide-sparse",
+      "cacheCondition": "warm",
+      "driver": "memory",
+      "repetitions": 1,
+      "mode": "cpse-json",
+      "runIndex": 0,
+      "failed": true,
+      "integrity": "failed",
+      "workloads": []
+    },
+    {
+      "records": 1000,
+      "distribution": "wide-sparse",
+      "cacheCondition": "warm",
+      "driver": "memory",
+      "repetitions": 1,
+      "mode": "cpse-segmented",
+      "runIndex": 0,
+      "failed": true,
+      "integrity": "failed",
+      "workloads": []
+    },
+    {
+      "records": 1000,
+      "distribution": "wide-sparse",
+      "cacheCondition": "warm",
+      "driver": "memory",
+      "repetitions": 1,
+      "mode": "apse-compact",
+      "runIndex": 0,
+      "failed": true,
+      "integrity": "failed",
+      "workloads": []
+    },
+    {
+      "records": 1000,
+      "distribution": "wide-sparse",
+      "cacheCondition": "warm",
+      "driver": "memory",
+      "repetitions": 1,
+      "mode": "apse-grouped",
+      "runIndex": 0,
+      "failed": true,
+      "integrity": "failed",
+      "workloads": []
+    },
+    {
+      "records": 1000,
+      "distribution": "wide-sparse",
+      "cacheCondition": "warm",
+      "driver": "memory",
+      "repetitions": 1,
+      "mode": "apse-selective",
+      "runIndex": 0,
+      "failed": true,
+      "integrity": "failed",
+      "workloads": []
+    },
+    {
+      "records": 1000,
+      "distribution": "wide-sparse",
+      "cacheCondition": "warm",
+      "driver": "memory",
+      "repetitions": 1,
+      "mode": "apse-adaptive",
+      "runIndex": 0,
+      "failed": true,
+      "integrity": "failed",
+      "workloads": []
+    },
+    {
+      "records": 1000,
+      "distribution": "wide-sparse",
+      "cacheCondition": "warm",
+      "driver": "memory",
+      "repetitions": 1,
+      "mode": "apse-observation-only",
+      "runIndex": 0,
+      "failed": true,
+      "integrity": "failed",
+      "workloads": []
+    },
+    {
+      "records": 1000,
+      "distribution": "wide-sparse",
+      "cacheCondition": "warm",
+      "driver": "memory",
+      "repetitions": 1,
+      "mode": "apse-observation-off",
+      "runIndex": 0,
+      "failed": true,
+      "integrity": "failed",
+      "workloads": []
+    }
+  ]
+}

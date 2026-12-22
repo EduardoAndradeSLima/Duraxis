@@ -4,6 +4,10 @@ import { readFileSync, readdirSync, mkdirSync, mkdtempSync, writeFileSync } from
 import { resolve, dirname, join, relative } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import {
+  assertPublicMethodArities,
+  assertRuntimeExportsCompatible,
+} from "./cpse-public-api-policy.mjs";
 const require = createRequire(new URL("../../packages/cli/package.json", import.meta.url));
 const ts = require("typescript");
 const root = resolve(import.meta.dirname, "../..");
@@ -13,31 +17,51 @@ const baseline = resolve(process.env.CPSE_BASELINE_CORE_PATH);
 const current = resolve(root, "packages/core/dist/index.js");
 const oldRuntime = await import(pathToFileURL(baseline).href);
 const newRuntime = await import(pathToFileURL(current).href);
-assert.deepEqual(Object.keys(newRuntime).sort(), Object.keys(oldRuntime).sort());
+assertRuntimeExportsCompatible(Object.keys(oldRuntime), Object.keys(newRuntime));
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
+  );
+const baselinePublicMethods = new Map();
+for (const file of walk(dirname(baseline)).filter((item) => item.endsWith(".d.ts"))) {
+  const ast = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+  function collect(node) {
+    if (ts.isClassDeclaration(node) && node.name) {
+      const methods = { instance: new Set(), static: new Set() };
+      for (const member of node.members) {
+        if (
+          !ts.isMethodDeclaration(member) ||
+          ts.isComputedPropertyName(member.name) ||
+          member.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.PrivateKeyword)
+        )
+          continue;
+        const name = ts.isIdentifier(member.name) ? member.name.text : member.name.getText(ast),
+          target = member.modifiers?.some(
+            (modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword,
+          )
+            ? methods.static
+            : methods.instance;
+        target.add(name.replace(/^['"]|['"]$/g, ""));
+      }
+      if (methods.instance.size || methods.static.size)
+        baselinePublicMethods.set(node.name.text, methods);
+    }
+    ts.forEachChild(node, collect);
+  }
+  collect(ast);
+}
 for (const name of Object.keys(oldRuntime)) {
   const before = oldRuntime[name],
     after = newRuntime[name];
   if (typeof before !== "function") continue;
   assert.equal(after.name, before.name, `${name}: function identity name`);
   assert.equal(after.length, before.length, `${name}: constructor/function arity`);
-  for (const [key, descriptor] of Object.entries(
-    Object.getOwnPropertyDescriptors(before.prototype ?? {}),
-  )) {
-    const value = Object.getOwnPropertyDescriptor(after.prototype ?? {}, key)?.value;
-    if (
-      key !== "constructor" &&
-      typeof descriptor.value === "function" &&
-      typeof value === "function"
-    )
-      assert.equal(value.length, descriptor.value.length, `${name}.${key}: method arity`);
-  }
+  const methods = baselinePublicMethods.get(name) ?? { instance: [], static: [] };
+  assertPublicMethodArities(name, before.prototype ?? {}, after.prototype ?? {}, methods.instance);
+  assertPublicMethodArities(name, before, after, methods.static);
 }
 mkdirSync(resolve(root, ".cache"), { recursive: true });
 const output = mkdtempSync(resolve(root, ".cache/cpse-public-api-"));
-const walk = (dir) =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
-  );
 for (const [label, entry] of [
   ["baseline", baseline],
   ["current", current],
@@ -100,6 +124,87 @@ const after = exportsOf(join(output, "current/index.d.ts"));
 // descriptions. They are intentionally additive and type-only; all pre-existing
 // exports remain subject to the exact compatibility check below.
 const additiveSchemaMetadata = new Set(["EncryptedValueMetadata", "FieldEncryptionOptions"]);
+for (const name of additiveSchemaMetadata)
+  assert(
+    !before.some((item) => item.name === name),
+    `${name} unexpectedly exists in the CPSE baseline`,
+  );
+const additiveOptimizerDeclarations = new Set(["OptimizerProfile"]);
+const additiveCompositionDeclarations = new Set([
+  "PHYSICAL_COMPOSITION_CATALOG",
+  "physicalCompositionMaturity",
+  "ConfigurationMaturity",
+  "BuiltInCodecName",
+  "PhysicalCompositionCatalogEntry",
+  "PhysicalCompositionMaturity",
+  "PhysicalCompositionMaturityInput",
+  "PhysicalPolicyProfile",
+  "EffectivePhysicalConfiguration",
+  "PhysicalEngineName",
+  "PhysicalDriverName",
+]);
+for (const name of additiveOptimizerDeclarations) {
+  assert(
+    !before.some((item) => item.name === name),
+    `${name} unexpectedly exists in the CPSE baseline`,
+  );
+  const symbol = after.find((item) => item.name === name);
+  assert(symbol, `Missing intentional additive optimizer declaration: ${name}`);
+  const declaration =
+    symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  assert(declaration.flags & ts.SymbolFlags.Type, `${name} must remain type-only`);
+  assert(!(declaration.flags & ts.SymbolFlags.Value), `${name} must not add a runtime export`);
+  assert(
+    declaration.declarations?.some((item) =>
+      item
+        .getSourceFile()
+        .fileName.replaceAll("\\", "/")
+        .endsWith("/query/planner/optimizer-options.d.ts"),
+    ),
+    `${name} must come from the optimizer options model`,
+  );
+}
+for (const name of additiveCompositionDeclarations)
+  assert(
+    !before.some((item) => item.name === name),
+    `${name} unexpectedly exists in the CPSE baseline`,
+  );
+for (const name of ["PHYSICAL_COMPOSITION_CATALOG", "physicalCompositionMaturity"]) {
+  const symbol = after.find((item) => item.name === name);
+  assert(symbol, `Missing intentional additive composition API: ${name}`);
+  const declaration =
+    symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  assert(declaration.flags & ts.SymbolFlags.Value, `${name} must remain a runtime API export`);
+  assert(
+    declaration.declarations?.some((item) =>
+      item
+        .getSourceFile()
+        .fileName.replaceAll("\\", "/")
+        .endsWith("/physical/configuration-model.d.ts"),
+    ),
+    `${name} must come from the shared physical composition model`,
+  );
+}
+for (const name of [...additiveCompositionDeclarations].filter(
+  (candidate) =>
+    candidate !== "PHYSICAL_COMPOSITION_CATALOG" && candidate !== "physicalCompositionMaturity",
+)) {
+  const symbol = after.find((item) => item.name === name);
+  assert(symbol, `Missing additive composition declaration: ${name}`);
+  const declaration =
+    symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  assert(declaration.flags & ts.SymbolFlags.Type, `${name} must remain type-only`);
+  assert(!(declaration.flags & ts.SymbolFlags.Value), `${name} must not add a runtime export`);
+  assert(
+    declaration.declarations?.some((item) =>
+      item
+        .getSourceFile()
+        .fileName.replaceAll("\\", "/")
+        .endsWith("/physical/configuration-model.d.ts"),
+    ),
+    `${name} must come from the shared physical composition model`,
+  );
+}
 for (const name of additiveSchemaMetadata) {
   const symbol = after.find((item) => item.name === name);
   assert(symbol, `Missing intentional additive schema metadata type: ${name}`);
@@ -120,9 +225,20 @@ for (const name of additiveSchemaMetadata) {
 assert.deepEqual(
   after
     .map((s) => s.name)
-    .filter((name) => !additiveSchemaMetadata.has(name))
+    .filter(
+      (name) =>
+        !additiveSchemaMetadata.has(name) &&
+        !additiveOptimizerDeclarations.has(name) &&
+        !additiveCompositionDeclarations.has(name),
+    )
     .sort(),
-  before.map((s) => s.name).sort(),
+  before
+    .map((s) => s.name)
+    .filter(
+      (name) =>
+        !additiveOptimizerDeclarations.has(name) && !additiveCompositionDeclarations.has(name),
+    )
+    .sort(),
   "Public declaration exports changed",
 );
 // Follow public signatures, including types reachable only through method parameters.
@@ -193,11 +309,21 @@ const additiveAdministration = new Set(
     "migratePhysicalStorage",
     "reorganizePhysicalIndex",
     "reorganizePhysicalRecords",
+    "explainConfiguration",
     "physicalCodec",
+    "getPhysicalMaintenanceStatus",
+    "pausePhysicalMaintenance",
+    "resumePhysicalMaintenance",
+    "cancelPhysicalMaintenance",
   ].map((name) => `DuraxisDatabase().${name}:0`),
 );
+const additiveCompositionFunctions = new Set(["physicalCompositionMaturity:0"]);
 for (const [path, count] of inspectSurface(after, "current"))
-  if (additiveAdministration.has(path) || path.startsWith("DuraxisDatabase.options.physicalCodec:"))
+  if (
+    additiveAdministration.has(path) ||
+    additiveCompositionFunctions.has(path) ||
+    path.startsWith("DuraxisDatabase.options.physicalCodec:")
+  )
     assert.equal(count, 1, path + ": administrative API overload count");
   else
     assert(count <= (baselineSignatures.get(path) ?? 0), path + ": newly exposed public overload");
@@ -219,5 +345,5 @@ if (diagnostics.length)
     }),
   );
 console.log(
-  `PASS ${before.length} public declaration exports, constructors, members and indirect types; runtime exports unchanged`,
+  `PASS ${before.length} baseline public declaration exports, constructors, members and indirect types; only explicitly allowlisted runtime exports were added`,
 );

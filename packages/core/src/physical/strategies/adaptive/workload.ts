@@ -14,7 +14,10 @@ export interface PhysicalObservations {
   cacheMisses: number;
   pageReads: number;
   readBytes: number;
+  lastObservedAt: number;
 }
+
+const DECAY_HALF_LIFE_MS = 30 * 60 * 1000;
 
 const initial = (): PhysicalObservations => ({
   samples: 0,
@@ -29,6 +32,7 @@ const initial = (): PhysicalObservations => ({
   cacheMisses: 0,
   pageReads: 0,
   readBytes: 0,
+  lastObservedAt: Date.now(),
 });
 
 export class PhysicalWorkloads {
@@ -65,6 +69,24 @@ export class PhysicalWorkloads {
 
       this.entries.set(name, value);
     }
+
+    const now = Date.now(),
+      elapsed = Math.max(0, now - value.lastObservedAt),
+      decay = Math.pow(0.5, elapsed / DECAY_HALF_LIFE_MS);
+
+    for (const field of [
+      "samples",
+      "pointReads",
+      "rangeRows",
+      "writes",
+      "cacheHits",
+      "cacheMisses",
+      "pageReads",
+      "readBytes",
+      "sizeSamples",
+    ] as const)
+      value[field] *= decay;
+    value.lastObservedAt = now;
 
     if (value.samples >= 4096)
       for (const field of [
@@ -111,6 +133,14 @@ export class PhysicalWorkloads {
     return { ...initial(), ...this.entries.get(name) };
   }
 
+  public hasSamples(minimum: number): boolean {
+    for (const value of this.entries.values()) {
+      const elapsed = Math.max(0, Date.now() - value.lastObservedAt);
+      if (value.samples * Math.pow(0.5, elapsed / DECAY_HALF_LIFE_MS) >= minimum) return true;
+    }
+    return false;
+  }
+
   public snapshot(): PhysicalStatisticsSnapshot["indexes"] {
     return {
       identity: this.identity,
@@ -142,19 +172,32 @@ export class PhysicalWorkloads {
       )
         throw new Error("Invalid physical workload statistics");
 
-      const fields = entry[1] as PhysicalObservations;
+      const fields = entry[1] as Partial<PhysicalObservations>;
+      const restored = { ...initial(), ...fields };
+      const keys = Object.keys(fields).sort().join(),
+        currentKeys = Object.keys(initial()).sort().join(),
+        legacyKeys = Object.keys(initial())
+          .filter((field) => field !== "lastObservedAt")
+          .sort()
+          .join();
 
       if (
-        Object.keys(fields).sort().join() !== Object.keys(initial()).sort().join() ||
-        !Object.values(fields).every(
+        (keys !== currentKeys && keys !== legacyKeys) ||
+        !Object.values(restored).every(
           (number) => typeof number === "number" && Number.isFinite(number) && number >= 0,
         ) ||
-        fields.samples > 4096
+        restored.samples > 4096 ||
+        restored.lastObservedAt > Date.now() + 5 * 60 * 1000
       )
         throw new Error("Invalid physical workload bounds");
 
       this.held.resize({ workingBytes: (this.entries.size + 1) * 2048 });
-      this.entries.set(entry[0], { ...fields });
+      this.entries.set(entry[0], {
+        ...restored,
+        ...(fields.lastObservedAt === undefined
+          ? { lastObservedAt: Date.now() - DECAY_HALF_LIFE_MS * 10 }
+          : {}),
+      });
     }
   }
 

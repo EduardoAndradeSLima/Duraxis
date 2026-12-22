@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # @duraxis/core API reference
 
@@ -342,6 +342,14 @@ class BPlusTreeValidator {
 }
 ```
 
+## BuiltInCodecName
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export type BuiltInCodecName = "json" | "segmented" | "binary";
+```
+
 ## CandidateDiagnostic
 
 Engine/extension or supporting type. [Declaration](../../packages/core/src/query/planner/cost-based-planner.ts).
@@ -552,6 +560,14 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/confi
 
 ```ts
 export type ConfigEntity = new (...args: never[]) => object;
+```
+
+## ConfigurationMaturity
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export type ConfigurationMaturity = "stable" | "experimental" | "unsupported";
 ```
 
 ## CostBasedPlanner
@@ -770,6 +786,7 @@ class DuraxisDatabase {
   resources: ResourceScope;
   constructor(options: DuraxisDatabaseOptions);
   get namespace(): string;
+  explainConfiguration(): EffectivePhysicalConfiguration;
   static forTenant(
     options: Omit<DuraxisDatabaseOptions, "namespace" | "accessScope"> & {
       readonly tenant: string;
@@ -819,7 +836,10 @@ class DuraxisDatabase {
     explicitOptions?: QueryExecutorOptions,
   ): Promise<QueryPage>;
   queryAll(query: LogicalQuery, options?: QueryExecutorOptions): Promise<readonly QueryRow[]>;
-  createMaterializationBudget<T>(): { add(value: T): void; close(): void };
+  createMaterializationBudget<T>(limits?: Readonly<ResourceLimits>): {
+    add(value: T): void;
+    close(): void;
+  };
   explain(query: LogicalQuery): Promise<ExplainResult>;
   setQueryStatistics(statistics: CollectionStatistics): void;
   convertRecords(
@@ -828,6 +848,9 @@ class DuraxisDatabase {
       readonly after?: PrimaryKeyValue;
       readonly maxRecords?: number;
       readonly maxBytes?: number;
+      readonly maxWorkingBytes?: number;
+      readonly minimumSamples?: number;
+      readonly minimumImprovement?: number;
       readonly signal?: AbortSignal;
     },
   ): Promise<{
@@ -861,20 +884,36 @@ class DuraxisDatabase {
       readonly after?: PrimaryKeyValue;
       readonly maxRecords?: number;
       readonly maxBytes?: number;
+      readonly maxWorkingBytes?: number;
+      readonly minimumSamples?: number;
+      readonly minimumImprovement?: number;
       readonly signal?: AbortSignal;
     },
   ): Promise<{
     readonly converted: number;
     readonly policy: "compact" | "grouped" | "selective";
+    readonly currentPolicy: "compact" | "grouped" | "selective";
     readonly continuation: PrimaryKeyValue | null;
     readonly reason: string;
+    readonly confidence: number;
+    readonly expectedBenefit: number;
+    readonly observedWrites: number;
+    readonly observedWriteBytes: number;
+    readonly observedCodecMs: number;
+    readonly candidates: readonly {
+      readonly policy: "compact" | "grouped" | "selective";
+      readonly estimatedReadCost: number;
+      readonly estimatedRewriteCost: number;
+      readonly estimatedCodecMs: number;
+    }[];
   }>;
   reorganizePhysicalIndex(options: {
     readonly authorize: true;
     readonly index: string;
-    readonly targetPageBytes: number;
+    readonly targetPageBytes?: number;
     readonly maxEntries?: number;
     readonly maxBytes?: number;
+    readonly maxWorkingBytes?: number;
     readonly horizonOperations?: number;
     readonly horizonMonths?: number;
     readonly signal?: AbortSignal;
@@ -885,7 +924,30 @@ class DuraxisDatabase {
     analyzingCollections: number;
     persistencePending: boolean;
     lastFailure: string;
+    physical: Readonly<{
+      mode: string;
+      queuedTasks: number;
+      state: "disabled" | "idle" | "queued" | "running" | "paused";
+      activeTask: string | null;
+      completedBatches: number;
+      lastBatchAt: number | null;
+      lastDecision: unknown;
+      lastFailure: string | null;
+    }>;
   }>;
+  getPhysicalMaintenanceStatus(): Readonly<{
+    mode: string;
+    queuedTasks: number;
+    state: "disabled" | "idle" | "queued" | "running" | "paused";
+    activeTask: string | null;
+    completedBatches: number;
+    lastBatchAt: number | null;
+    lastDecision: unknown;
+    lastFailure: string | null;
+  }>;
+  pausePhysicalMaintenance(): void;
+  resumePhysicalMaintenance(): void;
+  cancelPhysicalMaintenance(): void;
   executePlan(
     query: AggregateQuery,
     plan: PhysicalPlan,
@@ -988,6 +1050,7 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/datab
 ```ts
 export interface DuraxisMetrics {
   readonly physical?: Readonly<Record<string, unknown>>;
+  readonly physicalMaintenance?: Readonly<Record<string, unknown>>;
   readonly statisticsRefreshes: number;
   readonly statisticsRefreshFailures: number;
   readonly statisticsMaintenanceMs: number;
@@ -1004,6 +1067,50 @@ export interface DuraxisMetrics {
   readonly garbageCollectionDurationMs: number;
   readonly resources: ReturnType<ResourceScope["metrics"]>;
   readonly storage?: ReturnType<NonNullable<StorageDriver["getMetrics"]>>;
+}
+```
+
+## EffectivePhysicalConfiguration
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface EffectivePhysicalConfiguration {
+  readonly engine: PhysicalEngineName;
+  readonly codec: {
+    readonly id: string;
+    readonly formatIdentity: string;
+    readonly builtIn: boolean;
+  };
+  readonly driver: {
+    readonly kind: PhysicalDriverName;
+    readonly boundedReads: boolean;
+    readonly authenticatedRanges: boolean;
+    readonly rangeReadMode: "available" | "complete-record-fallback";
+    readonly singleRuntime: boolean;
+    readonly costProfile: "memory" | "disk" | "s3" | "custom";
+  };
+  readonly policies: {
+    readonly records: string;
+    readonly indexes: string;
+    readonly indexPages: {
+      readonly minBytes: number;
+      readonly targetBytes: number;
+      readonly maxBytes: number;
+      readonly leafBytes: number;
+      readonly internalBytes: number;
+      readonly overrides: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+    } | null;
+    readonly maintenance: "manual" | "automatic";
+  };
+  readonly optimizer: {
+    readonly profile: OptimizerProfile | null;
+    readonly strategy: string;
+    readonly objective: string;
+    readonly storageProfile: string;
+  };
+  readonly maturity: PhysicalCompositionMaturity;
+  readonly resolution: readonly string[];
 }
 ```
 
@@ -1989,6 +2096,8 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/query
 
 ```ts
 export interface OptimizerOptions {
+  /** Opt-in preset. Existing explicit fields below override its defaults. */
+  readonly profile?: OptimizerProfile;
   readonly statistics?: {
     readonly autoAnalyze?: boolean;
     readonly persist?: boolean;
@@ -2017,6 +2126,15 @@ export interface OptimizerOptions {
 }
 ```
 
+## OptimizerProfile
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/query/planner/optimizer-options.ts).
+
+```ts
+/** Named presets that resolve to existing cost-based objectives. */
+export type OptimizerProfile = "balanced" | "latency" | "throughput" | "memory" | "storage-cost";
+```
+
 ## OptimizerStrategy
 
 Engine/extension or supporting type. [Declaration](../../packages/core/src/query/planner/optimizer-options.ts).
@@ -2031,6 +2149,14 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/catal
 
 ```ts
 function parseRecordKey(key: string): { collection: string; id: PrimaryKeyValue } | null;
+```
+
+## PHYSICAL_COMPOSITION_CATALOG
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+const PHYSICAL_COMPOSITION_CATALOG: readonly PhysicalCompositionCatalogEntry[];
 ```
 
 ## PhysicalAccess
@@ -2090,6 +2216,82 @@ export type PhysicalAccess =
     });
 ```
 
+## PhysicalCompositionCatalogEntry
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface PhysicalCompositionCatalogEntry {
+  readonly engine: PhysicalEngineName;
+  readonly codec: BuiltInCodecName;
+  readonly driver: Exclude<PhysicalDriverName, "custom">;
+  readonly maturity: ConfigurationMaturity;
+  readonly reason: string;
+  readonly recordPolicies: readonly string[];
+  readonly indexPolicies: readonly string[];
+  readonly maintenanceModes: readonly ("manual" | "automatic")[];
+  /** Status is assigned per exact policy combination; maintenance mode is independent of fixed-policy stability. */
+  readonly policyProfiles: readonly PhysicalPolicyProfile[];
+}
+```
+
+## physicalCompositionMaturity
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+function physicalCompositionMaturity(
+  input: PhysicalCompositionMaturityInput,
+): PhysicalCompositionMaturity;
+```
+
+## PhysicalCompositionMaturity
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface PhysicalCompositionMaturity {
+  readonly status: ConfigurationMaturity;
+  readonly reason: string;
+  readonly fixedPolicyStatus: ConfigurationMaturity;
+  readonly automaticMaintenanceStatus: ConfigurationMaturity;
+}
+```
+
+## PhysicalCompositionMaturityInput
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface PhysicalCompositionMaturityInput {
+  readonly engine: PhysicalEngineName;
+  readonly codecName: string;
+  readonly driverName: PhysicalDriverName;
+  /** Omitted or custom provenance never qualifies for a built-in catalog row. */
+  readonly codecProvenance?: BuiltInCodecName | "custom";
+  readonly driverProvenance?: Exclude<PhysicalDriverName, "custom"> | "custom";
+  readonly recordPolicy: string;
+  readonly indexPolicy: string;
+  readonly maintenanceMode: "manual" | "automatic";
+}
+```
+
+## PhysicalDriverName
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export type PhysicalDriverName = "memory" | "disk" | "s3" | "custom";
+```
+
+## PhysicalEngineName
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export type PhysicalEngineName = "cpse" | "apse";
+```
+
 ## PhysicalJoin
 
 Engine/extension or supporting type. [Declaration](../../packages/core/src/query/planner/physical-plan.ts).
@@ -2137,6 +2339,20 @@ export interface PhysicalPlan {
   readonly limit?: number;
   readonly projection?: readonly string[];
   readonly metadata: Readonly<DocumentRecord>;
+}
+```
+
+## PhysicalPolicyProfile
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface PhysicalPolicyProfile {
+  readonly records: string;
+  readonly indexes: string;
+  readonly maintenance: "manual" | "automatic";
+  readonly status: ConfigurationMaturity;
+  readonly reason: string;
 }
 ```
 
@@ -2881,6 +3097,7 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/query
 
 ```ts
 export interface ResolvedOptimizerOptions {
+  readonly profile?: OptimizerProfile;
   readonly statistics: {
     readonly autoAnalyze: boolean;
     readonly persist: boolean;
@@ -3069,6 +3286,8 @@ export interface ScanOptions {
   readonly lt?: Uint8Array;
   readonly lte?: Uint8Array;
   readonly limit?: number;
+  /** @internal Maximum distinct pages inspected by a scan. */
+  readonly maxNodes?: number;
   readonly direction?: "ASC" | "DESC";
   readonly signal?: AbortSignal;
   readonly metrics?: ScanMetrics;

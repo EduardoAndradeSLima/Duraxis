@@ -25,6 +25,10 @@ export interface PhysicalStorageStrategy {
   readonly captureSnapshot?: (manifest: Manifest) => void;
   readonly verifyCatalog?: (manifest: Manifest, context: RecordReadContext) => Promise<void>;
   readonly diagnostics?: () => Readonly<Record<string, unknown>>;
+  readonly maintenanceReadiness?: (
+    collection: string,
+    minimumSamples: number,
+  ) => { readonly records: boolean; readonly indexes: boolean };
   readonly admit?: (context?: PhysicalAdmissionContext) => Promise<PhysicalCompositionAdmission>;
   readonly close?: () => void;
   readonly prepareLayouts?: (

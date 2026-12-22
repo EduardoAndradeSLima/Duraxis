@@ -1,0 +1,2617 @@
+{
+  "schemaVersion": 1,
+  "qualified": false,
+  "errors": [
+    "insufficient operation samples for cpse-json/point",
+    "insufficient operation samples for cpse-json/range",
+    "insufficient operation samples for cpse-json/projection",
+    "insufficient operation samples for cpse-json/join",
+    "insufficient operation samples for cpse-json/aggregate",
+    "insufficient operation samples for cpse-json/insert",
+    "insufficient operation samples for cpse-json/update-index",
+    "insufficient operation samples for cpse-json/delete",
+    "insufficient operation samples for cpse-json/batch",
+    "insufficient operation samples for cpse-json/read-heavy",
+    "insufficient operation samples for cpse-json/write-heavy",
+    "insufficient operation samples for cpse-json/balanced",
+    "insufficient operation samples for cpse-json/mixed",
+    "insufficient operation samples for cpse-segmented/point",
+    "insufficient operation samples for cpse-segmented/range",
+    "insufficient operation samples for cpse-segmented/projection",
+    "insufficient operation samples for cpse-segmented/join",
+    "insufficient operation samples for cpse-segmented/aggregate",
+    "insufficient operation samples for cpse-segmented/insert",
+    "insufficient operation samples for cpse-segmented/update-index",
+    "insufficient operation samples for cpse-segmented/delete",
+    "insufficient operation samples for cpse-segmented/batch",
+    "insufficient operation samples for cpse-segmented/read-heavy",
+    "insufficient operation samples for cpse-segmented/write-heavy",
+    "insufficient operation samples for cpse-segmented/balanced",
+    "insufficient operation samples for cpse-segmented/mixed",
+    "insufficient operation samples for apse-compact/point",
+    "insufficient operation samples for apse-compact/range",
+    "insufficient operation samples for apse-compact/projection",
+    "insufficient operation samples for apse-compact/join",
+    "insufficient operation samples for apse-compact/aggregate",
+    "insufficient operation samples for apse-compact/insert",
+    "insufficient operation samples for apse-compact/update-index",
+    "insufficient operation samples for apse-compact/delete",
+    "insufficient operation samples for apse-compact/batch",
+    "insufficient operation samples for apse-compact/read-heavy",
+    "insufficient operation samples for apse-compact/write-heavy",
+    "insufficient operation samples for apse-compact/balanced",
+    "insufficient operation samples for apse-compact/mixed",
+    "insufficient operation samples for apse-grouped/point",
+    "insufficient operation samples for apse-grouped/range",
+    "insufficient operation samples for apse-grouped/projection",
+    "insufficient operation samples for apse-grouped/join",
+    "insufficient operation samples for apse-grouped/aggregate",
+    "insufficient operation samples for apse-grouped/insert",
+    "insufficient operation samples for apse-grouped/update-index",
+    "insufficient operation samples for apse-grouped/delete",
+    "insufficient operation samples for apse-grouped/batch",
+    "insufficient operation samples for apse-grouped/read-heavy",
+    "insufficient operation samples for apse-grouped/write-heavy",
+    "insufficient operation samples for apse-grouped/balanced",
+    "insufficient operation samples for apse-grouped/mixed",
+    "insufficient operation samples for apse-selective/point",
+    "insufficient operation samples for apse-selective/range",
+    "insufficient operation samples for apse-selective/projection",
+    "insufficient operation samples for apse-selective/join",
+    "insufficient operation samples for apse-selective/aggregate",
+    "insufficient operation samples for apse-selective/insert",
+    "insufficient operation samples for apse-selective/update-index",
+    "insufficient operation samples for apse-selective/delete",
+    "insufficient operation samples for apse-selective/batch",
+    "insufficient operation samples for apse-selective/read-heavy",
+    "insufficient operation samples for apse-selective/write-heavy",
+    "insufficient operation samples for apse-selective/balanced",
+    "insufficient operation samples for apse-selective/mixed",
+    "insufficient operation samples for apse-adaptive/point",
+    "insufficient operation samples for apse-adaptive/range",
+    "insufficient operation samples for apse-adaptive/projection",
+    "insufficient operation samples for apse-adaptive/join",
+    "insufficient operation samples for apse-adaptive/aggregate",
+    "insufficient operation samples for apse-adaptive/insert",
+    "insufficient operation samples for apse-adaptive/update-index",
+    "insufficient operation samples for apse-adaptive/delete",
+    "insufficient operation samples for apse-adaptive/batch",
+    "insufficient operation samples for apse-adaptive/read-heavy",
+    "insufficient operation samples for apse-adaptive/write-heavy",
+    "insufficient operation samples for apse-adaptive/balanced",
+    "insufficient operation samples for apse-adaptive/mixed",
+    "failed mode memory/apse-observation-only/0",
+    "missing integrity or logical hash for memory/apse-observation-only/0",
+    "failed mode memory/apse-observation-off/0",
+    "missing integrity or logical hash for memory/apse-observation-off/0",
+    "missing apse-observation-only/point in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/range in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/projection in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/join in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/aggregate in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/insert in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/update-index in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/delete in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/read-heavy in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/write-heavy in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/balanced in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-only/mixed in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/point in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/range in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/projection in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/join in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/aggregate in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/insert in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/update-index in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/delete in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/read-heavy in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/write-heavy in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/balanced in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "missing apse-observation-off/mixed in {\"records\":1000,\"distribution\":\"wide-sparse\",\"cacheCondition\":\"warm\",\"driver\":\"memory\",\"repetitions\":1} run 0",
+    "qualification matrix is incomplete"
+  ],
+  "gates": {
+    "minimumIndependentRuns": 5,
+    "completeRequiredMatrix": false,
+    "directionAgreement": {
+      "observed": 0,
+      "required": 0.8,
+      "passed": false
+    },
+    "medianNetGain": {
+      "observed": -0.7673599265168162,
+      "required": 0.1,
+      "passed": false
+    },
+    "noOpCount": 13,
+    "noOpCorrect": true,
+    "harmfulChangeRate": null,
+    "instrumentationP95OverheadPercent": {
+      "observedMedian": null,
+      "observedMaximum": null,
+      "requiredMaximum": 5,
+      "passed": false
+    },
+    "completeMetadataAndCases": false
+  },
+  "paired": [
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -1.9023214564995736,
+      "baselineP95Ms": 4.131824999999935,
+      "autoP95Ms": 3.266155000001163,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -0.03733608561906232,
+      "baselineP95Ms": 75.15111200000001,
+      "autoP95Ms": 69.23123099999975,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -1.7936582984241067,
+      "baselineP95Ms": 4.291821000000255,
+      "autoP95Ms": 3.264152000001559,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -0.20333672972635206,
+      "baselineP95Ms": 77.34931299999971,
+      "autoP95Ms": 84.35153999999966,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -0.28620117511435,
+      "baselineP95Ms": 208.58872199999996,
+      "autoP95Ms": 259.56133000000045,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -1.2317944909373972,
+      "baselineP95Ms": 12.896131999999852,
+      "autoP95Ms": 20.055787000001146,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -0.7673599265168162,
+      "baselineP95Ms": 16.073316999999406,
+      "autoP95Ms": 19.68160700000044,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -1.2070383660547952,
+      "baselineP95Ms": 14.795500999999604,
+      "autoP95Ms": 23.928509000001213,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -0.21418124320030962,
+      "baselineP95Ms": 28.59032500000012,
+      "autoP95Ms": 25.988107000001037,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -1.9666701597765763,
+      "baselineP95Ms": 4.414022000000841,
+      "autoP95Ms": 4.369217999999819,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -0.5759051760595176,
+      "baselineP95Ms": 13.270403999999871,
+      "autoP95Ms": 12.187169000000722,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -1.7749442020067538,
+      "baselineP95Ms": 5.45042900000044,
+      "autoP95Ms": 6.3989070000006905,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "runIndex": 0,
+      "predictedChange": true,
+      "selectedAction": false,
+      "predictedDirection": "improve",
+      "measuredDirection": "regress",
+      "measuredNetGain": -0.2754892992181882,
+      "baselineP95Ms": 19.771545999999944,
+      "autoP95Ms": 16.4926660000001,
+      "maintenanceDurationMs": 2084.561576,
+      "observationDurationMs": 6641.167776,
+      "noOpCorrect": true
+    }
+  ],
+  "modeComparisons": [
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -34.72034754617279,
+      "cpuDeltaUs": -10129,
+      "readWriteBytesDelta": -2887
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -18.25965662357721,
+      "cpuDeltaUs": -87629,
+      "readWriteBytesDelta": 726112
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -20.93710338806175,
+      "cpuDeltaUs": 8210,
+      "readWriteBytesDelta": -2887
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -19.82269189643545,
+      "cpuDeltaUs": -77610,
+      "readWriteBytesDelta": 726105
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -40.84747784206658,
+      "cpuDeltaUs": -470252,
+      "readWriteBytesDelta": 677755
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 6.315707686613164,
+      "cpuDeltaUs": -1265,
+      "readWriteBytesDelta": -88853
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -2.4807573943800705,
+      "cpuDeltaUs": -15417,
+      "readWriteBytesDelta": -41592
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 34.35651824159409,
+      "cpuDeltaUs": 37556,
+      "readWriteBytesDelta": 14999
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -39.882176925236905,
+      "cpuDeltaUs": -47345,
+      "readWriteBytesDelta": -273197
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -19.49283442630099,
+      "cpuDeltaUs": -5338,
+      "readWriteBytesDelta": -8235
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 13.464895266187721,
+      "cpuDeltaUs": 3564,
+      "readWriteBytesDelta": -57253
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -23.595592200176192,
+      "cpuDeltaUs": 74,
+      "readWriteBytesDelta": -3745
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -13.286811258967507,
+      "cpuDeltaUs": 3673,
+      "readWriteBytesDelta": 151064
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -34.200698238662916,
+      "cpuDeltaUs": -12687,
+      "readWriteBytesDelta": 9790
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 4.500101076348571,
+      "cpuDeltaUs": 38899,
+      "readWriteBytesDelta": 2404897
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -17.875232913957475,
+      "cpuDeltaUs": 10514,
+      "readWriteBytesDelta": 9790
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 25.726082402309242,
+      "cpuDeltaUs": 72174,
+      "readWriteBytesDelta": 2409627
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 4.545732343093865,
+      "cpuDeltaUs": 17579,
+      "readWriteBytesDelta": 5909290
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 15.454385857714104,
+      "cpuDeltaUs": 4335,
+      "readWriteBytesDelta": -56484
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 7.798632976630902,
+      "cpuDeltaUs": 155,
+      "readWriteBytesDelta": -16019
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 44.923858948751196,
+      "cpuDeltaUs": 23652,
+      "readWriteBytesDelta": 253559
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -29.223221491888008,
+      "cpuDeltaUs": -40285,
+      "readWriteBytesDelta": -236217
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 12.560381438959942,
+      "cpuDeltaUs": 447,
+      "readWriteBytesDelta": 11671
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 35.14995474139404,
+      "cpuDeltaUs": 8325,
+      "readWriteBytesDelta": -31044
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 8.467021586745167,
+      "cpuDeltaUs": 248,
+      "readWriteBytesDelta": 23233
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -6.248095116082757,
+      "cpuDeltaUs": -6534,
+      "readWriteBytesDelta": 271387
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -19.054049965814674,
+      "cpuDeltaUs": -8568,
+      "readWriteBytesDelta": 2126
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 80.42376405554684,
+      "cpuDeltaUs": 223094,
+      "readWriteBytesDelta": 267160
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 69.75069556721463,
+      "cpuDeltaUs": 17128,
+      "readWriteBytesDelta": 2126
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 48.869949239239496,
+      "cpuDeltaUs": 260195,
+      "readWriteBytesDelta": 267576
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 20.937039443580193,
+      "cpuDeltaUs": 176287,
+      "readWriteBytesDelta": 579160
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 44.03967794374765,
+      "cpuDeltaUs": 24791,
+      "readWriteBytesDelta": -49642
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 27.862848720032602,
+      "cpuDeltaUs": 12529,
+      "readWriteBytesDelta": 5332
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 25.321690695032796,
+      "cpuDeltaUs": 11703,
+      "readWriteBytesDelta": 132116
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -17.14581418714326,
+      "cpuDeltaUs": -23101,
+      "readWriteBytesDelta": -13802
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 24.52171738153789,
+      "cpuDeltaUs": 3011,
+      "readWriteBytesDelta": 2606
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -2.545544204982617,
+      "cpuDeltaUs": -3157,
+      "readWriteBytesDelta": 12086
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 5.850328478718978,
+      "cpuDeltaUs": 6020,
+      "readWriteBytesDelta": 6596
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -16.506554419166676,
+      "cpuDeltaUs": -457,
+      "readWriteBytesDelta": 35664
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -10.571890145393983,
+      "cpuDeltaUs": -7757,
+      "readWriteBytesDelta": 2958
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 24.520411620788657,
+      "cpuDeltaUs": 84981,
+      "readWriteBytesDelta": 475160
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -9.917025896473643,
+      "cpuDeltaUs": -314,
+      "readWriteBytesDelta": 2958
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 17.824083324437698,
+      "cpuDeltaUs": 62103,
+      "readWriteBytesDelta": 476408
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 38.96364396920713,
+      "cpuDeltaUs": 370613,
+      "readWriteBytesDelta": 1411160
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 14.216084326684426,
+      "cpuDeltaUs": 6128,
+      "readWriteBytesDelta": -48810
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 4.097256341056794,
+      "cpuDeltaUs": -6332,
+      "readWriteBytesDelta": 7092
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 18.191543496911926,
+      "cpuDeltaUs": 172,
+      "readWriteBytesDelta": 132948
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -14.181849978970742,
+      "cpuDeltaUs": -24259,
+      "readWriteBytesDelta": -10474
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -10.823892585945181,
+      "cpuDeltaUs": -1074,
+      "readWriteBytesDelta": 4366
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 2.378307397423567,
+      "cpuDeltaUs": -4927,
+      "readWriteBytesDelta": 12982
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 50.000908185382784,
+      "cpuDeltaUs": 6227,
+      "readWriteBytesDelta": 8804
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 3.469981558348133,
+      "cpuDeltaUs": 1979,
+      "readWriteBytesDelta": 37648
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -20.95127455782338,
+      "cpuDeltaUs": -8128,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -7.877303265985283,
+      "cpuDeltaUs": -56959,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -23.944824353080772,
+      "cpuDeltaUs": -5944,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 9.052733280255474,
+      "cpuDeltaUs": 23514,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 24.436895490447704,
+      "cpuDeltaUs": 282394,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 55.517848297469165,
+      "cpuDeltaUs": 28059,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 22.448944421373433,
+      "cpuDeltaUs": -13887,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 61.72827807589519,
+      "cpuDeltaUs": 39517,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -9.101743334498902,
+      "cpuDeltaUs": -13732,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -1.0150379857874252,
+      "cpuDeltaUs": 1937,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -8.162788412464005,
+      "cpuDeltaUs": -5936,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": 17.401896254408115,
+      "cpuDeltaUs": 10951,
+      "readWriteBytesDelta": 0
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "runIndex": 0,
+      "logicalStateMatch": true,
+      "p95DeltaPercent": -16.583832139377737,
+      "cpuDeltaUs": -4699,
+      "readWriteBytesDelta": 0
+    }
+  ],
+  "modeComparisonScenarios": [
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -34.72034754617279,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -18.25965662357721,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -20.93710338806175,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -19.82269189643545,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -40.84747784206658,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 6.315707686613164,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -2.4807573943800705,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 34.35651824159409,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -39.882176925236905,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -19.49283442630099,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 13.464895266187721,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -23.595592200176192,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-json",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -13.286811258967507,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -34.200698238662916,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 4.500101076348571,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -17.875232913957475,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 25.726082402309242,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 4.545732343093865,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 15.454385857714104,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 7.798632976630902,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 44.923858948751196,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -29.223221491888008,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 12.560381438959942,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 35.14995474139404,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 8.467021586745167,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "cpse-segmented",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -6.248095116082757,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -19.054049965814674,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 80.42376405554684,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 69.75069556721463,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 48.869949239239496,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 20.937039443580193,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 44.03967794374765,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 27.862848720032602,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 25.321690695032796,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -17.14581418714326,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 24.52171738153789,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -2.545544204982617,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 5.850328478718978,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-grouped",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -16.506554419166676,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -10.571890145393983,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 24.520411620788657,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -9.917025896473643,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 17.824083324437698,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 38.96364396920713,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 14.216084326684426,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 4.097256341056794,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 18.191543496911926,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -14.181849978970742,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -10.823892585945181,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 2.378307397423567,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 50.000908185382784,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-selective",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 3.469981558348133,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -20.95127455782338,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -7.877303265985283,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -23.944824353080772,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 9.052733280255474,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 24.436895490447704,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 55.517848297469165,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 22.448944421373433,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 61.72827807589519,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -9.101743334498902,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -1.0150379857874252,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -8.162788412464005,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": 17.401896254408115,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "mode": "apse-adaptive",
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "p95DeltaPercent": {
+        "n": 1,
+        "median": -16.583832139377737,
+        "low95": null,
+        "high95": null
+      }
+    }
+  ],
+  "instrumentation": [],
+  "instrumentationScenarios": [],
+  "scenarios": [
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "point"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -1.9023214564995736,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "range"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -0.03733608561906232,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "projection"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -1.7936582984241067,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "join"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -0.20333672972635206,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "aggregate"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -0.28620117511435,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "insert"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -1.2317944909373972,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "update-index"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -0.7673599265168162,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "delete"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -1.2070383660547952,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "batch"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -0.21418124320030962,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "read-heavy"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -1.9666701597765763,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "write-heavy"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -0.5759051760595176,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "balanced"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -1.7749442020067538,
+        "low95": null,
+        "high95": null
+      }
+    },
+    {
+      "scenario": {
+        "records": 1000,
+        "distribution": "wide-sparse",
+        "driver": "memory",
+        "cache": "warm",
+        "workload": "mixed"
+      },
+      "netGain": {
+        "n": 1,
+        "median": -0.2754892992181882,
+        "low95": null,
+        "high95": null
+      }
+    }
+  ]
+}

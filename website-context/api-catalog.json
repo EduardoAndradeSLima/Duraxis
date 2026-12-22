@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "baseline": "9b44e18bc54a190914ff7667cc400ca7a8ce3606",
   "sourceFingerprints": {
-    "packages/core/src/index.ts": "e2de8925935302f3991e679cbe4609752ff383725f773462b1a9f2b2ac0819a6",
+    "packages/core/src/index.ts": "9de5a7f1fe99e85825e85ccd65335d145782ea7caf3d376a79ea6ad672c06520",
     "packages/orm/src/index.ts": "e9577a913fa662d0df699e7645e3fc93b3b60f2fd79ed2a147ba643abd8b272a",
     "packages/nestjs/src/index.ts": "19c951892b26f69b41d9d10eb5b3a2aacc8247259c0b3c687d19527bd89ba711",
     "packages/migrations/src/index.ts": "dc0aba9767572268315a0ca6c31c17b76c370669182c163a8ccee7685a27dc3e",
@@ -14,18 +14,19 @@
     "packages/core/src/query/planner/access-path-enumerator.ts": "bcf4005cfd86161525220a30ee7a72e9164b1ce90a2b3b961776ccc13fe8cda1",
     "packages/core/src/query/model/query.ts": "b5b796426669ab467eed8c3136848d3e2be155e9de3bbbee4bfbcc15b3a6d54c",
     "packages/core/src/query/model/relational.ts": "ca7374f80727f31af38ed4be0d34dcbee629a757f32b13381d68f1a30a93ca94",
-    "packages/core/src/query/statistics/statistics.types.ts": "61fd5ab253a9a1247fb7efc12e426a8d8b6b4acc678ad4b1b359e0d6fd0c04b2",
+    "packages/core/src/query/statistics/statistics.types.ts": "fafe68a57a6f2f0283816bef116fd31c689302598b5c83bb940036b6e5700c7f",
     "packages/core/src/mutations/mutation.types.ts": "ad2c07938ffd03fba34ef4800e2b8849f4e341238b047cae4df9083491aa9609",
     "packages/core/src/query/executor/operators/batched-index-join.ts": "384ce2a6f43d3ddc2e3647caca575ce12c68b1a929b30a195c8ed408c9d8c73f",
-    "packages/core/src/indexes/bptree/bptree-node.ts": "c77e1768537abe43ceed73e0f3a798ef658924909c900c8ba85c779c55ecde1c",
-    "packages/core/src/indexes/bptree/bptree.ts": "56ddddfd945fd15f51cc14686285fa73004d781d04972c244eeb5eb4720ac010",
+    "packages/core/src/indexes/bptree/bptree-node.ts": "dde47a48236ce66c2bdb9aee2906a99333193064992c3cbfd9b3fbee80403f37",
+    "packages/core/src/indexes/bptree/bptree.ts": "2b716fe32247defeb7723a77ac73c7eb17fb387c3879d74670903f1b48f712a9",
     "packages/core/src/indexes/bptree/bptree-node-cache.ts": "e10a24cf3bdd850a3518e0133a33fbbe9bd82d6d1af116d2c788c2e8db617f99",
     "packages/core/src/indexes/bptree/bptree-node-store.ts": "982c5bbd720fe2e946481a0afa2c6d073f866d05765dac8d0d1a12d76a713832",
     "packages/core/src/indexes/bptree/bptree-validator.ts": "7186d918d97b4352297afa4d6dd0d30d9e2ac81aa8a8468d365645b6ebc28348",
+    "packages/core/src/physical/configuration-model.ts": "b48f8fd9eb886f747cd3cb7d883b776f82efb9ff5850377e5983eafb1191567d",
     "packages/core/src/query/planner/cost-based-planner.ts": "41914760949437cf47ae7f0b0c2f970cb2ee63c7a3051080f9043a7bea66ade6",
     "packages/core/src/generation/generated-value.ts": "b782758826e37549bf6ee649773d201e47403271c1b2712169e7aebbb216d020",
     "packages/core/src/catalog/collection-schema-model.ts": "f25ad98d9965b10b392ac0521602691328186e3aa1e5f1f2bb5dc5668f2785da",
-    "packages/core/src/database/duraxis-database.ts": "f877db09f94f4a467d9df903c76defae7c40af0bf89daf1f299b1b2c113de2f0",
+    "packages/core/src/database/duraxis-database.ts": "d86bac90c66dec3783c48a224d208fd7acea915e47ec6f73e2d12b8f148d543b",
     "packages/core/src/query/executor/operators/operators.ts": "ab59d7dbfda3e3ed3a86d57877eb35606b392ea706cd3679cfd2c31db224ba18",
     "packages/core/src/errors/commit-outcome-unknown.error.ts": "197338055b4362bc758ccac9b18c92944c17dbbfec0354fd0a012d1e65504d85",
     "packages/core/src/recovery/recovery-manager.ts": "bca4efe0ff7ca9b323347f1d7819c7d90694175284daf563b7b7a1a9f8adf8cb",
@@ -37,7 +38,7 @@
     "packages/core/src/physical/codecs/json/json-codec.ts": "7dc22cd6f22871dc31cbb4cb4e667bc9c8a7bc7124cde52c38c9638721beeac4",
     "packages/core/src/generation/primary-key.ts": "77647741ed1759678d7217bc5013b9276c6750042c2158b31ad252a292919201",
     "packages/core/src/resources/resource-manager.ts": "abf3f192f6bfe8736a45306db63b8a6008308544051a9b65487097df4166c710",
-    "packages/core/src/transactions/transaction.ts": "fa013f0ecfa1bf18c8195b33a6f2ac7349235f9267fdd13ccec05ff6924b4207",
+    "packages/core/src/transactions/transaction.ts": "518b880f26c579d4e171d5be2146ab07de0f62488e3f28fd65b9cf41abd63cd1",
     "packages/core/src/query/planner/cost-model.ts": "581b9a27f8d6d2d74656fd78ebb74a8a8a3ae090a29abb62657a9fcd7d0705e9",
     "packages/core/src/query/statistics/selectivity-estimator.ts": "327512eef7584c27e68d841b062472d35332922cfe858b306da129f8c959e5e9",
     "packages/core/src/query/planner/physical-plan.ts": "ed239ef5b040aa098d810ed66783c2a99c7137de93d0a5fb13a9cb10897a33b7",
@@ -52,7 +53,7 @@
     "packages/core/src/gc/reachability-scanner.ts": "fb83ae3afc82c6d7b27974b797f874362c00a00486c3f355804edd66a654898b",
     "packages/core/src/snapshots/snapshot-reader.ts": "e84c68d7833fc4d0fab361ec25c638502cbc43c7c80a85519ca1bf6006240d0c",
     "packages/core/src/mutations/mutation-metrics.ts": "eadfb8a1b57d3c94b0c39dbdf8d2bdaa2ef70ede3aa90e46a2ad0fc13b2ff703",
-    "packages/core/src/query/planner/optimizer-options.ts": "25e2a00683b338af01971f95d7a666e88664ad41c35f4d9e4dbefaf426e58a94",
+    "packages/core/src/query/planner/optimizer-options.ts": "b64ae6ba093c0381a45bf5f0c12726238c3b34727bfd238ffb64e2e82dcd0e4f",
     "packages/core/src/query/planner/plan-compiler.ts": "b4b4f15cfd3e2a6cb3b6be0b975597fba8499cedc1f95bd9fe85a684cb1a406f",
     "packages/core/src/query/planner/query-planner.ts": "718ca5eb3c6630860697b73ba9f77e9facc7e5b791223abc412609f5c436c52d",
     "packages/core/src/indexes/primary/primary-index.ts": "cc5ad4c928f1a9e2b66bc30c0a2d6732fe8953cc96a17d6709e47d2692663d65",
@@ -75,7 +76,7 @@
     "packages/orm/src/database/create-orm.ts": "b8088c6536e95fac8e7369195d4bfa7ee87d961f206dcafde7b91203c7384e81",
     "packages/orm/src/discovery.ts": "339a1e66b60aae9423d11792544ddae128d3bb5c92f00b4812a128638831e396",
     "packages/orm/src/errors/index.ts": "c43c53830d19802645d82e148c356551bdba6c619516c1323df7d41cfddf8e2b",
-    "packages/orm/src/database/duraxis-orm.ts": "53e745a0eee6642c03d9c7a1fa76e704d286c6329d4170881b88a694ccf74b71",
+    "packages/orm/src/database/duraxis-orm.ts": "32e1233d7a6d65e24fa94f43b8fcc7dafdca8373c8f25019571ec13a2887d468",
     "packages/orm/src/database/orm-options.ts": "569172b3a01702fe5d8e289d3ef863821166caf00f40565618b3c5f984eaa448",
     "packages/orm/src/decorators/entity.decorator.ts": "40d09fe7934a9285abab2f6040732db3d7e7ed5dd3c00c7395dfaf66fef8555e",
     "packages/orm/src/mapping/entity-hydrator.ts": "99d1a7f5d34d372673c2e1e5d2393974d7c80aef162ed76d454b84bb83b61f1e",
@@ -118,11 +119,11 @@
     "packages/storage/src/contracts/storage-driver.interface.ts": "4d0f55370bbec5d54a38c763499167b6ab888a589c6a3e7e5d970a3156856f64",
     "packages/storage/src/errors/storage.error.ts": "b25eac2b68a77abe07e27ff747901b2c4504e1a311ae19aea80481b308241148",
     "packages/storage/src/types/storage-object.ts": "dba8a72dee16e8f95ae9bf86ecad0c5a06db9c5c0144f476926dff13c31fe6b4",
-    "packages/storage-memory/src/memory-storage.driver.ts": "7f733bc055b0847a76ee3ddf95fe9e14e1ae2272eb29ce8a0c56e9fedd6b3437",
-    "packages/storage-disk/src/async-disk-storage.driver.ts": "2a420fe4861d0625d37f14d572a8f75074a43150b6d418f9c113c2d40b0013f9",
+    "packages/storage-memory/src/memory-storage.driver.ts": "bac0fb9e060c4a37a9f00096ce0be5cf13d632a5d92523ff25ccb359d0d43bc5",
+    "packages/storage-disk/src/async-disk-storage.driver.ts": "042f4edd74e5e17b4402042847afca6f537a7bdb3f5419d142be05d6d7ea3d00",
     "packages/storage-disk/src/ownership.ts": "6953249078922a8784432ab5c83f97605626a665420e297148f84964f7ce067c",
     "packages/storage-s3/src/runtime-ownership.ts": "518e48c572888ba03b3b4604e60a6cb367bc87e652907e2e68e89f8901e3bad1",
-    "packages/storage-s3/src/s3-storage.driver.ts": "b667386bc5bec6ff3d880871d226313f708d476411219f96ffc5d4237b6364ad",
+    "packages/storage-s3/src/s3-storage.driver.ts": "8925df130e1fce66dc7bf08522be43eb09f1dff00177d24ce370eb174aa7b177",
     "packages/storage-s3/src/s3-storage.options.ts": "2bda62b2a39d6188525069dc119140425098b7a65000ca2b2493a1b954d89b97"
   },
   "exports": [
@@ -302,6 +303,13 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "BuiltInCodecName",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": ["export type BuiltInCodecName = \"json\" | \"segmented\" | \"binary\";"]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "CandidateDiagnostic",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/planner/cost-based-planner.ts"],
@@ -440,6 +448,15 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/config.ts"],
       "signatures": ["export type ConfigEntity = new (...args: never[]) => object;"]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "ConfigurationMaturity",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "export type ConfigurationMaturity = \"stable\" | \"experimental\" | \"unsupported\";"
+      ]
     },
     {
       "package": "@duraxis/core",
@@ -604,7 +621,7 @@
       "role": "Application API",
       "sources": ["packages/core/src/database/duraxis-database.ts"],
       "signatures": [
-        "class DuraxisDatabase {\n  resourceLimits: Readonly<ResourceLimits>;\n  resources: ResourceScope;\n  constructor(options: DuraxisDatabaseOptions);\n  get namespace(): string;\n  static forTenant(options: Omit<DuraxisDatabaseOptions, \"namespace\" | \"accessScope\"> & { readonly tenant: string; readonly currentTenant: () => string | undefined; }): DuraxisDatabase;\n  transaction<T>(callback: (tx: Transaction) => Promise<T> | T, options?: LockOptions & { concurrency?: TransactionConcurrency; }): Promise<T>;\n  resolveCommitOutcome(id: string): Promise<\"COMMITTED\" | \"NOT_COMMITTED\" | \"UNKNOWN\">;\n  transactionOnce<T>(operationId: string, callback: (tx: Transaction) => Promise<T> | T): Promise<{ readonly applied: boolean; readonly transactionId: string; readonly result?: T; }>;\n  snapshot<T>(callback: (reader: SnapshotReader) => Promise<T> | T): Promise<T>;\n  defineCollection(schema: CollectionDefinition): Promise<void>;\n  defineCollections(schemas: readonly CollectionDefinition[]): Promise<void>;\n  getCollectionDefinitions(): Promise<readonly CollectionDefinition[]>;\n  addIndex(collection: string, index: SecondaryIndexDefinition): Promise<void>;\n  removeIndex(collection: string, indexName: string): Promise<void>;\n  query(query: LogicalQuery, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  aggregate(query: AggregateQuery, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  aggregateAll(query: AggregateQuery, options?: QueryExecutorOptions): Promise<readonly RelationalRow[]>;\n  queryPage(query: LogicalQuery, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): Promise<QueryPage>;\n  queryAll(query: LogicalQuery, options?: QueryExecutorOptions): Promise<readonly QueryRow[]>;\n  createMaterializationBudget<T>(): { add(value: T): void; close(): void; };\n  explain(query: LogicalQuery): Promise<ExplainResult>;\n  setQueryStatistics(statistics: CollectionStatistics): void;\n  convertRecords(collection: string, options?: { readonly after?: PrimaryKeyValue; readonly maxRecords?: number; readonly maxBytes?: number; readonly signal?: AbortSignal; }): Promise<{ readonly converted: number; readonly bytes: number; readonly continuation: PrimaryKeyValue | null; }>;\n  migratePhysicalStorage(destination: DuraxisDatabase, options: { readonly authorize: true; readonly maxRecords?: number; readonly maxBytes?: number; readonly signal?: AbortSignal; readonly cutover?: boolean; }): Promise<{ readonly phase: string; readonly records: number; readonly sourceGeneration: string; readonly destinationGeneration: string; }>;\n  reorganizePhysicalRecords(collection: string, options: { readonly authorize: true; readonly policy?: \"compact\" | \"grouped\" | \"selective\"; readonly projectedFields?: readonly string[]; readonly expectedReads: number; readonly horizonMonths?: number; readonly after?: PrimaryKeyValue; readonly maxRecords?: number; readonly maxBytes?: number; readonly signal?: AbortSignal; }): Promise<{ readonly converted: number; readonly policy: \"compact\" | \"grouped\" | \"selective\"; readonly continuation: PrimaryKeyValue | null; readonly reason: string; }>;\n  reorganizePhysicalIndex(options: { readonly authorize: true; readonly index: string; readonly targetPageBytes: number; readonly maxEntries?: number; readonly maxBytes?: number; readonly horizonOperations?: number; readonly horizonMonths?: number; readonly signal?: AbortSignal; }): Promise<{ changed: boolean; reason: string; entries: number; }>;\n  analyze(collection: string, options?: AnalyzeOptions): Promise<CollectionStatistics>;\n  getOptimizerMaintenanceStatus(): Readonly<{ queuedCollections: number; analyzingCollections: number; persistencePending: boolean; lastFailure: string; }>;\n  executePlan(query: AggregateQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  executePlan(query: LogicalQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  executePlan(query: LogicalQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<QueryRow | RelationalRow>;\n  getDocument(collection: string, id: PrimaryKeyValue): Promise<DocumentRecord | null>;\n  findByIndex(collection: string, indexName: string, value: IndexScalar | readonly IndexScalar[], limit?: number): Promise<CollectionRow[]>;\n  scanCollection(collection: string, limit?: number): Promise<CollectionRow[]>;\n  cleanupOwnership(options?: Parameters<RecordLockManager[\"cleanup\"]>[0]): Promise<{ removedLocks: number; removedLeases: number; nextLock?: string; nextLease?: string; }>;\n  getCommitStatus(transactionId: string, options?: TraversalOptions): Promise<import(\"/home/jojo/projects/ts/Duraxis/packages/core/src/recovery/recovery-manager\").CommitStatus>;\n  verifyHistory(options?: TraversalOptions): Promise<number>;\n  verifyHistoryPage(options?: HistoryPageOptions): Promise<HistoryPage>;\n  checkpointHistory(): Promise<string>;\n  verifyIntegrity(options?: TraversalOptions): Promise<{ objects: number; nodes: number; indexes: number; commits: number; }>;\n  collectGarbage(storage: StorageDriver, options?: GarbageCollectionOptions): Promise<GarbageCollectionReport>;\n  getMetrics(): DuraxisMetrics;\n  close(options?: { readonly closeStorage?: boolean; readonly timeoutMs?: number; }): Promise<void>;\n}"
+        "class DuraxisDatabase {\n  resourceLimits: Readonly<ResourceLimits>;\n  resources: ResourceScope;\n  constructor(options: DuraxisDatabaseOptions);\n  get namespace(): string;\n  explainConfiguration(): EffectivePhysicalConfiguration;\n  static forTenant(options: Omit<DuraxisDatabaseOptions, \"namespace\" | \"accessScope\"> & { readonly tenant: string; readonly currentTenant: () => string | undefined; }): DuraxisDatabase;\n  transaction<T>(callback: (tx: Transaction) => Promise<T> | T, options?: LockOptions & { concurrency?: TransactionConcurrency; }): Promise<T>;\n  resolveCommitOutcome(id: string): Promise<\"COMMITTED\" | \"NOT_COMMITTED\" | \"UNKNOWN\">;\n  transactionOnce<T>(operationId: string, callback: (tx: Transaction) => Promise<T> | T): Promise<{ readonly applied: boolean; readonly transactionId: string; readonly result?: T; }>;\n  snapshot<T>(callback: (reader: SnapshotReader) => Promise<T> | T): Promise<T>;\n  defineCollection(schema: CollectionDefinition): Promise<void>;\n  defineCollections(schemas: readonly CollectionDefinition[]): Promise<void>;\n  getCollectionDefinitions(): Promise<readonly CollectionDefinition[]>;\n  addIndex(collection: string, index: SecondaryIndexDefinition): Promise<void>;\n  removeIndex(collection: string, indexName: string): Promise<void>;\n  query(query: LogicalQuery, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  query(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  aggregate(query: AggregateQuery, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  aggregateAll(query: AggregateQuery, options?: QueryExecutorOptions): Promise<readonly RelationalRow[]>;\n  queryPage(query: LogicalQuery, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, source: QueryOperator, options?: QueryExecutorOptions): Promise<QueryPage>;\n  queryPage(query: LogicalQuery, sourceOrOptions?: QueryOperator | QueryExecutorOptions, explicitOptions?: QueryExecutorOptions): Promise<QueryPage>;\n  queryAll(query: LogicalQuery, options?: QueryExecutorOptions): Promise<readonly QueryRow[]>;\n  createMaterializationBudget<T>(limits?: Readonly<ResourceLimits>): { add(value: T): void; close(): void; };\n  explain(query: LogicalQuery): Promise<ExplainResult>;\n  setQueryStatistics(statistics: CollectionStatistics): void;\n  convertRecords(collection: string, options?: { readonly after?: PrimaryKeyValue; readonly maxRecords?: number; readonly maxBytes?: number; readonly maxWorkingBytes?: number; readonly minimumSamples?: number; readonly minimumImprovement?: number; readonly signal?: AbortSignal; }): Promise<{ readonly converted: number; readonly bytes: number; readonly continuation: PrimaryKeyValue | null; }>;\n  migratePhysicalStorage(destination: DuraxisDatabase, options: { readonly authorize: true; readonly maxRecords?: number; readonly maxBytes?: number; readonly signal?: AbortSignal; readonly cutover?: boolean; }): Promise<{ readonly phase: string; readonly records: number; readonly sourceGeneration: string; readonly destinationGeneration: string; }>;\n  reorganizePhysicalRecords(collection: string, options: { readonly authorize: true; readonly policy?: \"compact\" | \"grouped\" | \"selective\"; readonly projectedFields?: readonly string[]; readonly expectedReads: number; readonly horizonMonths?: number; readonly after?: PrimaryKeyValue; readonly maxRecords?: number; readonly maxBytes?: number; readonly maxWorkingBytes?: number; readonly minimumSamples?: number; readonly minimumImprovement?: number; readonly signal?: AbortSignal; }): Promise<{ readonly converted: number; readonly policy: \"compact\" | \"grouped\" | \"selective\"; readonly currentPolicy: \"compact\" | \"grouped\" | \"selective\"; readonly continuation: PrimaryKeyValue | null; readonly reason: string; readonly confidence: number; readonly expectedBenefit: number; readonly observedWrites: number; readonly observedWriteBytes: number; readonly observedCodecMs: number; readonly candidates: readonly { readonly policy: \"compact\" | \"grouped\" | \"selective\"; readonly estimatedReadCost: number; readonly estimatedRewriteCost: number; readonly estimatedCodecMs: number; }[]; }>;\n  reorganizePhysicalIndex(options: { readonly authorize: true; readonly index: string; readonly targetPageBytes?: number; readonly maxEntries?: number; readonly maxBytes?: number; readonly maxWorkingBytes?: number; readonly horizonOperations?: number; readonly horizonMonths?: number; readonly signal?: AbortSignal; }): Promise<{ changed: boolean; reason: string; entries: number; }>;\n  analyze(collection: string, options?: AnalyzeOptions): Promise<CollectionStatistics>;\n  getOptimizerMaintenanceStatus(): Readonly<{ queuedCollections: number; analyzingCollections: number; persistencePending: boolean; lastFailure: string; physical: Readonly<{ mode: string; queuedTasks: number; state: \"disabled\" | \"idle\" | \"queued\" | \"running\" | \"paused\"; activeTask: string | null; completedBatches: number; lastBatchAt: number | null; lastDecision: unknown; lastFailure: string | null; }>; }>;\n  getPhysicalMaintenanceStatus(): Readonly<{ mode: string; queuedTasks: number; state: \"disabled\" | \"idle\" | \"queued\" | \"running\" | \"paused\"; activeTask: string | null; completedBatches: number; lastBatchAt: number | null; lastDecision: unknown; lastFailure: string | null; }>;\n  pausePhysicalMaintenance(): void;\n  resumePhysicalMaintenance(): void;\n  cancelPhysicalMaintenance(): void;\n  executePlan(query: AggregateQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<RelationalRow>;\n  executePlan(query: LogicalQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<QueryRow>;\n  executePlan(query: LogicalQuery, plan: PhysicalPlan, options?: QueryExecutorOptions): AsyncIterable<QueryRow | RelationalRow>;\n  getDocument(collection: string, id: PrimaryKeyValue): Promise<DocumentRecord | null>;\n  findByIndex(collection: string, indexName: string, value: IndexScalar | readonly IndexScalar[], limit?: number): Promise<CollectionRow[]>;\n  scanCollection(collection: string, limit?: number): Promise<CollectionRow[]>;\n  cleanupOwnership(options?: Parameters<RecordLockManager[\"cleanup\"]>[0]): Promise<{ removedLocks: number; removedLeases: number; nextLock?: string; nextLease?: string; }>;\n  getCommitStatus(transactionId: string, options?: TraversalOptions): Promise<import(\"/home/jojo/projects/ts/Duraxis/packages/core/src/recovery/recovery-manager\").CommitStatus>;\n  verifyHistory(options?: TraversalOptions): Promise<number>;\n  verifyHistoryPage(options?: HistoryPageOptions): Promise<HistoryPage>;\n  checkpointHistory(): Promise<string>;\n  verifyIntegrity(options?: TraversalOptions): Promise<{ objects: number; nodes: number; indexes: number; commits: number; }>;\n  collectGarbage(storage: StorageDriver, options?: GarbageCollectionOptions): Promise<GarbageCollectionReport>;\n  getMetrics(): DuraxisMetrics;\n  close(options?: { readonly closeStorage?: boolean; readonly timeoutMs?: number; }): Promise<void>;\n}"
       ]
     },
     {
@@ -640,7 +657,16 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/database/duraxis-database.ts"],
       "signatures": [
-        "export interface DuraxisMetrics {\n    readonly physical?: Readonly<Record<string, unknown>>;\n    readonly statisticsRefreshes: number;\n    readonly statisticsRefreshFailures: number;\n    readonly statisticsMaintenanceMs: number;\n    readonly mutations: Readonly<MutationMetrics>;\n    readonly concurrency: Readonly<ConcurrencyMetrics>;\n    readonly transactionsStarted: number;\n    readonly transactionsCommitted: number;\n    readonly transactionConflicts: number;\n    readonly commitOutcomesUnknown: number;\n    readonly commitDurationMs: number;\n    readonly queries: number;\n    readonly queryDurationMs: number;\n    readonly garbageCollections: number;\n    readonly garbageCollectionDurationMs: number;\n    readonly resources: ReturnType<ResourceScope[\"metrics\"]>;\n    readonly storage?: ReturnType<NonNullable<StorageDriver[\"getMetrics\"]>>;\n}"
+        "export interface DuraxisMetrics {\n    readonly physical?: Readonly<Record<string, unknown>>;\n    readonly physicalMaintenance?: Readonly<Record<string, unknown>>;\n    readonly statisticsRefreshes: number;\n    readonly statisticsRefreshFailures: number;\n    readonly statisticsMaintenanceMs: number;\n    readonly mutations: Readonly<MutationMetrics>;\n    readonly concurrency: Readonly<ConcurrencyMetrics>;\n    readonly transactionsStarted: number;\n    readonly transactionsCommitted: number;\n    readonly transactionConflicts: number;\n    readonly commitOutcomesUnknown: number;\n    readonly commitDurationMs: number;\n    readonly queries: number;\n    readonly queryDurationMs: number;\n    readonly garbageCollections: number;\n    readonly garbageCollectionDurationMs: number;\n    readonly resources: ReturnType<ResourceScope[\"metrics\"]>;\n    readonly storage?: ReturnType<NonNullable<StorageDriver[\"getMetrics\"]>>;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "EffectivePhysicalConfiguration",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "export interface EffectivePhysicalConfiguration {\n    readonly engine: PhysicalEngineName;\n    readonly codec: {\n        readonly id: string;\n        readonly formatIdentity: string;\n        readonly builtIn: boolean;\n    };\n    readonly driver: {\n        readonly kind: PhysicalDriverName;\n        readonly boundedReads: boolean;\n        readonly authenticatedRanges: boolean;\n        readonly rangeReadMode: \"available\" | \"complete-record-fallback\";\n        readonly singleRuntime: boolean;\n        readonly costProfile: \"memory\" | \"disk\" | \"s3\" | \"custom\";\n    };\n    readonly policies: {\n        readonly records: string;\n        readonly indexes: string;\n        readonly indexPages: {\n            readonly minBytes: number;\n            readonly targetBytes: number;\n            readonly maxBytes: number;\n            readonly leafBytes: number;\n            readonly internalBytes: number;\n            readonly overrides: Readonly<Record<string, Readonly<Record<string, unknown>>>>;\n        } | null;\n        readonly maintenance: \"manual\" | \"automatic\";\n    };\n    readonly optimizer: {\n        readonly profile: OptimizerProfile | null;\n        readonly strategy: string;\n        readonly objective: string;\n        readonly storageProfile: string;\n    };\n    readonly maturity: PhysicalCompositionMaturity;\n    readonly resolution: readonly string[];\n}"
       ]
     },
     {
@@ -1300,7 +1326,16 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
       "signatures": [
-        "export interface OptimizerOptions {\n    readonly statistics?: {\n        readonly autoAnalyze?: boolean;\n        readonly persist?: boolean;\n        readonly sampleRecords?: number;\n        readonly maxBytes?: number;\n        readonly maxRequests?: number;\n        readonly maxDurationMs?: number;\n        readonly maxWorkingBytes?: number;\n        readonly maxAgeMs?: number;\n        readonly minRefreshIntervalMs?: number;\n        readonly mutationFraction?: number;\n    };\n    readonly strategy?: OptimizerStrategy;\n    readonly objective?: OptimizationObjective;\n    readonly storageProfile?: \"auto\" | \"memory\" | \"disk\" | \"s3\" | StorageCostProfile;\n    readonly minimumImprovement?: number;\n    readonly materialization?: {\n        readonly strategy?: \"adaptive\" | \"full-document\";\n        readonly maxRanges?: number;\n        readonly directoryCacheBytes?: number;\n    };\n    readonly maxCandidates?: number;\n    readonly maxPlanningWork?: number;\n    readonly maxPlanningBytes?: number;\n    readonly maxStatisticsBytes?: number;\n}"
+        "export interface OptimizerOptions {\n    /** Opt-in preset. Existing explicit fields below override its defaults. */\n    readonly profile?: OptimizerProfile;\n    readonly statistics?: {\n        readonly autoAnalyze?: boolean;\n        readonly persist?: boolean;\n        readonly sampleRecords?: number;\n        readonly maxBytes?: number;\n        readonly maxRequests?: number;\n        readonly maxDurationMs?: number;\n        readonly maxWorkingBytes?: number;\n        readonly maxAgeMs?: number;\n        readonly minRefreshIntervalMs?: number;\n        readonly mutationFraction?: number;\n    };\n    readonly strategy?: OptimizerStrategy;\n    readonly objective?: OptimizationObjective;\n    readonly storageProfile?: \"auto\" | \"memory\" | \"disk\" | \"s3\" | StorageCostProfile;\n    readonly minimumImprovement?: number;\n    readonly materialization?: {\n        readonly strategy?: \"adaptive\" | \"full-document\";\n        readonly maxRanges?: number;\n        readonly directoryCacheBytes?: number;\n    };\n    readonly maxCandidates?: number;\n    readonly maxPlanningWork?: number;\n    readonly maxPlanningBytes?: number;\n    readonly maxStatisticsBytes?: number;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "OptimizerProfile",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
+      "signatures": [
+        "/** Named presets that resolve to existing cost-based objectives. */\nexport type OptimizerProfile = \"balanced\" | \"latency\" | \"throughput\" | \"memory\" | \"storage-cost\";"
       ]
     },
     {
@@ -1323,12 +1358,73 @@
     },
     {
       "package": "@duraxis/core",
+      "name": "PHYSICAL_COMPOSITION_CATALOG",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "const PHYSICAL_COMPOSITION_CATALOG: readonly PhysicalCompositionCatalogEntry[];"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
       "name": "PhysicalAccess",
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/planner/physical-plan.ts"],
       "signatures": [
         "export type PhysicalAccess = (AccessBase & {\n    readonly type: \"collection-scan\";\n}) | (AccessBase & {\n    readonly type: \"empty\";\n}) | (AccessBase & {\n    readonly type: \"primary-multi-lookup\";\n    readonly ids: readonly PrimaryKeyValue[];\n}) | (AccessBase & {\n    readonly type: \"primary-range-scan\";\n    readonly range: LogicalIndexRange;\n}) | (AccessBase & {\n    readonly type: \"secondary-multi-lookup\";\n    readonly index: string;\n    readonly prefix: readonly IndexScalar[];\n    readonly values: readonly IndexScalar[];\n}) | (AccessBase & {\n    readonly type: \"primary-lookup\";\n    readonly id: PrimaryKeyValue;\n}) | (AccessBase & {\n    readonly type: \"unique-index-lookup\";\n    readonly index: string;\n    readonly values: readonly IndexScalar[];\n}) | (AccessBase & {\n    readonly type: \"secondary-index-scan\";\n    readonly index: string;\n    readonly direction: \"ASC\" | \"DESC\";\n}) | (AccessBase & {\n    readonly type: \"secondary-index-range-scan\";\n    readonly index: string;\n    readonly prefix: readonly IndexScalar[];\n    readonly range?: LogicalIndexRange;\n    readonly direction: \"ASC\" | \"DESC\";\n}) | (AccessBase & {\n    readonly type: \"union\";\n    readonly inputs: readonly PhysicalAccess[];\n}) | (AccessBase & {\n    readonly type: \"intersection\";\n    readonly inputs: readonly PhysicalAccess[];\n});"
       ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "PhysicalCompositionCatalogEntry",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "export interface PhysicalCompositionCatalogEntry {\n    readonly engine: PhysicalEngineName;\n    readonly codec: BuiltInCodecName;\n    readonly driver: Exclude<PhysicalDriverName, \"custom\">;\n    readonly maturity: ConfigurationMaturity;\n    readonly reason: string;\n    readonly recordPolicies: readonly string[];\n    readonly indexPolicies: readonly string[];\n    readonly maintenanceModes: readonly (\"manual\" | \"automatic\")[];\n    /** Status is assigned per exact policy combination; maintenance mode is independent of fixed-policy stability. */\n    readonly policyProfiles: readonly PhysicalPolicyProfile[];\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "physicalCompositionMaturity",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "function physicalCompositionMaturity(input: PhysicalCompositionMaturityInput): PhysicalCompositionMaturity;"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "PhysicalCompositionMaturity",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "export interface PhysicalCompositionMaturity {\n    readonly status: ConfigurationMaturity;\n    readonly reason: string;\n    readonly fixedPolicyStatus: ConfigurationMaturity;\n    readonly automaticMaintenanceStatus: ConfigurationMaturity;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "PhysicalCompositionMaturityInput",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "export interface PhysicalCompositionMaturityInput {\n    readonly engine: PhysicalEngineName;\n    readonly codecName: string;\n    readonly driverName: PhysicalDriverName;\n    /** Omitted or custom provenance never qualifies for a built-in catalog row. */\n    readonly codecProvenance?: BuiltInCodecName | \"custom\";\n    readonly driverProvenance?: Exclude<PhysicalDriverName, \"custom\"> | \"custom\";\n    readonly recordPolicy: string;\n    readonly indexPolicy: string;\n    readonly maintenanceMode: \"manual\" | \"automatic\";\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "PhysicalDriverName",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "export type PhysicalDriverName = \"memory\" | \"disk\" | \"s3\" | \"custom\";"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "PhysicalEngineName",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": ["export type PhysicalEngineName = \"cpse\" | \"apse\";"]
     },
     {
       "package": "@duraxis/core",
@@ -1346,6 +1442,15 @@
       "sources": ["packages/core/src/query/planner/physical-plan.ts"],
       "signatures": [
         "export interface PhysicalPlan {\n    readonly optimizer?: OptimizerDiagnostics;\n    readonly distinctStrategy?: \"streaming\" | \"hash\";\n    readonly requiredFields?: readonly string[];\n    readonly indexOnly?: boolean;\n    readonly aggregationStrategy?: \"global\" | \"streaming\" | \"hash\" | \"projection\";\n    readonly boundary?: \"min\" | \"max\";\n    readonly lateMaterialization?: boolean;\n    readonly relational?: RelationalSelection;\n    readonly resultMode?: \"rows\" | \"roots\" | \"root-ids\";\n    readonly alias?: string;\n    readonly joins?: readonly PhysicalJoin[];\n    readonly drivingPredicate?: QueryPredicate;\n    readonly format: 1;\n    readonly accessPolicy?: AccessPolicy;\n    readonly collection: string;\n    readonly access: PhysicalAccess;\n    readonly appliedPredicates: readonly QueryPredicate[];\n    readonly residualPredicate?: QueryPredicate;\n    readonly producedOrdering: readonly QueryOrder[];\n    readonly requiredOrdering: readonly QueryOrder[];\n    readonly requiresSort: boolean;\n    readonly limit?: number;\n    readonly projection?: readonly string[];\n    readonly metadata: Readonly<DocumentRecord>;\n}"
+      ]
+    },
+    {
+      "package": "@duraxis/core",
+      "name": "PhysicalPolicyProfile",
+      "role": "Engine/extension or supporting type",
+      "sources": ["packages/core/src/physical/configuration-model.ts"],
+      "signatures": [
+        "export interface PhysicalPolicyProfile {\n    readonly records: string;\n    readonly indexes: string;\n    readonly maintenance: \"manual\" | \"automatic\";\n    readonly status: ConfigurationMaturity;\n    readonly reason: string;\n}"
       ]
     },
     {
@@ -1723,7 +1828,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/query/planner/optimizer-options.ts"],
       "signatures": [
-        "export interface ResolvedOptimizerOptions {\n    readonly statistics: {\n        readonly autoAnalyze: boolean;\n        readonly persist: boolean;\n        readonly sampleRecords: number;\n        readonly maxBytes: number;\n        readonly maxRequests: number;\n        readonly maxDurationMs: number;\n        readonly maxWorkingBytes: number;\n        readonly maxAgeMs: number;\n        readonly minRefreshIntervalMs: number;\n        readonly mutationFraction: number;\n    };\n    readonly minimumImprovement: number;\n    readonly materialization: {\n        readonly strategy: \"adaptive\" | \"full-document\";\n        readonly maxRanges: number;\n        readonly directoryCacheBytes: number;\n    };\n    readonly strategy: OptimizerStrategy;\n    readonly objective: OptimizationObjective;\n    readonly storageProfile: Readonly<StorageCostProfile>;\n    readonly maxCandidates: number;\n    readonly maxPlanningWork: number;\n    readonly maxPlanningBytes: number;\n    readonly maxStatisticsBytes: number;\n}"
+        "export interface ResolvedOptimizerOptions {\n    readonly profile?: OptimizerProfile;\n    readonly statistics: {\n        readonly autoAnalyze: boolean;\n        readonly persist: boolean;\n        readonly sampleRecords: number;\n        readonly maxBytes: number;\n        readonly maxRequests: number;\n        readonly maxDurationMs: number;\n        readonly maxWorkingBytes: number;\n        readonly maxAgeMs: number;\n        readonly minRefreshIntervalMs: number;\n        readonly mutationFraction: number;\n    };\n    readonly minimumImprovement: number;\n    readonly materialization: {\n        readonly strategy: \"adaptive\" | \"full-document\";\n        readonly maxRanges: number;\n        readonly directoryCacheBytes: number;\n    };\n    readonly strategy: OptimizerStrategy;\n    readonly objective: OptimizationObjective;\n    readonly storageProfile: Readonly<StorageCostProfile>;\n    readonly maxCandidates: number;\n    readonly maxPlanningWork: number;\n    readonly maxPlanningBytes: number;\n    readonly maxStatisticsBytes: number;\n}"
       ]
     },
     {
@@ -1820,7 +1925,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/indexes/bptree/bptree-node.ts"],
       "signatures": [
-        "export interface ScanOptions {\n    readonly gt?: Uint8Array;\n    readonly gte?: Uint8Array;\n    readonly lt?: Uint8Array;\n    readonly lte?: Uint8Array;\n    readonly limit?: number;\n    readonly direction?: \"ASC\" | \"DESC\";\n    readonly signal?: AbortSignal;\n    readonly metrics?: ScanMetrics;\n}"
+        "export interface ScanOptions {\n    readonly gt?: Uint8Array;\n    readonly gte?: Uint8Array;\n    readonly lt?: Uint8Array;\n    readonly lte?: Uint8Array;\n    readonly limit?: number;\n    /** @internal Maximum distinct pages inspected by a scan. */\n    readonly maxNodes?: number;\n    readonly direction?: \"ASC\" | \"DESC\";\n    readonly signal?: AbortSignal;\n    readonly metrics?: ScanMetrics;\n}"
       ]
     },
     {
@@ -2288,7 +2393,7 @@
       "role": "Application API",
       "sources": ["packages/orm/src/database/duraxis-orm.ts"],
       "signatures": [
-        "class DuraxisORM {\n  #registry: MetadataRegistry;\n  #repositories: Map<Function, unknown>;\n  #lifecycle: Lifecycle;\n  #initialization: Promise<void>;\n  #closing: Promise<void>;\n  #resourcesClosed: boolean;\n  constructor(options: DuraxisOrmOptions);\n  initialize(): Promise<void>;\n  getRepository<TEntity extends object>(entity: EntityClass<TEntity>): Repository<TEntity>;\n  transaction<TResult>(callback: (manager: TransactionContext) => Promise<TResult> | TResult, options?: LockOptions & { concurrency?: TransactionConcurrency; }): Promise<TResult>;\n  resolveCommitOutcome(transactionId: string): Promise<\"COMMITTED\" | \"NOT_COMMITTED\" | \"UNKNOWN\">;\n  close(): Promise<void>;\n  get metadata(): MetadataRegistry;\n}"
+        "class DuraxisORM {\n  #registry: MetadataRegistry;\n  #repositories: Map<Function, unknown>;\n  #lifecycle: Lifecycle;\n  #initialization: Promise<void>;\n  #closing: Promise<void>;\n  #resourcesClosed: boolean;\n  constructor(options: DuraxisOrmOptions);\n  initialize(): Promise<void>;\n  getRepository<TEntity extends object>(entity: EntityClass<TEntity>): Repository<TEntity>;\n  transaction<TResult>(callback: (manager: TransactionContext) => Promise<TResult> | TResult, options?: LockOptions & { concurrency?: TransactionConcurrency; }): Promise<TResult>;\n  resolveCommitOutcome(transactionId: string): Promise<\"COMMITTED\" | \"NOT_COMMITTED\" | \"UNKNOWN\">;\n  explainConfiguration(): EffectivePhysicalConfiguration;\n  close(): Promise<void>;\n  get metadata(): MetadataRegistry;\n}"
       ]
     },
     {

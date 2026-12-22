@@ -82,6 +82,7 @@ export interface PhysicalPageObservation {
   readonly cacheMisses: number;
   readonly pageReads: number;
   readonly readBytes: number;
+  readonly lastObservedAt?: number;
 }
 
 export interface PhysicalRecordObservation {
@@ -91,6 +92,10 @@ export interface PhysicalRecordObservation {
   readonly decodedBytes: number;
   readonly cacheHits: number;
   readonly fields: readonly string[] | null;
+  readonly writes?: number;
+  readonly writeBytes?: number;
+  readonly codecMs?: number;
+  readonly lastObservedAt?: number;
 }
 
 export interface PhysicalStatisticsSnapshot {
