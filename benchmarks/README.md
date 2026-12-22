@@ -1,4 +1,71 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # Benchmarks
+
+## APSE fixed-policy engine comparison
+
+After `pnpm build`, the integrated runtime harness compares CPSE JSON (the practical
+default), CPSE Binary, and APSE Compact + Binary with fixed 4 KiB leaf and internal
+pages and manual maintenance. Every mode records the configuration resolved by
+`explainConfiguration()`, including codec `formatIdentity`, plus its driver,
+dataset/workload, cache, runtime/platform, source commit, repetition, resource limits,
+logical-state hash, integrity result and failures. Modes run in independent Node
+processes with a rotated order. The raw combined artifact retains each mode row.
+
+Diagnostic example:
+
+```bash
+APSE_RUNTIME_RECORDS=1000 APSE_RUNTIME_SAMPLES=100 APSE_RUNTIME_REPETITIONS=20 \
+  APSE_RUNTIME_DRIVERS=memory APSE_RUNTIME_CACHE=warm \
+  APSE_RUNTIME_MODES=cpse-json,cpse-binary,apse-compact-binary \
+  APSE_RUNTIME_REQUIRE_QUALIFICATION=1 \
+  node benchmarks/bench-apse-runtime.mjs benchmarks/results/apse-memory-warm.json
+```
+
+Qualification mode rejects fewer than 20 independent processes or 100 measured
+operations per workload/run. A single command is one driver/scale/cache cell; repeat
+for 1K and 10K, cold and warm, and Memory, Disk and `s3-live` as applicable. The
+`s3-test-transport` fixture is not live AWS evidence. These settings establish the
+minimum sample floor; the campaign still needs paired interval gates, reopen and
+recovery evidence, resource bounds, and AWS evidence before any matching composition
+can be promoted. Do not interpret a completed benchmark as an automatic pass.
+
+The opt-in live AWS form is:
+
+```bash
+DURAXIS_S3_INTEGRATION=1 DURAXIS_S3_TEST_BUCKET=<isolated-test-bucket> \
+  APSE_RUNTIME_DRIVERS=s3-live APSE_RUNTIME_RECORDS=1000 \
+  APSE_RUNTIME_SAMPLES=100 APSE_RUNTIME_REPETITIONS=20 \
+  APSE_RUNTIME_REQUIRE_QUALIFICATION=1 \
+  node benchmarks/bench-apse-runtime.mjs benchmarks/results/apse-s3-live.json
+```
+
+AWS credentials are read through the SDK provider chain and are never copied into
+the artifact. The harness generates a unique prefix and retains its objects for
+operator inspection and cleanup; use an isolated test bucket and account for
+storage/request charges. The artifact does not include document payloads.
+
+## APSE automatic-maintenance qualification
+
+After `pnpm build`, run `node benchmarks/qualify-apse-maintenance.mjs
+benchmarks/results/apse-maintenance-campaign.json` to execute the full campaign.
+Defaults are five fresh-process repetitions, 30 samples per workload, all three
+record scales, all data distributions, cold/warm cache conditions, and Memory,
+Disk and the S3 SDK test transport. Narrow subsets are available through the
+`APSE_CAMPAIGN_*` variables documented in the [APSE qualification guide](../docs/architecture/apse/qualification.md).
+Subsets are diagnostic and cannot qualify APSE.
+
+The campaign preserves each raw per-driver/scale/distribution/cache artifact and
+emits a combined JSON report. Run
+`node benchmarks/summarize-apse-maintenance.mjs <report.json>` to recompute the
+paired gate report. It includes process-level intervals, no-op and harmful-change
+rates, prediction agreement, net p95 gain after observation and maintenance cost,
+and paired instrumentation overhead. S3 fixture results remain local fixture
+evidence, not AWS qualification.
 
 ## Storage-aware optimizer
 
@@ -120,13 +187,13 @@ four concurrent projections, bounded analysis, relevant mutations and JSON/segme
 Choose `BENCH_DRIVER=memory|disk|s3-fixture`, `BENCH_REPEATS` and `BENCH_OUTPUT`. The SDK fixture
 is local. Analyses and per-record writes are measured separately from controlled query samples.
 
-`node scripts/check-segmented-compatibility.mjs` builds reference commit Core in a temporary
+`node scripts/qualification/check-segmented-compatibility.mjs` builds reference commit Core in a temporary
 directory, checks JSON compatibility and verifies that older runtimes can open and mutate mixed V1
 namespaces before rejecting segmented references. Set
 `BENCH_COMPAT_PERF=1` for three alternating rounds of 100 KB primary lookups (800 warmups and
 400 samples/case); `BENCH_COMPAT_OUTPUT` changes the performance artifact destination.
 `BENCH_PROFILE_DIR` enables separate 100 us inspector CPU captures of measured loops. Profiling
-overhead is excluded from the ordinary timing artifact. `node scripts/check-segmented-disk-recovery.mjs`
+overhead is excluded from the ordinary timing artifact. `node scripts/qualification/check-segmented-disk-recovery.mjs`
 qualifies closed Disk backup/restore, journal replay, interrupted/resumed conversion, integrity,
 checkpoint, GC and mixed V1 reopen in disposable directories. Neither command mutates an application
 database, publishes packages or uses cloud credentials.

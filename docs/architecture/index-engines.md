@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Primary and secondary indexes
 
@@ -19,7 +19,7 @@ Unique validation and index consistency checks guard agreement with documents. N
 ## Implementation evidence
 
 - [Source](../../packages/core/src/indexes/secondary/secondary-index-manager.ts)
-- [Tests](../../packages/core/src/__test__/indexed-engine.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/indexed-engine.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

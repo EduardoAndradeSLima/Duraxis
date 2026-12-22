@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Leases and fencing
 
@@ -21,6 +21,6 @@ Expiry recovery requires an explicit clock-skew assumption and authoritative CAS
 ## Implementation evidence
 
 - [Source](../../packages/core/src/concurrency/ownership-tables.ts)
-- [Tests](../../packages/core/src/__test__/control-head.spec.ts)
+- [Tests](../../packages/core/src/__test__/transactions/control-head.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

@@ -1,16 +1,21 @@
+import type { StorageKeyManager } from "../../security/storage-key-manager.js";
 import {
-  PrimaryKeyCodec,
+  normalizePhysicalStorage,
+  type PublicStorageContext,
+} from "../../physical/public-boundary.js";
+import type { RecordStorageStrategy } from "../../physical/contracts/record-storage-strategy.js";
+import {
   primaryIdentity,
   decodePrimaryIdentity,
   type PrimaryKeyValue,
+  PrimaryKeyCodec,
 } from "../../generation/primary-key.js";
-import { type ResourceScope } from "../../resources/resource-manager.js";
+import { type ResourceScope, type ResourceLimits } from "../../resources/resource-manager.js";
 import type { StorageDriver } from "@duraxis/storage";
-import type { Manifest } from "../../commit/manifest.js";
+import type { Manifest } from "../../commit/metadata-models.js";
 import type { PendingWrite } from "../../transactions/transaction.js";
 import {
   RECORD_PREFIX,
-  decodeDocument,
   indexedValue,
   indexFields,
   fieldDefinition,
@@ -20,7 +25,7 @@ import {
   type DocumentRecord,
   type SecondaryIndexDefinition,
   type IndexScalar,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import {
   compareBytes,
   encodeSecondaryKey,
@@ -28,7 +33,7 @@ import {
   type EncodedIndexBounds,
 } from "../index-key.js";
 import { PrimaryIndex } from "../primary/primary-index.js";
-import { StorageKeyManager } from "../../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../../physical/contracts/physical-storage-context.js";
 import { BPlusTree } from "../bptree/bptree.js";
 import { BPlusTreeNodeStore } from "../bptree/bptree-node-store.js";
 import type { BatchOperation, BPlusTreeNodeIO, ScanMetrics } from "../bptree/bptree-node.js";
@@ -222,19 +227,34 @@ export class UniqueIndexViolationError extends Error {
     readonly index: string,
   ) {
     super(`Unique index violation: ${collection}/${index}`);
+
     this.name = "UniqueIndexViolationError";
   }
 }
 
 export class SecondaryIndexManager {
+  private readonly keys: PhysicalStorageContext;
   private readonly nodes: BPlusTreeNodeIO;
   private readonly primary: PrimaryIndex;
+  private readonly records: RecordStorageStrategy;
+
+  constructor(storage: StorageDriver, keys: StorageKeyManager, nodes?: BPlusTreeNodeIO);
+
+  /** @internal */
+  constructor(storage: StorageDriver, keys: PublicStorageContext, nodes?: BPlusTreeNodeIO);
 
   public constructor(
     storage: StorageDriver,
-    keys: StorageKeyManager,
-    nodes: BPlusTreeNodeIO = new BPlusTreeNodeStore(storage, keys),
+    keys: PublicStorageContext,
+    nodes: BPlusTreeNodeIO | undefined = undefined,
   ) {
+    keys = normalizePhysicalStorage(keys);
+
+    this.keys = keys;
+
+    if (nodes === undefined) nodes = new BPlusTreeNodeStore(storage, keys);
+
+    this.records = keys.physical.records;
     this.nodes = nodes;
     this.primary = new PrimaryIndex(storage, keys, nodes);
   }
@@ -245,11 +265,10 @@ export class SecondaryIndexManager {
     writes: ReadonlyMap<string, PendingWrite>,
     catalog: ReadonlyMap<string, CollectionDefinition>,
     resources?: ResourceScope,
+    limits: Readonly<ResourceLimits> | undefined = undefined,
   ): Promise<Map<string, string | null>> {
     const roots = new Map(previousManifest.indexRoots);
     const declared = new Set<string>();
-    const tree = new BPlusTree(this.nodes);
-
     for (const [collectionName, schema] of catalog) {
       const previousSchema = previousManifest.catalog.get(collectionName);
 
@@ -257,6 +276,12 @@ export class SecondaryIndexManager {
 
       for (const index of schema.indexes) {
         const id = indexId(collectionName, index.name);
+
+        const tree = new BPlusTree(
+          this.nodes,
+          {},
+          this.keys.physical.indexes.forIndex?.(id) ?? this.keys.physical.indexes,
+        );
 
         declared.add(id);
 
@@ -273,7 +298,7 @@ export class SecondaryIndexManager {
           );
 
         if (!sameDefinition) {
-          roots.set(id, await this.rebuild(collectionName, schema, index, nextPrimaryRoot));
+          roots.set(id, await this.rebuild(collectionName, schema, index, nextPrimaryRoot, limits));
           continue;
         }
 
@@ -283,7 +308,11 @@ export class SecondaryIndexManager {
         const operations: BatchOperation[] = [];
         const released = new Map<string, string>();
 
-        changes ??= await this.collectChanges(previousManifest, collectionName, writes, resources);
+        changes ??= await this.collectChanges(previousManifest, collectionName, writes, {
+          schema,
+          resources,
+          limits,
+        });
 
         const indexChanges = changes.filter((change) => {
           const before =
@@ -365,8 +394,13 @@ export class SecondaryIndexManager {
     manifest: Manifest,
     collection: string,
     writes: ReadonlyMap<string, PendingWrite>,
-    resources?: ResourceScope,
+    context: {
+      readonly schema: CollectionDefinition;
+      readonly resources?: ResourceScope;
+      readonly limits?: Readonly<ResourceLimits>;
+    },
   ): Promise<RecordChange[]> {
+    const { schema, resources, limits } = context;
     const changes: RecordChange[] = [];
     const memory = resources?.reserve({});
 
@@ -382,7 +416,26 @@ export class SecondaryIndexManager {
       const previousData =
         previousRef == null
           ? undefined
-          : await this.primary.readObject(previousRef, { document: true });
+          : await this.primary.readObject(previousRef, {
+              document: true,
+              schema,
+              ...(limits
+                ? {
+                    maxBytes: limits.maxStorageReadBytes,
+                    maxDocumentBytes: limits.maxDocumentBytes,
+                    decoding: {
+                      schema,
+                      limits: {
+                        logicalDocumentBytes: limits.maxDocumentBytes,
+                        persistedBytes: limits.maxStorageReadBytes,
+                        structuralBytes:
+                          limits.maxDocumentBytes * 16 + limits.maxDocumentDepth * 128,
+                        structuralDepth: limits.maxDocumentDepth,
+                      },
+                    },
+                  }
+                : {}),
+            });
 
       bytes +=
         512 +
@@ -393,8 +446,46 @@ export class SecondaryIndexManager {
 
       changes.push({
         recordId: parsed.id,
-        previous: previousRef == null ? undefined : decodeDocument(previousData!),
-        next: operation.type == "put" ? decodeDocument(operation.data) : undefined,
+        previous:
+          previousRef == null
+            ? undefined
+            : this.records.decode(
+                previousData!,
+                limits?.maxDocumentBytes,
+                {
+                  schema,
+                  limits: limits
+                    ? {
+                        logicalDocumentBytes: limits.maxDocumentBytes,
+                        persistedBytes: limits.maxStorageReadBytes,
+                        structuralBytes:
+                          limits.maxDocumentBytes * 16 + limits.maxDocumentDepth * 128,
+                        structuralDepth: limits.maxDocumentDepth,
+                      }
+                    : undefined,
+                },
+                resources,
+              ),
+        next:
+          operation.type == "put"
+            ? this.records.decode(
+                operation.data,
+                limits?.maxDocumentBytes,
+                {
+                  schema,
+                  limits: limits
+                    ? {
+                        logicalDocumentBytes: limits.maxDocumentBytes,
+                        persistedBytes: limits.maxStorageReadBytes,
+                        structuralBytes:
+                          limits.maxDocumentBytes * 16 + limits.maxDocumentDepth * 128,
+                        structuralDepth: limits.maxDocumentDepth,
+                      }
+                    : undefined,
+                },
+                resources,
+              )
+            : undefined,
       });
     }
 
@@ -406,8 +497,14 @@ export class SecondaryIndexManager {
     schema: CollectionDefinition,
     index: SecondaryIndexDefinition,
     primaryRoot: string | null,
+    limits: Readonly<ResourceLimits> | undefined = undefined,
   ): Promise<string | null> {
-    const tree = new BPlusTree(this.nodes);
+    const tree = new BPlusTree(
+      this.nodes,
+      {},
+      this.keys.physical.indexes.forIndex?.(indexId(collection, index.name)) ??
+        this.keys.physical.indexes,
+    );
 
     let root: string | null = null;
     let operations: BatchOperation[] = [];
@@ -433,7 +530,39 @@ export class SecondaryIndexManager {
       const values = valuesFor(
         schema,
         index,
-        decodeDocument(await this.primary.readObject(entry.ref, { document: true })),
+        this.records.decode(
+          await this.primary.readObject(entry.ref, {
+            document: true,
+            schema,
+            ...(limits
+              ? {
+                  maxBytes: limits.maxStorageReadBytes,
+                  maxDocumentBytes: limits.maxDocumentBytes,
+                  decoding: {
+                    schema,
+                    limits: {
+                      logicalDocumentBytes: limits.maxDocumentBytes,
+                      persistedBytes: limits.maxStorageReadBytes,
+                      structuralBytes: limits.maxDocumentBytes * 16 + limits.maxDocumentDepth * 128,
+                      structuralDepth: limits.maxDocumentDepth,
+                    },
+                  },
+                }
+              : {}),
+          }),
+          limits?.maxDocumentBytes,
+          limits
+            ? {
+                schema,
+                limits: {
+                  logicalDocumentBytes: limits.maxDocumentBytes,
+                  persistedBytes: limits.maxStorageReadBytes,
+                  structuralBytes: limits.maxDocumentBytes * 16 + limits.maxDocumentDepth * 128,
+                  structuralDepth: limits.maxDocumentDepth,
+                },
+              }
+            : { schema },
+        ),
         parsed.id,
       );
 
@@ -484,7 +613,13 @@ export class SecondaryIndexManager {
 
     if (root == null || limit == 0) return;
 
-    const tree = new BPlusTree(this.nodes);
+    const tree = new BPlusTree(
+      this.nodes,
+      {},
+      this.keys.physical.indexes.forIndex?.(indexId(collection, indexName)) ??
+        this.keys.physical.indexes,
+    );
+
     const bounds = secondaryIndexBounds(index, options);
 
     for await (const entry of tree.scan(root, {
@@ -521,7 +656,13 @@ export class SecondaryIndexManager {
   ): AsyncIterable<SecondaryIndexEntry> {
     const { index, root } = this.resolve(manifest, collection, indexName);
     const ranges = prefixes.map((prefix) => secondaryIndexBounds(index, { prefix }));
-    for await (const entry of new BPlusTree(this.nodes).scanMany(root, ranges, options))
+
+    for await (const entry of new BPlusTree(
+      this.nodes,
+      {},
+      this.keys.physical.indexes.forIndex?.(indexId(collection, indexName)) ??
+        this.keys.physical.indexes,
+    ).scanMany(root, ranges, options))
       yield { id: decodePrimaryIdentity(decoder.decode(entry.value)), key: entry.key };
   }
 }

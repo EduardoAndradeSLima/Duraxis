@@ -4,7 +4,7 @@ import type {
   CollectionDefinition,
   DocumentRecord,
   IndexScalar,
-} from "../../../catalog/collection-schema.js";
+} from "../../../catalog/collection-schema-model.js";
 import type { QueryContext } from "../../context/query-context.js";
 import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../../model/query.js";
 import type { SecondaryIndexLogicalRange } from "../../../indexes/secondary/secondary-index-manager.js";

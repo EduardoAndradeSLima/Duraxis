@@ -1,6 +1,6 @@
 import { ResourceExhaustedError } from "../resources/resource-manager.js";
 import type { StorageDriver } from "@duraxis/storage";
-import type { Snapshot } from "../commit/manifest.js";
+import type { Snapshot } from "../commit/metadata-models.js";
 
 interface Coordination {
   active: number;

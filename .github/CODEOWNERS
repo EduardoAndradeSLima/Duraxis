@@ -19,8 +19,8 @@
 /.github/actions/ @Joaopdiasventura
 /.changeset/ @Joaopdiasventura
 /scripts/ci/ @Joaopdiasventura
-/scripts/check-release-security.mjs @Joaopdiasventura
-/scripts/scan-secrets.mjs @Joaopdiasventura
+/scripts/security/check-release-security.mjs @Joaopdiasventura
+/scripts/security/scan-secrets.mjs @Joaopdiasventura
 /docs/ @Joaopdiasventura
 /docs/architecture/ @Joaopdiasventura
 /website-context/ @Joaopdiasventura
@@ -37,4 +37,4 @@
 /.npmrc @Joaopdiasventura
 /.node-version @Joaopdiasventura
 /.gitleaks.toml @Joaopdiasventura
-/scripts/validate-packages.mjs @Joaopdiasventura
+/scripts/packaging/validate-packages.mjs @Joaopdiasventura

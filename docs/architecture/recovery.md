@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Recovery and outcomes
 
@@ -19,6 +19,6 @@ Missing or expired transient evidence never proves rollback. Durable outcomes ha
 ## Implementation evidence
 
 - [Source](../../packages/core/src/recovery/recovery-manager.ts)
-- [Tests](../../packages/core/src/__test__/outcome-recovery.spec.ts)
+- [Tests](../../packages/core/src/__test__/recovery/outcome-recovery.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

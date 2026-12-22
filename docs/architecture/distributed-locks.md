@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Distributed record locks
 
@@ -21,7 +21,7 @@ Wait-Die prevents unbounded cyclic waits, NOWAIT fails and SKIP_LOCKED excludes 
 ## Implementation evidence
 
 - [Source](../../packages/core/src/concurrency/record-lock-manager.ts)
-- [Tests](../../packages/core/src/__test__/ownership-tables.spec.ts)
+- [Tests](../../packages/core/src/__test__/transactions/ownership-tables.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

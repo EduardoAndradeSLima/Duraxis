@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # Verified feature catalog
 
 Generated from capabilities.json. Duraxis 1.0.0 is stable and generally available. Public packages are published; capability maturity and operational requirements are classified independently.

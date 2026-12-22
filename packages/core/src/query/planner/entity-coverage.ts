@@ -1,4 +1,4 @@
-import type { CollectionDefinition } from "../../catalog/collection-schema.js";
+import type { CollectionDefinition } from "../../catalog/collection-schema-model.js";
 import type { LogicalQuery } from "../model/query.js";
 import type { PhysicalPlan } from "./physical-plan.js";
 import { fieldRequirements } from "./field-requirements.js";

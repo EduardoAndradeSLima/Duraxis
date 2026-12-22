@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import type { EncryptedValueMetadata } from "../catalog/collection-schema.js";
+import type { EncryptedValueMetadata } from "../catalog/collection-schema-model.js";
 import type { QueryContext } from "../query/context/query-context.js";
 import type { Transaction } from "../transactions/transaction.js";
 

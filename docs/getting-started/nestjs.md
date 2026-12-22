@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # NestJS application
 
@@ -34,6 +34,8 @@ Nest constructs `UsersService` and injects its repository. A managed service pro
 The application context invokes the service and asserts the count. `app.close()` drains and closes owned resources. Expected output: `NestJS example passed`. A web application additionally registers controllers and an HTTP platform adapter.
 
 ## Complete runnable example
+
+<!-- docs-example: nestjs -->
 
 ```ts
 import "reflect-metadata";

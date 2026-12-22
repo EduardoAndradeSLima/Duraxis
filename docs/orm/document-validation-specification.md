@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Document admission and schema evolution
 
@@ -95,6 +95,8 @@ Core validates supplied values and encrypts them with AES-256-GCM using a fresh 
 When `keyId` is omitted, new writes use the first configured key in JavaScript object enumeration order. Reads use the identifier stored with each value. Changing the default leaves existing ciphertext unchanged. Keep historical keys available for every record and backup that references them. Automatic key rotation and re-encryption are outside the experimental scope.
 
 Missing configured schema keys prevent access to the encrypted catalog. If a historical default key is absent, public reads and unrelated partial updates can still succeed. Reading or replacing a value that needs that key fails explicitly. Incorrect key material fails authentication. Core never falls back to writing plaintext.
+
+Core encrypts fields before handing records to the physical codec. The catalog keeps the declared field type, while the record layout stores the encrypted envelope as JSON. In-place record conversion and APSE reorganization preserve these envelopes without decrypting the fields. `migratePhysicalStorage()` rejects catalogs with encrypted fields before copying any records because each envelope is authenticated for its original namespace.
 
 For [S3 ownership recovery](../reference/s3-details.md), pass the database encryption configuration to the offline verifier, for example `validate: (reader) => verifyOfflineRecovery(reader, { encryption })`. Structural integrity checks can succeed without reading every encrypted value. During restore testing, explicitly decrypt representative records for each historical key before resuming traffic.
 

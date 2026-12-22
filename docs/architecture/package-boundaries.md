@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Package boundaries
 
@@ -19,6 +19,6 @@ Keep application imports on public package exports. Internal extension exports d
 ## Implementation evidence
 
 - [Source](../../packages/core/package.json)
-- [Tests](../../scripts/validate-packages.mjs)
+- [Tests](../../scripts/packaging/validate-packages.mjs)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

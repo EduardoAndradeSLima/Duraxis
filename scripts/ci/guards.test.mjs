@@ -6,6 +6,10 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { classify, changedFiles } from "./detect-changes.mjs";
 import { trustedRun, validGate } from "./release-eligibility.mjs";
+import {
+  assertPublicMethodArities,
+  assertRuntimeExportsCompatible,
+} from "../qualification/cpse-public-api-policy.mjs";
 function assertDiagnosticPath(stderr, path) {
   assert.ok(stderr.replaceAll("\\", "/").includes(path), `Missing diagnostic path: ${path}`);
 }
@@ -61,9 +65,15 @@ test("release trust and gate fail closed", () => {
     { head_repository: { full_name: "fork/repo" } },
   ])
     assert.equal(trustedRun({ ...run, ...change }, "owner/repo", "abc"), false);
-  const jobs = ["changes", "validate", "compatibility", "quality-security", "ci-gate"].map(
-    (name) => ({ name, status: "completed", conclusion: "success" }),
-  );
+  const jobs = [
+    "changes",
+    "validate",
+    "docs-examples",
+    "compatibility",
+    "physical-compatibility",
+    "quality-security",
+    "ci-gate",
+  ].map((name) => ({ name, status: "completed", conclusion: "success" }));
   assert.equal(validGate(jobs), true);
   for (const conclusion of ["skipped", "failure", "cancelled", null])
     assert.equal(
@@ -71,6 +81,47 @@ test("release trust and gate fail closed", () => {
       false,
     );
   assert.equal(validGate([]), false);
+});
+
+test("CPSE runtime compatibility permits only declared additive exports", () => {
+  const baseline = ["DuraxisDatabase", "createDatabase", "legacyValue"],
+    allowed = [...baseline, "PHYSICAL_COMPOSITION_CATALOG", "physicalCompositionMaturity"];
+  assert.doesNotThrow(() => assertRuntimeExportsCompatible(baseline, allowed));
+  assert.throws(
+    () => assertRuntimeExportsCompatible(baseline, [...allowed, "unexpectedPublicExport"]),
+    /Unexpected runtime exports were added/,
+  );
+  assert.throws(
+    () =>
+      assertRuntimeExportsCompatible(
+        baseline,
+        allowed.filter((name) => name !== "createDatabase"),
+      ),
+    /Existing CPSE runtime exports were removed/,
+  );
+  assert.throws(
+    () => assertRuntimeExportsCompatible(baseline, [...baseline, "physicalCompositionMaturity"]),
+    /An intended additive runtime export is missing/,
+  );
+  assert.throws(
+    () => assertRuntimeExportsCompatible([...baseline, "PHYSICAL_COMPOSITION_CATALOG"], allowed),
+    /already exists in the CPSE baseline/,
+  );
+});
+
+test("CPSE runtime compatibility checks public method arity and ignores private implementation methods", () => {
+  const baseline = { publicRead(value) {}, privateTraverse(a, b) {} },
+    current = { publicRead(value) {}, privateTraverse(a, b, internalContext) {} };
+  assert.doesNotThrow(() =>
+    assertPublicMethodArities("Example", baseline, current, ["publicRead"]),
+  );
+  assert.throws(
+    () =>
+      assertPublicMethodArities("Example", baseline, { publicRead(value, options) {} }, [
+        "publicRead",
+      ]),
+    /Example.publicRead: public method arity/,
+  );
 });
 test("permanent docs reject existing and consumed Changesets, retain README/config", () => {
   const dir = mkdtempSync(join(tmpdir(), "duraxis-docs-"));
@@ -132,7 +183,7 @@ test("community documents and PR templates reject broken local links", () => {
 });
 
 test("structural publication policy rejects unsafe workflow changes", async () => {
-  const { loadPolicy, validatePolicy } = await import("../check-release-security.mjs");
+  const { loadPolicy, validatePolicy } = await import("../security/check-release-security.mjs");
   const [workflows, setup] = loadPolicy();
   validatePolicy(workflows, setup);
   for (const mutate of [
@@ -151,22 +202,44 @@ test("structural publication policy rejects unsafe workflow changes", async () =
 });
 
 test("CI gate permits only intentional documentation skips", async () => {
-  const { evaluate } = await import("./gate.mjs");
+  const { evaluate, gateReport } = await import("./gate.mjs");
   const jobs = Object.fromEntries(
-    ["changes", "validate", "compatibility", "quality-security"].map((name) => [
-      name,
-      { result: "success" },
-    ]),
+    [
+      "changes",
+      "validate",
+      "docs-examples",
+      "compatibility",
+      "physical-compatibility",
+      "quality-security",
+    ].map((name) => [name, { result: "success" }]),
   );
+  jobs.changes = {
+    result: "success",
+    outputs: { physical_compatibility: "true", docs_examples: "false" },
+  };
   assert.equal(evaluate(jobs), true);
+  assert.equal(evaluate({ ...jobs, "docs-examples": { result: "skipped" } }), true);
+  const examplesSkipped = gateReport(
+    { ...jobs, "docs-examples": { result: "skipped" } },
+    { eventName: "push" },
+  );
+  assert.equal(examplesSkipped.passed, true);
+  assert.match(examplesSkipped.lines.join("\n"), /validate already ran validate:docs:examples/);
   const docs = {
     ...jobs,
     changes: {
       result: "success",
-      outputs: { functional: "false", classification: "documentation-only" },
+      outputs: {
+        functional: "false",
+        classification: "documentation-only",
+        docs_examples: "false",
+        physical_compatibility: "false",
+      },
     },
     validate: { result: "skipped" },
+    "docs-examples": { result: "skipped" },
     compatibility: { result: "skipped" },
+    "physical-compatibility": { result: "skipped" },
   };
   assert.equal(evaluate(docs, { eventName: "pull_request" }), true);
   assert.equal(evaluate(docs), false);
@@ -174,6 +247,12 @@ test("CI gate permits only intentional documentation skips", async () => {
     evaluate({ ...docs, "quality-security": { result: "failure" } }, { eventName: "pull_request" }),
     false,
   );
+  const failedJob = gateReport(
+    { ...jobs, "quality-security": { result: "failure" } },
+    { eventName: "push" },
+  );
+  assert.match(failedJob.lines.join("\n"), /Root job failure\(s\): quality-security \(failure\)/);
+  assert.match(failedJob.lines.join("\n"), /Downstream gate failure/);
   for (const result of ["skipped", "failure", "cancelled"])
     assert.equal(evaluate({ ...jobs, validate: { result } }), false);
   assert.equal(evaluate({}), false);

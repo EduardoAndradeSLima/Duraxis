@@ -28,6 +28,7 @@ import {
   type DeleteOptions,
   type DeleteResult,
 } from "@duraxis/storage";
+import { registerBuiltInStorageDriver } from "@duraxis/storage/internal/driver-provenance";
 
 import {
   validateOptions,
@@ -146,6 +147,7 @@ export class S3StorageDriver implements StorageDriver {
       shared,
       this.#recoveryReadOnly,
     );
+    registerBuiltInStorageDriver(this, "s3");
   }
 
   /** Creates a separate offline administrator; does not acquire ownership. */

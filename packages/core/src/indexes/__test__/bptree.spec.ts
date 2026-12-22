@@ -8,7 +8,7 @@ import { BPlusTreeNodeStore } from "../bptree/bptree-node-store.js";
 
 import { BPlusTree } from "../bptree/bptree.js";
 
-import { compareKeys } from "../bptree/bptree-codec.js";
+import { compareKeys } from "../bptree/bptree-keys.js";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

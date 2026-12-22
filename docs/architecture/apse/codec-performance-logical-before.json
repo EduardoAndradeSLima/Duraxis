@@ -1,0 +1,874 @@
+{
+  "measuredAt": "2026-12-18T17:23:58.275Z",
+  "node": "v26.13.1",
+  "platform": "linux",
+  "cpu": "AMD Ryzen 5 4600G with Radeon Graphics",
+  "sources": {
+    "packages/core/src/physical/strategies/adaptive/binary.ts": "b949a1489679c549a084b4a7a37d210cc173342a1be2021c348e703a409b913e",
+    "packages/core/src/physical/strategies/adaptive/values.ts": "4b5a8b5f49309d9bcf79299bfef6e761d26484414e70afe58bd156326736a692",
+    "packages/core/src/physical/strategies/adaptive/layout.ts": "f7111ab441b186523b4baa608a3ab6eec0586405b698e8dd99b0ab41a1a2125b",
+    "packages/core/src/physical/strategies/adaptive/records.ts": "c4173aa24c523e0f987450c942328de9a68e0bc47d99e96c9365890f2514f503",
+    "packages/core/src/physical/strategies/adaptive/pages.ts": "cb6264af56bca70145669543e3a146ca27abb3558aaae7d518d387d70f92fef7",
+    "packages/core/src/physical/strategies/adaptive/references.ts": "9bd933ce9b415b1a149a7860631133af19e260334acc9215c89f983f08759d12"
+  },
+  "methodology": "Bundled, unminified Node ESM codecs; 100 warmup operations then timed operations. Every encode includes a trusted complete-object SHA256; every complete decode verifies that digest. Segmented/APSE projections additionally authenticate directories and segments/groups. APSE includes schema checks and exact logical-byte accounting. No I/O or database operations. Projection bytes/requests are codec plans, not measured driver traffic. CPU process usage and latency distributions are descriptive single-host measurements.",
+  "results": [
+    {
+      "workload": "ascii",
+      "codecs": [
+        {
+          "name": "CPSE JSON",
+          "bytes": 2094,
+          "metadataBytes": 0,
+          "encode": {
+            "name": "CPSE JSON encode",
+            "iterations": 1000,
+            "p50Us": 5.791000000044733,
+            "p95Us": 12.213000000031116,
+            "p99Us": 47.630999999967116,
+            "operationsPerSecond": 133130.31847301652,
+            "cpuUsPerOperation": 10.669
+          },
+          "decode": {
+            "name": "CPSE JSON decode",
+            "iterations": 1000,
+            "p50Us": 6.8130000000223845,
+            "p95Us": 11.912999999992735,
+            "p99Us": 46.668999999951666,
+            "operationsPerSecond": 110749.56300991174,
+            "cpuUsPerOperation": 11.134
+          }
+        },
+        {
+          "name": "CPSE segmented",
+          "bytes": 2714,
+          "metadataBytes": 662,
+          "encode": {
+            "name": "CPSE segmented encode",
+            "iterations": 1000,
+            "p50Us": 27.793000000031043,
+            "p95Us": 57.88000000001148,
+            "p99Us": 102.97599999995555,
+            "operationsPerSecond": 29573.670986581532,
+            "cpuUsPerOperation": 38.475
+          },
+          "decode": {
+            "name": "CPSE segmented decode",
+            "iterations": 1000,
+            "p50Us": 28.61400000000458,
+            "p95Us": 52.11000000002741,
+            "p99Us": 103.01599999996824,
+            "operationsPerSecond": 28173.351193359777,
+            "cpuUsPerOperation": 42.886
+          }
+        },
+        {
+          "name": "APSE compact",
+          "bytes": 2110,
+          "metadataBytes": 58,
+          "encode": {
+            "name": "APSE compact encode",
+            "iterations": 1000,
+            "p50Us": 26.349999999979445,
+            "p95Us": 81.52499999999918,
+            "p99Us": 171.99799999997367,
+            "operationsPerSecond": 26137.849186962605,
+            "cpuUsPerOperation": 58.49
+          },
+          "decode": {
+            "name": "APSE compact decode",
+            "iterations": 1000,
+            "p50Us": 23.404000000027736,
+            "p95Us": 71.1350000000266,
+            "p99Us": 155.8170000000132,
+            "operationsPerSecond": 30706.19897359004,
+            "cpuUsPerOperation": 56.82
+          }
+        },
+        {
+          "name": "APSE grouped",
+          "bytes": 2174,
+          "metadataBytes": 122,
+          "projection": {
+            "requestsBeforeCoalescing": 2,
+            "bytesBeforeCoalescing": 173
+          },
+          "encode": {
+            "name": "APSE grouped encode",
+            "iterations": 1000,
+            "p50Us": 28.8349999999582,
+            "p95Us": 83.23899999999185,
+            "p99Us": 164.26300000000538,
+            "operationsPerSecond": 24776.688327521286,
+            "cpuUsPerOperation": 52.061
+          },
+          "decode": {
+            "name": "APSE grouped decode",
+            "iterations": 1000,
+            "p50Us": 42.551000000003114,
+            "p95Us": 82.98899999999776,
+            "p99Us": 161.48800000001984,
+            "operationsPerSecond": 20545.97645061273,
+            "cpuUsPerOperation": 58.533
+          }
+        },
+        {
+          "name": "APSE selective",
+          "bytes": 2270,
+          "metadataBytes": 218,
+          "projection": {
+            "requestsBeforeCoalescing": 3,
+            "bytesBeforeCoalescing": 236
+          },
+          "encode": {
+            "name": "APSE selective encode",
+            "iterations": 1000,
+            "p50Us": 33.855000000016844,
+            "p95Us": 99.93999999994685,
+            "p99Us": 228.58499999995274,
+            "operationsPerSecond": 18966.292668444927,
+            "cpuUsPerOperation": 65.711
+          },
+          "decode": {
+            "name": "APSE selective decode",
+            "iterations": 1000,
+            "p50Us": 35.22699999996348,
+            "p95Us": 65.00400000004447,
+            "p99Us": 144.68599999997878,
+            "operationsPerSecond": 21117.875589019783,
+            "cpuUsPerOperation": 53.305
+          }
+        }
+      ],
+      "phases": [
+        {
+          "name": "APSE nested value encode",
+          "iterations": 1000,
+          "p50Us": 8.20499999997537,
+          "p95Us": 20.078000000012253,
+          "p99Us": 89.81100000005426,
+          "operationsPerSecond": 84002.05267415954,
+          "cpuUsPerOperation": 23.278
+        },
+        {
+          "name": "APSE nested value decode",
+          "iterations": 1000,
+          "p50Us": 7.3039999999764404,
+          "p95Us": 10.659999999916181,
+          "p99Us": 34.745999999927335,
+          "operationsPerSecond": 112788.52715101886,
+          "cpuUsPerOperation": 10.841
+        },
+        {
+          "name": "APSE logical byte accounting",
+          "iterations": 1000,
+          "p50Us": 6.201999999916552,
+          "p95Us": 7.123999999976149,
+          "p99Us": 18.89599999992697,
+          "operationsPerSecond": 139294.526156935,
+          "cpuUsPerOperation": 7.737
+        },
+        {
+          "name": "APSE layout compile and fingerprint",
+          "iterations": 1000,
+          "p50Us": 12.423999999896296,
+          "p95Us": 32.31200000004719,
+          "p99Us": 113.55600000001687,
+          "operationsPerSecond": 50461.51088626353,
+          "cpuUsPerOperation": 30.309
+        },
+        {
+          "name": "APSE layout resolution",
+          "iterations": 1000,
+          "p50Us": 0.0910000001113076,
+          "p95Us": 0.14100000009875657,
+          "p99Us": 0.19100000008620555,
+          "operationsPerSecond": 3785240.5898918905,
+          "cpuUsPerOperation": 0.261
+        },
+        {
+          "name": "SHA256 digest",
+          "iterations": 1000,
+          "p50Us": 2.2339999999303473,
+          "p95Us": 2.785000000017135,
+          "p99Us": 4.318000000012034,
+          "operationsPerSecond": 401621.58732098236,
+          "cpuUsPerOperation": 2.627
+        },
+        {
+          "name": "SHA256 authentication",
+          "iterations": 1000,
+          "p50Us": 2.334000000018932,
+          "p95Us": 2.6950000000169894,
+          "p99Us": 6.462000000055923,
+          "operationsPerSecond": 368975.6424419283,
+          "cpuUsPerOperation": 3.298
+        }
+      ]
+    },
+    {
+      "workload": "sparse",
+      "codecs": [
+        {
+          "name": "CPSE JSON",
+          "bytes": 43,
+          "metadataBytes": 0,
+          "encode": {
+            "name": "CPSE JSON encode",
+            "iterations": 1000,
+            "p50Us": 1.5130000000453947,
+            "p95Us": 1.824000000056003,
+            "p99Us": 4.518000000075517,
+            "operationsPerSecond": 564753.1887376691,
+            "cpuUsPerOperation": 2.158
+          },
+          "decode": {
+            "name": "CPSE JSON decode",
+            "iterations": 1000,
+            "p50Us": 1.9939999999678548,
+            "p95Us": 2.20400000000609,
+            "p99Us": 3.627000000051339,
+            "operationsPerSecond": 460521.9832471443,
+            "cpuUsPerOperation": 2.207
+          }
+        },
+        {
+          "name": "CPSE segmented",
+          "bytes": 440,
+          "metadataBytes": 421,
+          "encode": {
+            "name": "CPSE segmented encode",
+            "iterations": 1000,
+            "p50Us": 7.954999999924439,
+            "p95Us": 12.424000000009983,
+            "p99Us": 71.43600000006245,
+            "operationsPerSecond": 72136.00406789349,
+            "cpuUsPerOperation": 18.094
+          },
+          "decode": {
+            "name": "CPSE segmented decode",
+            "iterations": 1000,
+            "p50Us": 14.637999999990825,
+            "p95Us": 21.169999999983702,
+            "p99Us": 67.10799999996198,
+            "operationsPerSecond": 51426.4329705556,
+            "cpuUsPerOperation": 22.069
+          }
+        },
+        {
+          "name": "APSE compact",
+          "bytes": 74,
+          "metadataBytes": 55,
+          "encode": {
+            "name": "APSE compact encode",
+            "iterations": 1000,
+            "p50Us": 7.814000000053056,
+            "p95Us": 12.494000000060623,
+            "p99Us": 67.05799999997453,
+            "operationsPerSecond": 81550.41695504959,
+            "cpuUsPerOperation": 19.994
+          },
+          "decode": {
+            "name": "APSE compact decode",
+            "iterations": 1000,
+            "p50Us": 8.235000000013315,
+            "p95Us": 13.56599999996888,
+            "p99Us": 74.66199999998935,
+            "operationsPerSecond": 84021.99863968443,
+            "cpuUsPerOperation": 19.822
+          }
+        },
+        {
+          "name": "APSE grouped",
+          "bytes": 106,
+          "metadataBytes": 87,
+          "projection": {
+            "requestsBeforeCoalescing": 2,
+            "bytesBeforeCoalescing": 97
+          },
+          "encode": {
+            "name": "APSE grouped encode",
+            "iterations": 1000,
+            "p50Us": 11.332000000038533,
+            "p95Us": 20.20900000002257,
+            "p99Us": 54.97400000001562,
+            "operationsPerSecond": 65398.181734353384,
+            "cpuUsPerOperation": 17.667
+          },
+          "decode": {
+            "name": "APSE grouped decode",
+            "iterations": 1000,
+            "p50Us": 11.873000000036882,
+            "p95Us": 14.006999999992331,
+            "p99Us": 58.801999999900545,
+            "operationsPerSecond": 63768.92183333073,
+            "cpuUsPerOperation": 18.999
+          }
+        },
+        {
+          "name": "APSE selective",
+          "bytes": 106,
+          "metadataBytes": 87,
+          "projection": {
+            "requestsBeforeCoalescing": 2,
+            "bytesBeforeCoalescing": 97
+          },
+          "encode": {
+            "name": "APSE selective encode",
+            "iterations": 1000,
+            "p50Us": 10.941000000002532,
+            "p95Us": 13.435999999956039,
+            "p99Us": 41.81000000005497,
+            "operationsPerSecond": 68936.09341502469,
+            "cpuUsPerOperation": 18.949
+          },
+          "decode": {
+            "name": "APSE selective decode",
+            "iterations": 1000,
+            "p50Us": 11.762999999973545,
+            "p95Us": 13.705999999956475,
+            "p99Us": 41.568999999981315,
+            "operationsPerSecond": 65294.13178131816,
+            "cpuUsPerOperation": 17.043
+          }
+        }
+      ],
+      "phases": [
+        {
+          "name": "APSE nested value encode",
+          "iterations": 1000,
+          "p50Us": 2.6449999999158536,
+          "p95Us": 3.395999999952437,
+          "p99Us": 5.400000000008731,
+          "operationsPerSecond": 188548.64866240733,
+          "cpuUsPerOperation": 7.208
+        },
+        {
+          "name": "APSE nested value decode",
+          "iterations": 1000,
+          "p50Us": 2.6450000000295404,
+          "p95Us": 2.6750000000674845,
+          "p99Us": 3.996999999912987,
+          "operationsPerSecond": 355466.83103452343,
+          "cpuUsPerOperation": 3.565
+        },
+        {
+          "name": "APSE logical byte accounting",
+          "iterations": 1000,
+          "p50Us": 1.4320000000225264,
+          "p95Us": 1.5329999999948996,
+          "p99Us": 2.6950000000169894,
+          "operationsPerSecond": 501529.6654797283,
+          "cpuUsPerOperation": 2.839
+        },
+        {
+          "name": "APSE layout compile and fingerprint",
+          "iterations": 1000,
+          "p50Us": 11.422000000038679,
+          "p95Us": 13.73599999999442,
+          "p99Us": 40.50699999993412,
+          "operationsPerSecond": 70559.96316205466,
+          "cpuUsPerOperation": 15.579
+        },
+        {
+          "name": "APSE layout resolution",
+          "iterations": 1000,
+          "p50Us": 0.07000000005064066,
+          "p95Us": 0.08000000002539309,
+          "p99Us": 0.08100000002286833,
+          "operationsPerSecond": 7986710.114366928,
+          "cpuUsPerOperation": 0.125
+        },
+        {
+          "name": "SHA256 digest",
+          "iterations": 1000,
+          "p50Us": 1.41299999995681,
+          "p95Us": 4.388000000062675,
+          "p99Us": 26.551000000040403,
+          "operationsPerSecond": 404204.37219786254,
+          "cpuUsPerOperation": 3.039
+        },
+        {
+          "name": "SHA256 authentication",
+          "iterations": 1000,
+          "p50Us": 1.2830000000576547,
+          "p95Us": 1.6329999999697975,
+          "p99Us": 2.234000000044034,
+          "operationsPerSecond": 643412.8677426217,
+          "cpuUsPerOperation": 2.029
+        }
+      ]
+    },
+    {
+      "workload": "unicode",
+      "codecs": [
+        {
+          "name": "CPSE JSON",
+          "bytes": 1275,
+          "metadataBytes": 0,
+          "encode": {
+            "name": "CPSE JSON encode",
+            "iterations": 1000,
+            "p50Us": 9.567999999944732,
+            "p95Us": 11.321999999950094,
+            "p99Us": 32.26200000005974,
+            "operationsPerSecond": 96810.87550140849,
+            "cpuUsPerOperation": 10.329
+          },
+          "decode": {
+            "name": "CPSE JSON decode",
+            "iterations": 1000,
+            "p50Us": 5.510999999955857,
+            "p95Us": 5.9410000000070795,
+            "p99Us": 13.966999999979635,
+            "operationsPerSecond": 126442.31164362885,
+            "cpuUsPerOperation": 9.17
+          }
+        },
+        {
+          "name": "CPSE segmented",
+          "bytes": 1894,
+          "metadataBytes": 661,
+          "encode": {
+            "name": "CPSE segmented encode",
+            "iterations": 1000,
+            "p50Us": 29.886999999916952,
+            "p95Us": 38.07299999994029,
+            "p99Us": 64.05200000006062,
+            "operationsPerSecond": 30154.05010656299,
+            "cpuUsPerOperation": 34.192
+          },
+          "decode": {
+            "name": "CPSE segmented decode",
+            "iterations": 1000,
+            "p50Us": 31.510000000025684,
+            "p95Us": 45.796999999993204,
+            "p99Us": 89.82100000002902,
+            "operationsPerSecond": 26158.592851861013,
+            "cpuUsPerOperation": 42.204
+          }
+        },
+        {
+          "name": "APSE compact",
+          "bytes": 888,
+          "metadataBytes": 58,
+          "encode": {
+            "name": "APSE compact encode",
+            "iterations": 1000,
+            "p50Us": 23.463999999989937,
+            "p95Us": 44.78500000004715,
+            "p99Us": 123.89599999994516,
+            "operationsPerSecond": 33233.93727373512,
+            "cpuUsPerOperation": 42.989
+          },
+          "decode": {
+            "name": "APSE compact decode",
+            "iterations": 1000,
+            "p50Us": 22.492999999940366,
+            "p95Us": 42.2609999998258,
+            "p99Us": 105.14100000000326,
+            "operationsPerSecond": 36712.27211958455,
+            "cpuUsPerOperation": 39.917
+          }
+        },
+        {
+          "name": "APSE grouped",
+          "bytes": 952,
+          "metadataBytes": 122,
+          "projection": {
+            "requestsBeforeCoalescing": 2,
+            "bytesBeforeCoalescing": 151
+          },
+          "encode": {
+            "name": "APSE grouped encode",
+            "iterations": 1000,
+            "p50Us": 29.44600000000719,
+            "p95Us": 46.368999999913285,
+            "p99Us": 129.22699999990073,
+            "operationsPerSecond": 27038.211346612356,
+            "cpuUsPerOperation": 45.886
+          },
+          "decode": {
+            "name": "APSE grouped decode",
+            "iterations": 1000,
+            "p50Us": 30.248000000028696,
+            "p95Us": 52.5199999999586,
+            "p99Us": 97.96699999992597,
+            "operationsPerSecond": 26622.46981710759,
+            "cpuUsPerOperation": 40.108
+          }
+        },
+        {
+          "name": "APSE selective",
+          "bytes": 1048,
+          "metadataBytes": 218,
+          "projection": {
+            "requestsBeforeCoalescing": 3,
+            "bytesBeforeCoalescing": 233
+          },
+          "encode": {
+            "name": "APSE selective encode",
+            "iterations": 1000,
+            "p50Us": 34.225000000105865,
+            "p95Us": 68.75100000002021,
+            "p99Us": 170.32500000004802,
+            "operationsPerSecond": 22077.649920710337,
+            "cpuUsPerOperation": 49.895
+          },
+          "decode": {
+            "name": "APSE selective decode",
+            "iterations": 1000,
+            "p50Us": 35.849000000098385,
+            "p95Us": 62.528999999813095,
+            "p99Us": 155.29600000013488,
+            "operationsPerSecond": 21549.490236033722,
+            "cpuUsPerOperation": 66
+          }
+        }
+      ],
+      "phases": [
+        {
+          "name": "APSE nested value encode",
+          "iterations": 1000,
+          "p50Us": 9.868999999980588,
+          "p95Us": 16.730999999936103,
+          "p99Us": 52.54100000001927,
+          "operationsPerSecond": 79203.35993325313,
+          "cpuUsPerOperation": 29.635
+        },
+        {
+          "name": "APSE nested value decode",
+          "iterations": 1000,
+          "p50Us": 9.268000000020038,
+          "p95Us": 33.60399999996844,
+          "p99Us": 119.23699999988457,
+          "operationsPerSecond": 64533.553091592825,
+          "cpuUsPerOperation": 23.151
+        },
+        {
+          "name": "APSE logical byte accounting",
+          "iterations": 1000,
+          "p50Us": 10.820999999850756,
+          "p95Us": 15.51900000004025,
+          "p99Us": 46.788999999989755,
+          "operationsPerSecond": 73926.9758204074,
+          "cpuUsPerOperation": 16.238
+        },
+        {
+          "name": "APSE layout compile and fingerprint",
+          "iterations": 1000,
+          "p50Us": 11.551999999937834,
+          "p95Us": 18.704999999954453,
+          "p99Us": 56.94800000014766,
+          "operationsPerSecond": 65229.9509059821,
+          "cpuUsPerOperation": 18.497
+        },
+        {
+          "name": "APSE layout resolution",
+          "iterations": 1000,
+          "p50Us": 0.09999999997489795,
+          "p95Us": 0.11000000017702405,
+          "p99Us": 0.20000000017716957,
+          "operationsPerSecond": 3466564.9807582987,
+          "cpuUsPerOperation": 0.29
+        },
+        {
+          "name": "SHA256 digest",
+          "iterations": 1000,
+          "p50Us": 1.772999999957392,
+          "p95Us": 2.0429999999578285,
+          "p99Us": 2.3949999999786087,
+          "operationsPerSecond": 529040.9070300814,
+          "cpuUsPerOperation": 1.895
+        },
+        {
+          "name": "SHA256 authentication",
+          "iterations": 1000,
+          "p50Us": 1.943999999866719,
+          "p95Us": 2.2639999999682914,
+          "p99Us": 2.5449999998272688,
+          "operationsPerSecond": 464450.06325809105,
+          "cpuUsPerOperation": 2.14
+        }
+      ]
+    },
+    {
+      "workload": "wide-projection",
+      "codecs": [
+        {
+          "name": "CPSE JSON",
+          "bytes": 65606,
+          "metadataBytes": 0,
+          "encode": {
+            "name": "CPSE JSON encode",
+            "iterations": 1000,
+            "p50Us": 75.19300000012663,
+            "p95Us": 121.90299999997478,
+            "p99Us": 485.8160000001135,
+            "operationsPerSecond": 11374.532001989845,
+            "cpuUsPerOperation": 91.831
+          },
+          "decode": {
+            "name": "CPSE JSON decode",
+            "iterations": 1000,
+            "p50Us": 68.01999999993313,
+            "p95Us": 104.36899999990601,
+            "p99Us": 450.0479999999243,
+            "operationsPerSecond": 12590.473569259526,
+            "cpuUsPerOperation": 82.354
+          }
+        },
+        {
+          "name": "CPSE segmented",
+          "bytes": 66228,
+          "metadataBytes": 664,
+          "encode": {
+            "name": "CPSE segmented encode",
+            "iterations": 1000,
+            "p50Us": 182.09700000011253,
+            "p95Us": 312.8959999999097,
+            "p99Us": 933.6809999999787,
+            "operationsPerSecond": 4553.46601705281,
+            "cpuUsPerOperation": 227.336
+          },
+          "decode": {
+            "name": "CPSE segmented decode",
+            "iterations": 1000,
+            "p50Us": 131.7309999999452,
+            "p95Us": 229.24699999998666,
+            "p99Us": 734.860000000026,
+            "operationsPerSecond": 6361.770259782636,
+            "cpuUsPerOperation": 167.309
+          }
+        },
+        {
+          "name": "APSE compact",
+          "bytes": 65646,
+          "metadataBytes": 59,
+          "encode": {
+            "name": "APSE compact encode",
+            "iterations": 1000,
+            "p50Us": 170.63499999994747,
+            "p95Us": 268.26100000016595,
+            "p99Us": 412.96699999998054,
+            "operationsPerSecond": 5296.930678686825,
+            "cpuUsPerOperation": 242.904
+          },
+          "decode": {
+            "name": "APSE compact decode",
+            "iterations": 1000,
+            "p50Us": 122.76400000018839,
+            "p95Us": 217.42399999993722,
+            "p99Us": 304.9810000002253,
+            "operationsPerSecond": 7162.487012889017,
+            "cpuUsPerOperation": 148.294
+          }
+        },
+        {
+          "name": "APSE grouped",
+          "bytes": 65710,
+          "metadataBytes": 123,
+          "projection": {
+            "requestsBeforeCoalescing": 2,
+            "bytesBeforeCoalescing": 173
+          },
+          "encode": {
+            "name": "APSE grouped encode",
+            "iterations": 1000,
+            "p50Us": 168.42099999985294,
+            "p95Us": 246.11899999990783,
+            "p99Us": 475.76600000002145,
+            "operationsPerSecond": 5143.120335427722,
+            "cpuUsPerOperation": 235.362
+          },
+          "decode": {
+            "name": "APSE grouped decode",
+            "iterations": 1000,
+            "p50Us": 159.45400000009613,
+            "p95Us": 210.83099999987098,
+            "p99Us": 302.9069999997773,
+            "operationsPerSecond": 5796.225899952027,
+            "cpuUsPerOperation": 189.12
+          }
+        },
+        {
+          "name": "APSE selective",
+          "bytes": 65806,
+          "metadataBytes": 219,
+          "projection": {
+            "requestsBeforeCoalescing": 3,
+            "bytesBeforeCoalescing": 229
+          },
+          "encode": {
+            "name": "APSE selective encode",
+            "iterations": 1000,
+            "p50Us": 203.65799999990486,
+            "p95Us": 273.5809999999219,
+            "p99Us": 372.2290000000612,
+            "operationsPerSecond": 4635.431086237352,
+            "cpuUsPerOperation": 260.825
+          },
+          "decode": {
+            "name": "APSE selective decode",
+            "iterations": 1000,
+            "p50Us": 163.2119999999304,
+            "p95Us": 220.5300000000534,
+            "p99Us": 291.3360000002285,
+            "operationsPerSecond": 5579.644710654993,
+            "cpuUsPerOperation": 183.535
+          }
+        }
+      ],
+      "phases": [
+        {
+          "name": "APSE nested value encode",
+          "iterations": 1000,
+          "p50Us": 27.87400000033813,
+          "p95Us": 77.90800000020681,
+          "p99Us": 153.67300000025352,
+          "operationsPerSecond": 22086.904104714227,
+          "cpuUsPerOperation": 102.221
+        },
+        {
+          "name": "APSE nested value decode",
+          "iterations": 1000,
+          "p50Us": 15.178000000105385,
+          "p95Us": 20.398999999997613,
+          "p99Us": 82.08700000022873,
+          "operationsPerSecond": 53228.17999918122,
+          "cpuUsPerOperation": 19.551
+        },
+        {
+          "name": "APSE logical byte accounting",
+          "iterations": 1000,
+          "p50Us": 66.49700000025405,
+          "p95Us": 83.6899999999332,
+          "p99Us": 105.96200000009048,
+          "operationsPerSecond": 14338.96531087395,
+          "cpuUsPerOperation": 70.558
+        },
+        {
+          "name": "APSE layout compile and fingerprint",
+          "iterations": 1000,
+          "p50Us": 11.672999999973399,
+          "p95Us": 21.121000000221102,
+          "p99Us": 63.81199999987075,
+          "operationsPerSecond": 70215.12369166355,
+          "cpuUsPerOperation": 16.034
+        },
+        {
+          "name": "APSE layout resolution",
+          "iterations": 1000,
+          "p50Us": 0.07000000005064066,
+          "p95Us": 0.08000000025276677,
+          "p99Us": 0.08100000013655517,
+          "operationsPerSecond": 7958678.541010823,
+          "cpuUsPerOperation": 0.126
+        },
+        {
+          "name": "SHA256 digest",
+          "iterations": 1000,
+          "p50Us": 32.09100000003673,
+          "p95Us": 35.99799999983588,
+          "p99Us": 53.30099999991944,
+          "operationsPerSecond": 30104.681503759108,
+          "cpuUsPerOperation": 33.225
+        },
+        {
+          "name": "SHA256 authentication",
+          "iterations": 1000,
+          "p50Us": 32.19099999978425,
+          "p95Us": 40.06699999990815,
+          "p99Us": 66.20599999996557,
+          "operationsPerSecond": 29523.789250807768,
+          "cpuUsPerOperation": 33.886
+        }
+      ]
+    }
+  ],
+  "pages": {
+    "bytes": {
+      "classic": 3345,
+      "adaptive": 2354
+    },
+    "measurements": [
+      {
+        "name": "CPSE page encode plus reference digest",
+        "iterations": 1000,
+        "p50Us": 45.01600000003236,
+        "p95Us": 145.1270000002296,
+        "p99Us": 204.00900000004185,
+        "operationsPerSecond": 17173.314064417,
+        "cpuUsPerOperation": 71.153
+      },
+      {
+        "name": "APSE page encode plus reference digest",
+        "iterations": 1000,
+        "p50Us": 89.11000000034619,
+        "p95Us": 296.8660000001364,
+        "p99Us": 434.60800000002564,
+        "operationsPerSecond": 8292.31401998115,
+        "cpuUsPerOperation": 142.519
+      },
+      {
+        "name": "CPSE page verified decode",
+        "iterations": 1000,
+        "p50Us": 46.87999999987369,
+        "p95Us": 91.02299999995012,
+        "p99Us": 192.23699999974997,
+        "operationsPerSecond": 17552.67201429881,
+        "cpuUsPerOperation": 64.259
+      },
+      {
+        "name": "APSE page verified decode",
+        "iterations": 1000,
+        "p50Us": 62.409000000116066,
+        "p95Us": 119.84900000015841,
+        "p99Us": 260.83699999981036,
+        "operationsPerSecond": 13453.005349601042,
+        "cpuUsPerOperation": 82.251
+      },
+      {
+        "name": "shared node validation",
+        "iterations": 1000,
+        "p50Us": 34.495000000333675,
+        "p95Us": 81.15499999985332,
+        "p99Us": 146.4189999996961,
+        "operationsPerSecond": 23974.4365378084,
+        "cpuUsPerOperation": 46.215
+      },
+      {
+        "name": "32 hexadecimal key conversions",
+        "iterations": 1000,
+        "p50Us": 7.71500000018932,
+        "p95Us": 11.993000000074971,
+        "p99Us": 25.728999999955704,
+        "operationsPerSecond": 103260.56595670864,
+        "cpuUsPerOperation": 13.45
+      },
+      {
+        "name": "32 Base64 value conversions",
+        "iterations": 1000,
+        "p50Us": 10.120000000370055,
+        "p95Us": 11.942999999973836,
+        "p99Us": 30.948999999964144,
+        "operationsPerSecond": 91779.85646915299,
+        "cpuUsPerOperation": 13.96
+      },
+      {
+        "name": "one binary-page SHA256",
+        "iterations": 1000,
+        "p50Us": 2.474999999776628,
+        "p95Us": 2.996000000166532,
+        "p99Us": 3.477000000202679,
+        "operationsPerSecond": 366294.4626533616,
+        "cpuUsPerOperation": 2.99
+      }
+    ]
+  },
+  "limitations": [
+    "No database, Memory/Disk/S3 driver I/O, memory allocation profiling, maintenance or currency measurements",
+    "Whole-record integrity is equivalent; APSE and segmented codecs additionally validate their internal integrity structures",
+    "Sequential execution, host load and JIT affect timings; no production defaults established"
+  ]
+}

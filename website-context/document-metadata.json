@@ -20,7 +20,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/batched-joins.md": {
       "id": "architecture-batched-joins",
@@ -35,7 +35,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/bounded-execution.md": {
       "id": "architecture-bounded-execution",
@@ -50,7 +50,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/bplus-tree.md": {
       "id": "architecture-bplus-tree",
@@ -65,7 +65,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/conditional-publication.md": {
       "id": "architecture-conditional-publication",
@@ -80,7 +80,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/conflict-detection.md": {
       "id": "architecture-conflict-detection",
@@ -95,7 +95,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/control-head.md": {
       "id": "architecture-control-head",
@@ -110,7 +110,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/distributed-locks.md": {
       "id": "architecture-distributed-locks",
@@ -125,7 +125,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/garbage-collection.md": {
       "id": "architecture-garbage-collection",
@@ -140,7 +140,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/index-coverage.md": {
       "id": "architecture-index-coverage",
@@ -155,7 +155,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/index-engines.md": {
       "id": "architecture-index-engines",
@@ -170,7 +170,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/late-materialization.md": {
       "id": "architecture-late-materialization",
@@ -185,7 +185,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/leases-fencing.md": {
       "id": "architecture-leases-fencing",
@@ -200,7 +200,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/overview.md": {
       "id": "architecture-overview",
@@ -215,7 +215,7 @@
       "related": ["architecture-package-boundaries", "architecture-storage-contract"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/package-boundaries.md": {
       "id": "architecture-package-boundaries",
@@ -230,7 +230,7 @@
       "related": ["architecture-overview", "architecture-storage-contract"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/physical-execution.md": {
       "id": "architecture-physical-execution",
@@ -245,7 +245,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/physical-formats.md": {
       "id": "architecture-physical-formats",
@@ -260,7 +260,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/query-planner.md": {
       "id": "architecture-query-planner",
@@ -275,7 +275,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/README.md": {
       "id": "architecture-readme",
@@ -290,7 +290,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/recovery.md": {
       "id": "architecture-recovery",
@@ -305,7 +305,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/resource-management.md": {
       "id": "architecture-resource-management",
@@ -320,7 +320,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/schema-evolution.md": {
       "id": "architecture-schema-evolution",
@@ -335,7 +335,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/security-architecture.md": {
       "id": "architecture-security-architecture",
@@ -350,7 +350,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/snapshots.md": {
       "id": "architecture-snapshots",
@@ -365,7 +365,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/storage-contract.md": {
       "id": "architecture-storage-contract",
@@ -380,7 +380,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/architecture/transaction-engine.md": {
       "id": "architecture-transaction-engine",
@@ -395,7 +395,7 @@
       "related": ["architecture-overview", "architecture-package-boundaries"],
       "documentType": "architecture",
       "visibility": "public",
-      "navigationGroup": "architecture"
+      "navigationGroup": "Architecture"
     },
     "docs/cli/administration.md": {
       "id": "cli-administration",
@@ -410,7 +410,7 @@
       "related": ["cli-introduction", "cli-initialization"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "cli"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/cli/initialization.md": {
       "id": "cli-initialization",
@@ -425,7 +425,7 @@
       "related": ["cli-introduction", "cli-administration"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "cli"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/cli/introduction.md": {
       "id": "cli-introduction",
@@ -440,7 +440,7 @@
       "related": ["cli-initialization", "cli-administration"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "cli"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/cli/migrations.md": {
       "id": "cli-migrations",
@@ -455,7 +455,7 @@
       "related": ["cli-introduction", "cli-initialization"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "cli"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/cli/README.md": {
       "id": "cli-readme",
@@ -470,7 +470,7 @@
       "related": ["cli-introduction", "cli-initialization"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "cli"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/contributing/README.md": {
       "id": "contributing-readme",
@@ -485,7 +485,7 @@
       "related": ["contributing-workflow"],
       "documentType": "contributor",
       "visibility": "public",
-      "navigationGroup": "contributing"
+      "navigationGroup": "Contributing"
     },
     "docs/contributing/workflow.md": {
       "id": "contributing-workflow",
@@ -500,7 +500,7 @@
       "related": ["contributing-readme"],
       "documentType": "contributor",
       "visibility": "public",
-      "navigationGroup": "contributing"
+      "navigationGroup": "Contributing"
     },
     "docs/decisions/README.md": {
       "id": "decisions-readme",
@@ -515,7 +515,7 @@
       "related": [],
       "documentType": "decision",
       "visibility": "public",
-      "navigationGroup": "decisions"
+      "navigationGroup": "Reference"
     },
     "docs/engineering-reports/README.md": {
       "id": "engineering-reports-readme",
@@ -530,7 +530,7 @@
       "related": [],
       "documentType": "historical",
       "visibility": "internal",
-      "navigationGroup": "engineering-reports"
+      "navigationGroup": "Reference"
     },
     "docs/fundamentals/collections.md": {
       "id": "fundamentals-collections",
@@ -545,7 +545,7 @@
       "related": ["fundamentals-configuration", "fundamentals-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "fundamentals"
+      "navigationGroup": "Build"
     },
     "docs/fundamentals/configuration.md": {
       "id": "fundamentals-configuration",
@@ -560,7 +560,7 @@
       "related": ["fundamentals-connections", "fundamentals-collections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "fundamentals"
+      "navigationGroup": "Build"
     },
     "docs/fundamentals/connections.md": {
       "id": "fundamentals-connections",
@@ -575,7 +575,7 @@
       "related": ["fundamentals-configuration", "fundamentals-collections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "fundamentals"
+      "navigationGroup": "Build"
     },
     "docs/fundamentals/data-types.md": {
       "id": "fundamentals-data-types",
@@ -590,7 +590,7 @@
       "related": ["fundamentals-configuration", "fundamentals-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "fundamentals"
+      "navigationGroup": "Build"
     },
     "docs/fundamentals/documents.md": {
       "id": "fundamentals-documents",
@@ -605,7 +605,7 @@
       "related": ["fundamentals-configuration", "fundamentals-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "fundamentals"
+      "navigationGroup": "Build"
     },
     "docs/fundamentals/indexes.md": {
       "id": "fundamentals-indexes",
@@ -620,7 +620,7 @@
       "related": ["fundamentals-configuration", "fundamentals-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "fundamentals"
+      "navigationGroup": "Build"
     },
     "docs/fundamentals/README.md": {
       "id": "fundamentals-readme",
@@ -635,7 +635,7 @@
       "related": ["fundamentals-configuration", "fundamentals-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "fundamentals"
+      "navigationGroup": "Build"
     },
     "docs/fundamentals/schemas.md": {
       "id": "fundamentals-schemas",
@@ -650,7 +650,7 @@
       "related": ["fundamentals-configuration", "fundamentals-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "fundamentals"
+      "navigationGroup": "Build"
     },
     "docs/getting-started/first-application.md": {
       "id": "getting-started-first-application",
@@ -665,7 +665,7 @@
       "related": ["getting-started-introduction", "getting-started-installation"],
       "documentType": "tutorial",
       "visibility": "public",
-      "navigationGroup": "getting-started"
+      "navigationGroup": "Start"
     },
     "docs/getting-started/installation.md": {
       "id": "getting-started-installation",
@@ -680,7 +680,7 @@
       "related": ["getting-started-introduction", "getting-started-quick-start"],
       "documentType": "tutorial",
       "visibility": "public",
-      "navigationGroup": "getting-started"
+      "navigationGroup": "Start"
     },
     "docs/getting-started/introduction.md": {
       "id": "getting-started-introduction",
@@ -695,7 +695,7 @@
       "related": ["getting-started-installation", "getting-started-quick-start"],
       "documentType": "tutorial",
       "visibility": "public",
-      "navigationGroup": "getting-started"
+      "navigationGroup": "Start"
     },
     "docs/getting-started/nestjs.md": {
       "id": "getting-started-nestjs",
@@ -710,7 +710,7 @@
       "related": ["getting-started-introduction", "getting-started-installation"],
       "documentType": "tutorial",
       "visibility": "public",
-      "navigationGroup": "getting-started",
+      "navigationGroup": "Start",
       "prerequisites": ["getting-started-installation"],
       "nextSteps": ["integrations-nestjs-transactions", "integrations-nestjs-connections"]
     },
@@ -727,7 +727,7 @@
       "related": ["getting-started-introduction", "getting-started-installation"],
       "documentType": "tutorial",
       "visibility": "public",
-      "navigationGroup": "getting-started",
+      "navigationGroup": "Start",
       "prerequisites": ["getting-started-installation"],
       "nextSteps": ["fundamentals-collections", "transactions-introduction"]
     },
@@ -744,7 +744,7 @@
       "related": ["getting-started-introduction", "getting-started-installation"],
       "documentType": "tutorial",
       "visibility": "public",
-      "navigationGroup": "getting-started"
+      "navigationGroup": "Start"
     },
     "docs/getting-started/standalone.md": {
       "id": "getting-started-standalone",
@@ -759,7 +759,7 @@
       "related": ["getting-started-introduction", "getting-started-installation"],
       "documentType": "tutorial",
       "visibility": "public",
-      "navigationGroup": "getting-started",
+      "navigationGroup": "Start",
       "prerequisites": ["getting-started-installation"],
       "nextSteps": ["orm-entities", "queries-introduction"]
     },
@@ -776,7 +776,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/disk-applications.md": {
       "id": "guides-disk-applications",
@@ -791,7 +791,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/document-platform.md": {
       "id": "guides-document-platform",
@@ -806,7 +806,7 @@
       "related": ["guides-rest-api", "guides-reservations"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/inventory.md": {
       "id": "guides-inventory",
@@ -821,7 +821,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/memory-testing.md": {
       "id": "guides-memory-testing",
@@ -836,7 +836,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/native-analytics.md": {
       "id": "guides-native-analytics",
@@ -851,7 +851,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/nestjs-application.md": {
       "id": "guides-nestjs-application",
@@ -866,7 +866,7 @@
       "related": ["getting-started-nestjs", "guides-rest-api"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides",
+      "navigationGroup": "Build",
       "prerequisites": ["getting-started-installation"],
       "nextSteps": ["integrations-nestjs-transactions", "operations-deployment"]
     },
@@ -883,7 +883,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/reservations.md": {
       "id": "guides-reservations",
@@ -898,7 +898,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/rest-api.md": {
       "id": "guides-rest-api",
@@ -913,7 +913,7 @@
       "related": ["guides-document-platform", "guides-reservations"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/s3-deployment.md": {
       "id": "guides-s3-deployment",
@@ -928,7 +928,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/guides/schema-migrations.md": {
       "id": "guides-schema-migrations",
@@ -943,7 +943,7 @@
       "related": ["guides-rest-api", "guides-document-platform"],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "guides"
+      "navigationGroup": "Build"
     },
     "docs/integrations/nestjs/connections.md": {
       "id": "integrations-nestjs-connections",
@@ -958,7 +958,7 @@
       "related": ["integrations-nestjs-introduction", "integrations-nestjs-transactions"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "integrations"
+      "navigationGroup": "Build"
     },
     "docs/integrations/nestjs/introduction.md": {
       "id": "integrations-nestjs-introduction",
@@ -973,7 +973,7 @@
       "related": ["integrations-nestjs-connections", "integrations-nestjs-transactions"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "integrations",
+      "navigationGroup": "Build",
       "prerequisites": ["getting-started-nestjs"],
       "nextSteps": ["integrations-nestjs-connections", "integrations-nestjs-transactions"]
     },
@@ -990,7 +990,7 @@
       "related": ["integrations-nestjs-introduction", "integrations-nestjs-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "integrations"
+      "navigationGroup": "Build"
     },
     "docs/integrations/nestjs/README.md": {
       "id": "integrations-nestjs-readme",
@@ -1005,7 +1005,7 @@
       "related": ["integrations-nestjs-introduction", "integrations-nestjs-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "integrations"
+      "navigationGroup": "Build"
     },
     "docs/integrations/nestjs/transactions.md": {
       "id": "integrations-nestjs-transactions",
@@ -1020,7 +1020,7 @@
       "related": ["integrations-nestjs-introduction", "integrations-nestjs-connections"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "integrations"
+      "navigationGroup": "Build"
     },
     "docs/migrations/artifacts.md": {
       "id": "migrations-artifacts",
@@ -1035,7 +1035,7 @@
       "related": ["migrations-introduction", "migrations-workflow"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "migrations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/migrations/introduction.md": {
       "id": "migrations-introduction",
@@ -1050,7 +1050,7 @@
       "related": ["migrations-workflow", "migrations-artifacts"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "migrations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/migrations/README.md": {
       "id": "migrations-readme",
@@ -1065,7 +1065,7 @@
       "related": ["migrations-introduction", "migrations-workflow"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "migrations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/migrations/workflow.md": {
       "id": "migrations-workflow",
@@ -1080,7 +1080,7 @@
       "related": ["migrations-introduction", "migrations-artifacts"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "migrations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/authorization.md": {
       "id": "operations-authorization",
@@ -1095,7 +1095,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/backup-recovery.md": {
       "id": "operations-backup-recovery",
@@ -1110,7 +1110,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/conflicts.md": {
       "id": "operations-conflicts",
@@ -1125,7 +1125,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/cursor-security.md": {
       "id": "operations-cursor-security",
@@ -1140,7 +1140,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/deployment.md": {
       "id": "operations-deployment",
@@ -1155,7 +1155,7 @@
       "related": ["operations-lifecycle", "operations-resource-budgets"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/garbage-collection.md": {
       "id": "operations-garbage-collection",
@@ -1170,7 +1170,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/integrity.md": {
       "id": "operations-integrity",
@@ -1185,7 +1185,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/lifecycle.md": {
       "id": "operations-lifecycle",
@@ -1200,7 +1200,7 @@
       "related": ["operations-deployment", "operations-resource-budgets"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/maintenance.md": {
       "id": "operations-maintenance",
@@ -1215,7 +1215,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/observability.md": {
       "id": "operations-observability",
@@ -1230,7 +1230,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/README.md": {
       "id": "operations-readme",
@@ -1245,7 +1245,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/resource-budgets.md": {
       "id": "operations-resource-budgets",
@@ -1260,7 +1260,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/security-practices.md": {
       "id": "operations-security-practices",
@@ -1275,7 +1275,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/troubleshooting.md": {
       "id": "operations-troubleshooting",
@@ -1290,7 +1290,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/unknown-outcomes.md": {
       "id": "operations-unknown-outcomes",
@@ -1305,7 +1305,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/operations/upgrades.md": {
       "id": "operations-upgrades",
@@ -1320,7 +1320,7 @@
       "related": ["operations-deployment", "operations-lifecycle"],
       "documentType": "operations",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/orm/columns.md": {
       "id": "orm-columns",
@@ -1335,7 +1335,7 @@
       "related": ["orm-introduction", "orm-entities"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm",
+      "navigationGroup": "Build",
       "prerequisites": ["orm-entities"],
       "nextSteps": ["orm-validation", "orm-repositories"]
     },
@@ -1352,7 +1352,7 @@
       "related": ["orm-introduction", "orm-columns"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm",
+      "navigationGroup": "Build",
       "prerequisites": ["orm-introduction"],
       "nextSteps": ["orm-columns", "orm-generated-values"]
     },
@@ -1369,7 +1369,7 @@
       "related": ["orm-introduction", "orm-entities"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm"
+      "navigationGroup": "Build"
     },
     "docs/orm/introduction.md": {
       "id": "orm-introduction",
@@ -1384,7 +1384,7 @@
       "related": ["orm-entities", "orm-columns"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm",
+      "navigationGroup": "Build",
       "nextSteps": ["orm-entities", "orm-repositories"]
     },
     "docs/orm/mutations.md": {
@@ -1400,7 +1400,7 @@
       "related": ["orm-introduction", "orm-entities"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm"
+      "navigationGroup": "Build"
     },
     "docs/orm/README.md": {
       "id": "orm-readme",
@@ -1415,7 +1415,7 @@
       "related": ["orm-introduction", "orm-entities"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm"
+      "navigationGroup": "Build"
     },
     "docs/orm/relationships.md": {
       "id": "orm-relationships",
@@ -1430,7 +1430,7 @@
       "related": ["orm-introduction", "orm-entities"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm",
+      "navigationGroup": "Build",
       "prerequisites": ["orm-entities", "orm-repositories"],
       "nextSteps": ["queries-joins"]
     },
@@ -1447,7 +1447,7 @@
       "related": ["orm-introduction", "orm-entities"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm",
+      "navigationGroup": "Build",
       "prerequisites": ["orm-entities"],
       "nextSteps": ["orm-relationships", "orm-mutations"]
     },
@@ -1464,7 +1464,7 @@
       "related": ["orm-introduction", "orm-entities"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "orm"
+      "navigationGroup": "Build"
     },
     "docs/performance/aggregations.md": {
       "id": "performance-aggregations",
@@ -1479,7 +1479,7 @@
       "related": ["performance-joins", "performance-reads"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/batch-mutations.md": {
       "id": "performance-batch-mutations",
@@ -1494,7 +1494,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/concurrency.md": {
       "id": "performance-concurrency",
@@ -1509,7 +1509,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/indexes.md": {
       "id": "performance-indexes",
@@ -1524,7 +1524,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/joins.md": {
       "id": "performance-joins",
@@ -1539,7 +1539,7 @@
       "related": ["performance-aggregations", "performance-reads"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/memory.md": {
       "id": "performance-memory",
@@ -1554,7 +1554,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/methodology.md": {
       "id": "performance-methodology",
@@ -1569,7 +1569,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/README.md": {
       "id": "performance-readme",
@@ -1584,7 +1584,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/reads.md": {
       "id": "performance-reads",
@@ -1599,7 +1599,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/storage-efficiency.md": {
       "id": "performance-storage-efficiency",
@@ -1614,7 +1614,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/performance/writes.md": {
       "id": "performance-writes",
@@ -1629,7 +1629,7 @@
       "related": ["performance-aggregations", "performance-joins"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "performance"
+      "navigationGroup": "Reference"
     },
     "docs/product/design-philosophy.md": {
       "id": "product-design-philosophy",
@@ -1644,7 +1644,7 @@
       "related": ["product-overview", "product-why-duraxis"],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "product"
+      "navigationGroup": "Reference"
     },
     "docs/product/ecosystem.md": {
       "id": "product-ecosystem",
@@ -1659,7 +1659,7 @@
       "related": ["product-overview", "product-why-duraxis"],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "product"
+      "navigationGroup": "Reference"
     },
     "docs/product/features.md": {
       "id": "product-features",
@@ -1674,7 +1674,7 @@
       "related": ["product-overview", "product-why-duraxis"],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "product"
+      "navigationGroup": "Reference"
     },
     "docs/product/frequently-asked-questions.md": {
       "id": "product-frequently-asked-questions",
@@ -1689,7 +1689,7 @@
       "related": ["product-overview", "product-why-duraxis"],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "product"
+      "navigationGroup": "Reference"
     },
     "docs/product/overview.md": {
       "id": "product-overview",
@@ -1704,7 +1704,7 @@
       "related": ["product-why-duraxis", "product-design-philosophy"],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "product"
+      "navigationGroup": "Reference"
     },
     "docs/product/README.md": {
       "id": "product-readme",
@@ -1719,7 +1719,7 @@
       "related": ["product-overview", "product-why-duraxis"],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "product"
+      "navigationGroup": "Reference"
     },
     "docs/product/use-cases.md": {
       "id": "product-use-cases",
@@ -1734,7 +1734,7 @@
       "related": ["product-overview", "product-why-duraxis"],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "product"
+      "navigationGroup": "Reference"
     },
     "docs/product/why-duraxis.md": {
       "id": "product-why-duraxis",
@@ -1749,7 +1749,7 @@
       "related": ["product-overview", "product-design-philosophy"],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "product"
+      "navigationGroup": "Reference"
     },
     "docs/queries/aggregations.md": {
       "id": "queries-aggregations",
@@ -1764,7 +1764,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries",
+      "navigationGroup": "Build",
       "prerequisites": ["queries-introduction", "queries-filtering"],
       "nextSteps": ["queries-streaming", "queries-optimization"]
     },
@@ -1781,7 +1781,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/filtering.md": {
       "id": "queries-filtering",
@@ -1796,7 +1796,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/introduction.md": {
       "id": "queries-introduction",
@@ -1811,7 +1811,7 @@
       "related": ["queries-query-builder", "queries-filtering"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/joins.md": {
       "id": "queries-joins",
@@ -1826,7 +1826,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/optimization.md": {
       "id": "queries-optimization",
@@ -1841,7 +1841,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/pagination.md": {
       "id": "queries-pagination",
@@ -1856,7 +1856,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/projections.md": {
       "id": "queries-projections",
@@ -1871,7 +1871,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/query-builder.md": {
       "id": "queries-query-builder",
@@ -1886,7 +1886,7 @@
       "related": ["queries-introduction", "queries-filtering"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/README.md": {
       "id": "queries-readme",
@@ -1901,7 +1901,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/sorting.md": {
       "id": "queries-sorting",
@@ -1916,7 +1916,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/queries/streaming.md": {
       "id": "queries-streaming",
@@ -1931,7 +1931,7 @@
       "related": ["queries-introduction", "queries-query-builder"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "queries"
+      "navigationGroup": "Build"
     },
     "docs/README.md": {
       "id": "documentation-home",
@@ -1946,7 +1946,7 @@
       "related": ["getting-started-introduction", "product-overview"],
       "documentType": "tutorial",
       "visibility": "public",
-      "navigationGroup": "getting-started"
+      "navigationGroup": "Start"
     },
     "docs/reference/cli-api.md": {
       "id": "reference-cli-api",
@@ -1961,7 +1961,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/compatibility.md": {
       "id": "reference-compatibility",
@@ -1973,10 +1973,10 @@
       "order": 1,
       "packages": ["@duraxis/core"],
       "keywords": ["duraxis", "reference"],
-      "related": ["reference-errors", "reference-metadata"],
+      "related": ["reference-errors"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/core-api.md": {
       "id": "reference-core-api",
@@ -1991,7 +1991,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/core-details.md": {
       "id": "reference-core-details",
@@ -2006,7 +2006,7 @@
       "related": ["reference-compatibility", "reference-errors"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/disk-details.md": {
       "id": "reference-disk-details",
@@ -2021,7 +2021,7 @@
       "related": ["reference-compatibility", "reference-errors"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/errors.md": {
       "id": "reference-errors",
@@ -2033,25 +2033,25 @@
       "order": 2,
       "packages": ["@duraxis/core"],
       "keywords": ["duraxis", "reference"],
-      "related": ["reference-compatibility", "reference-metadata"],
+      "related": ["reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/metadata.md": {
       "id": "reference-metadata",
-      "title": "Portable content metadata",
-      "description": "Keep website content reproducible without coupling to a renderer.",
+      "title": "Website content catalog (contributor reference)",
+      "description": "Publishing catalog maintenance for contributors to the separate website content pipeline.",
       "category": "reference",
-      "audience": ["developers", "architects"],
+      "audience": ["content-maintainers"],
       "slug": "/docs/reference/metadata",
       "order": 3,
-      "packages": ["@duraxis/core"],
-      "keywords": ["duraxis", "reference"],
+      "packages": [],
+      "keywords": ["website", "documentation"],
       "related": ["reference-compatibility", "reference-errors"],
-      "documentType": "api-reference",
-      "visibility": "public",
-      "navigationGroup": "reference"
+      "documentType": "contributor",
+      "visibility": "internal",
+      "navigationGroup": "Contributing"
     },
     "docs/reference/migrations-api.md": {
       "id": "reference-migrations-api",
@@ -2066,7 +2066,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/migrations-details.md": {
       "id": "reference-migrations-details",
@@ -2081,7 +2081,7 @@
       "related": ["reference-compatibility", "reference-errors"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/nestjs-api.md": {
       "id": "reference-nestjs-api",
@@ -2096,7 +2096,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/orm-api.md": {
       "id": "reference-orm-api",
@@ -2111,7 +2111,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/README.md": {
       "id": "reference-readme",
@@ -2126,7 +2126,7 @@
       "related": ["reference-compatibility", "reference-errors"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/s3-details.md": {
       "id": "reference-s3-details",
@@ -2141,7 +2141,7 @@
       "related": ["reference-compatibility", "reference-errors"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/storage-api.md": {
       "id": "reference-storage-api",
@@ -2156,7 +2156,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/storage-disk-api.md": {
       "id": "reference-storage-disk-api",
@@ -2171,7 +2171,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/storage-memory-api.md": {
       "id": "reference-storage-memory-api",
@@ -2186,7 +2186,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/reference/storage-s3-api.md": {
       "id": "reference-storage-s3-api",
@@ -2201,7 +2201,7 @@
       "related": ["reference-errors", "reference-compatibility"],
       "documentType": "api-reference",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/storage/amazon-s3.md": {
       "id": "storage-amazon-s3",
@@ -2216,7 +2216,7 @@
       "related": ["storage-introduction", "storage-memory"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "storage",
+      "navigationGroup": "Deploy & Operate",
       "prerequisites": ["storage-introduction"],
       "nextSteps": ["guides-s3-deployment"]
     },
@@ -2233,7 +2233,7 @@
       "related": ["storage-introduction", "storage-memory"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "storage"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/storage/custom-drivers.md": {
       "id": "storage-custom-drivers",
@@ -2248,7 +2248,7 @@
       "related": ["storage-introduction", "storage-memory"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "storage"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/storage/disk.md": {
       "id": "storage-disk",
@@ -2263,7 +2263,7 @@
       "related": ["storage-introduction", "storage-memory"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "storage"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/storage/introduction.md": {
       "id": "storage-introduction",
@@ -2278,7 +2278,7 @@
       "related": ["storage-memory", "storage-disk"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "storage"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/storage/memory.md": {
       "id": "storage-memory",
@@ -2293,7 +2293,7 @@
       "related": ["storage-introduction", "storage-disk"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "storage"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/storage/README.md": {
       "id": "storage-readme",
@@ -2308,7 +2308,7 @@
       "related": ["storage-introduction", "storage-memory"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "storage"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/transactions/distributed-concurrency.md": {
       "id": "transactions-distributed-concurrency",
@@ -2323,7 +2323,7 @@
       "related": ["transactions-introduction", "transactions-transaction-context"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "transactions"
+      "navigationGroup": "Build"
     },
     "docs/transactions/error-handling.md": {
       "id": "transactions-error-handling",
@@ -2338,7 +2338,7 @@
       "related": ["transactions-introduction", "transactions-transaction-context"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "transactions"
+      "navigationGroup": "Build"
     },
     "docs/transactions/introduction.md": {
       "id": "transactions-introduction",
@@ -2353,7 +2353,7 @@
       "related": ["transactions-transaction-context", "transactions-isolation"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "transactions",
+      "navigationGroup": "Build",
       "nextSteps": ["transactions-transaction-context", "transactions-isolation"]
     },
     "docs/transactions/isolation.md": {
@@ -2369,7 +2369,7 @@
       "related": ["transactions-introduction", "transactions-transaction-context"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "transactions",
+      "navigationGroup": "Build",
       "prerequisites": ["transactions-introduction"],
       "nextSteps": ["transactions-optimistic-concurrency", "transactions-pessimistic-concurrency"]
     },
@@ -2386,7 +2386,7 @@
       "related": ["transactions-introduction", "transactions-transaction-context"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "transactions"
+      "navigationGroup": "Build"
     },
     "docs/transactions/pessimistic-concurrency.md": {
       "id": "transactions-pessimistic-concurrency",
@@ -2401,7 +2401,7 @@
       "related": ["transactions-introduction", "transactions-transaction-context"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "transactions",
+      "navigationGroup": "Build",
       "prerequisites": ["transactions-introduction", "transactions-isolation"],
       "nextSteps": ["transactions-distributed-concurrency", "transactions-error-handling"]
     },
@@ -2418,7 +2418,7 @@
       "related": ["transactions-introduction", "transactions-transaction-context"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "transactions"
+      "navigationGroup": "Build"
     },
     "docs/transactions/transaction-context.md": {
       "id": "transactions-transaction-context",
@@ -2433,7 +2433,7 @@
       "related": ["transactions-introduction", "transactions-isolation"],
       "documentType": "concept",
       "visibility": "public",
-      "navigationGroup": "transactions",
+      "navigationGroup": "Build",
       "prerequisites": ["transactions-introduction"],
       "nextSteps": ["transactions-isolation"]
     },
@@ -2450,7 +2450,7 @@
       "related": [],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/asset-requirements.md": {
       "id": "website-asset-requirements",
@@ -2465,7 +2465,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/brand-voice.md": {
       "id": "website-brand-voice",
@@ -2480,7 +2480,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/documentation-page.md": {
       "id": "website-documentation-page",
@@ -2495,7 +2495,7 @@
       "related": [],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/ecosystem-page.md": {
       "id": "website-ecosystem-page",
@@ -2510,7 +2510,7 @@
       "related": [],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/faq.md": {
       "id": "website-faq",
@@ -2525,7 +2525,7 @@
       "related": [],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/feature-catalog.md": {
       "id": "website-feature-catalog",
@@ -2540,7 +2540,7 @@
       "related": ["product-features"],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/homepage.md": {
       "id": "website-homepage",
@@ -2555,7 +2555,7 @@
       "related": [],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/integration-contract.md": {
       "id": "website-integration-contract",
@@ -2570,7 +2570,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/messaging.md": {
       "id": "website-messaging",
@@ -2585,7 +2585,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/performance-page.md": {
       "id": "website-performance-page",
@@ -2600,7 +2600,7 @@
       "related": [],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/product-identity.md": {
       "id": "website-product-identity",
@@ -2615,7 +2615,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/product-positioning.md": {
       "id": "website-product-positioning",
@@ -2630,7 +2630,7 @@
       "related": [],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/README.md": {
       "id": "website-home",
@@ -2645,7 +2645,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/target-audiences.md": {
       "id": "website-target-audiences",
@@ -2660,7 +2660,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/technical-differentiators.md": {
       "id": "website-technical-differentiators",
@@ -2675,7 +2675,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/use-cases.md": {
       "id": "website-use-cases",
@@ -2690,7 +2690,7 @@
       "related": [],
       "documentType": "product",
       "visibility": "public",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "website-context/value-propositions.md": {
       "id": "website-value-propositions",
@@ -2705,7 +2705,7 @@
       "related": [],
       "documentType": "website-internal",
       "visibility": "internal",
-      "navigationGroup": "website"
+      "navigationGroup": "Reference"
     },
     "docs/operations/s3-offline-recovery.md": {
       "id": "operations-s3-offline-recovery",
@@ -2720,7 +2720,7 @@
       "related": [],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "operations"
+      "navigationGroup": "Deploy & Operate"
     },
     "docs/reference/stability.md": {
       "id": "reference-stability",
@@ -2735,7 +2735,7 @@
       "related": [],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "reference"
+      "navigationGroup": "Reference"
     },
     "docs/contributing/release-policy.md": {
       "id": "contributing-release-policy",
@@ -2750,7 +2750,7 @@
       "related": [],
       "documentType": "guide",
       "visibility": "public",
-      "navigationGroup": "contributing"
+      "navigationGroup": "Contributing"
     }
   },
   "uncataloged": {
@@ -2770,6 +2770,12 @@
     "docs/operations/production-hardening.md": "technical-specification",
     "docs/orm/document-validation-specification.md": "technical-specification",
     "docs/queries/join-specification.md": "technical-specification",
-    "docs/transactions/distributed-specification.md": "technical-specification"
+    "docs/transactions/distributed-specification.md": "technical-specification",
+    "docs/architecture/cpse-implementation.md": "technical-specification",
+    "docs/architecture/physical-storage-strategies.md": "architectural-decision",
+    "docs/architecture/apse/README.md": "technical-specification",
+    "docs/architecture/apse/formats.md": "technical-specification",
+    "docs/architecture/apse/operations.md": "technical-specification",
+    "docs/architecture/apse/qualification.md": "technical-specification"
   }
 }

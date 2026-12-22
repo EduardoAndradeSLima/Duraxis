@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Resource management
 
@@ -19,6 +19,6 @@ Exhaustion and cancellation are distinct errors, never partial successful aggreg
 ## Implementation evidence
 
 - [Source](../../packages/core/src/resources/resource-manager.ts)
-- [Tests](../../packages/core/src/__test__/traversal-cancellation.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/traversal-cancellation.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

@@ -1,5 +1,5 @@
 import type { PrimaryKeyValue } from "../../generation/primary-key.js";
-import type { DocumentRecord, IndexScalar } from "../../catalog/collection-schema.js";
+import type { DocumentRecord, IndexScalar } from "../../catalog/collection-schema-model.js";
 import type { LogicalIndexRange, QueryOrder, QueryPredicate } from "../model/query.js";
 import type { AccessPolicy } from "../model/query.js";
 import type { LogicalJoin } from "../model/query.js";

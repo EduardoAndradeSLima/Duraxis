@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Query planning
 
@@ -54,7 +54,7 @@ Plan selection is deterministic and does not depend on invented statistics. Cove
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/planner/rule-based-planner.ts)
-- [Tests](../../packages/core/src/__test__/query-planner.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/query-planner.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

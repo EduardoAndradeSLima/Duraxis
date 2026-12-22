@@ -1,6 +1,14 @@
 import { storedSchema } from "../security/encrypted-document.js";
+import type { StorageKeyManager } from "../security/storage-key-manager.js";
+import {
+  normalizePhysicalStorage,
+  type PublicStorageContext,
+} from "../physical/public-boundary.js";
+import { standalonePhysicalStorage } from "../physical/public-boundary.js";
+import type { RecordStorageStrategy } from "../physical/contracts/record-storage-strategy.js";
 import {
   ResourceExhaustedError,
+  resourceLimits,
   estimateBytes,
   type ResourceScope,
   type ResourceLimits,
@@ -13,13 +21,11 @@ import {
   type PrimaryKeyValue,
 } from "../generation/primary-key.js";
 import { generateDocumentValues, jsonValuesEqual } from "../generation/generated-value.js";
-import { primaryType } from "../catalog/collection-schema.js";
+import { primaryType } from "../catalog/collection-schema-model.js";
 import { prefixSuccessor } from "../indexes/index-key.js";
 import type { StorageDriver } from "@duraxis/storage";
 import {
   RECORD_PREFIX,
-  decodeDocument,
-  encodeDocument,
   fieldDefinition,
   indexFields,
   normalizeCollection,
@@ -29,8 +35,8 @@ import {
   type CollectionDefinition,
   type DocumentRecord,
   type ForeignKeyDefinition,
-} from "../catalog/collection-schema.js";
-import type { Snapshot } from "../commit/manifest.js";
+} from "../catalog/collection-schema-model.js";
+import type { Snapshot } from "../commit/metadata-models.js";
 import {
   InvalidForeignKeyDefinitionError,
   ReferencedRecordNotFoundError,
@@ -38,7 +44,8 @@ import {
 } from "../errors/foreign-key.error.js";
 import { PrimaryIndex } from "../indexes/primary/primary-index.js";
 import { SecondaryIndexManager } from "../indexes/secondary/secondary-index-manager.js";
-import { StorageKeyManager } from "../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
+import type { RecordReadRepresentation } from "../physical/contracts/physical-codec.js";
 import type { PendingWrite } from "../transactions/transaction.js";
 
 const MAX_CASCADE_OPERATIONS = 100_000;
@@ -49,6 +56,9 @@ interface ForeignKeyPreparationOptions {
   readonly resources?: ResourceScope;
   readonly maxCandidates?: number;
   readonly signal?: AbortSignal;
+  readonly catalog?: ReadonlyMap<string, CollectionDefinition>;
+  readonly reference?: RecordReadRepresentation;
+  readonly authenticatedReference?: string;
 }
 interface IncomingForeignKey {
   readonly collection: string;
@@ -59,13 +69,23 @@ interface IncomingForeignKey {
 
 export class ForeignKeyManager {
   readonly #primary: PrimaryIndex;
+  readonly #records: RecordStorageStrategy;
   readonly #secondary: SecondaryIndexManager;
+  readonly #keys: PhysicalStorageContext;
+
+  constructor(storage: StorageDriver, keys?: StorageKeyManager, nodes?: BPlusTreeNodeIO);
+  /** @internal */
+  constructor(storage: StorageDriver, keys?: PublicStorageContext, nodes?: BPlusTreeNodeIO);
 
   public constructor(
     storage: StorageDriver,
-    keys = new StorageKeyManager(),
+    keys: PublicStorageContext = standalonePhysicalStorage(),
     nodes?: BPlusTreeNodeIO,
   ) {
+    keys = normalizePhysicalStorage(keys);
+
+    this.#keys = keys;
+    this.#records = keys.physical.records;
     this.#primary = new PrimaryIndex(storage, keys, nodes);
     this.#secondary = new SecondaryIndexManager(storage, keys, nodes);
   }
@@ -79,6 +99,7 @@ export class ForeignKeyManager {
     options: ForeignKeyPreparationOptions = {},
   ): Promise<Map<string, PendingWrite>> {
     const catalog = this.validateCatalog(sourceCatalog);
+    options = { ...options, catalog };
     const writes = targetWrites ?? new Map<string, PendingWrite>(sourceWrites);
 
     const incoming = this.incoming(catalog);
@@ -117,7 +138,13 @@ export class ForeignKeyManager {
 
         for await (const childId of childIds) {
           const childKey = recordKey(relation.collection, childId);
-          const document = await this.finalDocument(snapshot, writes, relation.collection, childId);
+          const document = await this.finalDocument(
+            snapshot,
+            writes,
+            relation.collection,
+            childId,
+            options,
+          );
 
           if (
             !document ||
@@ -175,9 +202,13 @@ export class ForeignKeyManager {
 
                 writes.set(childKey, {
                   type: "put",
-                  data: encodeDocument(
+                  data: await this.#records.prepareDocument(
                     validateDocument(stored, next, options.limits),
-                    options.limits,
+                    relation.schema,
+                    snapshot.manifest.physicalLayouts?.get(relation.schema.name),
+                    options.limits ?? resourceLimits(),
+                    options.resources,
+                    options.signal,
                   ),
                 });
               } finally {
@@ -201,9 +232,9 @@ export class ForeignKeyManager {
       if (!schema)
         throw new InvalidForeignKeyDefinitionError(`Unknown collection: ${parsed.collection}`);
 
-      const document = decodeDocument(operation.data);
+      const document = this.decodeRecord(operation.data, schema, options);
 
-      await this.validateReferences(snapshot, writes, schema, document);
+      await this.validateReferences(snapshot, writes, schema, document, options);
     }
 
     return writes;
@@ -214,6 +245,7 @@ export class ForeignKeyManager {
     writes: ReadonlyMap<string, PendingWrite>,
     schema: CollectionDefinition,
     document: DocumentRecord,
+    options: ForeignKeyPreparationOptions = {},
   ): Promise<void> {
     for (const foreignKey of schema.foreignKeys ?? []) {
       const definition = fieldDefinition(schema, foreignKey.field)!;
@@ -234,6 +266,7 @@ export class ForeignKeyManager {
           writes,
           foreignKey.references.collection,
           this.foreignValue(schema, foreignKey.field, value),
+          options,
         ))
       )
         throw new ReferencedRecordNotFoundError(
@@ -379,9 +412,19 @@ export class ForeignKeyManager {
           const parsed = parseRecordKey(entry.key)!;
 
           if (
-            decodeDocument(await this.#primary.readObject(entry.ref, { document: true }))[
-              relation.foreignKey.field
-            ] === (parentId instanceof Date ? parentId.toISOString() : parentId)
+            this.decodeRecord(
+              await this.#primary.readObject(entry.ref, {
+                document: true,
+                maxBytes: options.limits?.maxStorageReadBytes,
+                maxDocumentBytes: options.limits?.maxDocumentBytes,
+                schema: relation.schema,
+                resources: options.resources,
+                decoding: this.decodingContext(relation.schema, options.limits),
+              }),
+              relation.schema,
+              options,
+            )[relation.foreignKey.field] ===
+            (parentId instanceof Date ? parentId.toISOString() : parentId)
           )
             remember(parsed.id);
         }
@@ -394,7 +437,7 @@ export class ForeignKeyManager {
 
         if (operation.type == "delete") result.delete(primaryIdentity(parsed.id));
         else if (
-          decodeDocument(operation.data)[relation.foreignKey.field] ===
+          this.decodeRecord(operation.data, relation.schema, options)[relation.foreignKey.field] ===
           (parentId instanceof Date ? parentId.toISOString() : parentId)
         )
           remember(parsed.id);
@@ -412,8 +455,9 @@ export class ForeignKeyManager {
     writes: ReadonlyMap<string, PendingWrite>,
     collection: string,
     id: PrimaryKeyValue,
+    options: ForeignKeyPreparationOptions = {},
   ): Promise<boolean> {
-    return (await this.finalDocument(snapshot, writes, collection, id)) != null;
+    return (await this.finalDocument(snapshot, writes, collection, id, options)) != null;
   }
 
   private async finalDocument(
@@ -421,13 +465,69 @@ export class ForeignKeyManager {
     writes: ReadonlyMap<string, PendingWrite>,
     collection: string,
     id: PrimaryKeyValue,
+    options: ForeignKeyPreparationOptions = {},
   ): Promise<DocumentRecord | null> {
     const key = recordKey(collection, id);
     const pending = writes.get(key);
 
-    if (pending) return pending.type == "delete" ? null : decodeDocument(pending.data);
+    if (pending)
+      return pending.type == "delete"
+        ? null
+        : this.decodeRecord(pending.data, options.catalog?.get(collection), options);
 
-    const stored = await this.#primary.read(snapshot.manifest, key);
-    return stored == null ? null : decodeDocument(stored);
+    const reference = await this.#primary.getReference(snapshot.manifest, key);
+    if (reference == null) return null;
+    const schema = options.catalog?.get(collection),
+      limits = options.limits ?? resourceLimits(),
+      representation = this.#keys.physical.references.recordRepresentation?.(reference),
+      decodingOptions: ForeignKeyPreparationOptions = {
+        ...options,
+        ...(representation ? { reference: representation } : {}),
+        authenticatedReference: reference,
+      },
+      stored = await this.#primary.readObject(reference, {
+        document: true,
+        entity: collection,
+        maxBytes: limits.maxStorageReadBytes,
+        maxDocumentBytes: limits.maxDocumentBytes,
+        ...(schema ? { schema } : {}),
+        resources: options.resources,
+        decoding: this.decodingContext(schema, limits, decodingOptions),
+      });
+    return this.decodeRecord(stored, schema, decodingOptions);
+  }
+
+  private decodingContext(
+    schema: CollectionDefinition | undefined,
+    limits: Readonly<ResourceLimits> = resourceLimits(),
+    options: ForeignKeyPreparationOptions = {},
+  ) {
+    return {
+      ...(schema ? { schema } : {}),
+      ...(options.reference ? { reference: options.reference } : {}),
+      ...(options.authenticatedReference
+        ? { authenticatedReference: options.authenticatedReference }
+        : {}),
+      limits: {
+        logicalDocumentBytes: limits.maxDocumentBytes,
+        persistedBytes: limits.maxStorageReadBytes,
+        structuralBytes: limits.maxDocumentBytes * 16 + limits.maxDocumentDepth * 128,
+        structuralDepth: limits.maxDocumentDepth,
+      },
+    };
+  }
+
+  private decodeRecord(
+    data: Uint8Array,
+    schema: CollectionDefinition | undefined,
+    options: ForeignKeyPreparationOptions,
+  ): DocumentRecord {
+    const limits = options.limits ?? resourceLimits();
+    return this.#records.decode(
+      data,
+      limits.maxDocumentBytes,
+      this.decodingContext(schema, limits, options),
+      options.resources,
+    );
   }
 }

@@ -1,4 +1,4 @@
-import { indexFields, type CollectionDefinition } from "../../catalog/collection-schema.js";
+import { indexFields, type CollectionDefinition } from "../../catalog/collection-schema-model.js";
 import { estimateBytes } from "../../resources/resource-manager.js";
 import type { LogicalQuery, QueryPredicate } from "../model/query.js";
 import { AccessPathEnumerator, type AccessCandidate } from "./access-path-enumerator.js";

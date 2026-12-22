@@ -4,7 +4,7 @@ import {
   type DocumentRecord,
   type CollectionDefinition,
   type IndexScalar,
-} from "../../../catalog/collection-schema.js";
+} from "../../../catalog/collection-schema-model.js";
 import { encodeSecondaryKey, compareIndexScalars } from "../../../indexes/index-key.js";
 import { primaryIdentity } from "../../../generation/primary-key.js";
 import { estimateBytes } from "../../../resources/resource-manager.js";

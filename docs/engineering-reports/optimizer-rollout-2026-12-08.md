@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Experimental optimizer rollout — 2026-12-08
 
@@ -275,7 +275,7 @@ release performance guarantee.
 - [benchmarks/optimizer.mjs](../../benchmarks/optimizer.mjs)
 - [benchmarks/results/optimizer-rollout.json](../../benchmarks/results/optimizer-rollout.json)
 - [docs/engineering-reports/optimizer-rollout-2026-12-08.md](../../docs/engineering-reports/optimizer-rollout-2026-12-08.md)
-- [packages/core/src/**test**/cost-based-planner.spec.ts](../../packages/core/src/__test__/cost-based-planner.spec.ts)
+- [packages/core/src/**test**/cost-based-planner.spec.ts](../../packages/core/src/__test__/query/cost-based-planner.spec.ts)
 - [packages/core/src/query/planner/cost-based-planner.ts](../../packages/core/src/query/planner/cost-based-planner.ts)
 - [packages/core/src/query/planner/cost-model.ts](../../packages/core/src/query/planner/cost-model.ts)
 - [packages/core/src/query/planner/optimizer-options.ts](../../packages/core/src/query/planner/optimizer-options.ts)
@@ -285,7 +285,7 @@ release performance guarantee.
 - [packages/core/src/query/statistics/statistics-catalog.ts](../../packages/core/src/query/statistics/statistics-catalog.ts)
 - [packages/core/src/query/statistics/statistics-collector.ts](../../packages/core/src/query/statistics/statistics-collector.ts)
 - [packages/core/src/query/statistics/statistics.types.ts](../../packages/core/src/query/statistics/statistics.types.ts)
-- [packages/storage-disk/src/**test**/cost-based-planner.spec.ts](../../packages/storage-disk/src/__test__/cost-based-planner.spec.ts)
+- [packages/storage-disk/src/**test**/cost-based-planner.spec.ts](../../packages/storage-disk/src/__test__/conformance/cost-based-planner.spec.ts)
 
 ### Modified files
 
@@ -297,7 +297,7 @@ release performance guarantee.
 - [docs/performance/benchmark-inventory.json](../../docs/performance/benchmark-inventory.json)
 - [docs/queries/optimization.md](../../docs/queries/optimization.md)
 - [docs/reference/core-api.md](../../docs/reference/core-api.md)
-- [packages/core/src/**test**/query-planner.spec.ts](../../packages/core/src/__test__/query-planner.spec.ts)
+- [packages/core/src/**test**/query-planner.spec.ts](../../packages/core/src/__test__/query/query-planner.spec.ts)
 - [packages/core/src/database/duraxis-database.ts](../../packages/core/src/database/duraxis-database.ts)
 - [packages/core/src/index.ts](../../packages/core/src/index.ts)
 - [packages/core/src/query/context/query-context.ts](../../packages/core/src/query/context/query-context.ts)
@@ -308,7 +308,7 @@ release performance guarantee.
 - [packages/core/src/query/planner/rule-based-planner.ts](../../packages/core/src/query/planner/rule-based-planner.ts)
 - [packages/core/src/transactions/transaction.ts](../../packages/core/src/transactions/transaction.ts)
 - [packages/orm/src/**test**/generated-persistence.spec.ts](../../packages/orm/src/__test__/generated-persistence.spec.ts)
-- [packages/storage-s3/src/**test**/aggregate.spec.ts](../../packages/storage-s3/src/__test__/aggregate.spec.ts)
+- [packages/storage-s3/src/**test**/aggregate.spec.ts](../../packages/storage-s3/src/__test__/driver/aggregate.spec.ts)
 - [website-context/api-catalog.json](../../website-context/api-catalog.json)
 - [website-context/content-manifest.json](../../website-context/content-manifest.json)
 - [website-context/document-metadata.json](../../website-context/document-metadata.json)

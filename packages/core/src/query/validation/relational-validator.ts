@@ -2,7 +2,7 @@ import {
   fieldDefinition,
   type CollectionDefinition,
   type FieldDefinition,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import { QueryPredicate } from "../model/query.js";
 import type { AggregateQuery } from "../model/relational.js";
 import { validatePredicateComplexity, validateQuery } from "./query-validator.js";

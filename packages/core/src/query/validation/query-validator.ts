@@ -6,7 +6,7 @@ import {
   type CollectionDefinition,
   type FieldDefinition,
   type IndexScalar,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import type { LogicalQuery, QueryPredicate } from "../model/query.js";
 import { joinSchema, planJoins } from "../model/join-schema.js";
 

@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Batched index joins
 
@@ -19,6 +19,6 @@ All stages share the QueryContext snapshot and overlay. Multiple to-many matches
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/executor/operators/batched-index-join.ts)
-- [Tests](../../packages/core/src/__test__/batched-index-join.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/batched-index-join.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

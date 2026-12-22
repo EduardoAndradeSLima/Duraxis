@@ -13,8 +13,21 @@ export class PreparedWrites extends Map<string, PendingWrite> {
 
   public constructor(
     scope: ResourceScope,
+    limits: ResourceLimits,
+    source: ReadonlyMap<string, PendingWrite>,
+  );
+  /** @internal */
+  public constructor(
+    scope: ResourceScope,
+    limits: ResourceLimits,
+    source: ReadonlyMap<string, PendingWrite>,
+    logicalSize: (data: Uint8Array) => number,
+  );
+  public constructor(
+    scope: ResourceScope,
     private readonly limits: ResourceLimits,
     source: ReadonlyMap<string, PendingWrite>,
+    private readonly logicalSize: (data: Uint8Array) => number = (data) => data.byteLength,
   ) {
     super();
     this.reservation = scope.reserve({});
@@ -31,7 +44,7 @@ export class PreparedWrites extends Map<string, PendingWrite> {
     if (!previous && this.size >= this.limits.maxPendingWrites)
       throw new ResourceExhaustedError("writes", this.limits.maxPendingWrites);
 
-    if (value.type === "put" && value.data.byteLength > this.limits.maxDocumentBytes)
+    if (value.type === "put" && this.logicalSize(value.data) > this.limits.maxDocumentBytes)
       throw new ResourceExhaustedError("documentBytes", this.limits.maxDocumentBytes);
 
     const next = this.bytes - (previous ? this.sizeOf(key, previous) : 0) + this.sizeOf(key, value);

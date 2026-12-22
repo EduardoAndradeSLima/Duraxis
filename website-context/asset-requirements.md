@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # Semantic asset requirements
 
 The official visual identity is defined by the original [Duraxis wordmark](../assets/logo.svg) and [standalone D symbol](../assets/icon.svg). Use the wordmark for documentation headers and the symbol for compact branding and favicons. Reference these assets as the single source of truth, preserve their appearance, and ensure they remain legible on light and dark backgrounds.

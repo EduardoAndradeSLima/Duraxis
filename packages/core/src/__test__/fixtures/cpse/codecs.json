@@ -1,0 +1,76 @@
+{
+  "provenance": {
+    "commit": "4f0e72b5f4c444f49ed4f89122e5a50cf7dc8195",
+    "version": "1.1.2",
+    "namespace": "__duraxis/v1"
+  },
+  "json": "eyJuYW1lIjoiT2zDoSIsIm5lc3RlZCI6eyJhIjpbbnVsbCx0cnVlLDNdfSwiZW1wdHkiOm51bGx9",
+  "segmented": "RFhSRUMwMDIAAAGpAAABxnsiZm9ybWF0IjoyLCJsb2dpY2FsQnl0ZXMiOjU3LCJwYXlsb2FkQnl0ZXMiOjI5LCJmaWVsZHMiOlt7ImZpZWxkIjoiZW1wdHkiLCJvZmZzZXQiOjAsImxlbmd0aCI6NCwiZGlnZXN0IjoiNzQyMzRlOThhZmU3NDk4ZmI1ZGFmMWYzNmFjMmQ3OGFjYzMzOTQ2NGY5NTA3MDNiOGMwMTk4OTJmOTgyYjkwYiJ9LHsiZmllbGQiOiJuYW1lIiwib2Zmc2V0Ijo0LCJsZW5ndGgiOjYsImRpZ2VzdCI6ImUyYzczYTZjMzFiNGNhMmYyNzljNjlhMDFmNDhkODBlNmYzMmFhZmNjNjA4YjAzYzE5M2I0M2U0ZWE1YTc1N2EifSx7ImZpZWxkIjoibmVzdGVkIiwib2Zmc2V0IjoxMCwibGVuZ3RoIjoxOSwiZGlnZXN0IjoiOTdlNDMwYjRmMmU5NWQwNGNlMmM3YTg1ZmJlMmE5ODMwOTVkY2M3MTUxNGEwMjI4YzE3YjE5Y2QwNzVkNmFlMCJ9XX1udWxsIk9sw6EieyJhIjpbbnVsbCx0cnVlLDNdfQ==",
+  "leaf": {
+    "input": {
+      "type": "leaf",
+      "keys": ["01", "ff"],
+      "values": ["AQ==", ""]
+    },
+    "bytes": "eyJ0eXBlIjoibGVhZiIsImtleXMiOlsiMDEiLCJmZiJdLCJ2YWx1ZXMiOlsiQVE9PSIsIiJdLCJpZGVudGl0eSI6ImR1cmF4aXMuc3RhYmxlLmJwdHJlZSIsImZvcm1hdCI6MX0="
+  },
+  "internal": {
+    "input": {
+      "type": "internal",
+      "keys": ["01"],
+      "children": ["left", "right"]
+    },
+    "bytes": "eyJ0eXBlIjoiaW50ZXJuYWwiLCJrZXlzIjpbIjAxIl0sImNoaWxkcmVuIjpbImxlZnQiLCJyaWdodCJdLCJpZGVudGl0eSI6ImR1cmF4aXMuc3RhYmxlLmJwdHJlZSIsImZvcm1hdCI6MX0="
+  },
+  "manifest": "eyJpZGVudGl0eSI6ImR1cmF4aXMuc3RhYmxlLmNvbnRyb2wiLCJmb3JtYXQiOjEsImNvbnRyb2xSZXZpc2lvbiI6ImYyNzlhZWJhLTg5MDktNGEzMy04ZTUwLTdiNjMxOTExNjFlNSIsImRhdGFHZW5lcmF0aW9uIjoiaW5pdGlhbCIsIm1hbmlmZXN0Ijp7ImlkZW50aXR5IjoiZHVyYXhpcy5zdGFibGUubWFuaWZlc3QiLCJmb3JtYXQiOjEsInRyYW5zYWN0aW9uSWQiOiIiLCJjb21taXRIZWFkIjpudWxsLCJwcmltYXJ5Um9vdCI6bnVsbCwiaW5kZXhSb290cyI6e30sImNhdGFsb2ciOnt9LCJjaGVja3N1bSI6IjBhODU5OTc5NjM0YzcxMDYxYzg2NmNlZmU4ZDE4NmIwZTY1MjYxYmNkZTIwYTU1OGZkODk2ZTdhZTQ1MmY2MDIifSwibG9ja1Jvb3QiOm51bGwsImxlYXNlUm9vdCI6bnVsbCwiZmVuY2luZ1NlcXVlbmNlIjoiMCIsIm91dGNvbWVSb290IjpudWxsLCJjaGVja3N1bSI6ImZjYWUxZGUzMTkyNGJhYWFlMTAzZmY5OTJlNzM5MjBlYmIzMTBlYjMxYTk5MjA2ZTM5ODA1N2YxZjkyYjAyN2EifQ==",
+  "commit": {
+    "input": {
+      "format": 1,
+      "transactionId": "00000000-0000-4000-8000-000000000001",
+      "previous": null
+    },
+    "bytes": "eyJpZGVudGl0eSI6ImR1cmF4aXMuc3RhYmxlLmNvbW1pdCIsImZvcm1hdCI6MSwidHJhbnNhY3Rpb25JZCI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsInByZXZpb3VzIjpudWxsfQ=="
+  },
+  "lock": {
+    "input": {
+      "ownerId": "00000000-0000-4000-8000-000000000001",
+      "fencingToken": "1"
+    },
+    "bytes": "eyJvd25lcklkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwiZmVuY2luZ1Rva2VuIjoiMSIsImlkZW50aXR5IjoiZHVyYXhpcy5zdGFibGUubG9jayIsImZvcm1hdCI6MX0="
+  },
+  "lease": {
+    "input": {
+      "ownerId": "00000000-0000-4000-8000-000000000001",
+      "fencingToken": "1",
+      "lockCount": 0,
+      "priority": "1",
+      "expiresAt": 12345,
+      "state": "active"
+    },
+    "bytes": "eyJvd25lcklkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwiZmVuY2luZ1Rva2VuIjoiMSIsImxvY2tDb3VudCI6MCwicHJpb3JpdHkiOiIxIiwiZXhwaXJlc0F0IjoxMjM0NSwic3RhdGUiOiJhY3RpdmUiLCJpZGVudGl0eSI6ImR1cmF4aXMuc3RhYmxlLmxlYXNlIiwiZm9ybWF0IjoxfQ=="
+  },
+  "outcome": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "bytes": "ZHVyYXhpcy5zdGFibGUub3V0Y29tZToxfGNvbW1pdHRlZHwwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDE="
+  },
+  "statistics": "eyJpZGVudGl0eSI6ImR1cmF4aXMucXVlcnktc3RhdGlzdGljcyIsImZvcm1hdCI6MSwiZW50cmllcyI6W10sImNoZWNrc3VtIjoiZDRhZTZjYzdlMDUyZjg0OGJlZTQ3MjlmYmZiZTRkMDhmMWY0NTE4ZWViZTE3MWZkMzRmZGMxZmMyODgzMTBiMSJ9",
+  "references": {
+    "json": "__duraxis/v1/objects/151d8428-34ed-409f-8a47-1fe1efd7ae91-fa68299086686f4a367d79194ec1926215c5c01658513d67a98b9f29b1e80a9c",
+    "segmented": "__duraxis/v1/objects/2a77842e-9a5f-4591-8179-75cf4b2814dc-b808f0dca4aba4b7f74e2cb26e3da16430436b8e4e0daa70f85b81d8c02736fa~425~454~e576bad6f0a0d4a8b98b2ea5829deffb44dea9676788dd98403c9241c126c2a6"
+  },
+  "sequences": {
+    "input": {
+      "rows/id": 1
+    },
+    "bytes": "eyJyb3dzL2lkIjoxfQ=="
+  },
+  "idempotency": {
+    "input": {
+      "fixture": {
+        "id": "65bf0a02-caba-48a6-9a7c-0d80d29ea208",
+        "expires": 1797356983123
+      }
+    },
+    "bytes": "eyJmaXh0dXJlIjp7ImlkIjoiNjViZjBhMDItY2FiYS00OGE2LTlhN2MtMGQ4MGQyOWVhMjA4IiwiZXhwaXJlcyI6MTc5NzM1Njk4MzEyM319"
+  }
+}

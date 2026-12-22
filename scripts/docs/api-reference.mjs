@@ -97,6 +97,20 @@ for (const [i, name] of names.entries()) {
         // Omit private implementation and emit public call signatures with inferred returns.
         const members = declaration.members.filter(
           (m) =>
+            !ts.getJSDocTags(m).some((tag) => tag.tagName.text === "internal") &&
+            !(
+              m.body &&
+              declaration.members.some(
+                (other) =>
+                  other !== m &&
+                  !other.body &&
+                  ts.getJSDocTags(other).some((tag) => tag.tagName.text === "internal") &&
+                  ((ts.isConstructorDeclaration(m) && ts.isConstructorDeclaration(other)) ||
+                    (ts.isMethodDeclaration(m) &&
+                      ts.isMethodDeclaration(other) &&
+                      m.name.getText() === other.name.getText())),
+              )
+            ) &&
             !m.modifiers?.some(
               (x) =>
                 x.kind === ts.SyntaxKind.PrivateKeyword ||
@@ -147,17 +161,19 @@ for (const [i, name] of names.entries()) {
           printer.printNode(ts.EmitHint.Unspecified, declaration, declaration.getSourceFile()),
         );
     }
+    const publicSignatures = signatures.map((signature) =>
+      signature
+        .replaceAll(process.cwd().replaceAll("\\", "/") + "/", "")
+        .replaceAll("packages/core/dist/index", "@duraxis/core"),
+    );
     catalog.push({
       package: `@duraxis/${name}`,
       name: symbol.name,
       role,
       sources: paths,
-      signatures,
+      signatures: publicSignatures,
     });
-    body += `## ${symbol.name}\n\n${role}. [Declaration](../../${paths[0]}).\n\n\`\`\`ts\n${signatures
-      .join("\n")
-      .replaceAll(process.cwd() + "/", "")
-      .replaceAll("packages/core/dist/index", "@duraxis/core")}\n\`\`\`\n\n`;
+    body += `## ${symbol.name}\n\n${role}. [Declaration](../../${paths[0]}).\n\n\`\`\`ts\n${publicSignatures.join("\n")}\n\`\`\`\n\n`;
   }
   const path = `docs/reference/${name}-api.md`;
   if (!documents().some((record) => record.path === path))

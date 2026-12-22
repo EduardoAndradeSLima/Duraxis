@@ -4,7 +4,7 @@ import {
   indexedValue,
   type CollectionDefinition,
   type IndexScalar,
-} from "../../../catalog/collection-schema.js";
+} from "../../../catalog/collection-schema-model.js";
 import {
   compareIndexScalars,
   encodeCompositeKey,

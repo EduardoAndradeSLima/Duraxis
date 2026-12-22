@@ -2,42 +2,32 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Architecture overview
 
-Duraxis V1 is stable and generally available; the [stability contract](../reference/stability.md) defines supported public scope. S3 defaults to shared ownership, allowing ordinary hot reload and reopening after abrupt runtime termination without global ownership recovery. Concurrent shared writers remain experimental and use the same stable V1 storage representation. Configure `ownership: "exclusive"` explicitly for one owning runtime per encoded namespace, with concurrent requests and transactions. Destructive S3 GC is unavailable regardless of configuration. In exclusive mode, a crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+Duraxis separates the application API from the logical database model and from the physical representation and storage. This lets an application choose an integration and a documented physical composition while keeping document, query, index and transaction semantics in Core.
 
-Keep application APIs, engine decisions and physical storage in separate layers.
+## Four boundaries
 
-## Decision and implementation
-
-Applications enter through Core, ORM or NestJS. ORM maps metadata and Nest resolves context; both use the same Core transactions and native query infrastructure. The driver performs conditional object operations. CLI and migrations support the lifecycle without joining the application hot path.
-
-## Correctness, failure and cost
-
-Layer-specific ownership prevents an ORM query from bypassing snapshot or resource rules. Failure propagates through the owning operation and cleanup scopes. The framework trades server process administration for explicit storage and application lifecycle control.
-
-## Implementation evidence
-
-- [Source](../../packages/core/src/database/duraxis-database.ts)
-- [Tests](../../packages/core/src/__test__/duraxis-database.spec.ts)
-- [Application model](../product/design-philosophy.md)
-- [Operational controls](../operations/README.md)
-
-## Execution boundaries
+1. **Application integration:** TypeScript code enters through Core, ORM, or NestJS. ORM maps entities and repositories; NestJS wires application providers. These integrations run in the same Node.js process as the database.
+2. **Logical engine:** Core owns collections, documents, indexes, transactions and query execution. Joins and aggregates operate on the shared logical model and transaction context.
+3. **Physical engine and codec:** CPSE is the default physical engine. APSE is opt-in and exposes record and index policies. A codec controls persisted representation. Engine and codec are independent choices, and supported combinations validate persisted identity when opening a namespace. Selecting another codec does not convert existing data.
+4. **Storage driver:** Memory, Disk and S3 implement the storage contract beneath the physical engine. Each has distinct persistence, ownership, concurrency and recovery conditions; those constraints continue to apply to every engine and codec.
 
 ```mermaid
 flowchart TD
-  App[TypeScript application] --> Core[Core transactions and native queries]
-  App --> ORM[Typed ORM]
-  App --> Nest[NestJS services]
-  Nest --> ORM
-  ORM --> Core
-  CLI[CLI configuration and tooling] --> Migrations[Migration runner]
-  Migrations --> Core
-  Core --> Contract[Conditional object storage contract]
-  Contract --> Driver[Selected Memory Disk or S3 driver]
+  App[TypeScript application] --> Integration[Core, ORM or NestJS]
+  Integration --> Logical[Core logical engine and transactions]
+  Logical --> Physical[CPSE default or opt-in APSE]
+  Physical --> Codec[Built-in or custom codec]
+  Codec --> Driver[Memory, Disk, S3 or custom driver]
 ```
 
-The diagram represents execution and lifecycle dependencies, not separate database services. Each application installs the layers it uses and provisions the operating model required by its chosen driver.
+The diagram describes components within the application process, not a separate Duraxis server. The exact available and stable combinations are listed in the [compatibility matrix](../reference/compatibility.md); inspect runtime selection with `DuraxisDatabase.explainConfiguration()`.
+
+## Operational boundaries
+
+The embedded model couples database execution to application process capacity and lifecycle. Driver contracts define ownership, concurrency, resource bounds and recovery. S3's conditional object behavior and recovery procedures are documented in [S3 storage](../storage/amazon-s3.md) and [offline recovery](../operations/s3-offline-recovery.md). Distributed coordination details do not imply that unrestricted shared writers, failover or destructive garbage collection are supported.
+
+Continue with [package boundaries](package-boundaries.md), the [storage contract](storage-contract.md), [physical formats](physical-formats.md), or [APSE composition and operations](apse/README.md). The architecture index links to detailed implementation contracts and tests.

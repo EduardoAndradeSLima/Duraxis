@@ -3,7 +3,7 @@ import {
   type CollectionDefinition,
   type DocumentRecord,
   type FieldDefinition,
-} from "../catalog/collection-schema.js";
+} from "../catalog/collection-schema-model.js";
 import { jsonValuesEqual } from "../generation/generated-value.js";
 import type { EncryptedField, FieldEncryption } from "./field-encryption.js";
 import {
@@ -72,6 +72,8 @@ export function visibleDocument(
   return result;
 }
 
+const storedSchemas = new WeakMap<CollectionDefinition, CollectionDefinition>();
+
 // Untouched fields contain opaque envelopes. Only supplied values use the logical column type.
 export function storedSchema(
   schema: CollectionDefinition,
@@ -79,12 +81,16 @@ export function storedSchema(
 ): CollectionDefinition {
   const encrypted = encryptedFields(schema);
   if (!encrypted.length) return schema;
+  const cached = !input && storedSchemas.get(schema);
+  if (cached) return cached;
   const fields = { ...schema.fields };
   for (const [name, field] of encrypted) {
     if (input && Object.hasOwn(input, name) && input[name] !== undefined) continue;
     fields[name] = { type: "json", required: field.required };
   }
-  return { ...schema, fields };
+  const result = { ...schema, fields };
+  if (!input && Object.isFrozen(schema)) storedSchemas.set(schema, result);
+  return result;
 }
 
 // Each opening delimiter or comma can introduce one child. Allow 64 bytes

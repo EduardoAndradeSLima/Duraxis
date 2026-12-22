@@ -1,11 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { StorageKeyManager } from "../../security/storage-key-manager.js";
+import {
+  normalizePhysicalStorage,
+  type PublicStorageContext,
+} from "../../physical/public-boundary.js";
 import { evaluatePredicate } from "../executor/predicate.js";
 import type { LogicalQuery } from "../model/query.js";
 import { fieldRequirements } from "../planner/field-requirements.js";
 import type { RecordMaterializer } from "./record-materializer.js";
 import type { CollectionStatistics } from "../statistics/statistics.types.js";
 import type { QueryPredicate } from "../model/query.js";
-import { collectionSchemaSignature } from "../../catalog/collection-schema.js";
+import { collectionSchemaSignature } from "../../catalog/collection-schema-model.js";
 import {
   decryptField,
   encryptedFields,
@@ -30,10 +35,9 @@ import {
   type ResourceReservation,
 } from "../../resources/resource-manager.js";
 import { StorageError, type StorageDriver } from "@duraxis/storage";
-import type { Snapshot } from "../../commit/manifest.js";
+import type { Snapshot } from "../../commit/metadata-models.js";
 import {
   RECORD_PREFIX,
-  decodeDocument,
   indexFields,
   fieldDefinition,
   primaryType,
@@ -43,9 +47,9 @@ import {
   type CollectionDefinition,
   type DocumentRecord,
   type IndexScalar,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import type { PendingWrite } from "../../transactions/transaction.js";
-import { StorageKeyManager } from "../../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../../physical/contracts/physical-storage-context.js";
 import { PrimaryIndex } from "../../indexes/primary/primary-index.js";
 import { BPlusTreeNodeStore } from "../../indexes/bptree/bptree-node-store.js";
 import { BPlusTreeNodeCache } from "../../indexes/bptree/bptree-node-cache.js";
@@ -120,14 +124,13 @@ export interface QueryContextOptions {
 
 function cloneWrites(
   source: ReadonlyMap<string, PendingWrite> | undefined,
+  copy: (data: Uint8Array) => Uint8Array,
 ): Map<string, PendingWrite> {
   const result = new Map<string, PendingWrite>();
   for (const [key, write] of source ?? [])
     result.set(
       key,
-      write.type == "delete"
-        ? { type: "delete" }
-        : { type: "put", data: new Uint8Array(write.data) },
+      write.type == "delete" ? { type: "delete" } : { type: "put", data: copy(write.data) },
     );
   return result;
 }
@@ -192,6 +195,7 @@ export function queryDecryption(context: QueryContext, query: LogicalQuery) {
 }
 
 export class QueryContext {
+  private readonly keys: PhysicalStorageContext;
   private readBudget?: {
     readonly requests: number;
     readonly bytes: number;
@@ -280,12 +284,30 @@ export class QueryContext {
     return this.catalogValue;
   }
 
+  constructor(
+    storage: StorageDriver,
+    snapshot: Snapshot,
+    keys: StorageKeyManager,
+    options?: QueryContextOptions,
+  );
+
+  /** @internal */
+  constructor(
+    storage: StorageDriver,
+    snapshot: Snapshot,
+    keys: PublicStorageContext,
+    options?: QueryContextOptions,
+  );
+
   public constructor(
     storage: StorageDriver,
     snapshot: Snapshot,
-    private readonly keys: StorageKeyManager,
+    keys: PublicStorageContext,
     private readonly options: QueryContextOptions = {},
   ) {
+    keys = normalizePhysicalStorage(keys);
+
+    this.keys = keys;
     this.snapshotValue = snapshot;
 
     this.limits = options.limits ?? resourceLimits();
@@ -388,16 +410,18 @@ export class QueryContext {
     };
 
     this.recordStorage = queryStorage;
+
     this.nodeCache = new BPlusTreeNodeCache(
       new BPlusTreeNodeStore(queryStorage, keys),
       256,
       Math.min(4 * 1024 * 1024, this.limits.maxQueryWorkingBytes),
       this.resources,
+      keys.physical.indexes,
     );
 
     this.primary = new PrimaryIndex(queryStorage, keys, this.nodeCache);
     this.secondary = new SecondaryIndexManager(queryStorage, keys, this.nodeCache);
-    this.writes = cloneWrites(options.writes);
+    this.writes = cloneWrites(options.writes, (data) => this.keys.physical.records.copyBytes(data));
 
     for (const [name, definition] of options.catalog ?? snapshot.manifest.catalog)
       this.catalogValue.set(name, definition);
@@ -577,6 +601,18 @@ export class QueryContext {
     this.iterators--;
     this.iteratorReservations.pop()?.release();
     this.options.onIteratorEnd?.();
+  }
+
+  private recordDecodingContext(collection: string) {
+    return {
+      schema: this.schema(collection),
+      limits: {
+        logicalDocumentBytes: this.limits.maxDocumentBytes,
+        persistedBytes: this.limits.maxStorageReadBytes,
+        structuralBytes: this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
+        structuralDepth: this.limits.maxDocumentDepth,
+      },
+    };
   }
 
   private schema(collection: string): CollectionDefinition {
@@ -805,7 +841,7 @@ export class QueryContext {
         if (!parsed || parsed.collection !== collection)
           throw new Error("Invalid sampled collection entry");
 
-        const ref = new TextDecoder("utf-8", { fatal: true }).decode(entry.value);
+        const ref = this.keys.physical.references.decodeObjectReference(entry.value);
         const weight = Math.round(sample.entries.length / sample.probability);
 
         if (!Number.isSafeInteger(weight) || weight < 1)
@@ -834,7 +870,12 @@ export class QueryContext {
   private decodeVisible(collection: string, bytes: Uint8Array): DocumentRecord {
     return this.queryDocument(
       this.schema(collection),
-      decodeDocument(bytes, this.limits.maxDocumentBytes),
+      this.keys.physical.records.decode(
+        bytes,
+        this.limits.maxDocumentBytes,
+        this.recordDecodingContext(collection),
+        this.resources,
+      ),
     );
   }
 
@@ -844,15 +885,55 @@ export class QueryContext {
     available?: DocumentRecord,
     alias?: string,
   ): Promise<DocumentRecord> {
-    const schema = this.schema(collection);
-    const reference = this.keys.segmentedReference(ref);
+    const startBytes = this.metrics.physicalBytesRead,
+      startRequests = this.metrics.physicalStorageRequests,
+      startHits = this.metrics.directoryCacheHits;
+
+    const finish = (document: DocumentRecord, fields?: readonly string[]) => {
+      this.keys.physical.records.observeRead?.(collection, fields, {
+        requests: this.metrics.physicalStorageRequests - startRequests,
+        bytes: this.metrics.physicalBytesRead - startBytes,
+        decodedBytes: estimateBytes(
+          document,
+          this.limits.maxQueryWorkingBytes,
+          this.limits.maxDocumentDepth,
+        ),
+        cacheHits: this.metrics.directoryCacheHits - startHits,
+      });
+
+      return this.queryDocument(this.schema(collection), document);
+    };
+
+    const readPlan = await this.keys.physical.records.planRead(
+      ref,
+      this.limits.maxDocumentBytes,
+      this.limits.maxStorageReadBytes,
+      {
+        storage: this.recordStorage,
+        resources: this.resources,
+        signal: this.signal,
+        entity: collection,
+        schema: this.schema(collection),
+        limits: {
+          logicalDocumentBytes: this.limits.maxDocumentBytes,
+          persistedBytes: this.limits.maxStorageReadBytes,
+          structuralBytes: this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
+          structuralDepth: this.limits.maxDocumentDepth,
+        },
+      },
+    );
+
+    const reference = readPlan.projection;
 
     const full = () =>
       this.primary.readObject(ref, {
         document: true,
-        maxBytes: reference
-          ? Math.min(reference.recordBytes, this.limits.maxStorageReadBytes)
-          : this.limits.maxDocumentBytes,
+        entity: collection,
+        maxBytes: readPlan.maxBytes,
+        maxDocumentBytes: this.limits.maxDocumentBytes,
+        schema: this.schema(collection),
+        decoding: readPlan.decoding,
+        resources: this.resources,
       });
 
     if (this.materializer) {
@@ -874,11 +955,11 @@ export class QueryContext {
 
       if (missing && missing.length === 0 && usable) {
         this.metrics.indexOnlyExecutions++;
-        return usable;
+        return finish(usable, fields);
       }
 
       const before = this.metrics.projectedDocumentReads;
-      const result = await this.materializer.read(
+      const result = await this.materializer.readPhysical(
         ref,
         missing,
         this.recordStorage,
@@ -886,25 +967,28 @@ export class QueryContext {
         this,
         full,
         this.collectionStatistics?.get(collection),
+        readPlan,
       );
 
       if (usable && Object.keys(usable).length && this.metrics.projectedDocumentReads > before)
         this.metrics.combinedMaterializations++;
 
-      return this.queryDocument(schema, usable ? { ...result, ...usable } : result);
+      return finish(usable ? { ...result, ...usable } : result, fields);
     }
 
     this.metrics.fullDocumentReads++;
 
-    const result = this.queryDocument(
-      schema,
-      decodeDocument(await full(), this.limits.maxDocumentBytes),
+    const result = this.keys.physical.records.decode(
+      await full(),
+      this.limits.maxDocumentBytes,
+      readPlan.decoding,
+      this.resources,
     );
 
     this.metrics.fieldsDecoded += Object.keys(result).length;
     this.metrics.lastMaterializationReason = "complete read selected by execution plan";
 
-    return result;
+    return finish(result);
   }
 
   public async getDocument(

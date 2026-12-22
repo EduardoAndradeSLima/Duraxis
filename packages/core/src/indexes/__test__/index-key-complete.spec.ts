@@ -7,7 +7,7 @@ import {
   encodeSecondaryKey,
   prefixBounds,
 } from "../index-key.js";
-import type { IndexScalar } from "../../catalog/collection-schema.js";
+import type { IndexScalar } from "../../catalog/collection-schema-model.js";
 
 const hex = (value: Uint8Array) => Buffer.from(value).toString("hex");
 

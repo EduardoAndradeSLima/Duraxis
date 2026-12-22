@@ -16,7 +16,7 @@ import {
   fieldDefinition,
   indexFields,
   type CollectionDefinition,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import {
   EmptyResult,
   PrimaryMultiLookup,

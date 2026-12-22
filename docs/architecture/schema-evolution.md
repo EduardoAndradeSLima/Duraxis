@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Schema evolution
 
@@ -19,6 +19,6 @@ No callback replay or implicit partial commit occurs. Required backfills/type co
 ## Implementation evidence
 
 - [Source](../../packages/migrations/src/runner.ts)
-- [Tests](../../packages/core/src/__test__/schema-evolution.spec.ts)
+- [Tests](../../packages/core/src/__test__/schema/schema-evolution.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

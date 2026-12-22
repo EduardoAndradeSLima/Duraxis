@@ -1,12 +1,17 @@
+import type { StorageKeyManager } from "../security/storage-key-manager.js";
+import {
+  normalizePhysicalStorage,
+  type PublicStorageContext,
+} from "../physical/public-boundary.js";
+import { readCommitRecord } from "../commit/commit-record.js";
 import { TraversalBudget, type TraversalOptions } from "../resources/traversal-budget.js";
 import type { ResourceScope } from "../resources/resource-manager.js";
 import { OutcomeTable, assertTransactionId } from "./outcome-table.js";
 import type { StorageDriver } from "@duraxis/storage";
 
-import { decodeControlHead, decodeManifest, emptyManifest } from "../commit/manifest.js";
+import { emptyManifest } from "../commit/metadata-models.js";
 
-import { readCommitRecord } from "../commit/commit-record.js";
-import { StorageKeyManager } from "../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
 
 export type CommitStatus = "committed" | "not_committed" | "unknown";
 
@@ -22,12 +27,33 @@ export interface HistoryPage {
 }
 
 export class RecoveryManager {
+  private readonly keys: PhysicalStorageContext;
+
+  constructor(
+    storage: StorageDriver,
+    keys: StorageKeyManager,
+    resources?: ResourceScope | undefined,
+    sharedBudget?: TraversalBudget | undefined,
+  );
+
+  /** @internal */
+  constructor(
+    storage: StorageDriver,
+    keys: PublicStorageContext,
+    resources?: ResourceScope | undefined,
+    sharedBudget?: TraversalBudget | undefined,
+  );
+
   public constructor(
     private readonly storage: StorageDriver,
-    private readonly keys: StorageKeyManager,
+    keys: PublicStorageContext,
     private readonly resources?: ResourceScope,
     private readonly sharedBudget?: TraversalBudget,
-  ) {}
+  ) {
+    keys = normalizePhysicalStorage(keys);
+
+    this.keys = keys;
+  }
 
   public async getCommitStatus(
     transactionId: string,
@@ -48,7 +74,7 @@ export class RecoveryManager {
     const stored = await budget.storage.get(this.keys.manifestKey);
 
     if (stored) {
-      const head = decodeControlHead(stored.data, this.keys);
+      const head = this.keys.physical.metadata.decodeControlHead(stored.data);
       const table = new OutcomeTable(budget.storage, this.keys, budget.resources);
 
       try {
@@ -83,7 +109,9 @@ export class RecoveryManager {
 
     try {
       const stored = await budget.storage.get(this.keys.manifestKey);
-      const manifest = stored ? decodeManifest(stored.data, this.keys) : emptyManifest();
+      const manifest = stored
+        ? this.keys.physical.metadata.decodeManifest(stored.data)
+        : emptyManifest();
 
       let cursor = options.start === undefined ? manifest.commitHead : options.start;
 
@@ -121,7 +149,7 @@ export class RecoveryManager {
 
     if (!stored) return 0;
 
-    const manifest = decodeManifest(stored.data, this.keys);
+    const manifest = this.keys.physical.metadata.decodeManifest(stored.data);
 
     let cursor = manifest.commitHead ?? null;
     let count = 0;

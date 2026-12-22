@@ -14,9 +14,9 @@ import {
   collectionSchemaSignature,
   parseRecordKey,
   type CollectionDefinition,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import type { PendingWrite } from "../../transactions/transaction.js";
-import { encodeStatistics, decodeStatistics } from "../statistics/statistics-persistence.js";
+import type { MetadataStorageStrategy } from "../../physical/contracts/metadata-storage-strategy.js";
 import { ResourceExhaustedError } from "../../resources/resource-manager.js";
 import { estimateMaterialization } from "./materialization-estimate.js";
 
@@ -40,11 +40,19 @@ export class QueryPlanningService {
     }
   >();
 
+  private readonly metadata: () => Pick<
+    MetadataStorageStrategy,
+    "encodeStatistics" | "decodeStatistics"
+  >;
+
   public constructor(
     options: OptimizerOptions | undefined,
     resources: ResourceScope,
-    automatic?: "memory" | "disk" | "s3",
+    automatic: "memory" | "disk" | "s3" | undefined,
+    metadata: () => Pick<MetadataStorageStrategy, "encodeStatistics" | "decodeStatistics">,
   ) {
+    if (!metadata) throw new Error("Missing physical metadata storage context");
+    this.metadata = metadata;
     this.options = resolveOptimizerOptions(options, automatic);
     this.statistics = new StatisticsCatalog(resources, this.options.maxStatisticsBytes);
     this.materializer = new RecordMaterializer(this.options, resources);
@@ -75,7 +83,7 @@ export class QueryPlanningService {
     catalog: ReadonlyMap<string, CollectionDefinition>,
     generation: string,
   ): number {
-    const decoded = decodeStatistics(bytes, catalog);
+    const decoded = this.metadata().decodeStatistics(bytes, catalog);
     let restored = 0;
 
     for (const statistics of decoded) {
@@ -115,7 +123,7 @@ export class QueryPlanningService {
   }
 
   public serialize(): Uint8Array {
-    return encodeStatistics(
+    return this.metadata().encodeStatistics(
       this.statistics.values().map((s) => {
         const state = this.lifecycle.get(s.collection)!;
 

@@ -8,6 +8,10 @@ export interface MaterializationCost {
   readonly peakMemoryBytes: number;
   readonly totalCost: number;
   readonly monetaryCostUsd?: number;
+  readonly decodedBytes?: number;
+  readonly authenticatedBytes?: number;
+  readonly metadataBytes?: number;
+  readonly authenticationRanges?: number;
 }
 
 export function materializationCost(
@@ -17,11 +21,31 @@ export function materializationCost(
   profile: StorageCostProfile,
   objective: OptimizationObjective,
   cached = false,
+  details?: {
+    readonly decodedBytes?: number;
+    readonly authenticatedBytes?: number;
+    readonly metadataBytes?: number;
+    readonly authenticationRanges?: number;
+  },
 ): MaterializationCost {
+  if (
+    details &&
+    Object.values(details).some(
+      (value) => value !== undefined && (!Number.isFinite(value) || value < 0),
+    )
+  )
+    throw new RangeError("Invalid materialization work estimate");
+
   const storageRequests = cached ? 0 : requests;
   const physicalBytesRead = cached ? 0 : bytes + requests * (profile.readEnvelopeBytes ?? 0);
 
-  const cpuWork = bytes / 64;
+  const decodedBytes = details?.decodedBytes ?? bytes,
+    authenticatedBytes = details?.authenticatedBytes ?? 0,
+    metadataBytes = details?.metadataBytes ?? 0,
+    authenticationRanges = details?.authenticationRanges ?? 0;
+
+  const cpuWork =
+    decodedBytes / 64 + authenticatedBytes / 64 + metadataBytes / 32 + authenticationRanges * 2;
 
   const monetary =
     profile.requestPriceUsd !== undefined && profile.transferPricePerGbUsd !== undefined
@@ -34,7 +58,7 @@ export function materializationCost(
   const io = storageRequests * (profile.requestCost + profile.randomReadCost) + transfer;
   const cpu = cpuWork * profile.cpuUnitCost;
 
-  const peakMemoryBytes = bytes * 3;
+  const peakMemoryBytes = bytes + decodedBytes * 2 + metadataBytes * 4;
 
   const totalCost =
     objective === "monetary-cost"
@@ -50,6 +74,7 @@ export function materializationCost(
     cpuWork,
     peakMemoryBytes,
     totalCost,
+    ...(details ? { decodedBytes, authenticatedBytes, metadataBytes, authenticationRanges } : {}),
     ...(monetary !== undefined ? { monetaryCostUsd: monetary } : {}),
   });
 }
