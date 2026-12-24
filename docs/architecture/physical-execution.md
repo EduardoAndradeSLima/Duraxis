@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Physical execution
 
@@ -19,7 +19,7 @@ A limit cannot discard residual candidates or joined rows before a proven equiva
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/executor/query-executor.ts)
-- [Tests](../../packages/core/src/__test__/query-engine.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/query-engine.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

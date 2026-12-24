@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # Performance evidence
 
 # Make storage work visible

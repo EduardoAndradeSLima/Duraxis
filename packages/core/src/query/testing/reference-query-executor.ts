@@ -12,7 +12,7 @@ import {
   indexedValue,
   fieldDefinition,
   type DocumentRecord,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import { compareIndexScalars } from "../../indexes/index-key.js";
 import { evaluatePredicate } from "../executor/predicate.js";
 

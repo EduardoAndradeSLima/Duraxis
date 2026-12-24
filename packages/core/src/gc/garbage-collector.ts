@@ -1,3 +1,9 @@
+import type { StorageKeyManager } from "../security/storage-key-manager.js";
+import {
+  normalizePhysicalStorage,
+  type PublicStorageContext,
+} from "../physical/public-boundary.js";
+import { readCommitRecord } from "../commit/commit-record.js";
 import {
   TraversalBudget,
   isTraversalInterruption,
@@ -7,12 +13,11 @@ import { storageCoordination } from "./storage-coordination.js";
 import { ResourceScope, ResourceExhaustedError } from "../resources/resource-manager.js";
 import type { StorageDriver } from "@duraxis/storage";
 
-import { decodeManifest, emptyManifest, type Snapshot } from "../commit/manifest.js";
+import { emptyManifest, type Snapshot } from "../commit/metadata-models.js";
 
-import { StorageKeyManager } from "../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
 
 import { ManifestReachabilityScanner, type ReachabilityScanner } from "./reachability-scanner.js";
-import { readCommitRecord } from "../commit/commit-record.js";
 
 const DEFAULT_GRACE_PERIOD_MS = 24 * 60 * 60 * 1000;
 
@@ -41,13 +46,36 @@ export interface GarbageCollectionReport {
 }
 
 export class GarbageCollector {
+  private readonly keys: PhysicalStorageContext;
+
+  constructor(
+    storage: StorageDriver,
+    keys: StorageKeyManager,
+    activeSnapshots: () => readonly Snapshot[],
+    scanner?: ReachabilityScanner | undefined,
+    resourceParent?: ResourceScope,
+  );
+
+  /** @internal */
+  constructor(
+    storage: StorageDriver,
+    keys: PublicStorageContext,
+    activeSnapshots: () => readonly Snapshot[],
+    scanner?: ReachabilityScanner | undefined,
+    resourceParent?: ResourceScope,
+  );
+
   public constructor(
     private readonly storage: StorageDriver,
-    private readonly keys: StorageKeyManager,
+    keys: PublicStorageContext,
     private readonly activeSnapshots: () => readonly Snapshot[],
     private readonly scanner: ReachabilityScanner | undefined = undefined,
     private readonly resourceParent = new ResourceScope({ workingBytes: 64 * 1024 * 1024 }),
-  ) {}
+  ) {
+    keys = normalizePhysicalStorage(keys);
+
+    this.keys = keys;
+  }
 
   public async collect(options: GarbageCollectionOptions = {}): Promise<GarbageCollectionReport> {
     options = { ...options };
@@ -122,7 +150,9 @@ export class GarbageCollector {
       const current = await budget.storage.get(this.keys.manifestKey);
 
       const snapshot: Snapshot = {
-        manifest: current ? decodeManifest(current.data, this.keys) : emptyManifest(),
+        manifest: current
+          ? this.keys.physical.metadata.decodeManifest(current.data)
+          : emptyManifest(),
         storageVersion: current?.version ?? null,
       };
 
@@ -198,12 +228,17 @@ export class GarbageCollector {
         this.keys.objectPrefix,
         this.keys.indexNodePrefix,
         this.keys.commitPrefix,
+        ...(this.keys.physical.references.auxiliaryPrefixes ?? []),
       ])
         for await (const object of iterate(prefix, {
           pageSize: Math.min(batchSize, 1000),
           signal: budget.signal,
         })) {
-          if (prefix == this.keys.objectPrefix) scanned++;
+          if (
+            prefix == this.keys.objectPrefix ||
+            this.keys.physical.references.auxiliaryPrefixes?.includes(prefix)
+          )
+            scanned++;
           else if (prefix == this.keys.indexNodePrefix) nodesScanned++;
           else commitsScanned++;
 
@@ -213,10 +248,16 @@ export class GarbageCollector {
           if (options.signal?.aborted) throw options.signal.reason ?? new Error("GC cancelled");
 
           if (object.key.startsWith(this.keys.objectPrefix))
-            this.keys.validateObjectKey(object.key);
+            this.keys.physical.references.validateObjectKey(object.key);
           else if (object.key.startsWith(this.keys.indexNodePrefix))
-            this.keys.validateIndexNodeKey(object.key);
-          else this.keys.validateCommitKey(object.key);
+            this.keys.physical.references.validateIndexNodeKey(object.key);
+          else if (
+            this.keys.physical.references.auxiliaryPrefixes?.some((prefix) =>
+              object.key.startsWith(prefix),
+            )
+          )
+            this.keys.physical.references.validateAuxiliary!(object.key);
+          else this.keys.physical.references.validateCommitKey(object.key);
 
           if (!Number.isSafeInteger(object.createdAt))
             throw new Error(`Invalid object timestamp: ${object.key}`);

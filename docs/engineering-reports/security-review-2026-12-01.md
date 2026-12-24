@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Document security, resources and schema consistency review
 
@@ -130,16 +130,16 @@ node --expose-gc benchmarks/document-validation.mjs
 - [docs/distributed-concurrency.md](../transactions/distributed-specification.md)
 - [docs/document-validation.md](../orm/document-validation-specification.md)
 - [docs/security-review-2026-12-01.md](security-review-2026-12-01.md)
-- [packages/cli/src/**test**/cli.spec.ts](../../packages/cli/src/__test__/cli.spec.ts)
-- [packages/cli/src/**test**/setup.spec.ts](../../packages/cli/src/__test__/setup.spec.ts)
-- [packages/core/src/**test**/configuration.spec.ts](../../packages/core/src/__test__/configuration.spec.ts)
-- [packages/core/src/**test**/document-safety.spec.ts](../../packages/core/src/__test__/document-safety.spec.ts)
-- [packages/core/src/**test**/document-writes.spec.ts](../../packages/core/src/__test__/document-writes.spec.ts)
-- [packages/core/src/**test**/json-constraints.spec.ts](../../packages/core/src/__test__/json-constraints.spec.ts)
-- [packages/core/src/**test**/schema-concurrency.spec.ts](../../packages/core/src/__test__/schema-concurrency.spec.ts)
-- [packages/core/src/catalog/collection-schema.ts](../../packages/core/src/catalog/collection-schema.ts)
+- [packages/cli/src/**test**/cli.spec.ts](../../packages/cli/src/__test__/commands/cli.spec.ts)
+- [packages/cli/src/**test**/setup.spec.ts](../../packages/cli/src/__test__/setup/setup.spec.ts)
+- [packages/core/src/**test**/configuration.spec.ts](../../packages/core/src/__test__/schema/configuration.spec.ts)
+- [packages/core/src/**test**/document-safety.spec.ts](../../packages/core/src/__test__/resources/document-safety.spec.ts)
+- [packages/core/src/**test**/document-writes.spec.ts](../../packages/core/src/__test__/resources/document-writes.spec.ts)
+- [packages/core/src/**test**/json-constraints.spec.ts](../../packages/core/src/__test__/schema/json-constraints.spec.ts)
+- [packages/core/src/**test**/schema-concurrency.spec.ts](../../packages/core/src/__test__/schema/schema-concurrency.spec.ts)
+- [packages/core/src/catalog/collection-schema-model.ts](../../packages/core/src/catalog/collection-schema-model.ts)
 - [packages/core/src/commit/commit-coordinator.ts](../../packages/core/src/commit/commit-coordinator.ts)
-- [packages/core/src/commit/manifest.ts](../../packages/core/src/commit/manifest.ts)
+- [packages/core/src/physical/codecs/json/metadata/manifest-format.ts](../../packages/core/src/physical/codecs/json/metadata/manifest-format.ts)
 - [packages/core/src/database/duraxis-database.ts](../../packages/core/src/database/duraxis-database.ts)
 - [packages/core/src/generation/generated-value.ts](../../packages/core/src/generation/generated-value.ts)
 - [packages/core/src/generation/primary-key.ts](../../packages/core/src/generation/primary-key.ts)
@@ -165,7 +165,7 @@ node --expose-gc benchmarks/document-validation.mjs
 - [packages/orm/src/repository/repository.ts](../../packages/orm/src/repository/repository.ts)
 - [packages/orm/src/schema/schema-exporter.ts](../../packages/orm/src/schema/schema-exporter.ts)
 - [packages/storage-disk/src/**test**/pessimistic.spec.ts](../../packages/storage-disk/src/__test__/pessimistic.spec.ts)
-- [packages/storage-s3/src/**test**/database-scenarios.ts](../../packages/storage-s3/src/__test__/database-scenarios.ts)
-- [packages/storage-s3/src/**test**/pessimistic-process.spec.ts](../../packages/storage-s3/src/__test__/pessimistic-process.spec.ts)
-- [packages/storage-s3/src/**test**/pessimistic.spec.ts](../../packages/storage-s3/src/__test__/pessimistic.spec.ts)
-- [packages/storage-s3/src/**test**/s3-concurrency.spec.ts](../../packages/storage-s3/src/__test__/s3-concurrency.spec.ts)
+- [packages/storage-s3/src/**test**/database-scenarios.ts](../../packages/storage-s3/src/__test__/conformance/database-scenarios.ts)
+- [packages/storage-s3/src/**test**/pessimistic-process.spec.ts](../../packages/storage-s3/src/__test__/ownership/process/pessimistic-process.spec.ts)
+- [packages/storage-s3/src/**test**/pessimistic.spec.ts](../../packages/storage-s3/src/__test__/driver/pessimistic.spec.ts)
+- [packages/storage-s3/src/**test**/s3-concurrency.spec.ts](../../packages/storage-s3/src/__test__/ownership/concurrency/s3-concurrency.spec.ts)

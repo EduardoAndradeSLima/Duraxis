@@ -23,6 +23,34 @@ function fixture(limit: number) {
 }
 const encode = (value: string) => new TextEncoder().encode(value);
 describe("B+tree batch resource admission", () => {
+  it("coalesces concurrent unsignalled reads for one immutable page", async () => {
+    let reads = 0,
+      release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const node = { type: "leaf" as const, keys: ["01"], values: ["AQ=="] };
+    const source = {
+      async read() {
+        reads++;
+        await gate;
+        return node;
+      },
+      async write() {
+        return "unused";
+      },
+    };
+    const cache = new BPlusTreeNodeCache(source);
+
+    const first = cache.read("page"),
+      second = cache.read("page");
+
+    await Promise.resolve();
+    expect(reads).toBe(1);
+    release();
+    expect(await first).toBe(node);
+    expect(await second).toBe(node);
+    cache.dispose();
+  });
+
   it("rejects retained intermediate nodes before publication and releases reservations", async () => {
     const { storage, resources, nodes, tree } = fixture(1000);
     await expect(

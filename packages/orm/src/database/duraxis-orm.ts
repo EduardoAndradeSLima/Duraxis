@@ -1,4 +1,8 @@
-import type { LockOptions, TransactionConcurrency } from "@duraxis/core";
+import type {
+  EffectivePhysicalConfiguration,
+  LockOptions,
+  TransactionConcurrency,
+} from "@duraxis/core";
 import { UniqueIndexViolationError } from "@duraxis/core";
 import {
   OrmClosedError,
@@ -108,6 +112,11 @@ export class DuraxisORM {
 
   public resolveCommitOutcome(transactionId: string) {
     return this.options.database.resolveCommitOutcome(transactionId);
+  }
+
+  /** Returns the same redacted effective configuration report as the Core database. */
+  public explainConfiguration(): EffectivePhysicalConfiguration {
+    return this.options.database.explainConfiguration();
   }
 
   public close(): Promise<void> {

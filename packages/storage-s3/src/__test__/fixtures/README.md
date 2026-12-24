@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # Stable 1.0.0 namespace fixture
 
 `stable-1.0.0.json` contains the exact physical objects produced by the repository's tagged

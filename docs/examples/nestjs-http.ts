@@ -33,6 +33,11 @@ try {
   assert.equal((await send("DELETE", "/users/u1")).status, 200);
   assert.equal((await send("GET", "/users/u1")).status, 404);
   assert.equal((await send("POST", "/users", { id: "u2", email: "invalid" })).status, 400);
+  assert.equal(
+    (await send("POST", "/users/rollback-check", { id: "u3", email: "three@example.com" })).status,
+    500,
+  );
+  assert.equal((await send("GET", "/users/u3")).status, 404);
   console.log("NestJS HTTP example passed");
 } finally {
   await app.close();

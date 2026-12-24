@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Standalone ORM
 
@@ -38,6 +38,8 @@ The transaction callback obtains a transaction-bound Comment repository, inserts
 `orm.close()` closes the owned database and factory-created driver. Expected output: `Standalone ORM example passed`. Try the [Workspace application](../examples/workspace.ts) for relationships.
 
 ## Complete runnable example
+
+<!-- docs-example: standalone -->
 
 ```ts
 import assert from "node:assert/strict";

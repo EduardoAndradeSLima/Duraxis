@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Late materialization
 
@@ -19,6 +19,6 @@ Only proven covered predicates move earlier; OR/NOT are retained conservatively.
 ## Implementation evidence
 
 - [Source](../../packages/core/src/query/executor/operators/index-only.ts)
-- [Tests](../../packages/core/src/__test__/aggregate.spec.ts)
+- [Tests](../../packages/core/src/__test__/query/aggregate.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

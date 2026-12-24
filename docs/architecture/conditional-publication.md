@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Conditional publication
 
@@ -19,6 +19,6 @@ Storage conditions must be real atomic comparisons, not read-then-write emulatio
 ## Implementation evidence
 
 - [Source](../../packages/core/src/commit/publish-control-head.ts)
-- [Tests](../../packages/core/src/__test__/core-preparation.spec.ts)
+- [Tests](../../packages/core/src/__test__/persistence/core-preparation.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

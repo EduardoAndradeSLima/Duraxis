@@ -1,15 +1,8 @@
 import { brandingHeader } from "./branding.mjs";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  existsSync,
-  mkdtempSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { documents, loadCatalog, validateDocumentFiles } from "./metadata.mjs";
@@ -22,6 +15,7 @@ import {
   validateRedirects,
 } from "./validate.mjs";
 import { deriveEvidence } from "./evidence.mjs";
+import { embeddedExamples, getExampleCatalog } from "./example-sources.mjs";
 const schema = JSON.parse(readFileSync("website-context/metadata.schema.json", "utf8"));
 const record = {
   path: "docs/topic.md",
@@ -102,6 +96,25 @@ test("performance claims derive from raw measurements and retain regressions", (
   assert.equal(covered.measured.documentGets, 0);
   assert.equal(covered.baseline.logicalGets, 10664);
   assert.equal(covered.measured.logicalGets, 486);
+});
+test("complete rendered examples have canonical runnable sources and snippets are classified", () => {
+  const catalog = getExampleCatalog();
+  for (const item of catalog)
+    assert.ok(["runnable", "compile-only", "cli-smoke", "excerpt"].includes(item.kind));
+  assert.ok(catalog.some((item) => item.kind === "excerpt"));
+  for (const { id, document, source } of embeddedExamples) {
+    const text = readFileSync(document, "utf8");
+    const blocks = [
+      ...text.matchAll(
+        new RegExp(
+          `<!-- docs-example: ${id} -->\\s*\\n\\x60\\x60\\x60(?:ts|typescript)\\s*\\n([\\s\\S]*?)^\\x60\\x60\\x60`,
+          "gm",
+        ),
+      ),
+    ];
+    assert.equal(blocks.length, 1, `${document}: expected one ${id} block`);
+    assert.equal(blocks[0][1], readFileSync(source, "utf8"), `${document}: source drift`);
+  }
 });
 
 test("learning dependencies and classification are validated", () => {
@@ -275,41 +288,22 @@ test("generated Markdown retains its heading and documentation branding", () => 
       records.some((record) => record.path === path),
       `Unregistered generated file ${path}`,
     );
-    assert.match(
-      readFileSync(path, "utf8"),
-      path.startsWith("docs/")
-        ? new RegExp(`^${brandingHeader(path).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}# `)
-        : /^# /,
+    assert.ok(
+      readFileSync(path, "utf8").startsWith(`${brandingHeader(path)}# `),
       `Generated Markdown must begin with its branding and heading: ${path}`,
     );
   }
 });
 
 test("documentation uses the official branding header", () => {
-  function markdownFiles(dir) {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-      const path = `${dir}/${entry.name}`;
-      return entry.isDirectory() ? markdownFiles(path) : path.endsWith(".md") ? [path] : [];
-    });
-  }
-  const packageReadmes = readdirSync("packages", { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => `packages/${entry.name}/README.md`)
-    .filter((path) => existsSync(path));
-  for (const path of [
-    "README.md",
-    "CONTRIBUTING.md",
-    "CODE_OF_CONDUCT.md",
-    "SECURITY.md",
-    "SUPPORT.md",
-    "GOVERNANCE.md",
-    ...packageReadmes,
-    ...markdownFiles("docs"),
-  ]) {
+  const paths = execFileSync("git", ["ls-files", "-z", "--", "*.md"])
+    .toString()
+    .split("\0")
+    .filter((path) => path && !path.startsWith(".changeset/") && !path.startsWith(".github/"));
+  for (const path of paths) {
     const text = readFileSync(path, "utf8");
     const header = brandingHeader(path);
-    const heading = path === "README.md" ? "### " : "# ";
-    assert.ok(text.startsWith(header + heading), `Missing branding or heading: ${path}`);
+    assert.ok(text.startsWith(header), `Missing branding header: ${path}`);
   }
 });
 

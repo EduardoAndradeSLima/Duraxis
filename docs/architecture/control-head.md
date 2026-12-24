@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Control Head
 
@@ -18,7 +18,7 @@ Every publisher preserves current control roots and validates the final expected
 
 ## Implementation evidence
 
-- [Source](../../packages/core/src/commit/manifest.ts)
-- [Tests](../../packages/core/src/__test__/control-head.spec.ts)
+- [Source](../../packages/core/src/physical/codecs/json/metadata/manifest-format.ts)
+- [Tests](../../packages/core/src/__test__/transactions/control-head.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

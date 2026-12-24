@@ -101,9 +101,9 @@ jobs:
       - run: |
           node scripts/ci/install-gitleaks.mjs
           node scripts/ci/scan-history.mjs --full
-          node scripts/scan-secrets.mjs "$RUNNER_TEMP/gitleaks"
+          node scripts/security/scan-secrets.mjs "$RUNNER_TEMP/gitleaks"
           pnpm audit --audit-level high
-          node scripts/check-release-security.mjs
+          node scripts/security/check-release-security.mjs
       - run: pnpm build
       - run: pnpm pack:check:built
       - env:

@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # S3 offline recovery and namespace reconstruction
 
@@ -75,7 +75,7 @@ Windows Node.js processes, 4 KiB JSON fields, one indexed transaction, and a fak
 transport with a 1 ms JavaScript timer per GET. It measures complete physical and Core verification,
 including the second inventory. It is one sample per case; timer scheduling, GC and other host work
 affect the result. It does not qualify cloud latency or production capacity. Run
-`node scripts/benchmark-offline-recovery.mjs` after building to reproduce it.
+`node benchmarks/qualification/offline-recovery.mjs` after building to reproduce it.
 
 | Rows | Physical objects | Workers | Elapsed ms | Storage requests | Peak RSS bytes | Maximum in-flight GETs |
 | ---- | ---------------- | ------- | ---------- | ---------------- | -------------- | ---------------------- |
@@ -175,7 +175,7 @@ outcome evidence is copied. The procedure currently copies all live logical obje
 obsolete immutable objects, and therefore does not guarantee reduced storage size. There is no
 qualified reachable-set compactor. S3-managed old versions may amplify costs further.
 
-Tests in `packages/storage-s3/src/__test__/runtime-ownership.spec.ts` verify reconstruction and
+Tests in `packages/storage-s3/src/__test__/ownership/runtime-ownership.spec.ts` verify reconstruction and
 source mutation refusal; `pessimistic-process.spec.ts` verifies a real child-process crash using
 SDK HTTP and retained committed evidence. `ownership-process.spec.ts` exercises a killed NestJS
 runtime, CLI in-place recovery, preserved migrations/outcomes/sequences, and cooperative restarts.

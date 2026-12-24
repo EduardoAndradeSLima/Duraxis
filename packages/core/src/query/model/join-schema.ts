@@ -12,7 +12,7 @@ import {
   isValidSchemaName,
   type CollectionDefinition,
   type FieldDefinition,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import type { LogicalQuery, QueryPredicate } from "./query.js";
 import type { PhysicalJoin } from "../planner/physical-plan.js";
 

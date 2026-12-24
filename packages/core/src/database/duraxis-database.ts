@@ -1,3 +1,5 @@
+import { createPhysicalStorage } from "../physical/composition/physical-storage-factory.js";
+import { materializationCost } from "../query/planner/materialization-cost.js";
 import type { AggregateQuery, RelationalRow } from "../query/model/relational.js";
 import { captureCursorKeyring } from "../query/model/cursor.js";
 import type { HistoryPageOptions, HistoryPage } from "../recovery/recovery-manager.js";
@@ -5,6 +7,7 @@ import { publishControlHead } from "../commit/publish-control-head.js";
 import { TraversalBudget, type TraversalOptions } from "../resources/traversal-budget.js";
 import { OutcomeTable } from "../recovery/outcome-table.js";
 import { cloneDefaultValue, captureDocumentInput } from "../generation/generated-value.js";
+import { isDeepStrictEqual } from "node:util";
 import { BPlusTreeNodeCache } from "../indexes/bptree/bptree-node-cache.js";
 import { explainMutationPlan } from "../mutations/mutation-explain.js";
 import { createMutationMetrics, type MutationMetrics } from "../mutations/mutation-metrics.js";
@@ -19,8 +22,13 @@ import {
   type LockOptions,
   TransactionOwnership,
 } from "../concurrency/record-lock-manager.js";
-import { encodeControlHead, decodeControlHead } from "../commit/manifest.js";
-import { PrimaryKeyCodec, type PrimaryKeyValue } from "../generation/primary-key.js";
+
+import {
+  PrimaryKeyCodec,
+  primaryIdentity,
+  decodePrimaryIdentity,
+  type PrimaryKeyValue,
+} from "../generation/primary-key.js";
 import type { CursorKeyring } from "../query/model/cursor.js";
 import { storageCoordination } from "../gc/storage-coordination.js";
 import { OperationOwner } from "../resources/operation-owner.js";
@@ -35,17 +43,15 @@ import {
   type ResourceScope,
 } from "../resources/resource-manager.js";
 import { StorageError, type StorageDriver } from "@duraxis/storage";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID, createHash } from "node:crypto";
 import type { QueryPredicate } from "../query/model/query.js";
 
 import {
-  decodeManifest,
   emptyManifest,
-  encodeManifest,
   type Manifest,
+  type PhysicalMigrationProgress,
   type Snapshot,
-} from "../commit/manifest.js";
-import { encodeCommitRecord } from "../commit/commit-record.js";
+} from "../commit/metadata-models.js";
 
 import { CommitCoordinator } from "../commit/commit-coordinator.js";
 import {
@@ -53,8 +59,20 @@ import {
   TransactionState,
   TRANSACTION_COMMIT_STORAGE,
   SCHEMA_TRANSFORMATION,
+  PHYSICAL_IMPORT,
+  PHYSICAL_IMPORT_SEQUENCES,
+  PHYSICAL_REORGANIZATION,
+  PHYSICAL_RECORD_POLICY,
+  PHYSICAL_MAINTENANCE,
 } from "../transactions/transaction.js";
-import { StorageKeyManager } from "../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
+import { builtInStorageDriverName } from "@duraxis/storage/internal/driver-provenance";
+import { physicalCodecProvenance } from "../physical/composition/physical-storage-factory.js";
+import type { AdaptivePhysicalMaintenanceOptions } from "../physical/physical-storage-options.js";
+import {
+  describePhysicalConfiguration,
+  type EffectivePhysicalConfiguration,
+} from "../physical/configuration-model.js";
 import { RecoveryManager } from "../recovery/recovery-manager.js";
 import type { SnapshotReader } from "../snapshots/snapshot-reader.js";
 
@@ -67,6 +85,8 @@ import {
 import { ManifestReachabilityScanner } from "../gc/reachability-scanner.js";
 import { PrimaryIndex } from "../indexes/primary/primary-index.js";
 import { BPlusTreeNodeStore } from "../indexes/bptree/bptree-node-store.js";
+import { BPlusTree } from "../indexes/bptree/bptree.js";
+import { BPlusTreeValidator } from "../indexes/bptree/bptree-validator.js";
 import { IndexConsistencyChecker } from "../indexes/index-consistency-checker.js";
 import { QueryContext } from "../query/context/query-context.js";
 
@@ -91,6 +111,8 @@ import { CommitOutcomeUnknownError } from "../errors/commit-outcome-unknown.erro
 
 import {
   normalizeCollection,
+  collectionSchemaSignature,
+  parseRecordKey,
   recordKey,
   primaryColumn,
   primaryType,
@@ -98,10 +120,12 @@ import {
   type SecondaryIndexDefinition,
   type DocumentRecord,
   type IndexScalar,
-} from "../catalog/collection-schema.js";
+} from "../catalog/collection-schema-model.js";
 import { MutationOptions } from "../mutations/mutation.types.js";
 
 export interface DuraxisDatabaseOptions {
+  readonly physicalStorage?: import("../physical/physical-storage-options.js").PhysicalStorageOptions;
+  readonly physicalCodec?: import("../physical/composition/physical-codec-selection.js").PhysicalCodecSelection;
   /** Explicitly admits segmented records; existing JSON records remain readable. */
   readonly recordFormat?: "json" | "segmented";
   readonly optimizer?: OptimizerOptions;
@@ -123,6 +147,8 @@ export interface CollectionRow {
 }
 
 export interface DuraxisMetrics {
+  readonly physical?: Readonly<Record<string, unknown>>;
+  readonly physicalMaintenance?: Readonly<Record<string, unknown>>;
   readonly statisticsRefreshes: number;
   readonly statisticsRefreshFailures: number;
   readonly statisticsMaintenanceMs: number;
@@ -139,6 +165,64 @@ export interface DuraxisMetrics {
   readonly garbageCollectionDurationMs: number;
   readonly resources: ReturnType<ResourceScope["metrics"]>;
   readonly storage?: ReturnType<NonNullable<StorageDriver["getMetrics"]>>;
+}
+
+interface ResolvedPhysicalMaintenanceOptions {
+  readonly mode: "automatic";
+  readonly minimumSamples: number;
+  readonly minIntervalMs: number;
+  readonly maxBatchRecords: number;
+  readonly maxBatchEntries: number;
+  readonly maxBatchBytes: number;
+  readonly maxWorkingBytes: number;
+  readonly horizonOperations: number;
+  readonly expectedRecordReadsPerRecord: number;
+  readonly horizonMonths: number;
+}
+
+function resolvePhysicalMaintenanceOptions(
+  input: AdaptivePhysicalMaintenanceOptions | undefined,
+): ResolvedPhysicalMaintenanceOptions | undefined {
+  if (input === undefined || input.mode === "manual") return undefined;
+  if (input.mode !== "automatic") throw new TypeError("Invalid APSE maintenance mode");
+  const value = {
+    mode: "automatic" as const,
+    minimumSamples: input.minimumSamples ?? 128,
+    minIntervalMs: input.minIntervalMs ?? 60_000,
+    maxBatchRecords: input.maxBatchRecords ?? 32,
+    maxBatchEntries: input.maxBatchEntries ?? 10_000,
+    maxBatchBytes: input.maxBatchBytes ?? 4 * 1024 * 1024,
+    maxWorkingBytes: input.maxWorkingBytes ?? 16 * 1024 * 1024,
+    horizonOperations: input.horizonOperations ?? 100_000,
+    expectedRecordReadsPerRecord: input.expectedRecordReadsPerRecord ?? 0,
+    horizonMonths: input.horizonMonths ?? 1,
+  };
+  if (
+    !Number.isSafeInteger(value.minimumSamples) ||
+    value.minimumSamples < 32 ||
+    value.minimumSamples > 4096 ||
+    !Number.isSafeInteger(value.minIntervalMs) ||
+    value.minIntervalMs < 1 ||
+    !Number.isSafeInteger(value.maxBatchRecords) ||
+    value.maxBatchRecords < 1 ||
+    value.maxBatchRecords > 10_000 ||
+    !Number.isSafeInteger(value.maxBatchEntries) ||
+    value.maxBatchEntries < 1 ||
+    value.maxBatchEntries > 100_000 ||
+    !Number.isSafeInteger(value.maxBatchBytes) ||
+    value.maxBatchBytes < 1 ||
+    value.maxBatchBytes > 64 * 1024 * 1024 ||
+    !Number.isSafeInteger(value.maxWorkingBytes) ||
+    value.maxWorkingBytes < value.maxBatchBytes * 4 ||
+    !Number.isSafeInteger(value.horizonOperations) ||
+    value.horizonOperations < 32 ||
+    !Number.isSafeInteger(value.expectedRecordReadsPerRecord) ||
+    value.expectedRecordReadsPerRecord < 0 ||
+    !Number.isFinite(value.horizonMonths) ||
+    value.horizonMonths < 0
+  )
+    throw new RangeError("Invalid automatic APSE maintenance budgets or horizon");
+  return Object.freeze(value);
 }
 
 function immutableCollection(definition: CollectionDefinition): CollectionDefinition {
@@ -195,6 +279,28 @@ export class DuraxisDatabase {
   private readonly statisticsAttempts = new Map<string, number>();
   private readonly maintenanceCancellation = new AbortController();
   private maintenanceTask?: Promise<void>;
+  private physicalMaintenanceActive?: AbortController;
+  private physicalMaintenancePaused = false;
+  private physicalMaintenanceQueue = new Set<string>();
+  private physicalMaintenanceTimer?: ReturnType<typeof setTimeout>;
+  private physicalMaintenanceLastBatchAt = 0;
+  private readonly physicalMaintenanceAttempts = new Map<string, number>();
+  private readonly physicalMaintenanceState: {
+    state: "disabled" | "idle" | "queued" | "running" | "paused";
+    activeTask: string | null;
+    completedBatches: number;
+    lastBatchAt: number | null;
+    lastDecision: unknown;
+    lastFailure: string | null;
+  } = {
+    state: "disabled",
+    activeTask: null,
+    completedBatches: 0,
+    lastBatchAt: null,
+    lastDecision: null,
+    lastFailure: null,
+  };
+  private readonly automaticPhysicalMaintenance?: ResolvedPhysicalMaintenanceOptions;
   private pendingStatisticsPersistence = false;
   private statisticsPersistenceRetryAt = 0;
   private readonly maintenanceReservation;
@@ -206,7 +312,7 @@ export class DuraxisDatabase {
   private readonly cursorEncryption: CursorKeyring;
   private readonly accessScope?: DuraxisDatabaseOptions["accessScope"];
   private readonly storage: StorageDriver;
-  private readonly keys: StorageKeyManager;
+  private readonly keys: PhysicalStorageContext;
   private readonly planner = new RuleBasedPlanner();
   private readonly queryPlanning: QueryPlanningService;
   private readonly planCompiler = new PlanCompiler();
@@ -258,11 +364,18 @@ export class DuraxisDatabase {
     });
 
     this.resourceLimits = resourceLimits(options.resources);
+    this.automaticPhysicalMaintenance = resolvePhysicalMaintenanceOptions(
+      options.physicalStorage?.strategy === "adaptive"
+        ? options.physicalStorage.maintenance
+        : undefined,
+    );
+    if (this.automaticPhysicalMaintenance) this.physicalMaintenanceState.state = "idle";
     this.resources = databaseScope(this.resourceLimits);
     this.queryPlanning = new QueryPlanningService(
       options.optimizer,
       this.resources,
       options.storage.capabilities?.costProfile,
+      () => this.keys.physical.metadata,
     );
     this.maintenanceReservation = this.resources.reserve({
       workingBytes: this.queryPlanning.options.statistics.autoAnalyze ? 65536 : 0,
@@ -286,7 +399,7 @@ export class DuraxisDatabase {
     );
 
     this.storage = options.storage;
-    this.keys = new StorageKeyManager(options.namespace);
+    this.keys = createPhysicalStorage(options, this.resources);
 
     if (this.storage.capabilities?.singleRuntime) {
       const coordination = storageCoordination(this.storage);
@@ -298,6 +411,41 @@ export class DuraxisDatabase {
 
   public get namespace(): string {
     return this.keys.namespace;
+  }
+
+  /** Reports resolved physical choices and maturity without storage addresses or credentials. */
+  public explainConfiguration(): EffectivePhysicalConfiguration {
+    const requested = this.options.optimizer?.storageProfile,
+      storageProfileName =
+        typeof requested === "object"
+          ? "custom"
+          : requested === undefined || requested === "auto"
+            ? (this.storage.capabilities?.costProfile ?? "disk")
+            : requested;
+    return describePhysicalConfiguration(
+      this.keys.physical.codec,
+      this.storage,
+      this.options.physicalStorage,
+      {
+        codecProvenance: physicalCodecProvenance(this.keys),
+        driverProvenance: builtInStorageDriverName(this.storage) ?? "custom",
+        codecSource:
+          this.options.physicalCodec !== undefined
+            ? "The physical codec was explicitly selected."
+            : this.options.recordFormat !== undefined
+              ? `The CPSE compatibility option recordFormat=${this.options.recordFormat} selected the codec.`
+              : `The ${this.options.physicalStorage?.strategy === "adaptive" ? "APSE Binary" : "CPSE JSON"} codec default is active.`,
+      },
+      {
+        profile: this.queryPlanning.options.profile,
+        strategy: this.queryPlanning.options.strategy,
+        objective: this.queryPlanning.options.objective,
+        storageProfileName,
+        storageProfileFallback:
+          (requested === undefined || requested === "auto") &&
+          this.storage.capabilities?.costProfile === undefined,
+      },
+    );
   }
 
   public static forTenant(
@@ -355,12 +503,13 @@ export class DuraxisDatabase {
     initialSnapshot?: Snapshot,
     ownership?: TransactionOwnership,
     transactionOptions: LockOptions = {},
+    administrative = false,
   ): Promise<T> {
     this.assertAccess();
 
     if (!ownership) this.metrics.transactionsStarted++;
 
-    const snapshot = await this.acquireSnapshot("transaction", initialSnapshot);
+    const snapshot = await this.acquireSnapshot("transaction", initialSnapshot, administrative);
     const owner = this.owners.get(snapshot)!;
 
     const cancel = () => owner.cancel(transactionOptions.signal?.reason);
@@ -398,7 +547,9 @@ export class DuraxisDatabase {
         },
         {
           queryPlanning: this.queryPlanning,
-          requestStatistics: (collection) => this.requestStatistics(collection),
+          requestStatistics: (collection) => {
+            if (!tx?.isPhysicalMaintenanceCommit) this.requestStatistics(collection);
+          },
           observeConcurrency: concurrency.record,
           observeMutation: (metric, amount) => {
             this.metrics.mutations[metric] += amount;
@@ -489,19 +640,21 @@ export class DuraxisDatabase {
 
       const started = performance.now();
       const commitStorage = tx[TRANSACTION_COMMIT_STORAGE]();
+
       const nodes = new BPlusTreeNodeCache(
         new BPlusTreeNodeStore(commitStorage, this.keys),
         256,
         Math.min(4 * 1024 * 1024, tx.limits.maxTransactionWorkingBytes),
         tx.resources,
+        this.keys.physical.indexes,
       );
+
       try {
         const committed = await new CommitCoordinator(
           commitStorage,
           this.keys,
           this.storage,
           nodes,
-          this.options.recordFormat,
         ).commit(tx);
 
         if (committed)
@@ -511,6 +664,16 @@ export class DuraxisDatabase {
             committed.writes,
             committed.changedCollections,
           );
+        if (committed && !tx.isPhysicalMaintenanceCommit)
+          for (const observation of tx.committedPhysicalWriteObservations())
+            this.keys.physical.records.observeWrite?.(
+              observation.collection,
+              observation.bytes,
+              observation.codecMs,
+            );
+        if (committed && !tx.isPhysicalMaintenanceCommit)
+          for (const collection of committed.changedCollections)
+            this.requestPhysicalMaintenance(collection);
       } finally {
         nodes.dispose();
         this.metrics.commitDurationMs += performance.now() - started;
@@ -575,6 +738,7 @@ export class DuraxisDatabase {
     options: LockOptions,
   ): Promise<T> {
     this.assertAccess();
+
     if (this.closed || this.maintenance) throw new Error("Database is not accepting transactions");
 
     const shared = storageCoordination(this.storage);
@@ -1002,10 +1166,9 @@ export class DuraxisDatabase {
               return await enqueue(async () => {
                 const loaded = await locks.load();
 
-                const schema = decodeManifest(
-                  encodeControlHead(loaded.head, this.keys),
-                  this.keys,
-                ).catalog.get(collection);
+                const schema = this.keys.physical.metadata
+                  .manifestFromControlHead(loaded.head)
+                  .catalog.get(collection);
 
                 if (!schema) throw new Error(`Unknown collection: ${collection}`);
 
@@ -1329,7 +1492,7 @@ export class DuraxisDatabase {
 
       if (!bytes) return false;
 
-      const entries = JSON.parse(new TextDecoder().decode(bytes)) as Record<
+      const entries = this.keys.physical.metadata.decodeIdempotency(bytes) as Record<
         string,
         { id: string; expires: number }
       >;
@@ -1361,7 +1524,7 @@ export class DuraxisDatabase {
         const bytes = await tx.getMetadata("idempotency");
 
         const ledger = bytes
-          ? (JSON.parse(new TextDecoder().decode(bytes)) as Record<
+          ? (this.keys.physical.metadata.decodeIdempotency(bytes) as Record<
               string,
               { id: string; expires: number }
             >)
@@ -1388,7 +1551,7 @@ export class DuraxisDatabase {
           enumerable: true,
         });
 
-        tx.putMetadata("idempotency", new TextEncoder().encode(JSON.stringify(live)));
+        tx.putMetadata("idempotency", this.keys.physical.metadata.encodeIdempotency(live));
 
         return { applied: true, transactionId: tx.id, result };
       });
@@ -1404,7 +1567,7 @@ export class DuraxisDatabase {
 
         if (!bytes) return undefined;
 
-        const ledger = JSON.parse(new TextDecoder().decode(bytes)) as Record<
+        const ledger = this.keys.physical.metadata.decodeIdempotency(bytes) as Record<
           string,
           { id: string; expires: number }
         >;
@@ -1721,8 +1884,8 @@ export class DuraxisDatabase {
     }
   }
 
-  public createMaterializationBudget<T>() {
-    return materialize<T>(this.resources, this.resourceLimits);
+  public createMaterializationBudget<T>(limits: Readonly<ResourceLimits> = this.resourceLimits) {
+    return materialize<T>(this.resources, limits as ResourceLimits);
   }
 
   public async explain(query: LogicalQuery): Promise<ExplainResult> {
@@ -1764,6 +1927,9 @@ export class DuraxisDatabase {
       readonly after?: PrimaryKeyValue;
       readonly maxRecords?: number;
       readonly maxBytes?: number;
+      readonly maxWorkingBytes?: number;
+      readonly minimumSamples?: number;
+      readonly minimumImprovement?: number;
       readonly signal?: AbortSignal;
     } = {},
   ): Promise<{
@@ -1771,8 +1937,7 @@ export class DuraxisDatabase {
     readonly bytes: number;
     readonly continuation: PrimaryKeyValue | null;
   }> {
-    if (this.options.recordFormat !== "segmented")
-      throw new Error("Record conversion requires the segmented writer encoding");
+    this.keys.physical.records.assertConversionSupported();
 
     const maxRecords = options.maxRecords ?? 100;
 
@@ -1834,6 +1999,869 @@ export class DuraxisDatabase {
         budget.close();
       }
     });
+  }
+
+  public async migratePhysicalStorage(
+    destination: DuraxisDatabase,
+    options: {
+      readonly authorize: true;
+      readonly maxRecords?: number;
+      readonly maxBytes?: number;
+      readonly signal?: AbortSignal;
+      readonly cutover?: boolean;
+    },
+  ): Promise<{
+    readonly phase: string;
+    readonly records: number;
+    readonly sourceGeneration: string;
+    readonly destinationGeneration: string;
+  }> {
+    this.assertAccess();
+    destination.assertAccess();
+    if (options.authorize !== true)
+      throw new Error("Explicit physical migration authorization is required");
+    if (this === destination || this.keys.namespace === destination.keys.namespace)
+      throw new Error("Physical migration requires an isolated destination namespace");
+    if (!this.storage.verifyExclusiveOwnership || !destination.storage.verifyExclusiveOwnership)
+      throw new Error("Physical migration requires verified exclusive storage ownership");
+    const maximum = options.maxRecords ?? 100,
+      byteLimit = options.maxBytes ?? 4 * 1024 * 1024;
+    if (
+      !Number.isSafeInteger(maximum) ||
+      maximum < 1 ||
+      maximum > 10000 ||
+      !Number.isSafeInteger(byteLimit) ||
+      byteLimit < 1
+    )
+      throw new RangeError("Invalid physical migration budget");
+    options.signal?.throwIfAborted();
+    await this.keys.physical.admit?.();
+    await destination.keys.physical.admit?.();
+    await this.storage.verifyExclusiveOwnership();
+    await destination.storage.verifyExclusiveOwnership();
+    const sourceCoordination = storageCoordination(this.storage),
+      targetCoordination = storageCoordination(destination.storage);
+    if (
+      sourceCoordination.active ||
+      targetCoordination.active ||
+      sourceCoordination.maintenance ||
+      targetCoordination.maintenance
+    )
+      throw new Error("Physical migration requires quiescent runtimes");
+    sourceCoordination.maintenance = targetCoordination.maintenance = true;
+    let sourceSnapshot: Snapshot | undefined;
+    try {
+      sourceSnapshot = await this.acquireSnapshot("snapshot", undefined, true);
+      const owner = this.owners.get(sourceSnapshot)!,
+        sourcePrimary = new PrimaryIndex(owner.storage, this.keys);
+      const sourceContext = this.queryContext(sourceSnapshot);
+      try {
+        const definitions = [...sourceSnapshot.manifest.catalog.values()];
+        // Foreign-key parents must be available before bounded child imports.
+        const ordered: CollectionDefinition[] = [],
+          visiting = new Set<string>(),
+          done = new Set<string>();
+        let cyclic = false;
+        const visit = (schema: CollectionDefinition) => {
+          if (done.has(schema.name)) return;
+          if (visiting.has(schema.name)) {
+            cyclic = true;
+            return;
+          }
+          visiting.add(schema.name);
+          for (const key of schema.foreignKeys ?? []) {
+            const parent = sourceSnapshot!.manifest.catalog.get(key.references.collection);
+            if (!parent) throw new Error("Missing migration foreign-key parent");
+            visit(parent);
+          }
+          visiting.delete(schema.name);
+          done.add(schema.name);
+          ordered.push(schema);
+        };
+        for (const schema of definitions.sort((a, b) =>
+          a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+        ))
+          visit(schema);
+        const schemaIdentity = createHash("sha256")
+          .update(ordered.map((schema) => collectionSchemaSignature(schema)).join("\n"))
+          .digest("hex");
+        const progressKey = "physical-migration";
+        const result = await destination.executeTransaction(
+          async (tx) => {
+            const stored = await tx.getMetadata(progressKey);
+            let progress: PhysicalMigrationProgress;
+            if (stored) {
+              progress = destination.keys.physical.metadata.decodeMigration(stored);
+              if (
+                progress.source !== this.keys.namespace ||
+                progress.sourceGeneration !== sourceSnapshot!.manifest.transactionId ||
+                progress.schemas !== schemaIdentity ||
+                progress.targetEngine !== destination.keys.physical.id ||
+                typeof progress.phase !== "string" ||
+                ![
+                  "copy",
+                  "raw",
+                  "administration",
+                  "verify-source",
+                  "verify-target",
+                  "ready",
+                  "cutover",
+                ].includes(progress.phase) ||
+                typeof progress.position !== "number" ||
+                !Number.isSafeInteger(progress.position) ||
+                progress.position < 0 ||
+                typeof progress.records !== "number" ||
+                !Number.isSafeInteger(progress.records) ||
+                progress.records < 0 ||
+                (progress.cursor !== null && typeof progress.cursor !== "string")
+              )
+                throw new Error("Physical migration progress/source binding mismatch");
+              // Every batch owns the destination generation; unrelated writes invalidate resumption.
+              const current = await destination.storage.get(destination.keys.manifestKey, {
+                maxBytes: destination.resourceLimits.maxStorageReadBytes,
+                signal: options.signal,
+              });
+              if (
+                !current ||
+                destination.keys.physical.metadata.decodeManifest(current.data).transactionId !==
+                  progress.destinationGeneration
+              )
+                throw new Error("Destination changed outside physical migration");
+            } else {
+              if (tx.getCollectionDefinitions().length)
+                throw new Error("Physical migration destination must be empty");
+              const current = await destination.storage.get(destination.keys.manifestKey, {
+                maxBytes: destination.resourceLimits.maxStorageReadBytes,
+                signal: options.signal,
+              });
+              if (
+                current &&
+                destination.keys.physical.metadata.decodeManifest(current.data).primaryRoot
+              )
+                throw new Error("Physical migration destination has existing objects");
+              tx.defineCollections(ordered);
+              progress = {
+                source: this.keys.namespace,
+                sourceGeneration: sourceSnapshot!.manifest.transactionId,
+                schemas: schemaIdentity,
+                targetEngine: destination.keys.physical.id,
+                phase: "copy",
+                position: 0,
+                cursor: null,
+                records: 0,
+                destinationGeneration: tx.id,
+              };
+            }
+            if (progress.phase === "cutover")
+              return {
+                phase: "cutover",
+                records: progress.records as number,
+                sourceGeneration: progress.sourceGeneration as string,
+                destinationGeneration: progress.destinationGeneration as string,
+              };
+            let processed = 0,
+              bytes = 0;
+            const accept = (size: number) => {
+              if (processed >= maximum || bytes + size > byteLimit) {
+                if (!processed && size > byteLimit)
+                  throw new ResourceExhaustedError("migrationBytes", byteLimit);
+                return false;
+              }
+              processed++;
+              bytes += size;
+              return true;
+            };
+            if (cyclic && progress.phase === "copy") {
+              // Keep all FK constraints active: a cyclic catalog is imported as one
+              // bounded atomic unit, never as a partially valid visible graph.
+              for (const schema of ordered)
+                for await (const row of sourceContext.scanCollection(schema.name)) {
+                  options.signal?.throwIfAborted();
+                  if (
+                    !accept(
+                      estimateBytes(row.document, byteLimit, this.resourceLimits.maxDocumentDepth),
+                    )
+                  )
+                    throw new ResourceExhaustedError("cyclicMigrationBatch", maximum);
+                  await tx[PHYSICAL_IMPORT](schema.name, row.id, row.document);
+                  progress.records = (progress.records as number) + 1;
+                }
+              progress.phase = "raw";
+              progress.position = 0;
+              progress.cursor = null;
+            }
+            while (
+              processed < maximum &&
+              ["copy", "verify-source", "verify-target"].includes(progress.phase as string)
+            ) {
+              const position = progress.position as number;
+              if (position >= ordered.length) {
+                progress.phase =
+                  progress.phase === "copy"
+                    ? "raw"
+                    : progress.phase === "verify-source"
+                      ? "verify-target"
+                      : "ready";
+                progress.position = 0;
+                progress.cursor = null;
+                break;
+              }
+              const schema = ordered[position]!;
+              const context =
+                progress.phase === "verify-target" ? tx.createQueryContext() : sourceContext;
+              let completed = true;
+              try {
+                const stream =
+                  progress.cursor === null
+                    ? context.scanCollection(schema.name)
+                    : context.scanPrimaryRange(schema.name, {
+                        gt: decodePrimaryIdentity(progress.cursor as string),
+                      });
+                for await (const row of stream) {
+                  options.signal?.throwIfAborted();
+                  if (
+                    !accept(
+                      estimateBytes(row.document, byteLimit, this.resourceLimits.maxDocumentDepth),
+                    )
+                  ) {
+                    completed = false;
+                    break;
+                  }
+                  if (progress.phase === "copy") {
+                    await tx[PHYSICAL_IMPORT](schema.name, row.id, row.document);
+                    progress.records = (progress.records as number) + 1;
+                  } else {
+                    const other =
+                      progress.phase === "verify-source"
+                        ? await tx.getDocument(schema.name, row.id)
+                        : await sourceContext.getDocument(schema.name, row.id);
+                    if (!other || !isDeepStrictEqual(row.document, other))
+                      throw new Error("Physical migration document equivalence failure");
+                  }
+                  progress.cursor = primaryIdentity(row.id);
+                }
+              } finally {
+                if (context !== sourceContext) context.close();
+              }
+              if (!completed) break;
+              progress.position = position + 1;
+              progress.cursor = null;
+            }
+            if (progress.phase === "raw" && processed < maximum) {
+              let completed = true;
+              const stream = sourcePrimary.scanReferences(sourceSnapshot!.manifest.primaryRoot, {
+                ...(progress.cursor
+                  ? { gt: new TextEncoder().encode(progress.cursor as string) }
+                  : {}),
+                signal: options.signal,
+              });
+              for await (const entry of stream) {
+                options.signal?.throwIfAborted();
+                if (
+                  parseRecordKey(entry.key) ||
+                  [
+                    "__duraxis/metadata/sequences",
+                    "__duraxis/metadata/idempotency",
+                    "__duraxis/metadata/physical-migration",
+                  ].includes(entry.key)
+                ) {
+                  if (!accept(0)) {
+                    completed = false;
+                    break;
+                  }
+                  progress.cursor = entry.key;
+                  continue;
+                }
+                const data = await sourcePrimary.readObject(entry.ref, { maxBytes: byteLimit });
+                if (!accept(data.length)) {
+                  completed = false;
+                  break;
+                }
+                const prefix = "__duraxis/metadata/";
+                if (entry.key.startsWith(prefix))
+                  tx.putMetadata(entry.key.slice(prefix.length), data);
+                else tx.put(entry.key, data);
+                progress.cursor = entry.key;
+              }
+              if (completed) {
+                progress.phase = "administration";
+                progress.position = 0;
+                progress.cursor = null;
+              }
+            }
+            while (progress.phase === "administration" && processed < maximum) {
+              const position = progress.position as number;
+              const key = position === 0 ? "sequences" : "idempotency";
+              const reference = await sourcePrimary.getReference(
+                sourceSnapshot!.manifest,
+                "__duraxis/metadata/" + key,
+              );
+              const data = reference
+                ? await sourcePrimary.readObject(reference, { maxBytes: byteLimit })
+                : null;
+              let prepared: Uint8Array | null = null;
+              if (data) {
+                if (position === 0)
+                  prepared = destination.keys.physical.metadata.encodeSequences(
+                    this.keys.physical.metadata.decodeSequences(data) as Record<string, number>,
+                  );
+                else {
+                  const live = Object.fromEntries(
+                    Object.entries(this.keys.physical.metadata.decodeIdempotency(data))
+                      .filter(([, entry]) => entry.expires > Date.now())
+                      .map(([key, entry]) => [key, { id: tx.id, expires: entry.expires }]),
+                  );
+                  prepared = destination.keys.physical.metadata.encodeIdempotency(live);
+                }
+              }
+              if (!accept(Math.max(prepared?.length ?? 0, data?.length ?? 0))) break;
+              if (prepared) {
+                if (position === 0) tx[PHYSICAL_IMPORT_SEQUENCES](prepared);
+                else tx.putMetadata("idempotency", prepared);
+              }
+              progress.position = position + 1;
+              if (progress.position === 2) {
+                progress.phase = "verify-source";
+                progress.position = 0;
+                progress.cursor = null;
+              }
+            }
+            if (progress.phase === "ready" && options.cutover) {
+              await this.verifyPhysicalIntegrity({ signal: options.signal }, true);
+              await destination.verifyPhysicalIntegrity({ signal: options.signal }, true);
+              progress.phase = "cutover";
+            }
+            if (options.cutover && progress.phase !== "cutover")
+              throw new Error("Physical migration is not ready for cutover");
+            await this.storage.verifyExclusiveOwnership!();
+            await destination.storage.verifyExclusiveOwnership!();
+            const source = await this.storage.get(this.keys.manifestKey, {
+              signal: options.signal,
+              maxBytes: this.resourceLimits.maxStorageReadBytes,
+            });
+            if (
+              (source
+                ? this.keys.physical.metadata.decodeManifest(source.data).transactionId
+                : "") !== progress.sourceGeneration
+            )
+              throw new Error("Source changed during physical migration");
+            progress.destinationGeneration = tx.id;
+            tx.putMetadata(
+              progressKey,
+              destination.keys.physical.metadata.encodeMigration(progress),
+            );
+            return {
+              phase: progress.phase as string,
+              records: progress.records as number,
+              sourceGeneration: progress.sourceGeneration as string,
+              destinationGeneration: tx.id,
+            };
+          },
+          undefined,
+          undefined,
+          { signal: options.signal },
+          true,
+        );
+        return result;
+      } finally {
+        sourceContext.close();
+      }
+    } finally {
+      if (sourceSnapshot) this.finishSnapshot(sourceSnapshot);
+      sourceCoordination.maintenance = targetCoordination.maintenance = false;
+    }
+  }
+
+  public async reorganizePhysicalRecords(
+    collection: string,
+    options: {
+      readonly authorize: true;
+      readonly policy?: "compact" | "grouped" | "selective";
+      readonly projectedFields?: readonly string[];
+      readonly expectedReads: number;
+      readonly horizonMonths?: number;
+      readonly after?: PrimaryKeyValue;
+      readonly maxRecords?: number;
+      readonly maxBytes?: number;
+      readonly maxWorkingBytes?: number;
+      readonly minimumSamples?: number;
+      readonly minimumImprovement?: number;
+      readonly signal?: AbortSignal;
+    },
+  ): Promise<{
+    readonly converted: number;
+    readonly policy: "compact" | "grouped" | "selective";
+    readonly currentPolicy: "compact" | "grouped" | "selective";
+    readonly continuation: PrimaryKeyValue | null;
+    readonly reason: string;
+    readonly confidence: number;
+    readonly expectedBenefit: number;
+    readonly observedWrites: number;
+    readonly observedWriteBytes: number;
+    readonly observedCodecMs: number;
+    readonly candidates: readonly {
+      readonly policy: "compact" | "grouped" | "selective";
+      readonly estimatedReadCost: number;
+      readonly estimatedRewriteCost: number;
+      readonly estimatedCodecMs: number;
+    }[];
+  }> {
+    const records = this.keys.physical.records,
+      maximum = options.maxRecords ?? 100,
+      byteLimit = options.maxBytes ?? 4 * 1024 * 1024;
+    if (
+      options.authorize !== true ||
+      !records.prepareDocument ||
+      !records.estimateRead ||
+      !records.policyForLayout
+    )
+      throw new Error("Explicit APSE record reorganization authorization is required");
+    if (
+      !Number.isSafeInteger(maximum) ||
+      maximum < 1 ||
+      maximum > 10000 ||
+      !Number.isSafeInteger(byteLimit) ||
+      byteLimit < 1 ||
+      !Number.isSafeInteger(options.expectedReads) ||
+      options.expectedReads < 1 ||
+      (options.policy !== undefined &&
+        !["compact", "grouped", "selective"].includes(options.policy)) ||
+      (options.maxWorkingBytes !== undefined &&
+        (!Number.isSafeInteger(options.maxWorkingBytes) || options.maxWorkingBytes < 1)) ||
+      (options.minimumSamples !== undefined &&
+        (!Number.isSafeInteger(options.minimumSamples) || options.minimumSamples < 1)) ||
+      (options.minimumImprovement !== undefined &&
+        (!Number.isFinite(options.minimumImprovement) ||
+          options.minimumImprovement < 0 ||
+          options.minimumImprovement >= 1))
+    )
+      throw new RangeError("Invalid record reorganization budget or policy");
+    if (!Number.isFinite(options.horizonMonths ?? 1) || (options.horizonMonths ?? 1) < 0)
+      throw new RangeError("Invalid physical retention horizon");
+    return this.transaction(
+      async (tx) => {
+        tx[PHYSICAL_MAINTENANCE]();
+        const context = tx.createQueryContext(),
+          rows: QueryRow[] = [],
+          budget = this.createMaterializationBudget<QueryRow>({
+            ...this.resourceLimits,
+            maxQueryWorkingBytes: Math.min(
+              this.resourceLimits.maxQueryWorkingBytes,
+              options.maxWorkingBytes ?? this.resourceLimits.maxQueryWorkingBytes,
+            ),
+          });
+        try {
+          const schema = context.snapshot.manifest.catalog.get(collection);
+          if (!schema) throw new Error("Unknown collection");
+          const fields = options.projectedFields;
+          if (fields?.some((field) => !Object.hasOwn(schema.fields ?? {}, field)))
+            throw new Error("Record policy forecast requires declared fields");
+          const activePolicy = await records.policyForLayout!(
+            context.snapshot.manifest.physicalLayouts!.get(collection)!,
+            {
+              storage: tx[TRANSACTION_COMMIT_STORAGE](),
+              resources: tx.resources,
+              signal: options.signal,
+            },
+          );
+          const observed =
+            fields === undefined && options.policy === undefined
+              ? records.workload?.(collection)
+              : undefined;
+          if (
+            fields === undefined &&
+            options.policy === undefined &&
+            (!observed ||
+              observed.samples < (options.minimumSamples ?? 32) ||
+              observed.confidence < 0.7)
+          )
+            return {
+              converted: 0,
+              policy: activePolicy,
+              currentPolicy: activePolicy,
+              continuation: null,
+              reason:
+                "Conservative layout: insufficient physical workload evidence; supply an explicit policy or field forecast",
+              confidence: observed?.confidence ?? 0,
+              expectedBenefit: 0,
+              observedWrites: observed?.writes ?? 0,
+              observedWriteBytes: observed?.writeBytes ?? 0,
+              observedCodecMs: observed?.codecMs ?? 0,
+              candidates: [],
+            };
+          const groups = observed?.groups ?? [{ fields, weight: 1 }];
+          const anticipatedWrites =
+            observed && observed.writes > 0 ? observed.writes / Math.max(1, observed.samples) : 0;
+          const observedCodecMsPerWrite =
+            observed && observed.writes > 0 ? observed.codecMs / observed.writes : undefined;
+          const primary = new PrimaryIndex(tx[TRANSACTION_COMMIT_STORAGE](), this.keys);
+          let bytes = 0,
+            bounded = false,
+            currentScore = 0,
+            maintenance = 0;
+          const candidates = (
+            options.policy ? [options.policy] : (["compact", "grouped", "selective"] as const)
+          ).map((policy) => ({ policy, score: 0, maintenance: 0, codecMs: 0 }));
+          const optimizer = this.queryPlanning.options;
+          if (
+            optimizer.objective === "monetary-cost" &&
+            optimizer.storageProfile.writeRequestPriceUsd === undefined
+          )
+            throw new Error(
+              "Record reorganization requires configured write pricing; no abstract cost is treated as currency",
+            );
+          const cost = (value: { requests: number; bytes: number; decodedBytes: number }) =>
+            materializationCost(
+              "projected-record",
+              value.requests,
+              value.bytes,
+              optimizer.storageProfile,
+              optimizer.objective,
+            ).totalCost +
+            (optimizer.objective === "monetary-cost"
+              ? 0
+              : (value.decodedBytes / 64) * optimizer.storageProfile.cpuUnitCost);
+          const writeCost = (size: number) =>
+            optimizer.objective === "monetary-cost"
+              ? (optimizer.storageProfile.writeRequestPriceUsd! +
+                  (size / 1e9) * optimizer.storageProfile.transferPricePerGbUsd!) /
+                optimizer.storageProfile.monetaryUnitUsd!
+              : cost({ requests: 1, bytes: size, decodedBytes: size });
+          const codecCost = (size: number, measuredMs?: number) =>
+            (measuredMs !== undefined && measuredMs > 0 ? measuredMs : size / 64) *
+            optimizer.storageProfile.cpuUnitCost;
+          const retention = (size: number) =>
+            optimizer.objective === "monetary-cost"
+              ? ((size / 1e9) *
+                  (optimizer.storageProfile.storagePricePerGbMonthUsd ?? 0) *
+                  (options.horizonMonths ?? 1)) /
+                optimizer.storageProfile.monetaryUnitUsd! /
+                options.expectedReads
+              : 0;
+          for await (const row of tx.query(
+            {
+              collection,
+              where:
+                options.after === undefined
+                  ? undefined
+                  : { type: "comparison", field: "$id", operator: "gt", value: options.after },
+              orderBy: [{ field: "$id", direction: "ASC" }],
+            },
+            { signal: options.signal },
+          )) {
+            const reference = await primary.getReference(
+              context.snapshot.manifest,
+              recordKey(collection, row.id),
+            );
+            if (!reference) throw new Error("Missing record during physical reorganization");
+            const original = await primary.readObject(reference, {
+              document: true,
+              maxBytes: this.resourceLimits.maxStorageReadBytes,
+            });
+            if (rows.length >= maximum || bytes + original.length > byteLimit) {
+              if (!rows.length) throw new ResourceExhaustedError("reorganizationBytes", byteLimit);
+              bounded = true;
+              break;
+            }
+            budget.add(row);
+            rows.push(row);
+            bytes += original.length;
+            currentScore += groups.reduce(
+              (sum, group) =>
+                sum + group.weight * cost(records.estimateRead!(original, group.fields)),
+              0,
+            );
+            currentScore += retention(original.length);
+            currentScore += anticipatedWrites * writeCost(original.length);
+            currentScore += anticipatedWrites * codecCost(original.length, observedCodecMsPerWrite);
+            maintenance += cost({
+              requests: 1,
+              bytes: original.length,
+              decodedBytes: records.logicalBytes(original),
+            });
+            for (const candidate of candidates) {
+              const codecStarted = performance.now();
+              const prepared = await records.prepareDocument!(
+                row.document,
+                schema,
+                context.snapshot.manifest.physicalLayouts?.get(collection),
+                this.resourceLimits,
+                tx.resources,
+                options.signal,
+                candidate.policy,
+              );
+              const codecMs = performance.now() - codecStarted;
+              if (prepared.length > byteLimit)
+                throw new ResourceExhaustedError("reorganizationBytes", byteLimit);
+              candidate.score += groups.reduce(
+                (sum, group) =>
+                  sum + group.weight * cost(records.estimateRead!(prepared, group.fields)),
+                0,
+              );
+              candidate.score += retention(prepared.length);
+              candidate.score += anticipatedWrites * writeCost(prepared.length);
+              candidate.score += anticipatedWrites * codecCost(prepared.length, codecMs);
+              candidate.maintenance +=
+                writeCost(prepared.length) + codecCost(prepared.length, codecMs);
+              candidate.codecMs += codecMs;
+            }
+          }
+          candidates.sort((a, b) => a.score - b.score || a.policy.localeCompare(b.policy));
+          const selected = candidates[0]!,
+            improvement = currentScore - selected.score;
+          const candidateEstimates = candidates.map((candidate) => ({
+            policy: candidate.policy,
+            estimatedReadCost: candidate.score,
+            estimatedRewriteCost: candidate.maintenance,
+            estimatedCodecMs: candidate.codecMs,
+          }));
+          const decision = {
+            currentPolicy: activePolicy,
+            confidence: observed?.confidence ?? 1,
+            expectedBenefit: Math.max(0, improvement / Math.max(1, currentScore)),
+            observedWrites: observed?.writes ?? 0,
+            observedWriteBytes: observed?.writeBytes ?? 0,
+            observedCodecMs: observed?.codecMs ?? 0,
+            candidates: candidateEstimates,
+          };
+          if (
+            activePolicy !== selected.policy &&
+            Date.now() -
+              (context.snapshot.manifest.physicalMaintenance?.get(`record-layout:${collection}`) ??
+                0) <
+              60000
+          )
+            return {
+              converted: 0,
+              policy: selected.policy,
+              ...decision,
+              continuation: null,
+              reason: "Retained current layout: physical maintenance cooldown",
+            };
+          // Forecasts are explicit administrative inputs; all candidate sizes/ranges are measured from this snapshot.
+          if (
+            !rows.length ||
+            options.expectedReads < 32 ||
+            improvement <= currentScore * (options.minimumImprovement ?? 0.15) ||
+            improvement * options.expectedReads <= maintenance + selected.maintenance
+          )
+            return {
+              converted: 0,
+              policy: selected.policy,
+              ...decision,
+              continuation: null,
+              reason:
+                "Retained current records: insufficient forecast, hysteresis or unamortized maintenance",
+            };
+          tx[PHYSICAL_RECORD_POLICY](collection, selected.policy);
+          for (const row of rows) {
+            options.signal?.throwIfAborted();
+            await tx[SCHEMA_TRANSFORMATION](collection, row.id, row.document);
+          }
+          return {
+            converted: rows.length,
+            policy: selected.policy,
+            ...decision,
+            continuation: bounded ? rows.at(-1)!.id : null,
+            reason:
+              "Measured authenticated ranges amortize bounded conversion over the explicit read forecast",
+          };
+        } finally {
+          budget.close();
+          context.close();
+        }
+      },
+      { signal: options.signal },
+    );
+  }
+
+  public async reorganizePhysicalIndex(options: {
+    readonly authorize: true;
+    readonly index: string;
+    readonly targetPageBytes?: number;
+    readonly maxEntries?: number;
+    readonly maxBytes?: number;
+    readonly maxWorkingBytes?: number;
+    readonly horizonOperations?: number;
+    readonly horizonMonths?: number;
+    readonly signal?: AbortSignal;
+  }): Promise<{ changed: boolean; reason: string; entries: number }> {
+    if (options.authorize !== true || !this.keys.physical.indexes.withPolicy)
+      throw new Error("Explicit APSE physical reorganization authorization is required");
+    const maxEntries = options.maxEntries ?? 100000,
+      maxBytes = options.maxBytes ?? 16 * 1024 * 1024,
+      maxWorkingBytes = options.maxWorkingBytes ?? this.resourceLimits.maxTransactionWorkingBytes,
+      horizon = options.horizonOperations ?? 100000;
+    if (!Number.isFinite(options.horizonMonths ?? 1) || (options.horizonMonths ?? 1) < 0)
+      throw new RangeError("Invalid physical retention horizon");
+    if (
+      ![
+        maxEntries,
+        maxBytes,
+        maxWorkingBytes,
+        horizon,
+        ...(options.targetPageBytes === undefined ? [] : [options.targetPageBytes]),
+      ].every((value) => Number.isSafeInteger(value) && value > 0)
+    )
+      throw new RangeError("Invalid physical reorganization budget");
+    return this.transaction(
+      async (tx) => {
+        tx[PHYSICAL_MAINTENANCE]();
+        const context = tx.createQueryContext();
+        try {
+          const snapshot = context.snapshot,
+            root =
+              options.index === "primary"
+                ? snapshot.manifest.primaryRoot
+                : snapshot.manifest.indexRoots.get(options.index);
+          if (root === undefined) throw new Error("Unknown physical index");
+          if (root === null)
+            return {
+              changed: false,
+              reason: "Empty index selects its policy at creation",
+              entries: 0,
+            };
+          const indexes =
+            this.keys.physical.indexes.forIndex?.(options.index) ?? this.keys.physical.indexes;
+          const pinned = indexes.forRoot?.(root) ?? indexes;
+          const current = pinned.resolvePagePolicy(),
+            maxNodes = maxEntries * 2 + 129;
+          if (maxWorkingBytes < pinned.pages.maxBytes * 3)
+            return {
+              changed: false,
+              reason: "Deferred: working-memory limit is below one bounded page inspection",
+              entries: 0,
+            };
+
+          const inspection = tx.resources.child({ workingBytes: maxWorkingBytes });
+          let entryCount = 0,
+            bytes = 0,
+            sampleCount = 0,
+            sampleBytes = 0;
+          try {
+            const scanNodes = new BPlusTreeNodeCache(
+              new BPlusTreeNodeStore(tx[TRANSACTION_COMMIT_STORAGE](), this.keys),
+              256,
+              maxWorkingBytes,
+              inspection,
+              pinned,
+            );
+            try {
+              const tree = new BPlusTree(scanNodes, undefined, pinned);
+              for await (const entry of tree.scan(root, {
+                signal: options.signal,
+                limit: maxEntries + 1,
+                maxNodes,
+              })) {
+                entryCount++;
+                bytes += entry.key.byteLength + entry.value.byteLength;
+                if (sampleCount < 64) {
+                  sampleCount++;
+                  sampleBytes += entry.key.byteLength + entry.value.byteLength;
+                }
+                if (entryCount > maxEntries)
+                  return {
+                    changed: false,
+                    reason: "Deferred: index exceeds the configured bounded maintenance batch",
+                    entries: entryCount,
+                  };
+                if (bytes > maxBytes)
+                  return {
+                    changed: false,
+                    reason: "Deferred: index exceeds the configured input-byte budget",
+                    entries: entryCount,
+                  };
+              }
+            } catch (error) {
+              if (error instanceof ResourceExhaustedError && error.resource === "scanNodes")
+                return {
+                  changed: false,
+                  reason: "Deferred: index inspection reached its bounded page budget",
+                  entries: entryCount,
+                };
+              throw error;
+            } finally {
+              scanNodes.dispose();
+            }
+
+            let validation;
+            try {
+              validation = await new BPlusTreeValidator(
+                new BPlusTreeNodeStore(tx[TRANSACTION_COMMIT_STORAGE](), this.keys),
+                undefined,
+                undefined,
+                pinned,
+              ).validate(
+                root,
+                {
+                  signal: options.signal,
+                  maxReferences: maxNodes,
+                  maxReads: maxNodes,
+                  maxReadBytes: Math.min(Number.MAX_SAFE_INTEGER, maxWorkingBytes * 16),
+                  maxWorkingBytes,
+                },
+                inspection,
+              );
+            } catch (error) {
+              if (error instanceof ResourceExhaustedError)
+                return {
+                  changed: false,
+                  reason: "Deferred: index validation reached its configured resource budget",
+                  entries: entryCount,
+                };
+              throw error;
+            }
+            if (!validation.valid)
+              throw new Error(
+                "Physical index must pass integrity validation before reorganization",
+              );
+            if (validation.entryCount !== entryCount)
+              throw new Error("Physical index changed while preparing reorganization");
+            const entryBytes = sampleCount ? sampleBytes / sampleCount : 128;
+            const candidatePolicies =
+              options.targetPageBytes === undefined
+                ? (indexes.candidatePolicies?.() ?? [])
+                : [
+                    {
+                      ...current,
+                      leafBytes: options.targetPageBytes,
+                      internalBytes: options.targetPageBytes,
+                    },
+                  ];
+            const decision = indexes.planReorganization?.(root, candidatePolicies, {
+              entries: entryCount,
+              entryBytes,
+              maintenanceBytes: Math.ceil(entryCount * entryBytes * 2),
+              elapsedMs:
+                Date.now() - (snapshot.manifest.physicalMaintenance?.get(options.index) ?? 0),
+              maxBytes,
+              horizon,
+              horizonMonths: options.horizonMonths ?? 1,
+            });
+            if (!decision?.approved)
+              return {
+                changed: false,
+                reason: decision?.reason ?? "No qualified physical policy decision",
+                entries: entryCount,
+              };
+            tx[PHYSICAL_REORGANIZATION]({
+              index: options.index,
+              policy: decision.policy,
+              maxEntries,
+              maxBytes,
+              maxWorkingBytes,
+              at: Date.now(),
+            });
+            return { changed: true, reason: decision.reason, entries: entryCount };
+          } finally {
+            inspection.close();
+          }
+        } finally {
+          context.close();
+        }
+      },
+      { signal: options.signal },
+    );
   }
 
   public analyze(collection: string, options: AnalyzeOptions = {}): Promise<CollectionStatistics> {
@@ -1916,14 +2944,69 @@ export class DuraxisDatabase {
       analyzingCollections: this.analysisTasks.size,
       persistencePending: this.pendingStatisticsPersistence,
       lastFailure: this.statisticsFailure ?? null,
+      physical: this.getPhysicalMaintenanceStatus(),
     });
+  }
+
+  public getPhysicalMaintenanceStatus() {
+    return Object.freeze({
+      ...this.physicalMaintenanceState,
+      mode: this.automaticPhysicalMaintenance?.mode ?? "manual",
+      queuedTasks: this.physicalMaintenanceQueue.size,
+    });
+  }
+
+  public pausePhysicalMaintenance(): void {
+    if (!this.automaticPhysicalMaintenance || this.closed) return;
+    this.physicalMaintenancePaused = true;
+    this.physicalMaintenanceState.state = "paused";
+    this.physicalMaintenanceActive?.abort(
+      new OperationCancelledError("Physical maintenance paused"),
+    );
+  }
+
+  public resumePhysicalMaintenance(): void {
+    if (!this.automaticPhysicalMaintenance || this.closed) return;
+    this.physicalMaintenancePaused = false;
+    this.physicalMaintenanceState.state = this.physicalMaintenanceQueue.size ? "queued" : "idle";
+    this.pumpStatistics();
+  }
+
+  public cancelPhysicalMaintenance(): void {
+    this.physicalMaintenanceQueue.clear();
+    this.physicalMaintenanceActive?.abort(
+      new OperationCancelledError("Physical maintenance cancelled"),
+    );
+    if (!this.closed) this.physicalMaintenanceState.state = "idle";
+  }
+
+  private requestPhysicalMaintenance(collection: string): void {
+    const config = this.automaticPhysicalMaintenance;
+    if (!config || this.closed || this.physicalMaintenancePaused) return;
+    const ready = this.keys.physical.maintenanceReadiness?.(collection, config.minimumSamples);
+    if (ready?.records) this.physicalMaintenanceQueue.add(`record:${collection}`);
+    if (ready?.indexes && this.keys.physical.indexes.planReorganization)
+      this.physicalMaintenanceQueue.add("indexes");
+
+    if (this.physicalMaintenanceQueue.size > 256)
+      this.physicalMaintenanceQueue.delete(this.physicalMaintenanceQueue.values().next().value!);
+    if (this.physicalMaintenanceQueue.size) {
+      this.physicalMaintenanceState.state = "queued";
+      if (
+        this.queryPlanning.options.statistics.persist ||
+        Date.now() - this.physicalMaintenanceLastBatchAt >= config.minIntervalMs
+      )
+        this.pendingStatisticsPersistence = true;
+      this.pumpStatistics();
+    }
   }
 
   private async ensureStatisticsLoaded(snapshot: Snapshot): Promise<void> {
     if (
       this.statisticsLoaded ||
-      this.queryPlanning.options.strategy === "rule-based" ||
-      !this.queryPlanning.options.statistics.persist
+      (this.queryPlanning.options.strategy === "rule-based" &&
+        !this.keys.physical.captureSnapshot) ||
+      (!this.queryPlanning.options.statistics.persist && !this.automaticPhysicalMaintenance)
     )
       return;
 
@@ -2034,6 +3117,7 @@ export class DuraxisDatabase {
   }
 
   private requestStatistics(collection: string): void {
+    this.requestPhysicalMaintenance(collection);
     if (
       this.closed ||
       this.queryPlanning.options.strategy === "rule-based" ||
@@ -2056,35 +3140,72 @@ export class DuraxisDatabase {
   }
 
   private pumpStatistics(): void {
+    const physicalTask =
+      this.automaticPhysicalMaintenance && !this.physicalMaintenancePaused
+        ? this.physicalMaintenanceQueue.values().next().value
+        : undefined;
+    const collection = this.statisticsQueue.values().next().value;
     if (
       this.closed ||
       this.maintenanceTask ||
       this.active.size ||
       this.operations.size ||
       this.pendingSnapshotAcquisitions ||
-      (!this.statisticsQueue.size && !this.pendingStatisticsPersistence)
+      (physicalTask === undefined && collection === undefined && !this.pendingStatisticsPersistence)
     )
       return;
 
-    const collection = this.statisticsQueue.values().next().value;
+    if (physicalTask !== undefined) {
+      const config = this.automaticPhysicalMaintenance!;
+      const wait = config.minIntervalMs - (Date.now() - this.physicalMaintenanceLastBatchAt);
+      if (this.physicalMaintenanceLastBatchAt && wait > 0) {
+        if (!this.physicalMaintenanceTimer) {
+          this.physicalMaintenanceTimer = setTimeout(() => {
+            this.physicalMaintenanceTimer = undefined;
+            this.pumpStatistics();
+          }, wait);
+          this.physicalMaintenanceTimer.unref?.();
+        }
+        return;
+      }
+      this.physicalMaintenanceQueue.delete(physicalTask);
+    }
 
-    if (collection !== undefined) this.statisticsQueue.delete(collection);
+    if (physicalTask === undefined && collection !== undefined)
+      this.statisticsQueue.delete(collection);
+
+    const physicalController = physicalTask === undefined ? undefined : new AbortController();
+    if (physicalTask !== undefined && physicalController) {
+      this.physicalMaintenanceActive = physicalController;
+      this.physicalMaintenanceState.state = "running";
+      this.physicalMaintenanceState.activeTask = physicalTask;
+    }
 
     this.maintenanceTask = (async (): Promise<void> => {
+      const started = performance.now();
       try {
-        await new Promise<void>((resolve) => setImmediate(resolve));
+        await this.yieldMaintenanceTurn();
 
         if (this.closed) return;
 
         if (this.active.size || this.operations.size || this.pendingSnapshotAcquisitions) {
+          if (physicalTask !== undefined) this.physicalMaintenanceQueue.add(physicalTask);
           if (collection !== undefined) this.statisticsQueue.add(collection);
           return;
         }
 
-        const started = performance.now();
-
         try {
-          if (collection !== undefined) {
+          if (physicalTask !== undefined) {
+            physicalController!.signal.throwIfAborted();
+            if (this.physicalMaintenancePaused) return;
+            await this.runPhysicalMaintenanceTask(physicalTask, physicalController!.signal);
+            if (physicalTask !== "indexes") {
+              this.physicalMaintenanceLastBatchAt = Date.now();
+              this.physicalMaintenanceState.lastBatchAt = this.physicalMaintenanceLastBatchAt;
+              this.physicalMaintenanceState.completedBatches++;
+            }
+            this.physicalMaintenanceState.lastFailure = null;
+          } else if (collection !== undefined) {
             const snapshot = await this.acquireSnapshot();
 
             const exists = snapshot.manifest.catalog.has(collection);
@@ -2113,10 +3234,17 @@ export class DuraxisDatabase {
             this.metrics.statisticsRefreshes++;
           } else await this.persistStatistics();
         } catch (error) {
-          this.metrics.statisticsRefreshFailures++;
-
-          this.statisticsFailure =
-            error instanceof Error ? error.name : "Unknown statistics maintenance failure";
+          if (physicalTask === undefined) {
+            this.metrics.statisticsRefreshFailures++;
+            this.statisticsFailure =
+              error instanceof Error ? error.name : "Unknown statistics maintenance failure";
+          } else
+            this.physicalMaintenanceState.lastFailure =
+              error instanceof StorageError
+                ? `StorageError:${error.code}`
+                : error instanceof Error
+                  ? error.name
+                  : "Unknown failure";
 
           const interrupted =
             error instanceof ResourceExhaustedError ||
@@ -2124,17 +3252,113 @@ export class DuraxisDatabase {
             this.maintenanceCancellation.signal.aborted ||
             (error instanceof StorageError && error.code === "RESOURCE_LIMIT");
 
+          if (physicalTask !== undefined && this.physicalMaintenancePaused)
+            this.physicalMaintenanceQueue.add(physicalTask);
           if (!interrupted)
             this.cleanupFailures.push(new Error("Statistics maintenance failed", { cause: error }));
         } finally {
           this.metrics.statisticsMaintenanceMs += performance.now() - started;
         }
       } finally {
+        if (this.physicalMaintenanceActive === physicalController)
+          this.physicalMaintenanceActive = undefined;
+        this.physicalMaintenanceState.activeTask = null;
         this.maintenanceTask = undefined;
-
-        if (this.statisticsQueue.size) this.pumpStatistics();
+        if (this.physicalMaintenancePaused && this.automaticPhysicalMaintenance)
+          this.physicalMaintenanceState.state = "paused";
+        else if (
+          this.physicalMaintenanceQueue.size ||
+          this.statisticsQueue.size ||
+          this.pendingStatisticsPersistence
+        ) {
+          this.physicalMaintenanceState.state = this.physicalMaintenanceQueue.size
+            ? "queued"
+            : "idle";
+          this.pumpStatistics();
+        } else
+          this.physicalMaintenanceState.state = this.automaticPhysicalMaintenance
+            ? "idle"
+            : "disabled";
       }
     })();
+  }
+
+  private yieldMaintenanceTurn(): Promise<void> {
+    return new Promise<void>((resolve) => setImmediate(resolve));
+  }
+
+  private async runPhysicalMaintenanceTask(task: string, signal: AbortSignal): Promise<void> {
+    const config = this.automaticPhysicalMaintenance;
+    if (!config) return;
+    const combined = AbortSignal.any([signal, this.maintenanceCancellation.signal]);
+    combined.throwIfAborted();
+
+    if (task === "indexes") {
+      const snapshot = await this.acquireSnapshot("snapshot", undefined, true);
+      try {
+        if (snapshot.manifest.primaryRoot) this.physicalMaintenanceQueue.add("index:primary");
+        for (const name of snapshot.manifest.indexRoots.keys())
+          this.physicalMaintenanceQueue.add(`index:${name}`);
+      } finally {
+        this.finishSnapshot(snapshot);
+      }
+      return;
+    }
+
+    if (task.startsWith("record:")) {
+      const collection = task.slice("record:".length);
+      if (config.expectedRecordReadsPerRecord < 32) {
+        this.physicalMaintenanceState.lastDecision = {
+          task,
+          state: "deferred",
+          reason: "No per-record read forecast is configured",
+          expectedRecordReadsPerRecord: 0,
+        };
+        return;
+      }
+      const result = await this.reorganizePhysicalRecords(collection, {
+        authorize: true,
+        expectedReads: config.expectedRecordReadsPerRecord,
+        horizonMonths: config.horizonMonths,
+        maxRecords: config.maxBatchRecords,
+        maxBytes: config.maxBatchBytes,
+        maxWorkingBytes: config.maxWorkingBytes,
+        minimumSamples: config.minimumSamples,
+        signal: combined,
+      });
+      this.physicalMaintenanceState.lastDecision = {
+        task,
+        state: result.converted ? "committed" : "deferred",
+        ...result,
+      };
+      if (result.continuation !== null && result.converted > 0 && !this.physicalMaintenancePaused)
+        this.physicalMaintenanceQueue.add(task);
+      return;
+    }
+
+    if (task.startsWith("index:")) {
+      const index = task.slice("index:".length);
+      const result = await this.reorganizePhysicalIndex({
+        authorize: true,
+        index,
+        maxEntries: config.maxBatchEntries,
+        maxBytes: config.maxBatchBytes,
+        maxWorkingBytes: config.maxWorkingBytes,
+        horizonOperations: config.horizonOperations,
+        horizonMonths: config.horizonMonths,
+        signal: combined,
+      });
+      this.physicalMaintenanceState.lastDecision = {
+        task,
+        state: result.changed ? "committed" : "deferred",
+        reason: result.reason,
+        entries: result.entries,
+        ...(this.keys.physical.diagnostics?.().decisions
+          ? { estimate: this.keys.physical.diagnostics().decisions }
+          : {}),
+      };
+      return;
+    }
   }
 
   public executePlan(
@@ -2324,9 +3548,8 @@ export class DuraxisDatabase {
       budget = new TraversalBudget(owner.storage, options, owner.scope);
 
       const stored = await budget.storage.get(this.keys.manifestKey);
-      const head = decodeControlHead(
-        stored?.data ?? encodeManifest(emptyManifest(), this.keys),
-        this.keys,
+      const head = this.keys.physical.metadata.decodeControlHead(
+        stored?.data ?? this.keys.physical.metadata.encodeManifest(emptyManifest()),
       );
 
       if (head.outcomeRoot) {
@@ -2434,9 +3657,13 @@ export class DuraxisDatabase {
       if (await locks.tables.hasActiveLease(control.head.leaseRoot))
         throw new Error("Checkpoint requires distributed ownership maintenance");
 
-      const recordBytes = encodeCommitRecord({ format: 1, transactionId, previous: null });
+      const recordBytes = this.keys.physical.metadata.encodeCommitRecord({
+        format: 1,
+        transactionId,
+        previous: null,
+      });
 
-      const commitHead = this.keys.commitKey(transactionId, recordBytes);
+      const commitHead = this.keys.physical.references.commitKey(transactionId, recordBytes);
 
       const record = await this.storage.put(commitHead, recordBytes, {
         condition: { type: "if-absent" },
@@ -2469,7 +3696,9 @@ export class DuraxisDatabase {
           {
             ...control.head,
             controlRevision: randomUUID(),
-            manifest: decodeControlHead(encodeManifest(manifest, this.keys), this.keys).manifest,
+            manifest: this.keys.physical.metadata.decodeControlHead(
+              this.keys.physical.metadata.encodeManifest(manifest),
+            ).manifest,
             dataGeneration: manifest.transactionId,
             outcomeRoot,
           },
@@ -2495,8 +3724,15 @@ export class DuraxisDatabase {
     indexes: number;
     commits: number;
   }> {
+    return this.verifyPhysicalIntegrity(options);
+  }
+
+  private async verifyPhysicalIntegrity(
+    options: TraversalOptions = {},
+    administrative = false,
+  ): Promise<{ objects: number; nodes: number; indexes: number; commits: number }> {
     options = { ...options };
-    const snapshot = await this.acquireSnapshot();
+    const snapshot = await this.acquireSnapshot("snapshot", undefined, administrative);
 
     const owner = this.owners.get(snapshot)!;
 
@@ -2506,6 +3742,12 @@ export class DuraxisDatabase {
       verification = new TraversalBudget(owner.storage, options, owner.scope);
 
       const storage = verification.storage;
+
+      await this.keys.physical.verifyCatalog?.(snapshot.manifest, {
+        storage,
+        resources: owner.scope,
+        signal: verification.signal,
+      });
 
       const primary = new PrimaryIndex(storage, this.keys);
       const scanner = new ManifestReachabilityScanner(this.keys, storage);
@@ -2522,10 +3764,26 @@ export class DuraxisDatabase {
 
       for (const ref of reachable)
         if (ref.startsWith(this.keys.objectPrefix)) {
-          await primary.readObject(ref);
+          const bytes = await primary.readObject(ref);
+          await this.keys.physical.records.verifyStored?.(ref, bytes, {
+            storage,
+            resources: owner.scope,
+            signal: verification.signal,
+          });
+          objectsCount++;
+        } else if (
+          this.keys.physical.references.auxiliaryPrefixes?.some((prefix) => ref.startsWith(prefix))
+        ) {
+          if (!this.keys.physical.codec.layouts) continue;
+          const value = await storage.get(ref, {
+            signal: verification.signal,
+            maxBytes: this.resourceLimits.maxStorageReadBytes,
+          });
+          if (!value) throw new Error("Missing physical catalog object");
+          this.keys.physical.references.verifyAuxiliary!(ref, value.data);
           objectsCount++;
         } else {
-          this.keys.validateIndexNodeKey(ref);
+          this.keys.physical.references.validateIndexNodeKey(ref);
           await nodes.read(ref);
           nodesCount++;
         }
@@ -2689,11 +3947,12 @@ export class DuraxisDatabase {
   private async acquireSnapshot(
     kind: "transaction" | "query" | "snapshot" = "snapshot",
     initialSnapshot?: Snapshot,
+    administrative = false,
   ): Promise<Snapshot> {
     this.assertAccess();
     if (this.closed) throw new Error("Database is closed");
 
-    if (this.maintenance || storageCoordination(this.storage).maintenance)
+    if (!administrative && (this.maintenance || storageCoordination(this.storage).maintenance))
       throw new Error("Database is in exclusive maintenance mode");
 
     const scope = this.resources.child({
@@ -2747,17 +4006,30 @@ export class DuraxisDatabase {
     this.pendingSnapshotAcquisitions++;
 
     try {
+      const admission = await owner.wait(
+        this.keys.physical.admit?.({
+          storage: owner.storage,
+          resources: owner.scope,
+          signal: owner.signal,
+        }) ?? Promise.resolve(undefined),
+      );
       const stored = initialSnapshot
         ? null
-        : await owner.wait(owner.storage.get(this.keys.manifestKey));
+        : admission?.kind === "initialized"
+          ? admission.manifest
+          : await owner.wait(owner.storage.get(this.keys.manifestKey));
 
-      if (this.maintenance || this.closed) throw new Error("Database is not accepting snapshots");
+      if ((!administrative && this.maintenance) || this.closed)
+        throw new Error("Database is not accepting snapshots");
 
       snapshot =
         initialSnapshot ??
         (stored == null
           ? { manifest: emptyManifest(), storageVersion: null }
-          : { manifest: decodeManifest(stored.data, this.keys), storageVersion: stored.version });
+          : {
+              manifest: this.keys.physical.metadata.decodeManifest(stored.data),
+              storageVersion: stored.version,
+            });
 
       scope.reserve({
         workingBytes:
@@ -2777,6 +4049,7 @@ export class DuraxisDatabase {
       shared.snapshots.add(snapshot);
       this.owners.set(snapshot, owner);
 
+      this.keys.physical.captureSnapshot?.(snapshot.manifest);
       await this.ensureStatisticsLoaded(snapshot);
 
       return snapshot;
@@ -2794,6 +4067,8 @@ export class DuraxisDatabase {
       mutations: { ...this.metrics.mutations },
       concurrency: { ...this.concurrencyMetrics },
       resources: this.resources.metrics(),
+      physicalMaintenance: this.getPhysicalMaintenanceStatus(),
+      ...(this.keys.physical.diagnostics ? { physical: this.keys.physical.diagnostics() } : {}),
       ...(this.storage.getMetrics ? { storage: this.storage.getMetrics() } : {}),
     };
   }
@@ -2804,6 +4079,12 @@ export class DuraxisDatabase {
     if (this.closePromise) return this.closePromise;
 
     this.closed = true;
+    if (this.physicalMaintenanceTimer) clearTimeout(this.physicalMaintenanceTimer);
+    this.physicalMaintenanceTimer = undefined;
+    this.physicalMaintenanceQueue.clear();
+    this.physicalMaintenanceActive?.abort(
+      new OperationCancelledError("Physical maintenance is shutting down"),
+    );
     this.maintenanceCancellation.abort(
       new OperationCancelledError("Statistics maintenance is shutting down"),
     );
@@ -2849,6 +4130,7 @@ export class DuraxisDatabase {
       await Promise.allSettled([...this.analysisTasks.values()]);
 
       this.queryPlanning.close();
+      this.keys.physical.close?.();
       this.maintenanceReservation.release();
 
       if (options.closeStorage) await this.storage.close?.();
@@ -2876,7 +4158,7 @@ export class DuraxisDatabase {
           storageVersion: null,
         }
       : {
-          manifest: decodeManifest(stored.data, this.keys),
+          manifest: this.keys.physical.metadata.decodeManifest(stored.data),
           storageVersion: stored.version,
         };
   }

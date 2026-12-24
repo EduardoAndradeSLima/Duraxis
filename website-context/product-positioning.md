@@ -1,6 +1,12 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # Product overview
 
-# Your application. Your storage. Your database.
+# Your application. Your choice. Your database.
 
 Duraxis is the stable, generally available embedded database framework for TypeScript and Node.js. A transactional engine runs in your Node.js process; pluggable storage decides where its data lives. A typed ORM, native queries, migrations and framework integration make those pieces one development model.
 

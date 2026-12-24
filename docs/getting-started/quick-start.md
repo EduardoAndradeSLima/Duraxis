@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Core quick start
 
@@ -34,6 +34,8 @@ The second transaction updates the same identity. The default optimistic transac
 The `finally` block closes owned resources. The expected output is `Core example passed`. See the [Disk reopening example](../examples/disk.ts) for persistent storage.
 
 ## Complete runnable example
+
+<!-- docs-example: core -->
 
 ```ts
 import assert from "node:assert/strict";

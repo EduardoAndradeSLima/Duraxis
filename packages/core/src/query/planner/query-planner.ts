@@ -1,7 +1,7 @@
 import {
   collectionSchemaSignature,
   type CollectionDefinition,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import type { ResourceLimits, ResourceScope } from "../../resources/resource-manager.js";
 import type { LogicalQuery } from "../model/query.js";
 import type { CollectionStatistics } from "../statistics/statistics.types.js";

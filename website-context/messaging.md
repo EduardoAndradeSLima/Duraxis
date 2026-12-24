@@ -1,6 +1,12 @@
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # Approved messaging
 
-**Hero:** Your application. Your storage. Your database.
+**Hero:** Your application. Your choice. Your database.
 
 **Support:** The stable embedded database framework for TypeScript and Node.js. Bring transactional persistence, typed queries and schema evolution into your Node.js application.
 

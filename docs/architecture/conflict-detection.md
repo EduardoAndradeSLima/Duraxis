@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Record-level conflict detection
 
@@ -19,6 +19,6 @@ A compatible unrelated update can commit; stale record or catalog dependencies f
 ## Implementation evidence
 
 - [Source](../../packages/core/src/transactions/transaction.ts)
-- [Tests](../../packages/core/src/__test__/record-rebase.spec.ts)
+- [Tests](../../packages/core/src/__test__/transactions/record-rebase.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)

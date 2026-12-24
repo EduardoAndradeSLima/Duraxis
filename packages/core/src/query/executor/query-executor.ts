@@ -1,5 +1,5 @@
 import { rootFieldName, distinctStrategy } from "../planner/relational-planning.js";
-import { indexedValue } from "../../catalog/collection-schema.js";
+import { indexedValue } from "../../catalog/collection-schema-model.js";
 import {
   GlobalAggregate,
   HashAggregate,
@@ -20,11 +20,11 @@ import { validateQuery } from "../validation/query-validator.js";
 
 import type { QueryContext, QueryMetrics } from "../context/query-context.js";
 import { compareIndexScalars } from "../../indexes/index-key.js";
-import { fieldDefinition, type IndexScalar } from "../../catalog/collection-schema.js";
+import { fieldDefinition, type IndexScalar } from "../../catalog/collection-schema-model.js";
 import type { QueryRow } from "./predicate.js";
 import { joinSchema } from "../model/join-schema.js";
 import { JoinedRoots } from "./operators/batched-index-join.js";
-import type { CollectionDefinition } from "../../catalog/collection-schema.js";
+import type { CollectionDefinition } from "../../catalog/collection-schema-model.js";
 
 import {
   PrimaryMultiLookup,

@@ -1,5 +1,5 @@
 import { PrimaryKeyCodec, type PrimaryKeyValue } from "../generation/primary-key.js";
-import type { IndexOrder, IndexScalar } from "../catalog/collection-schema.js";
+import type { IndexOrder, IndexScalar } from "../catalog/collection-schema-model.js";
 
 const MASK = 0xffffffffffffffffn;
 const SIGN = 0x8000000000000000n;

@@ -1,3 +1,9 @@
+import type { StorageKeyManager } from "../security/storage-key-manager.js";
+import {
+  normalizePhysicalStorage,
+  type PublicStorageContext,
+} from "../physical/public-boundary.js";
+import { standalonePhysicalStorage } from "../physical/public-boundary.js";
 import { explainPhysicalPlan } from "../query/planner/explain.js";
 import type { ExplainResult } from "../query/planner/physical-plan.js";
 import type { AggregateQuery, RelationalRow } from "../query/model/relational.js";
@@ -39,7 +45,11 @@ import {
   captureDocumentInput,
   validateJsonValue,
 } from "../generation/generated-value.js";
-import { primaryColumn, primaryType } from "../catalog/collection-schema.js";
+import {
+  primaryColumn,
+  primaryType,
+  validateCollection,
+} from "../catalog/collection-schema-model.js";
 import type { CursorKeyring } from "../query/model/cursor.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -54,33 +64,29 @@ import {
 } from "../resources/resource-manager.js";
 import type { StorageDriver } from "@duraxis/storage";
 
-import type { Snapshot } from "../commit/manifest.js";
+import type { Snapshot } from "../commit/metadata-models.js";
 import { ManifestSnapshotReader, ImmutableSnapshotCache } from "../snapshots/snapshot-reader.js";
-import { StorageKeyManager } from "../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
 import { TransactionStateError } from "../errors/transaction-state.error.js";
 
 import {
   RECORD_PREFIX,
   collectionDefaultWorkingBytes,
   collectionSchemaSignature,
-  validateCollection,
   validateCollectionList,
   assertRuntimeSchemaSupported,
   normalizeOwnedDocument,
-  encodeOwnedDocument,
   measureDocumentEncoding,
   normalizeCollection,
   fieldDefinition,
   recordKey,
   parseRecordKey,
-  encodeDocument,
-  decodeDocument,
   indexedValue,
   type CollectionDefinition,
   type SecondaryIndexDefinition,
   type DocumentRecord,
-} from "../catalog/collection-schema.js";
-import { encodeIndexKey } from "../indexes/bptree/bptree-codec.js";
+} from "../catalog/collection-schema-model.js";
+import { encodeIndexKey } from "../indexes/bptree/bptree-keys.js";
 import { QueryContext } from "../query/context/query-context.js";
 
 import {
@@ -97,6 +103,16 @@ import { PlanCompiler } from "../query/planner/plan-compiler.js";
 
 export const SCHEMA_TRANSFORMATION = Symbol("Duraxis administrative schema transformation");
 export const TRANSACTION_COMMIT_STORAGE = Symbol("Duraxis internal commit storage");
+/** @internal */
+export const PHYSICAL_IMPORT = Symbol("Duraxis physical migration import");
+/** @internal */
+export const PHYSICAL_IMPORT_SEQUENCES = Symbol("Duraxis physical sequence import");
+/** @internal */
+export const PHYSICAL_REORGANIZATION = Symbol("Duraxis physical index reorganization");
+/** @internal */
+export const PHYSICAL_RECORD_POLICY = Symbol("Duraxis physical record policy");
+/** @internal */
+export const PHYSICAL_MAINTENANCE = Symbol("Duraxis physical maintenance task");
 
 export interface DocumentWriteResult {
   readonly id: PrimaryKeyValue;
@@ -123,9 +139,32 @@ export type PendingWrite =
     };
 
 export interface PreparedTransaction {
+  /** @internal */
+  readonly physicalRecordPolicies?: ReadonlyMap<string, "compact" | "grouped" | "selective">;
+  /** @internal */
+  readonly physicalReorganization?: {
+    readonly index: string;
+    readonly policy: import("../indexes/bptree/bptree-node.js").BPlusTreeOptions;
+    readonly maxEntries: number;
+    readonly maxBytes: number;
+    readonly maxWorkingBytes?: number;
+    readonly at: number;
+  };
+  /** @internal */
+  readonly recreatedCollections?: ReadonlySet<string>;
   readonly snapshot: Snapshot;
   readonly writes: ReadonlyMap<string, PendingWrite>;
   readonly schemaChanges: ReadonlyMap<string, CollectionDefinition | null>;
+}
+
+function mapsEqual<T>(
+  before: ReadonlyMap<string, T> | undefined,
+  after: ReadonlyMap<string, T> | undefined,
+): boolean {
+  return (
+    (before?.size ?? 0) === (after?.size ?? 0) &&
+    [...(before ?? [])].every(([key, value]) => after?.get(key) === value)
+  );
 }
 
 function catalogsEqual(
@@ -151,6 +190,14 @@ function cloneSnapshot(snapshot: Snapshot): Snapshot {
   return {
     storageVersion: snapshot.storageVersion,
     manifest: {
+      ...(source.physicalLayouts ? { physicalLayouts: new Map(source.physicalLayouts) } : {}),
+      ...(source.physicalLineages ? { physicalLineages: new Map(source.physicalLineages) } : {}),
+      ...(source.physicalMaintenance
+        ? { physicalMaintenance: new Map(source.physicalMaintenance) }
+        : {}),
+      ...(source.physicalCodecIdentity
+        ? { physicalCodecIdentity: source.physicalCodecIdentity }
+        : {}),
       format: source.format,
       transactionId: source.transactionId,
       commitHead: source.commitHead,
@@ -162,6 +209,40 @@ function cloneSnapshot(snapshot: Snapshot): Snapshot {
 }
 
 export class Transaction {
+  private readonly keys: PhysicalStorageContext;
+  private readonly recreatedCollections = new Set<string>();
+  private physicalReorganization?: NonNullable<PreparedTransaction["physicalReorganization"]>;
+  private readonly physicalRecordPolicies = new Map<string, "compact" | "grouped" | "selective">();
+  private physicalMaintenanceTask = false;
+  /** @internal */
+  public [PHYSICAL_MAINTENANCE](): void {
+    this.physicalMaintenanceTask = true;
+  }
+  /** @internal */
+  public [PHYSICAL_RECORD_POLICY](
+    collection: string,
+    policy: "compact" | "grouped" | "selective",
+  ): void {
+    this.requireCollection(collection);
+    this.predicateObserved = true;
+    this.physicalRecordPolicies.set(collection, policy);
+  }
+  /** @internal */
+  public [PHYSICAL_REORGANIZATION](
+    request: NonNullable<PreparedTransaction["physicalReorganization"]>,
+  ): void {
+    this.assertActive();
+    this.predicateObserved = true;
+    this.physicalReorganization = request;
+  }
+  /** @internal */
+  public get isPhysicalMaintenanceCommit(): boolean {
+    return (
+      this.physicalMaintenanceTask ||
+      this.physicalReorganization !== undefined ||
+      this.physicalRecordPolicies.size > 0
+    );
+  }
   public [TRANSACTION_COMMIT_STORAGE](): StorageDriver {
     this.assertActive();
     return this.storage;
@@ -197,6 +278,14 @@ export class Transaction {
   private readonly schemaReservations = new Map<string, ResourceReservation>();
 
   private readonly writes = new Map<string, PendingWrite>();
+  private readonly encodedWriteTimings = new WeakMap<
+    Uint8Array,
+    { collection: string; codecMs: number }
+  >();
+  private readonly physicalWriteObservations = new Map<
+    string,
+    { collection: string; bytes: number; codecMs: number }
+  >();
   private catalogObserved = false;
   private readonly observedCollections = new Set<string>();
   private readonly schemas = new Map<string, CollectionDefinition | null>();
@@ -238,11 +327,80 @@ export class Transaction {
   private readonly queryPlanning: QueryPlanningService;
   private readonly planCompiler = new PlanCompiler();
 
+  constructor(
+    storage: StorageDriver,
+    snapshot: Snapshot,
+    keys?: StorageKeyManager,
+    cursorKeyring?: CursorKeyring | undefined,
+    parentResources?: ResourceScope | undefined,
+    limits?: ResourceLimits,
+    operationSignal?: AbortSignal | undefined,
+    onPublication?: (() => void) | undefined,
+    assertAccessScope?: (() => void) | undefined,
+    runtimeHooks?: {
+      readonly queryPlanning?: QueryPlanningService;
+      readonly requestStatistics?: (collection: string) => void;
+      readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;
+      readonly observeConcurrency?: ConcurrencyObserver;
+      readonly onPublicationRejected?: () => void;
+      readonly onLock?: (
+        collection: string,
+        ids: readonly PrimaryKeyValue[],
+        options: LockOptions,
+      ) => Promise<{
+        identity: TransactionOwnership;
+        snapshot: Snapshot;
+        ids: readonly PrimaryKeyValue[];
+      }>;
+      readonly concurrency?: TransactionConcurrency;
+      readonly transactionId?: string;
+      readonly ownership?: TransactionOwnership;
+      readonly cursorEncryption?: CursorKeyring;
+      readonly clock?: () => Date;
+      readonly onPendingCleanup?: (promise: Promise<unknown>) => void;
+      readonly onCleanupFailure?: (error: unknown) => void;
+    },
+  );
+  /** @internal */
+  constructor(
+    storage: StorageDriver,
+    snapshot: Snapshot,
+    keys?: PublicStorageContext,
+    cursorKeyring?: CursorKeyring | undefined,
+    parentResources?: ResourceScope | undefined,
+    limits?: ResourceLimits,
+    operationSignal?: AbortSignal | undefined,
+    onPublication?: (() => void) | undefined,
+    assertAccessScope?: (() => void) | undefined,
+    runtimeHooks?: {
+      readonly queryPlanning?: QueryPlanningService;
+      readonly requestStatistics?: (collection: string) => void;
+      readonly observeMutation?: (metric: keyof MutationMetrics, amount: number) => void;
+      readonly observeConcurrency?: ConcurrencyObserver;
+      readonly onPublicationRejected?: () => void;
+      readonly onLock?: (
+        collection: string,
+        ids: readonly PrimaryKeyValue[],
+        options: LockOptions,
+      ) => Promise<{
+        identity: TransactionOwnership;
+        snapshot: Snapshot;
+        ids: readonly PrimaryKeyValue[];
+      }>;
+      readonly concurrency?: TransactionConcurrency;
+      readonly transactionId?: string;
+      readonly ownership?: TransactionOwnership;
+      readonly cursorEncryption?: CursorKeyring;
+      readonly clock?: () => Date;
+      readonly onPendingCleanup?: (promise: Promise<unknown>) => void;
+      readonly onCleanupFailure?: (error: unknown) => void;
+    },
+  );
   public constructor(
     private readonly storage: StorageDriver,
     public snapshot: Snapshot,
 
-    private readonly keys = new StorageKeyManager(),
+    keys: PublicStorageContext = standalonePhysicalStorage(),
     private readonly cursorKeyring?: CursorKeyring,
 
     public parentResources?: ResourceScope,
@@ -277,6 +435,8 @@ export class Transaction {
       readonly onCleanupFailure?: (error: unknown) => void;
     } = {},
   ) {
+    keys = normalizePhysicalStorage(keys);
+    this.keys = keys;
     this.id = runtimeHooks.transactionId ?? randomUUID();
     this.concurrency = runtimeHooks.concurrency ?? TransactionConcurrency.OPTIMISTIC;
 
@@ -298,7 +458,8 @@ export class Transaction {
 
     this.resources.reserve({ transactions: 1 });
     this.queryPlanning =
-      runtimeHooks.queryPlanning ?? new QueryPlanningService(undefined, this.resources);
+      runtimeHooks.queryPlanning ??
+      new QueryPlanningService(undefined, this.resources, undefined, () => keys.physical.metadata);
     this.resources.reserve({
       workingBytes: estimateBytes(
         [...snapshot.manifest.catalog],
@@ -315,7 +476,12 @@ export class Transaction {
     );
     this.storage = this.immutableCache.storage;
     this.capturedSnapshot = cloneSnapshot(snapshot);
-    this.reader = new ManifestSnapshotReader(this.storage, this.capturedSnapshot, keys);
+    this.reader = new ManifestSnapshotReader(
+      this.storage,
+      this.capturedSnapshot,
+      keys,
+      this.limits,
+    );
   }
 
   public get expectedStorageVersion(): string | null {
@@ -325,7 +491,11 @@ export class Transaction {
 
   public get hasChanges(): boolean {
     this.assertActive();
-    return this.writes.size + this.schemas.size > 0;
+    return (
+      this.writes.size + this.schemas.size > 0 ||
+      this.physicalReorganization !== undefined ||
+      this.physicalRecordPolicies.size > 0
+    );
   }
 
   public get state(): TransactionState {
@@ -344,7 +514,8 @@ export class Transaction {
     try {
       const pending = this.writes.get(key);
 
-      if (pending) return pending.type == "delete" ? null : new Uint8Array(pending.data);
+      if (pending)
+        return pending.type == "delete" ? null : this.keys.physical.records.copyBytes(pending.data);
 
       this.observeKey(key);
       const result = await this.reader.get(key);
@@ -560,7 +731,23 @@ export class Transaction {
 
     const value = await this.get(recordKey(collection, id));
 
-    return value == null ? null : decodeDocument(value, this.limits.maxDocumentBytes);
+    return value == null
+      ? null
+      : this.keys.physical.records.decode(
+          value,
+          this.limits.maxDocumentBytes,
+          {
+            schema,
+            limits: {
+              logicalDocumentBytes: this.limits.maxDocumentBytes,
+              persistedBytes: this.limits.maxStorageReadBytes,
+              structuralBytes:
+                this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
+              structuralDepth: this.limits.maxDocumentDepth,
+            },
+          },
+          this.resources,
+        );
   }
 
   public static async selectProtected(
@@ -1156,7 +1343,10 @@ export class Transaction {
     const scope = this.resources.child({});
 
     try {
-      const prepared = new PreparedWrites(scope, this.limits, this.writes);
+      const prepared = new PreparedWrites(scope, this.limits, this.writes, (data) =>
+        this.keys.physical.records.logicalBytes(data),
+      );
+
       const manager = new ForeignKeyManager(this.storage, this.keys);
 
       await manager.prepare(
@@ -1498,6 +1688,39 @@ export class Transaction {
     });
   }
 
+  /** @internal */
+  public async [PHYSICAL_IMPORT](
+    collection: string,
+    id: PrimaryKeyValue,
+    document: DocumentRecord,
+  ): Promise<void> {
+    return this.captureDocument(document, async (input) => {
+      const schema = this.requireCollection(collection);
+
+      id = PrimaryKeyCodec.normalize(primaryType(schema), id);
+
+      if (await this.getDocument(collection, id))
+        throw new Error("Physical import would replace an existing record");
+
+      const normalized = normalizeOwnedDocument(schema, input, this.limits, true);
+
+      this.stageDocumentBatch(
+        new Map([
+          [
+            recordKey(collection, id),
+            { type: "put", data: await this.encodePhysicalDocument(normalized, schema) },
+          ],
+        ]),
+      );
+    });
+  }
+
+  /** @internal */
+  public [PHYSICAL_IMPORT_SEQUENCES](data: Uint8Array): void {
+    this.assertActive();
+    this.stagePut("__duraxis/metadata/sequences", data);
+  }
+
   public async [SCHEMA_TRANSFORMATION](
     collection: string,
     id: PrimaryKeyValue,
@@ -1536,7 +1759,7 @@ export class Transaction {
           new Map([
             [
               recordKey(collection, id),
-              { type: "put", data: encodeOwnedDocument(normalized, this.limits) },
+              { type: "put", data: await this.encodePhysicalDocument(normalized, schema) },
             ],
           ]),
         );
@@ -1568,7 +1791,9 @@ export class Transaction {
       this.limits.maxDocumentDepth,
     );
 
-    const budget = this.resources.reserve({ workingBytes: inputBytes * 4 });
+    // captureDocument already accounts for the captured input snapshot. This lease
+    // covers the generated/normalized write representation and is resized for prior data.
+    const budget = this.resources.reserve({ workingBytes: inputBytes });
 
     try {
       for (const [name, value] of Object.entries(input))
@@ -1582,10 +1807,24 @@ export class Transaction {
 
         if (raw) {
           budget.resize({
-            workingBytes: inputBytes * 4 + raw.byteLength * 16 + this.limits.maxDocumentDepth * 128,
+            workingBytes: inputBytes + raw.byteLength * 16 + this.limits.maxDocumentDepth * 128,
           });
 
-          previous = decodeDocument(raw, this.limits.maxDocumentBytes);
+          previous = this.keys.physical.records.decode(
+            raw,
+            this.limits.maxDocumentBytes,
+            {
+              schema,
+              limits: {
+                logicalDocumentBytes: this.limits.maxDocumentBytes,
+                persistedBytes: this.limits.maxStorageReadBytes,
+                structuralBytes:
+                  this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
+                structuralDepth: this.limits.maxDocumentDepth,
+              },
+            },
+            this.resources,
+          );
         }
       }
 
@@ -1630,7 +1869,7 @@ export class Transaction {
           )
         : 0;
 
-      const generationBytes = (inputBytes + previousBytes + defaultBytes) * 4;
+      const generationBytes = inputBytes + previousBytes * 4 + defaultBytes * 4;
 
       budget.resize({ workingBytes: generationBytes });
 
@@ -1669,7 +1908,7 @@ export class Transaction {
       const normalized = normalizeOwnedDocument(schema, document, this.limits, true);
       const encoding = measureDocumentEncoding(normalized, this.limits);
 
-      budget.resize({ workingBytes: Math.max(generationBytes, encoding.bytes * 4) });
+      budget.resize({ workingBytes: Math.max(generationBytes, encoding.bytes) });
 
       if (previous && jsonValuesEqual(normalized, previous)) return { id, document: normalized };
 
@@ -1681,12 +1920,18 @@ export class Transaction {
       const pending = new Map<string, PendingWrite>([
         [
           recordKey(collection, id),
-          { type: "put", data: encodeOwnedDocument(normalized, this.limits, encoding) },
+          {
+            type: "put",
+            data: await this.encodePhysicalDocument(normalized, schema, encoding, true),
+          },
         ],
       ]);
 
       if (sequencesChanged)
-        pending.set(sequenceKey, { type: "put", data: encodeDocument(sequences!, this.limits) });
+        pending.set(sequenceKey, {
+          type: "put",
+          data: this.keys.physical.metadata.encodeSequences(sequences!),
+        });
 
       this.stageDocumentBatch(pending);
 
@@ -1720,9 +1965,7 @@ export class Transaction {
     if (raw && raw.byteLength > this.limits.maxDocumentBytes)
       throw new ResourceExhaustedError("documentBytes", this.limits.maxDocumentBytes);
 
-    const sequences: unknown = raw
-      ? JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw))
-      : {};
+    const sequences: unknown = raw ? this.keys.physical.metadata.decodeSequences(raw) : {};
 
     if (
       !sequences ||
@@ -1808,7 +2051,7 @@ export class Transaction {
           new Map([
             [
               "__duraxis/metadata/sequences",
-              { type: "put", data: encodeDocument(sequences, this.limits) },
+              { type: "put", data: this.keys.physical.metadata.encodeSequences(sequences) },
             ],
           ]),
         );
@@ -1830,39 +2073,96 @@ export class Transaction {
   }
 
   private stageDocumentBatch(pending: ReadonlyMap<string, PendingWrite>): void {
-    const undo: Array<() => void> = [];
+    const stagedReservations = new Map<string, ResourceReservation>(),
+      transitionReservations: ResourceReservation[] = [],
+      finalAmounts = new Map<
+        string,
+        { writes: number; writeBytes: number; workingBytes: number }
+      >(),
+      undo: Array<() => void> = [];
 
     try {
       for (const [key, operation] of pending) {
-        const previous = this.writes.get(key);
-        const current = this.writeReservations.get(key);
-
-        const oldBytes = previous?.type === "put" ? previous.data.byteLength : 0;
-
-        this.reserveWrite(key, operation.type === "put" ? operation.data.byteLength : 0);
-
-        undo.push(
-          current
-            ? () =>
-                current.resize({
-                  writes: 1,
-                  writeBytes: oldBytes,
-                  workingBytes: oldBytes + key.length * 2 + 128,
-                })
-            : () => {
-                this.writeReservations.get(key)!.release();
-                this.writeReservations.delete(key);
-              },
-        );
+        const isPut = operation.type === "put",
+          data = isPut ? operation.data : undefined,
+          bytes = isPut ? operation.data.byteLength : 0,
+          logicalBytes = isPut ? this.keys.physical.records.logicalBytes(operation.data) : 0;
+        if (logicalBytes > this.limits.maxDocumentBytes)
+          throw new ResourceExhaustedError("documentBytes", this.limits.maxDocumentBytes);
+        const retained = isPut
+            ? (this.keys.physical.records.retainedBytes?.(operation.data) ?? bytes)
+            : 0,
+          reservation = isPut
+            ? this.keys.physical.records.takePreparedReservation?.(operation.data)
+            : undefined,
+          previous = this.writeReservations.get(key),
+          previousWrite = this.writes.get(key),
+          previousBytes = previousWrite?.type === "put" ? previousWrite.data.byteLength : 0,
+          retainedAmount = Math.max(bytes, retained) + key.length * 2 + 128,
+          targetAmounts = { writes: 1, writeBytes: bytes, workingBytes: retainedAmount },
+          amounts = previous ? { workingBytes: retainedAmount } : targetAmounts;
+        let next: ResourceReservation;
+        try {
+          next = reservation
+            ? reservation.transfer(this.resources, amounts)
+            : this.resources.reserve(amounts);
+        } catch (error) {
+          if (reservation && data) this.keys.physical.records.discardPrepared?.(data, reservation);
+          throw error;
+        }
+        try {
+          if (previous && previous !== next && bytes > previousBytes)
+            transitionReservations.push(
+              this.resources.reserve({ writeBytes: bytes - previousBytes }),
+            );
+        } catch (error) {
+          if (reservation && data) this.keys.physical.records.discardPrepared?.(data, next);
+          else next.release();
+          throw error;
+        }
+        stagedReservations.set(key, next);
+        finalAmounts.set(key, targetAmounts);
+        undo.push(() => {
+          if (reservation && data) this.keys.physical.records.discardPrepared?.(data, next);
+          else next.release();
+        });
       }
 
       this.assertActive();
     } catch (cause) {
+      for (const reservation of transitionReservations) reservation.release();
       for (const restore of undo.reverse()) restore();
       throw cause;
     }
 
-    for (const [key, operation] of pending) this.writes.set(key, operation);
+    // All positive deltas are admitted while the previous writes and leases are
+    // still intact. No asynchronous work occurs while those credits transfer.
+    for (const reservation of transitionReservations) reservation.release();
+
+    for (const [key, operation] of pending) {
+      const previous = this.writeReservations.get(key),
+        next = stagedReservations.get(key)!;
+      if (previous && previous !== next) {
+        previous.release();
+        next.resize(finalAmounts.get(key)!);
+      }
+      this.writes.set(key, operation);
+      this.writeReservations.set(key, next);
+      const timing =
+        operation.type === "put" ? this.encodedWriteTimings.get(operation.data) : undefined;
+      if (timing && operation.type === "put")
+        this.physicalWriteObservations.set(key, {
+          collection: timing.collection,
+          bytes: operation.data.byteLength,
+          codecMs: timing.codecMs,
+        });
+      else this.physicalWriteObservations.delete(key);
+    }
+  }
+
+  /** @internal Final, staged application writes only; the database reads this after commit. */
+  public committedPhysicalWriteObservations() {
+    return [...this.physicalWriteObservations.values()];
   }
 
   private observeKey(key: string): void {
@@ -1891,12 +2191,21 @@ export class Transaction {
         before.primaryRoot !== after.primaryRoot ||
         before.commitHead !== after.commitHead ||
         JSON.stringify([...before.indexRoots]) !== JSON.stringify([...after.indexRoots]) ||
+        !mapsEqual(before.physicalLayouts, after.physicalLayouts) ||
+        !mapsEqual(before.physicalLineages, after.physicalLineages) ||
+        !mapsEqual(before.physicalMaintenance, after.physicalMaintenance) ||
+        before.physicalCodecIdentity !== after.physicalCodecIdentity ||
         !catalogsEqual(before.catalog, after.catalog)
       )
         throw new Error("Data generation reused with inconsistent snapshot");
 
       this.capturedSnapshot = cloneSnapshot(snapshot);
-      this.reader = new ManifestSnapshotReader(this.storage, this.capturedSnapshot, this.keys);
+      this.reader = new ManifestSnapshotReader(
+        this.storage,
+        this.capturedSnapshot,
+        this.keys,
+        this.limits,
+      );
 
       return;
     }
@@ -1908,17 +2217,22 @@ export class Transaction {
     const catalogChanged = !catalogsEqual(beforeCatalog, afterCatalog);
 
     const dependentCatalogChanged =
-      catalogChanged &&
-      (this.schemas.size > 0 ||
-        this.catalogObserved ||
-        [...beforeCatalog.values(), ...afterCatalog.values()].some(
-          (schema) => schema.foreignKeys?.length,
-        ) ||
-        [...this.observedCollections].some(
-          (name) =>
-            collectionSchemaSignature(beforeCatalog.get(name)) !==
-            collectionSchemaSignature(afterCatalog.get(name)),
-        ));
+      [...this.observedCollections].some(
+        (name) =>
+          this.capturedSnapshot.manifest.physicalLineages?.get(name) !==
+          snapshot.manifest.physicalLineages?.get(name),
+      ) ||
+      (catalogChanged &&
+        (this.schemas.size > 0 ||
+          this.catalogObserved ||
+          [...beforeCatalog.values(), ...afterCatalog.values()].some(
+            (schema) => schema.foreignKeys?.length,
+          ) ||
+          [...this.observedCollections].some(
+            (name) =>
+              collectionSchemaSignature(beforeCatalog.get(name)) !==
+              collectionSchemaSignature(afterCatalog.get(name)),
+          )));
 
     const schemaDependsOnRecords =
       this.schemas.size > 0 &&
@@ -1974,7 +2288,12 @@ export class Transaction {
       if (advance) {
         this.recordConcurrencyEvent("snapshotAdvancements");
         this.capturedSnapshot = cloneSnapshot(snapshot);
-        this.reader = new ManifestSnapshotReader(this.storage, this.capturedSnapshot, this.keys);
+        this.reader = new ManifestSnapshotReader(
+          this.storage,
+          this.capturedSnapshot,
+          this.keys,
+          this.limits,
+        );
       }
     } finally {
       memory.release();
@@ -1996,7 +2315,13 @@ export class Transaction {
       throw new TransactionStateError("Transaction has pending reads; await all tx.get() calls");
 
     const preparationBytes = [...this.writes].reduce(
-      (n, [key, op]) => n + key.length * 2 + 96 + (op.type == "put" ? op.data.byteLength : 0),
+      (n, [key, op]) =>
+        n +
+        key.length * 2 +
+        96 +
+        (op.type == "put"
+          ? (this.keys.physical.records.retainedBytes?.(op.data) ?? op.data.byteLength)
+          : 0),
       0,
     );
 
@@ -2015,11 +2340,14 @@ export class Transaction {
           ? { type: "delete" }
           : {
               type: "put",
-              data: new Uint8Array(operation.data),
+              data: this.keys.physical.records.copyBytes(operation.data),
             },
       );
 
     return {
+      physicalReorganization: this.physicalReorganization,
+      physicalRecordPolicies: new Map(this.physicalRecordPolicies),
+      recreatedCollections: new Set(this.recreatedCollections),
       snapshot: cloneSnapshot(this.capturedSnapshot),
       writes,
       schemaChanges: new Map(
@@ -2103,8 +2431,37 @@ export class Transaction {
     return materialize<T>(this.resources, this.limits);
   }
 
-  private reserveWrite(key: string, bytes: number): void {
-    if (bytes > this.limits.maxDocumentBytes)
+  private async encodePhysicalDocument(
+    document: DocumentRecord,
+    schema: CollectionDefinition,
+    encoding?: ReturnType<typeof measureDocumentEncoding>,
+    observeCommittedWrite = false,
+  ): Promise<Uint8Array> {
+    const records = this.keys.physical.records;
+    const started = performance.now();
+    const bytes = await records.prepareDocument(
+      document,
+      schema,
+      this.recreatedCollections.has(schema.name)
+        ? undefined
+        : this.capturedSnapshot.manifest.physicalLayouts?.get(schema.name),
+      this.limits,
+      this.resources,
+      this.signal,
+      this.physicalRecordPolicies.get(schema.name),
+      encoding,
+      true,
+    );
+    if (observeCommittedWrite)
+      this.encodedWriteTimings.set(bytes, {
+        collection: schema.name,
+        codecMs: performance.now() - started,
+      });
+    return bytes;
+  }
+
+  private reserveWrite(key: string, bytes: number, logicalBytes = bytes): void {
+    if (logicalBytes > this.limits.maxDocumentBytes)
       throw new ResourceExhaustedError("documentBytes", this.limits.maxDocumentBytes);
 
     const amounts = { writes: 1, writeBytes: bytes, workingBytes: bytes + key.length * 2 + 128 };
@@ -2161,18 +2518,37 @@ export class Transaction {
     if (current) current.resize(amounts);
     else this.schemaReservations.set(name, this.resources.reserve(amounts));
 
+    if (schema === null) this.recreatedCollections.add(name);
     this.schemas.set(name, schema);
   }
 
   private stagePut(key: string, data: Uint8Array): void {
     if (!(data instanceof Uint8Array)) throw new TypeError("Storage value must be Uint8Array");
+    const logicalBytes = this.keys.physical.records.logicalBytes(data);
+    if (logicalBytes > this.limits.maxDocumentBytes)
+      throw new ResourceExhaustedError("documentBytes", this.limits.maxDocumentBytes);
 
-    this.reserveWrite(key, data.byteLength);
-
-    this.writes.set(key, {
-      type: "put",
-      data: new Uint8Array(data),
-    });
+    const current = this.writeReservations.get(key),
+      target = {
+        writes: 1,
+        writeBytes: data.byteLength,
+        workingBytes: data.byteLength + key.length * 2 + 128,
+      },
+      temporary = current
+        ? this.resources.reserve({ workingBytes: data.byteLength + key.length * 2 + 128 })
+        : undefined,
+      next = current ?? this.resources.reserve(target);
+    try {
+      const copied = this.keys.physical.records.copyBytes(data);
+      if (current) next.resize(target);
+      this.writes.set(key, { type: "put", data: copied });
+      this.writeReservations.set(key, next);
+    } catch (error) {
+      if (!current) next.release();
+      throw error;
+    } finally {
+      temporary?.release();
+    }
   }
 
   private releaseRead(): void {

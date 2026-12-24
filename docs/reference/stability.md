@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Stability and General Availability
 
@@ -44,6 +44,8 @@ Memory is stable volatile process-local storage. Disk is stable local persistenc
 
 ## Experimental capabilities
 
+APSE fixed/manual built-in compositions are stable and opt-in; CPSE remains the default. Stable combinations include the built-in JSON, Segmented and Binary codecs with supported APSE record/index policies on official Memory, Disk and S3 drivers. This is a functional support statement and makes no performance superiority claim. Opt-in automatic APSE maintenance remains experimental. Custom codecs and custom drivers remain experimental unless separately qualified. Maturity belongs to an exact engine, codec, driver and policy composition; see the generated [physical composition matrix](compatibility.md#supported-physical-composition-maturity) and inspect an effective runtime choice with `DuraxisDatabase.explainConfiguration()`. The current source also supports independent codec selection and custom codecs through the `@duraxis/core/codecs` extension contracts. Verify the generated API reference and release notes for the installed Core version because branch capabilities may not be present in every published release. Existing data is not converted when selection changes; supported compositions are checked by persisted identity.
+
 Concurrent shared S3 writers remain experimental and use the same stable V1 representation. Shared ownership itself is the default and supports ordinary hot reload and reopening after abrupt termination. Experimental concurrent-writer contracts can change; isolate their use and review the documented restrictions before upgrades. See [experimental shared concurrency](../transactions/distributed-concurrency.md).
 
 ## Unsupported and future scope
@@ -52,7 +54,7 @@ Distributed garbage collection is not supported; distributed snapshot/preparatio
 
 ## Compatibility guarantees and boundaries
 
-- Supported public APIs follow Semantic Versioning. Compatible fixes and additions preserve existing supported use; breaking public contracts require a major version and documented migration guidance. Internal implementation details are not public extension contracts.
+- Supported public APIs follow Semantic Versioning. Compatible fixes and additions preserve existing supported use; breaking public contracts require a major version and documented migration guidance. The explicitly exported codec extension contracts under `@duraxis/core/codecs` are public; internal engine and transaction contracts are not. Check the generated API reference for the installed package version before using branch-only capabilities.
 - [Stable persistence families](../architecture/physical-formats.md) start at V1 with distinct identities. Incompatible representations require explicit format version changes and deliberate migration procedures. Package versions and format versions are independent. Beta 0.x storage has no stable compatibility guarantee; initialize fresh stable storage rather than assuming conversion or downgrade support.
 - [Transaction guarantees](../transactions/isolation.md) depend on documented operation and mode. There is no universal serializable-isolation or hardware power-loss guarantee. External side effects remain outside database transactions; reconcile unknown commit outcomes before retrying non-idempotent work.
 - [Storage contracts](../architecture/storage-contract.md) preserve conditional/version semantics, ownership, bounded operations and corruption handling. Driver-specific durability and recovery boundaries remain applicable.

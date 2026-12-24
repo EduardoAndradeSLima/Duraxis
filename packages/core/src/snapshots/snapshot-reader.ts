@@ -1,11 +1,18 @@
+import type { StorageKeyManager } from "../security/storage-key-manager.js";
+import {
+  normalizePhysicalStorage,
+  type PublicStorageContext,
+} from "../physical/public-boundary.js";
 import { TransactionStateError } from "../errors/transaction-state.error.js";
 import { assertDigest } from "../integrity/integrity.js";
 import type { StorageDriver } from "@duraxis/storage";
 
-import type { Snapshot } from "../commit/manifest.js";
+import type { Snapshot } from "../commit/metadata-models.js";
 import type { ResourceScope } from "../resources/resource-manager.js";
+import { DEFAULT_RESOURCE_LIMITS, type ResourceLimits } from "../resources/resource-manager.js";
+import { parseRecordKey } from "../catalog/collection-schema-model.js";
 
-import { StorageKeyManager } from "../security/storage-key-manager.js";
+import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
 
 import { PrimaryIndex } from "../indexes/primary/primary-index.js";
 
@@ -15,16 +22,54 @@ export interface SnapshotReader {
 
 export class ManifestSnapshotReader implements SnapshotReader {
   private readonly primary: PrimaryIndex;
+  private readonly limits: Readonly<ResourceLimits>;
 
+  constructor(storage: StorageDriver, snapshot: Snapshot, keys: StorageKeyManager);
+
+  /** @internal */
+  constructor(storage: StorageDriver, snapshot: Snapshot, keys: PublicStorageContext);
+  /** @internal */
+  constructor(
+    storage: StorageDriver,
+    snapshot: Snapshot,
+    keys: PublicStorageContext,
+    limits: Readonly<ResourceLimits>,
+  );
   public constructor(
     storage: StorageDriver,
     private readonly snapshot: Snapshot,
-    keys: StorageKeyManager,
+    keys: PublicStorageContext,
+    limits: Readonly<ResourceLimits> = DEFAULT_RESOURCE_LIMITS,
   ) {
+    keys = normalizePhysicalStorage(keys);
     this.primary = new PrimaryIndex(storage, keys);
+    this.limits = limits;
   }
 
   public async get(key: string): Promise<Uint8Array | null> {
+    const parsed = parseRecordKey(key);
+    if (parsed) {
+      const reference = await this.primary.getReference(this.snapshot.manifest, key);
+      if (!reference) return null;
+      const schema = this.snapshot.manifest.catalog.get(parsed.collection);
+      if (!schema) throw new Error(`Snapshot is missing collection schema: ${parsed.collection}`);
+      return this.primary.readObject(reference, {
+        document: true,
+        entity: parsed.collection,
+        schema,
+        maxBytes: this.limits.maxStorageReadBytes,
+        maxDocumentBytes: this.limits.maxDocumentBytes,
+        decoding: {
+          schema,
+          limits: {
+            logicalDocumentBytes: this.limits.maxDocumentBytes,
+            persistedBytes: this.limits.maxStorageReadBytes,
+            structuralBytes: this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
+            structuralDepth: this.limits.maxDocumentDepth,
+          },
+        },
+      });
+    }
     return this.primary.read(this.snapshot.manifest, key);
   }
 }
@@ -39,7 +84,7 @@ export class ImmutableSnapshotCache {
 
   public constructor(
     source: StorageDriver,
-    keys: StorageKeyManager,
+    keys: PhysicalStorageContext,
     private readonly resources: ResourceScope,
     private readonly maximum = 4 * 1024 * 1024,
   ) {
@@ -62,8 +107,8 @@ export class ImmutableSnapshotCache {
 
         if (!object && !node) return source.get(key, options);
 
-        if (object) keys.validateObjectKey(key);
-        else keys.validateIndexNodeKey(key);
+        if (object) keys.physical.references.validateObjectKey(key);
+        else keys.physical.references.validateIndexNodeKey(key);
 
         const cached = this.entries.get(key);
 
@@ -81,10 +126,11 @@ export class ImmutableSnapshotCache {
 
         if (!value) return null;
 
-        if (object) keys.verifyObject(key, value.data);
+        if (object) keys.physical.references.verifyObject(key, value.data);
         else {
-          keys.validateIndexNodeKey(key);
-          assertDigest(value.data, key.slice(-64));
+          keys.physical.references.validateIndexNodeKey(key);
+
+          assertDigest(value.data, keys.physical.references.nodeDigest(key));
         }
 
         const size = key.length * 2 + 128 + value.data.byteLength;

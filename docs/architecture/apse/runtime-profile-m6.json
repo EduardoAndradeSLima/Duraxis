@@ -1,0 +1,219 @@
+{
+  "runtime": "v26.13.1",
+  "sourceProfile": "CPU.20261218.105938.33032.0.001.cpuprofile",
+  "compressedProfile": "runtime-profile-m6.cpuprofile.gz",
+  "compressedProfileSha256": "c32304da4e84ed1ea41ad4153a9752f6e13c004c42d3a889de4235320facc083",
+  "profileSha256": "1f236102ae2432caa958c413668435abde25d5a489cf52e85267df9bf2ff10b9",
+  "coreBuildSha256": "4aa383146b7c778abfd5dd5ab8f2c9e7d81f46d58671401737ae1b589d512580",
+  "samples": 1925,
+  "durationUs": 2172196,
+  "methodology": "Actual V8 CPU sampling across integrated Memory benchmark modes. Inclusive phases overlap; sampling durations estimate time associated with sampled stacks and are not independent encode/decode CPU timers. Setup/loading is included in the original profile. Hot functions are Core self samples only. Tiny negative V8 sample deltas from runtime clock jitter (>-10 microseconds) contribute zero.",
+  "phases": {
+    "binaryRecordEncode": {
+      "inclusiveSamples": 35,
+      "inclusiveSampledUsEstimate": 35766
+    },
+    "binaryRecordDecode": {
+      "inclusiveSamples": 132,
+      "inclusiveSampledUsEstimate": 145461
+    },
+    "binaryValueEncode": {
+      "inclusiveSamples": 44,
+      "inclusiveSampledUsEstimate": 48200
+    },
+    "binaryValueDecode": {
+      "inclusiveSamples": 141,
+      "inclusiveSampledUsEstimate": 159685
+    },
+    "projectionMetadata": {
+      "inclusiveSamples": 9,
+      "inclusiveSampledUsEstimate": 8012
+    },
+    "projectionField": {
+      "inclusiveSamples": 31,
+      "inclusiveSampledUsEstimate": 35038
+    }
+  },
+  "hotCoreFunctions": [
+    {
+      "function": "read",
+      "line": 2299,
+      "selfSamples": 83,
+      "selfSampledUsEstimate": 95442
+    },
+    {
+      "function": "decodeIndexValue",
+      "line": 1321,
+      "selfSamples": 72,
+      "selfSampledUsEstimate": 82272
+    },
+    {
+      "function": "estimateBytes",
+      "line": 215,
+      "selfSamples": 53,
+      "selfSampledUsEstimate": 61335
+    },
+    {
+      "function": "inspectJsonValue",
+      "line": 700,
+      "selfSamples": 39,
+      "selfSampledUsEstimate": 43234
+    },
+    {
+      "function": "inspect$1",
+      "line": 2252,
+      "selfSamples": 33,
+      "selfSampledUsEstimate": 37010
+    },
+    {
+      "function": "",
+      "line": 3333,
+      "selfSamples": 29,
+      "selfSampledUsEstimate": 35116
+    },
+    {
+      "function": "change",
+      "line": 150,
+      "selfSamples": 24,
+      "selfSampledUsEstimate": 27022
+    },
+    {
+      "function": "resize",
+      "line": 168,
+      "selfSamples": 22,
+      "selfSampledUsEstimate": 25069
+    },
+    {
+      "function": "bytes",
+      "line": 2147,
+      "selfSamples": 19,
+      "selfSampledUsEstimate": 20718
+    },
+    {
+      "function": "decodeBinaryRecord",
+      "line": 3614,
+      "selfSamples": 16,
+      "selfSampledUsEstimate": 17288
+    },
+    {
+      "function": "rememberGenerationRule",
+      "line": 535,
+      "selfSamples": 16,
+      "selfSampledUsEstimate": 18177
+    },
+    {
+      "function": "bounded",
+      "line": 2051,
+      "selfSamples": 15,
+      "selfSampledUsEstimate": 13888
+    },
+    {
+      "function": "canonicalRule",
+      "line": 942,
+      "selfSamples": 15,
+      "selfSampledUsEstimate": 16766
+    },
+    {
+      "function": "validateCollection",
+      "line": 1014,
+      "selfSamples": 14,
+      "selfSampledUsEstimate": 15958
+    },
+    {
+      "function": "uuidBytes",
+      "line": 2668,
+      "selfSamples": 14,
+      "selfSampledUsEstimate": 15257
+    },
+    {
+      "function": "normalizeCollection",
+      "line": 950,
+      "selfSamples": 13,
+      "selfSampledUsEstimate": 14639
+    },
+    {
+      "function": "decodeIndexKey",
+      "line": 1313,
+      "selfSamples": 12,
+      "selfSampledUsEstimate": 13913
+    },
+    {
+      "function": "BinaryReader",
+      "line": 2118,
+      "selfSamples": 10,
+      "selfSampledUsEstimate": 12350
+    },
+    {
+      "function": "token",
+      "line": 2682,
+      "selfSamples": 10,
+      "selfSampledUsEstimate": 11323
+    },
+    {
+      "function": "jsonStringBytes",
+      "line": 2330,
+      "selfSamples": 9,
+      "selfSampledUsEstimate": 10133
+    },
+    {
+      "function": "manifestValue",
+      "line": 3006,
+      "selfSamples": 9,
+      "selfSampledUsEstimate": 10045
+    },
+    {
+      "function": "BinaryWriter",
+      "line": 2059,
+      "selfSamples": 9,
+      "selfSampledUsEstimate": 10470
+    },
+    {
+      "function": "executeTransaction",
+      "line": 14375,
+      "selfSamples": 7,
+      "selfSampledUsEstimate": 7255
+    },
+    {
+      "function": "readPhysical",
+      "line": 12002,
+      "selfSamples": 7,
+      "selfSampledUsEstimate": 8015
+    },
+    {
+      "function": "joinSchema",
+      "line": 8831,
+      "selfSamples": 7,
+      "selfSampledUsEstimate": 8914
+    },
+    {
+      "function": "decode",
+      "line": 505,
+      "selfSamples": 7,
+      "selfSampledUsEstimate": 7966
+    },
+    {
+      "function": "Transaction",
+      "line": 12515,
+      "selfSamples": 7,
+      "selfSampledUsEstimate": 7797
+    },
+    {
+      "function": "validateGenerationRule",
+      "line": 584,
+      "selfSamples": 7,
+      "selfSampledUsEstimate": 8841
+    },
+    {
+      "function": "encode",
+      "line": 499,
+      "selfSamples": 6,
+      "selfSampledUsEstimate": 6523
+    },
+    {
+      "function": "acquireSnapshot",
+      "line": 16124,
+      "selfSamples": 6,
+      "selfSampledUsEstimate": 6647
+    }
+  ]
+}

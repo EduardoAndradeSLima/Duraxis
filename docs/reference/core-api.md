@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # @duraxis/core API reference
 
@@ -264,6 +264,19 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/index
 
 ```ts
 export interface BPlusTreeNodeIO {
+  /** @internal */
+  hasCached?(ref: NodeId): boolean;
+  /** @internal */
+  readCost?(node: BPlusTreeNode):
+    | {
+        readonly requests: number;
+        readonly bytes: number;
+      }
+    | undefined;
+  /** @internal */
+  stagedReference?(policy: BPlusTreeOptions): NodeId | undefined;
+  /** @internal */
+  writeWithPolicy?(node: BPlusTreeNode, policy: BPlusTreeOptions): Promise<NodeId>;
   readonly resources?: ResourceScope;
   read(ref: NodeId, options?: StorageReadOptions): Promise<BPlusTreeNode>;
   write(node: BPlusTreeNode): Promise<NodeId>;
@@ -286,10 +299,13 @@ class BPlusTreeNodeStore implements BPlusTreeNodeIO {
 
 ## BPlusTreeOptions
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/indexes/bptree/bptree.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/indexes/bptree/bptree-node.ts).
 
 ```ts
 export interface BPlusTreeOptions {
+  /** @internal */ readonly leafBytes?: number;
+  /** @internal */ readonly internalBytes?: number;
+  /** @internal */ readonly targetOccupancy?: number;
   readonly maxKeys?: number;
   readonly maxNodeBytes?: number;
 }
@@ -324,6 +340,14 @@ class BPlusTreeValidator {
   ): Promise<BPlusTreeValidationResult>;
   reachableNodes(root: NodeId | null, options?: TraversalOptions): Promise<ReadonlySet<NodeId>>;
 }
+```
+
+## BuiltInCodecName
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export type BuiltInCodecName = "json" | "segmented" | "binary";
 ```
 
 ## CandidateDiagnostic
@@ -370,7 +394,7 @@ function cloneGenerationRule<T extends Partial<GenerationRule>>(rule: T): T;
 
 ## CollectionDefinition
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export interface CollectionDefinition {
@@ -538,6 +562,14 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/confi
 export type ConfigEntity = new (...args: never[]) => object;
 ```
 
+## ConfigurationMaturity
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export type ConfigurationMaturity = "stable" | "experimental" | "unsupported";
+```
+
 ## CostBasedPlanner
 
 Engine/extension or supporting type. [Declaration](../../packages/core/src/query/planner/cost-based-planner.ts).
@@ -578,7 +610,7 @@ class DeadlockPreventionError extends Error {}
 
 ## decodeDocument
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/codecs/json/json-codec.ts).
 
 ```ts
 function decodeDocument(bytes: Uint8Array, maxBytes?: number): DocumentRecord;
@@ -668,7 +700,7 @@ class Difference extends SetOperator {
 
 ## DocumentRecord
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export type DocumentRecord = Record<string, unknown>;
@@ -754,6 +786,7 @@ class DuraxisDatabase {
   resources: ResourceScope;
   constructor(options: DuraxisDatabaseOptions);
   get namespace(): string;
+  explainConfiguration(): EffectivePhysicalConfiguration;
   static forTenant(
     options: Omit<DuraxisDatabaseOptions, "namespace" | "accessScope"> & {
       readonly tenant: string;
@@ -803,7 +836,10 @@ class DuraxisDatabase {
     explicitOptions?: QueryExecutorOptions,
   ): Promise<QueryPage>;
   queryAll(query: LogicalQuery, options?: QueryExecutorOptions): Promise<readonly QueryRow[]>;
-  createMaterializationBudget<T>(): { add(value: T): void; close(): void };
+  createMaterializationBudget<T>(limits?: Readonly<ResourceLimits>): {
+    add(value: T): void;
+    close(): void;
+  };
   explain(query: LogicalQuery): Promise<ExplainResult>;
   setQueryStatistics(statistics: CollectionStatistics): void;
   convertRecords(
@@ -812,6 +848,9 @@ class DuraxisDatabase {
       readonly after?: PrimaryKeyValue;
       readonly maxRecords?: number;
       readonly maxBytes?: number;
+      readonly maxWorkingBytes?: number;
+      readonly minimumSamples?: number;
+      readonly minimumImprovement?: number;
       readonly signal?: AbortSignal;
     },
   ): Promise<{
@@ -819,13 +858,96 @@ class DuraxisDatabase {
     readonly bytes: number;
     readonly continuation: PrimaryKeyValue | null;
   }>;
+  migratePhysicalStorage(
+    destination: DuraxisDatabase,
+    options: {
+      readonly authorize: true;
+      readonly maxRecords?: number;
+      readonly maxBytes?: number;
+      readonly signal?: AbortSignal;
+      readonly cutover?: boolean;
+    },
+  ): Promise<{
+    readonly phase: string;
+    readonly records: number;
+    readonly sourceGeneration: string;
+    readonly destinationGeneration: string;
+  }>;
+  reorganizePhysicalRecords(
+    collection: string,
+    options: {
+      readonly authorize: true;
+      readonly policy?: "compact" | "grouped" | "selective";
+      readonly projectedFields?: readonly string[];
+      readonly expectedReads: number;
+      readonly horizonMonths?: number;
+      readonly after?: PrimaryKeyValue;
+      readonly maxRecords?: number;
+      readonly maxBytes?: number;
+      readonly maxWorkingBytes?: number;
+      readonly minimumSamples?: number;
+      readonly minimumImprovement?: number;
+      readonly signal?: AbortSignal;
+    },
+  ): Promise<{
+    readonly converted: number;
+    readonly policy: "compact" | "grouped" | "selective";
+    readonly currentPolicy: "compact" | "grouped" | "selective";
+    readonly continuation: PrimaryKeyValue | null;
+    readonly reason: string;
+    readonly confidence: number;
+    readonly expectedBenefit: number;
+    readonly observedWrites: number;
+    readonly observedWriteBytes: number;
+    readonly observedCodecMs: number;
+    readonly candidates: readonly {
+      readonly policy: "compact" | "grouped" | "selective";
+      readonly estimatedReadCost: number;
+      readonly estimatedRewriteCost: number;
+      readonly estimatedCodecMs: number;
+    }[];
+  }>;
+  reorganizePhysicalIndex(options: {
+    readonly authorize: true;
+    readonly index: string;
+    readonly targetPageBytes?: number;
+    readonly maxEntries?: number;
+    readonly maxBytes?: number;
+    readonly maxWorkingBytes?: number;
+    readonly horizonOperations?: number;
+    readonly horizonMonths?: number;
+    readonly signal?: AbortSignal;
+  }): Promise<{ changed: boolean; reason: string; entries: number }>;
   analyze(collection: string, options?: AnalyzeOptions): Promise<CollectionStatistics>;
   getOptimizerMaintenanceStatus(): Readonly<{
     queuedCollections: number;
     analyzingCollections: number;
     persistencePending: boolean;
     lastFailure: string;
+    physical: Readonly<{
+      mode: string;
+      queuedTasks: number;
+      state: "disabled" | "idle" | "queued" | "running" | "paused";
+      activeTask: string | null;
+      completedBatches: number;
+      lastBatchAt: number | null;
+      lastDecision: unknown;
+      lastFailure: string | null;
+    }>;
   }>;
+  getPhysicalMaintenanceStatus(): Readonly<{
+    mode: string;
+    queuedTasks: number;
+    state: "disabled" | "idle" | "queued" | "running" | "paused";
+    activeTask: string | null;
+    completedBatches: number;
+    lastBatchAt: number | null;
+    lastDecision: unknown;
+    lastFailure: string | null;
+  }>;
+  pausePhysicalMaintenance(): void;
+  resumePhysicalMaintenance(): void;
+  cancelPhysicalMaintenance(): void;
   executePlan(
     query: AggregateQuery,
     plan: PhysicalPlan,
@@ -858,9 +980,7 @@ class DuraxisDatabase {
   getCommitStatus(
     transactionId: string,
     options?: TraversalOptions,
-  ): Promise<
-    import("C:/Users/Jo\u00E3oVentura/projects/duraxis/packages/core/src/recovery/recovery-manager").CommitStatus
-  >;
+  ): Promise<import("packages/core/src/recovery/recovery-manager").CommitStatus>;
   verifyHistory(options?: TraversalOptions): Promise<number>;
   verifyHistoryPage(options?: HistoryPageOptions): Promise<HistoryPage>;
   checkpointHistory(): Promise<string>;
@@ -882,6 +1002,8 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/datab
 
 ```ts
 export interface DuraxisDatabaseOptions {
+  readonly physicalStorage?: import("../physical/physical-storage-options.js").PhysicalStorageOptions;
+  readonly physicalCodec?: import("../physical/composition/physical-codec-selection.js").PhysicalCodecSelection;
   /** Explicitly admits segmented records; existing JSON records remain readable. */
   readonly recordFormat?: "json" | "segmented";
   readonly optimizer?: OptimizerOptions;
@@ -927,6 +1049,8 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/datab
 
 ```ts
 export interface DuraxisMetrics {
+  readonly physical?: Readonly<Record<string, unknown>>;
+  readonly physicalMaintenance?: Readonly<Record<string, unknown>>;
   readonly statisticsRefreshes: number;
   readonly statisticsRefreshFailures: number;
   readonly statisticsMaintenanceMs: number;
@@ -943,6 +1067,50 @@ export interface DuraxisMetrics {
   readonly garbageCollectionDurationMs: number;
   readonly resources: ReturnType<ResourceScope["metrics"]>;
   readonly storage?: ReturnType<NonNullable<StorageDriver["getMetrics"]>>;
+}
+```
+
+## EffectivePhysicalConfiguration
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface EffectivePhysicalConfiguration {
+  readonly engine: PhysicalEngineName;
+  readonly codec: {
+    readonly id: string;
+    readonly formatIdentity: string;
+    readonly builtIn: boolean;
+  };
+  readonly driver: {
+    readonly kind: PhysicalDriverName;
+    readonly boundedReads: boolean;
+    readonly authenticatedRanges: boolean;
+    readonly rangeReadMode: "available" | "complete-record-fallback";
+    readonly singleRuntime: boolean;
+    readonly costProfile: "memory" | "disk" | "s3" | "custom";
+  };
+  readonly policies: {
+    readonly records: string;
+    readonly indexes: string;
+    readonly indexPages: {
+      readonly minBytes: number;
+      readonly targetBytes: number;
+      readonly maxBytes: number;
+      readonly leafBytes: number;
+      readonly internalBytes: number;
+      readonly overrides: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+    } | null;
+    readonly maintenance: "manual" | "automatic";
+  };
+  readonly optimizer: {
+    readonly profile: OptimizerProfile | null;
+    readonly strategy: string;
+    readonly objective: string;
+    readonly storageProfile: string;
+  };
+  readonly maturity: PhysicalCompositionMaturity;
+  readonly resolution: readonly string[];
 }
 ```
 
@@ -980,7 +1148,7 @@ export interface EncodedIndexBounds {
 
 ## encodeDocument
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function encodeDocument(document: DocumentRecord, limits?: Readonly<ResourceLimits>): Uint8Array;
@@ -1031,7 +1199,7 @@ function encodeSecondaryKey(
 
 ## EncryptedValueMetadata
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 /** @experimental Identifies the format and resolved key of an encrypted value. */
@@ -1194,7 +1362,7 @@ export interface FieldConstraint {
 
 ## fieldDefinition
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function fieldDefinition(schema: CollectionDefinition, name: string): FieldDefinition | undefined;
@@ -1202,7 +1370,7 @@ function fieldDefinition(schema: CollectionDefinition, name: string): FieldDefin
 
 ## FieldDefinition
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export interface FieldDefinition extends GenerationRule {
@@ -1214,7 +1382,7 @@ export interface FieldDefinition extends GenerationRule {
 
 ## FieldEncryptionOptions
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 /** @experimental Schema metadata only. Runtime encryption is not available yet. */
@@ -1245,7 +1413,7 @@ export interface FieldStatistics {
 
 ## FieldType
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export type FieldType = "string" | "number" | "boolean" | "date" | "json";
@@ -1271,7 +1439,7 @@ class Filter implements QueryOperator {
 
 ## ForeignKeyDefinition
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export interface ForeignKeyDefinition {
@@ -1292,7 +1460,9 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/relat
 ```ts
 class ForeignKeyManager {
   #primary: PrimaryIndex;
+  #records: RecordStorageStrategy;
   #secondary: SecondaryIndexManager;
+  #keys: PhysicalStorageContext;
   constructor(storage: StorageDriver, keys?: StorageKeyManager, nodes?: BPlusTreeNodeIO);
   prepare(
     snapshot: Snapshot,
@@ -1307,6 +1477,7 @@ class ForeignKeyManager {
     writes: ReadonlyMap<string, PendingWrite>,
     schema: CollectionDefinition,
     document: DocumentRecord,
+    options?: ForeignKeyPreparationOptions,
   ): Promise<void>;
 }
 ```
@@ -1407,7 +1578,7 @@ export interface HistoryPageOptions extends TraversalOptions {
 
 ## indexedValue
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function indexedValue(
@@ -1431,7 +1602,7 @@ export interface IndexEntry {
 
 ## IndexFieldDefinition
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export interface IndexFieldDefinition {
@@ -1442,7 +1613,7 @@ export interface IndexFieldDefinition {
 
 ## indexFields
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function indexFields(index: SecondaryIndexDefinition): readonly IndexFieldDefinition[];
@@ -1450,7 +1621,7 @@ function indexFields(index: SecondaryIndexDefinition): readonly IndexFieldDefini
 
 ## indexId
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function indexId(collection: string, index: string): string;
@@ -1469,7 +1640,7 @@ export interface IndexKeyPart {
 
 ## IndexOrder
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export type IndexOrder = "ASC" | "DESC";
@@ -1506,7 +1677,7 @@ class IndexRequiredError extends Error {
 
 ## IndexScalar
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export type IndexScalar = string | number | boolean | Date | null;
@@ -1835,7 +2006,7 @@ export type NodeId = string;
 
 ## normalizeCollection
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function normalizeCollection(
@@ -1861,33 +2032,9 @@ function normalizeColumnValue(
 Engine/extension or supporting type. [Declaration](../../packages/core/src/config.ts).
 
 ```ts
-function normalizeDuraxisConnection(options: DuraxisConnectionOptions): {
-  context: DuraxisDriverContext;
-  database: {
-    namespace?: string;
-    transactions?: import("packages/core/src/index").LockOptions & {
-      concurrency?: import("packages/core/src/index").TransactionConcurrency;
-    };
-    accessScope?: { readonly tenant: string; readonly currentTenant: () => string | undefined };
-    recordFormat?: "json" | "segmented";
-    optimizer?: import("packages/core/src/index").OptimizerOptions;
-    clock?: () => Date;
-    resources?: Partial<import("packages/core/src/index").ResourceLimits>;
-    cursorEncryption?: import("packages/core/src/index").CursorKeyring;
-  };
-  schema: { readonly mode: "create" | "validate" | "validate-managed" };
-  migrations: { directory: string; snapshots: string; format: "ts" | "js" | "mts" | "mjs" };
-  name?: string;
-  driver:
-    StorageDriver | ((context: DuraxisDriverContext) => StorageDriver | Promise<StorageDriver>);
-  location?: string | URL;
-  baseDirectory?: string;
-  cursorKeyEnv?: string;
-  closeStorage?: boolean;
-  entities?:
-    readonly ConfigEntity[] | (() => readonly ConfigEntity[] | Promise<readonly ConfigEntity[]>);
-  autoLoadEntities?: boolean | EntityDiscoveryOptions;
-};
+function normalizeDuraxisConnection(
+  options: DuraxisConnectionOptions,
+): NormalizedDuraxisConnectionOptions;
 ```
 
 ## OperationCancelledError
@@ -1949,6 +2096,8 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/query
 
 ```ts
 export interface OptimizerOptions {
+  /** Opt-in preset. Existing explicit fields below override its defaults. */
+  readonly profile?: OptimizerProfile;
   readonly statistics?: {
     readonly autoAnalyze?: boolean;
     readonly persist?: boolean;
@@ -1977,6 +2126,15 @@ export interface OptimizerOptions {
 }
 ```
 
+## OptimizerProfile
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/query/planner/optimizer-options.ts).
+
+```ts
+/** Named presets that resolve to existing cost-based objectives. */
+export type OptimizerProfile = "balanced" | "latency" | "throughput" | "memory" | "storage-cost";
+```
+
 ## OptimizerStrategy
 
 Engine/extension or supporting type. [Declaration](../../packages/core/src/query/planner/optimizer-options.ts).
@@ -1987,10 +2145,18 @@ export type OptimizerStrategy = "rule-based" | "cost-based" | "shadow";
 
 ## parseRecordKey
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function parseRecordKey(key: string): { collection: string; id: PrimaryKeyValue } | null;
+```
+
+## PHYSICAL_COMPOSITION_CATALOG
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+const PHYSICAL_COMPOSITION_CATALOG: readonly PhysicalCompositionCatalogEntry[];
 ```
 
 ## PhysicalAccess
@@ -2050,6 +2216,82 @@ export type PhysicalAccess =
     });
 ```
 
+## PhysicalCompositionCatalogEntry
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface PhysicalCompositionCatalogEntry {
+  readonly engine: PhysicalEngineName;
+  readonly codec: BuiltInCodecName;
+  readonly driver: Exclude<PhysicalDriverName, "custom">;
+  readonly maturity: ConfigurationMaturity;
+  readonly reason: string;
+  readonly recordPolicies: readonly string[];
+  readonly indexPolicies: readonly string[];
+  readonly maintenanceModes: readonly ("manual" | "automatic")[];
+  /** Status is assigned per exact policy combination; maintenance mode is independent of fixed-policy stability. */
+  readonly policyProfiles: readonly PhysicalPolicyProfile[];
+}
+```
+
+## physicalCompositionMaturity
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+function physicalCompositionMaturity(
+  input: PhysicalCompositionMaturityInput,
+): PhysicalCompositionMaturity;
+```
+
+## PhysicalCompositionMaturity
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface PhysicalCompositionMaturity {
+  readonly status: ConfigurationMaturity;
+  readonly reason: string;
+  readonly fixedPolicyStatus: ConfigurationMaturity;
+  readonly automaticMaintenanceStatus: ConfigurationMaturity;
+}
+```
+
+## PhysicalCompositionMaturityInput
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface PhysicalCompositionMaturityInput {
+  readonly engine: PhysicalEngineName;
+  readonly codecName: string;
+  readonly driverName: PhysicalDriverName;
+  /** Omitted or custom provenance never qualifies for a built-in catalog row. */
+  readonly codecProvenance?: BuiltInCodecName | "custom";
+  readonly driverProvenance?: Exclude<PhysicalDriverName, "custom"> | "custom";
+  readonly recordPolicy: string;
+  readonly indexPolicy: string;
+  readonly maintenanceMode: "manual" | "automatic";
+}
+```
+
+## PhysicalDriverName
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export type PhysicalDriverName = "memory" | "disk" | "s3" | "custom";
+```
+
+## PhysicalEngineName
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export type PhysicalEngineName = "cpse" | "apse";
+```
+
 ## PhysicalJoin
 
 Engine/extension or supporting type. [Declaration](../../packages/core/src/query/planner/physical-plan.ts).
@@ -2097,6 +2339,20 @@ export interface PhysicalPlan {
   readonly limit?: number;
   readonly projection?: readonly string[];
   readonly metadata: Readonly<DocumentRecord>;
+}
+```
+
+## PhysicalPolicyProfile
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/physical/configuration-model.ts).
+
+```ts
+export interface PhysicalPolicyProfile {
+  readonly records: string;
+  readonly indexes: string;
+  readonly maintenance: "manual" | "automatic";
+  readonly status: ConfigurationMaturity;
+  readonly reason: string;
 }
 ```
 
@@ -2205,7 +2461,7 @@ function prefixSuccessor(prefix: Uint8Array): Uint8Array | null;
 
 ## primaryColumn
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function primaryColumn(schema: CollectionDefinition): [string, FieldDefinition];
@@ -2235,7 +2491,15 @@ class PrimaryIndex {
   prepare(root: string | null, changes: ReadonlyMap<string, string | null>): Promise<string | null>;
   readObject(
     ref: string,
-    options?: { readonly maxBytes?: number; readonly document?: boolean },
+    options?: {
+      readonly maxBytes?: number;
+      readonly document?: boolean;
+      readonly entity?: string;
+      readonly schema?: CollectionDefinition;
+      readonly maxDocumentBytes?: number;
+      readonly decoding?: RecordDecodingContext;
+      readonly resources?: ResourceScope;
+    },
   ): Promise<Uint8Array>;
   referencesMany(
     manifest: Manifest,
@@ -2319,7 +2583,7 @@ class PrimaryRangeScan implements QueryOperator {
 
 ## primaryType
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function primaryType(schema: CollectionDefinition): PrimaryKeyType;
@@ -2647,7 +2911,7 @@ export interface ReachabilityScanner {
 
 ## recordKey
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function recordKey(collection: string, id: PrimaryKeyValue): string;
@@ -2665,7 +2929,7 @@ class RecordLockManager {
     storage: StorageDriver,
     keys?: StorageKeyManager,
     maxReadBytes?: number,
-    resources?: ResourceScope,
+    resources?: ResourceScope | undefined,
     observe?: ConcurrencyObserver,
   );
   load(): Promise<{ head: AtomicControlHead; version: string | null }>;
@@ -2737,8 +3001,8 @@ class RecoveryManager {
   constructor(
     storage: StorageDriver,
     keys: StorageKeyManager,
-    resources?: ResourceScope,
-    sharedBudget?: TraversalBudget,
+    resources?: ResourceScope | undefined,
+    sharedBudget?: TraversalBudget | undefined,
   );
   getCommitStatus(transactionId: string, options?: TraversalOptions): Promise<CommitStatus>;
   verifyHistory(options?: TraversalOptions): Promise<number>;
@@ -2781,7 +3045,7 @@ class ReferenceQueryExecutor {
 
 ## ReferentialAction
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export type ReferentialAction = "RESTRICT" | "CASCADE" | "SET_NULL";
@@ -2833,6 +3097,7 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/query
 
 ```ts
 export interface ResolvedOptimizerOptions {
+  readonly profile?: OptimizerProfile;
   readonly statistics: {
     readonly autoAnalyze: boolean;
     readonly persist: boolean;
@@ -2959,6 +3224,8 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/resou
 export interface ResourceReservation {
   resize(amounts: ResourceAmounts): void;
   release(): void;
+  /** @internal Atomically moves this lease into another live scope. */
+  transfer(target: ResourceScope, amounts: ResourceAmounts): ResourceReservation;
 }
 ```
 
@@ -3019,6 +3286,8 @@ export interface ScanOptions {
   readonly lt?: Uint8Array;
   readonly lte?: Uint8Array;
   readonly limit?: number;
+  /** @internal Maximum distinct pages inspected by a scan. */
+  readonly maxNodes?: number;
   readonly direction?: "ASC" | "DESC";
   readonly signal?: AbortSignal;
   readonly metrics?: ScanMetrics;
@@ -3046,7 +3315,7 @@ function secondaryIndexBounds(
 
 ## SecondaryIndexDefinition
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 export interface SecondaryIndexDefinition {
@@ -3094,6 +3363,7 @@ class SecondaryIndexManager {
     writes: ReadonlyMap<string, PendingWrite>,
     catalog: ReadonlyMap<string, CollectionDefinition>,
     resources?: ResourceScope,
+    limits?: Readonly<ResourceLimits> | undefined,
   ): Promise<Map<string, string | null>>;
   scanIds(
     manifest: Manifest,
@@ -3300,6 +3570,8 @@ export interface StorageCostProfile {
   readonly pageBytes: number;
   readonly entriesPerPage: number;
   readonly requestPriceUsd?: number;
+  readonly writeRequestPriceUsd?: number;
+  readonly storagePricePerGbMonthUsd?: number;
   readonly transferPricePerGbUsd?: number;
   readonly monetaryUnitUsd?: number;
 }
@@ -3323,12 +3595,12 @@ class Transaction {
     storage: StorageDriver,
     snapshot: Snapshot,
     keys?: StorageKeyManager,
-    cursorKeyring?: CursorKeyring,
-    parentResources?: ResourceScope,
+    cursorKeyring?: CursorKeyring | undefined,
+    parentResources?: ResourceScope | undefined,
     limits?: ResourceLimits,
-    operationSignal?: AbortSignal,
-    onPublication?: () => void,
-    assertAccessScope?: () => void,
+    operationSignal?: AbortSignal | undefined,
+    onPublication?: (() => void) | undefined,
+    assertAccessScope?: (() => void) | undefined,
     runtimeHooks?: {
       readonly queryPlanning?: QueryPlanningService;
       readonly requestStatistics?: (collection: string) => void;
@@ -3427,7 +3699,7 @@ class Transaction {
     predicate: QueryPredicate,
     operation?: "update" | "delete",
     lock?: LockOptions,
-  ): import("C:/Users/Jo\u00E3oVentura/projects/duraxis/packages/core/src/mutations/mutation-explain").MutationExplainResult;
+  ): import("packages/core/src/mutations/mutation-explain").MutationExplainResult;
   updateOne(
     collection: string,
     predicate: QueryPredicate,
@@ -3615,7 +3887,7 @@ export type UpdateResult = MutationResult;
 
 ## validateCollection
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function validateCollection(schema: CollectionDefinition, limits?: Readonly<ResourceLimits>): void;
@@ -3623,7 +3895,7 @@ function validateCollection(schema: CollectionDefinition, limits?: Readonly<Reso
 
 ## validateCollectionList
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function validateCollectionList(definitions: readonly CollectionDefinition[]): void;
@@ -3639,7 +3911,7 @@ function validateConnectionName(name: string): string;
 
 ## validateDocument
 
-Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema.ts).
+Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
 function validateDocument(

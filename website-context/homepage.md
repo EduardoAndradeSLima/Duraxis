@@ -1,10 +1,16 @@
-# Your application. Your storage. Your database.
+<p align="center">
+  <img src="../assets/logo.svg" alt="Duraxis" width="320">
+</p>
 
-The stable embedded database framework for TypeScript and Node.js. Duraxis V1 is generally available. Duraxis brings a transactional engine, typed ORM, native queries, migrations and pluggable storage into your Node.js application.
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
+# Your application. Your choice. Your database.
+
+The stable embedded database framework for TypeScript and Node.js. Duraxis runs in the application process and exposes a shared document, query, index and transaction model through Core, ORM or NestJS.
 
 ## Hero
 
-Build data-driven applications with greater control over persistence architecture, without managing a dedicated Duraxis database server.
+Keep database execution in your Node.js application. Choose an integration and a documented physical composition without running a separate Duraxis database server.
 
 ```bash
 npx --package @duraxis/cli@latest duraxis init
@@ -14,7 +20,7 @@ npx --package @duraxis/cli@latest duraxis init
 
 ## Why Duraxis
 
-Choose where data lives, build with TypeScript, coordinate related changes and process data inside one native engine. Shared configuration, migrations and CLI tooling connect development and deployment.
+“Your application” means the engine shares your application's process and lifecycle. “Your choice” means selecting among documented drivers, physical engines, codecs and optimizer options. “Your database” means those choices use Duraxis's shared document, query, index and transaction model. Not every combination is supported: CPSE remains the default, while fixed/manual APSE built-in compositions are stable and opt-in. Automatic APSE maintenance and custom codecs or drivers remain experimental. Duraxis does not pick the best engine automatically, and selecting a codec does not convert existing data.
 
 [Explore the framework](../docs/product/why-duraxis.md).
 
@@ -24,9 +30,9 @@ Define entities and relationships, write through typed repositories and compose 
 
 ## Flexible storage
 
-**One engine. Multiple storage possibilities.** Use Memory for isolated tests, Disk for an exclusively owned local directory, stable Amazon S3 with shared ownership by default and explicit exclusive ownership when needed, or a verified custom driver. S3 shared ownership supports hot reload and abrupt termination; concurrent shared writers remain experimental. Each choice has its own durability, ownership and recovery conditions.
+Choose a storage driver, physical engine, codec and optimizer options from the documented composition surface. Memory is volatile and process-local; Disk persists locally with exclusive directory ownership; S3 follows its documented ownership and recovery contract. Each choice has different durability and operational consequences, and every combination is not supported. Fixed/manual APSE built-in compositions are stable and opt-in; benchmark results vary by workload and include regressions. Custom codecs and drivers and APSE automatic maintenance remain experimental.
 
-[Choose storage](../docs/storage/choosing-a-driver.md).
+[Explore composition choices](../docs/product/why-duraxis.md) · [Choose a storage driver](../docs/storage/choosing-a-driver.md).
 
 ## Powerful database engine
 

@@ -2,7 +2,7 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Transaction engine
 
@@ -19,7 +19,7 @@ Published roots agree with documents and final schema. Conflicting dependencies 
 ## Implementation evidence
 
 - [Source](../../packages/core/src/commit/commit-coordinator.ts)
-- [Tests](../../packages/core/src/__test__/record-rebase.spec.ts)
+- [Tests](../../packages/core/src/__test__/transactions/record-rebase.spec.ts)
 - [Application model](../product/design-philosophy.md)
 - [Operational controls](../operations/README.md)
 

@@ -10,9 +10,24 @@ export default defineConfig({
     minify: false,
 
     lib: {
-      entry: resolve(import.meta.dirname, "src/index.ts"),
+      entry: {
+        index: resolve(import.meta.dirname, "src/index.ts"),
+        codecs: resolve(import.meta.dirname, "src/physical/codecs/index.ts"),
+        physicalStorage: resolve(import.meta.dirname, "src/physical/composition/index.ts"),
+      },
       formats: ["es", "cjs"],
-      fileName: (format) => (format == "es" ? "index.js" : "index.cjs"),
+      fileName: (format, entryName) =>
+        entryName === "index"
+          ? format === "es"
+            ? "index.js"
+            : "index.cjs"
+          : format === "es"
+            ? entryName === "codecs"
+              ? "codecs.js"
+              : "physical-storage.js"
+            : entryName === "codecs"
+              ? "codecs.cjs"
+              : "physical-storage.cjs",
     },
 
     rolldownOptions: {

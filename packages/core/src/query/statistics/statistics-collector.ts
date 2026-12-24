@@ -4,7 +4,7 @@ import {
   indexedValue,
   indexFields,
   type IndexScalar,
-} from "../../catalog/collection-schema.js";
+} from "../../catalog/collection-schema-model.js";
 import { encodeCompositeKey, encodeScalar } from "../../indexes/index-key.js";
 import { ResourceExhaustedError, estimateBytes } from "../../resources/resource-manager.js";
 import type { QueryContext } from "../context/query-context.js";

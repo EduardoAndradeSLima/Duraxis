@@ -108,6 +108,8 @@ export function resourceLimits(options: Partial<ResourceLimits> = {}): Readonly<
 export interface ResourceReservation {
   resize(amounts: ResourceAmounts): void;
   release(): void;
+  /** @internal Atomically moves this lease into another live scope. */
+  transfer(target: ResourceScope, amounts: ResourceAmounts): ResourceReservation;
 }
 
 export class ResourceScope {
@@ -157,7 +159,13 @@ export class ResourceScope {
   }
 
   public reserve(initial: ResourceAmounts): ResourceReservation {
-    let held: ResourceAmounts = {};
+    const reservation = this.createReservation({});
+    reservation.resize(initial);
+    return reservation;
+  }
+
+  private createReservation(initialHeld: ResourceAmounts): ResourceReservation {
+    let held: ResourceAmounts = { ...initialHeld };
     let released = false;
 
     const resize = (amounts: ResourceAmounts) => {
@@ -177,10 +185,15 @@ export class ResourceScope {
       held = { ...amounts };
     };
 
-    resize(initial);
-
     return {
       resize,
+      transfer: (target, amounts) => {
+        if (released || this.closed) throw new OperationCancelledError("Reservation is closed");
+        this.transferUsage(target, held, amounts);
+        released = true;
+        held = {};
+        return target.adoptTransferred(amounts);
+      },
       release: () => {
         if (released) return;
         released = true;
@@ -191,6 +204,46 @@ export class ResourceScope {
         held = {};
       },
     };
+  }
+
+  private adoptTransferred(amounts: ResourceAmounts): ResourceReservation {
+    return this.createReservation(amounts);
+  }
+
+  private transferUsage(
+    target: ResourceScope,
+    sourceAmounts: ResourceAmounts,
+    targetAmounts: ResourceAmounts,
+  ): void {
+    target.assertOpen();
+    const deltas = new Map<ResourceScope, ResourceAmounts>();
+    for (const scope of this.chain) {
+      const delta = deltas.get(scope) ?? {};
+      for (const [resource, amount] of Object.entries(sourceAmounts) as [Resource, number][])
+        delta[resource] = (delta[resource] ?? 0) - amount;
+      deltas.set(scope, delta);
+    }
+    for (const scope of target.chain) {
+      const delta = deltas.get(scope) ?? {};
+      for (const [resource, amount] of Object.entries(targetAmounts) as [Resource, number][]) {
+        if (!Number.isSafeInteger(amount) || amount < 0)
+          throw new RangeError("Invalid resource reservation");
+        delta[resource] = (delta[resource] ?? 0) + amount;
+      }
+      deltas.set(scope, delta);
+    }
+    for (const [scope, delta] of deltas)
+      for (const [resource, amount] of Object.entries(delta) as [Resource, number][]) {
+        const next = (scope.usage[resource] ?? 0) + amount;
+        if (next < 0) throw new Error("Resource accounting underflow");
+        if (next > (scope.limits[resource] ?? Number.MAX_SAFE_INTEGER))
+          throw new ResourceExhaustedError(resource, scope.limits[resource]!);
+      }
+    for (const [scope, delta] of deltas)
+      for (const [resource, amount] of Object.entries(delta) as [Resource, number][]) {
+        scope.usage[resource] = (scope.usage[resource] ?? 0) + amount;
+        scope.high[resource] = Math.max(scope.high[resource] ?? 0, scope.usage[resource]!);
+      }
   }
 
   public metrics(): { current: ResourceAmounts; highWater: ResourceAmounts } {

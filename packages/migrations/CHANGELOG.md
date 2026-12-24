@@ -1,6 +1,26 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # @duraxis/migrations
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
+
+## 1.0.6
+
+### Patch Changes
+
+- Updated dependencies [23063a7]
+  - @duraxis/core@1.3.0
+
+## 1.0.5
+
+### Patch Changes
+
+- Updated dependencies [c61f99e]
+  - @duraxis/core@1.2.0
 
 ## 1.0.4
 

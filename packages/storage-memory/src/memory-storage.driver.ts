@@ -17,6 +17,7 @@ import {
   type DeleteResult,
   type StorageDriverMetrics,
 } from "@duraxis/storage";
+import { registerBuiltInStorageDriver } from "@duraxis/storage/internal/driver-provenance";
 
 interface MemoryEntry {
   readonly data: Uint8Array;
@@ -44,6 +45,7 @@ export class MemoryStorageDriver implements StorageDriver {
   private readonly options: MemoryStorageOptions;
 
   public constructor(options: MemoryStorageOptions = {}) {
+    registerBuiltInStorageDriver(this, "memory");
     this.options = { ...options };
     for (const value of Object.values(options))
       if (!Number.isSafeInteger(value) || value < 1)

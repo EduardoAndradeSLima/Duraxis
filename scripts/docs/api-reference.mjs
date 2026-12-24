@@ -97,6 +97,20 @@ for (const [i, name] of names.entries()) {
         // Omit private implementation and emit public call signatures with inferred returns.
         const members = declaration.members.filter(
           (m) =>
+            !ts.getJSDocTags(m).some((tag) => tag.tagName.text === "internal") &&
+            !(
+              m.body &&
+              declaration.members.some(
+                (other) =>
+                  other !== m &&
+                  !other.body &&
+                  ts.getJSDocTags(other).some((tag) => tag.tagName.text === "internal") &&
+                  ((ts.isConstructorDeclaration(m) && ts.isConstructorDeclaration(other)) ||
+                    (ts.isMethodDeclaration(m) &&
+                      ts.isMethodDeclaration(other) &&
+                      m.name.getText() === other.name.getText())),
+              )
+            ) &&
             !m.modifiers?.some(
               (x) =>
                 x.kind === ts.SyntaxKind.PrivateKeyword ||

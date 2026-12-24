@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { validationPlan } from "./detect-changes.mjs";
+import { changedFiles, validationPlan } from "./detect-changes.mjs";
 import { evaluate, requiredJobs } from "./gate.mjs";
 import { trustedRun, validGate, verifyRelease } from "./release-eligibility.mjs";
-import { loadPolicy, validatePolicy } from "../check-release-security.mjs";
+import { loadPolicy, validatePolicy } from "../security/check-release-security.mjs";
 
 const repository = "Joaopdiasventura/Duraxis";
 const sha = "a".repeat(40);
@@ -26,7 +26,25 @@ const successfulJobs = () =>
     status: "completed",
     conclusion: "success",
   }));
-const results = () => Object.fromEntries(requiredJobs.map((name) => [name, { result: "success" }]));
+const results = () =>
+  Object.fromEntries(
+    requiredJobs
+      .map((name) => [name, { result: "success" }])
+      .concat([
+        [
+          "changes",
+          {
+            result: "success",
+            outputs: {
+              functional: "true",
+              classification: "comprehensive",
+              docs_examples: "false",
+              physical_compatibility: "true",
+            },
+          },
+        ],
+      ]),
+  );
 function fixture({
   jobs = successfulJobs(),
   runs = [run],
@@ -62,7 +80,12 @@ function fixture({
   };
 }
 
-test("only recognized documentation PRs skip functionality; main and release-branch dispatches are comprehensive", () => {
+test("docs without examples skip functional suites; changed examples run without the full suite", () => {
+  assert.equal(validationPlan(["README.md"], "pull_request").docsExamples, true);
+  assert.equal(
+    validationPlan(["docs/architecture/overview.md"], "pull_request").docsExamples,
+    false,
+  );
   const docs = [
     "README.md",
     "CONTRIBUTING.md",
@@ -72,7 +95,26 @@ test("only recognized documentation PRs skip functionality; main and release-bra
   assert.deepEqual(validationPlan(docs, "pull_request"), {
     classification: "documentation-only",
     functional: false,
+    docsExamples: true,
+    physicalCompatibility: false,
   });
+  assert.deepEqual(validationPlan(["docs/architecture/overview.md"], "pull_request"), {
+    classification: "documentation-only",
+    functional: false,
+    docsExamples: false,
+    physicalCompatibility: false,
+  });
+  for (const changed of [
+    ["docs/examples/core.ts"],
+    ["docs/getting-started/quick-start.md"],
+    ["README.md"],
+    ["packages/core/README.md"],
+    ["docs/examples/core.ts", "docs/examples/new-core.ts"],
+  ]) {
+    const plan = validationPlan(changed, "pull_request");
+    assert.equal(plan.functional, false);
+    assert.equal(plan.docsExamples, true);
+  }
   for (const event of ["push", "workflow_dispatch", undefined, "unknown"])
     assert.equal(validationPlan(docs, event).functional, true);
   for (const path of [
@@ -80,7 +122,7 @@ test("only recognized documentation PRs skip functionality; main and release-bra
     ".github/workflows/ci.yml",
     ".github/dependabot.yml",
     ".github/CODEOWNERS",
-    "scripts/check-release-security.mjs",
+    "scripts/security/check-release-security.mjs",
     "scripts/ci/gate.mjs",
     "pnpm-lock.yaml",
     "package.json",
@@ -91,14 +133,57 @@ test("only recognized documentation PRs skip functionality; main and release-bra
     assert.deepEqual(validationPlan([path], "pull_request"), {
       classification: "comprehensive",
       functional: true,
+      docsExamples: false,
+      physicalCompatibility: true,
     });
   assert.equal(validationPlan([], "pull_request").functional, true);
+  assert.equal(validationPlan([], "pull_request").physicalCompatibility, true);
+});
+
+test("physical compatibility routing covers API, persistence, dependencies, workflows, and tooling", () => {
+  for (const path of [
+    "packages/core/src/persistence/manifest.ts",
+    "packages/storage-disk/src/driver.ts",
+    "packages/core/package.json",
+    "packages/orm/src/index.ts",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "package.json",
+    "tsconfig.base.json",
+    ".github/workflows/ci.yml",
+    "scripts/qualification/qualify-cpse-compatibility.mjs",
+    "scripts/ci/gate.mjs",
+  ])
+    assert.equal(validationPlan([path], "pull_request").physicalCompatibility, true, path);
+  for (const event of ["push", "workflow_dispatch", undefined])
+    assert.equal(validationPlan(["docs/guide.md"], event).physicalCompatibility, true);
+  const rename = changedFiles(
+    { pull_request: { base: { sha: "a".repeat(40) } } },
+    "pull_request",
+    (...args) => {
+      if (args[0] === "merge-base") return "b".repeat(40);
+      assert.ok(args.includes("--no-renames"));
+      return "docs/getting-started/quick-start.md\0docs/getting-started/start.md\0";
+    },
+  );
+  assert.deepEqual(rename, [
+    "docs/getting-started/quick-start.md",
+    "docs/getting-started/start.md",
+  ]);
+  assert.equal(validationPlan(rename, "pull_request").docsExamples, true);
 });
 
 test("CI gate rejects missing/cancelled jobs and unproved skips for every mandatory job", () => {
   const docs = results();
-  docs.changes.outputs = { functional: "false", classification: "documentation-only" };
+  docs.changes.outputs = {
+    functional: "false",
+    classification: "documentation-only",
+    docs_examples: "false",
+    physical_compatibility: "false",
+  };
   docs.validate.result = docs.compatibility.result = "skipped";
+  docs["physical-compatibility"].result = "skipped";
+  docs["docs-examples"].result = "skipped";
   assert.equal(evaluate(docs, { eventName: "pull_request" }), true);
   for (const eventName of ["push", "workflow_dispatch", undefined])
     assert.equal(evaluate(docs, { eventName }), false);
@@ -108,12 +193,18 @@ test("CI gate rejects missing/cancelled jobs and unproved skips for every mandat
     { classification: "documentation-only" },
     { functional: "false", classification: "unknown" },
     { functional: "true", classification: "documentation-only" },
+    {
+      functional: "false",
+      classification: "documentation-only",
+      docs_examples: "true",
+      physical_compatibility: "false",
+    },
   ])
     assert.equal(
       evaluate({ ...docs, changes: { result: "success", outputs } }, { eventName: "pull_request" }),
       false,
     );
-  for (const name of requiredJobs) {
+  for (const name of requiredJobs.filter((item) => item !== "docs-examples")) {
     const absent = results();
     delete absent[name];
     assert.equal(evaluate(absent), false);
@@ -123,6 +214,30 @@ test("CI gate rejects missing/cancelled jobs and unproved skips for every mandat
       assert.equal(evaluate(jobs), false);
     }
   }
+  const failedExamples = results();
+  failedExamples["docs-examples"].result = "failure";
+  assert.equal(evaluate(failedExamples), false);
+  const functionalWithExamples = results();
+  functionalWithExamples.changes.outputs = {
+    functional: "true",
+    classification: "comprehensive",
+    docs_examples: "true",
+    physical_compatibility: "true",
+  };
+  functionalWithExamples["docs-examples"].result = "skipped";
+  assert.equal(evaluate(functionalWithExamples, { eventName: "pull_request" }), true);
+  const missingExamples = results();
+  delete missingExamples["docs-examples"];
+  assert.equal(evaluate(missingExamples), false);
+  for (const result of ["failure", "cancelled", "skipped", undefined]) {
+    const physical = results();
+    physical["physical-compatibility"].result = result;
+    assert.equal(evaluate(physical), false);
+  }
+  const skippedUnexpectedly = results();
+  skippedUnexpectedly.changes.outputs.physical_compatibility = "false";
+  skippedUnexpectedly["physical-compatibility"].result = "skipped";
+  assert.equal(evaluate(skippedUnexpectedly), false);
 });
 
 test("documentation main push can process pending Changesets but cannot publish with skipped functionality", async () => {
@@ -134,6 +249,10 @@ test("documentation main push can process pending Changesets but cannot publish 
     for (const conclusion of ["skipped", "failure", "cancelled", null]) {
       const jobs = successfulJobs();
       jobs.find((j) => j.name === name).conclusion = conclusion;
+      if (name === "docs-examples" && conclusion === "skipped") {
+        assert.equal(validGate(jobs), true);
+        continue;
+      }
       assert.equal(validGate(jobs), false);
       await assert.rejects(fixture({ jobs }).check(), /Complete successful CI gate/);
     }
@@ -242,6 +361,78 @@ test("detector CLI writes full-validation evidence for pushes and docs-only evid
       assert.match(readFileSync(output, "utf8"), /classification=documentation-only/);
       assert.ok(
         readFileSync(output, "utf8").includes(`functional=${eventName !== "pull_request"}`),
+      );
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("detector CLI writes categories for docs examples and functional source changes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "duraxis-category-cli-"));
+  try {
+    const git = (...args) => {
+      const r = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout.trim();
+    };
+    git("init");
+    git("config", "user.name", "Fixture");
+    git("config", "user.email", "fixture@example.invalid");
+    writeFileSync(join(dir, "README.md"), "# Fixture\n");
+    git("add", ".");
+    git("-c", "commit.gpgsign=false", "commit", "-m", "fixture");
+    let before = git("rev-parse", "HEAD");
+    const eventFile = join(dir, "event.json");
+    const output = join(dir, "output.txt");
+    const summary = join(dir, "summary.txt");
+    for (const scenario of [
+      {
+        path: "docs/examples/core.ts",
+        expected: [
+          "functional=false",
+          "classification=documentation-only",
+          "docs_examples=true",
+          "physical_compatibility=false",
+        ],
+        category: "documentation-examples",
+      },
+      {
+        path: "packages/core/src/repro.ts",
+        expected: [
+          "functional=true",
+          "classification=comprehensive",
+          "docs_examples=false",
+          "physical_compatibility=true",
+        ],
+        category: "runtime",
+      },
+    ]) {
+      const file = join(dir, scenario.path);
+      mkdirSync(join(file, ".."), { recursive: true });
+      writeFileSync(file, "// changed\n");
+      git("add", scenario.path);
+      git("-c", "commit.gpgsign=false", "commit", "-m", `change ${scenario.path}`);
+      writeFileSync(eventFile, JSON.stringify({ pull_request: { base: { sha: before } } }));
+      before = git("rev-parse", "HEAD");
+      writeFileSync(output, "");
+      writeFileSync(summary, "");
+      const run = spawnSync(process.execPath, [resolve("scripts/ci/detect-changes.mjs")], {
+        cwd: dir,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: "pull_request",
+          GITHUB_EVENT_PATH: eventFile,
+          GITHUB_OUTPUT: output,
+          GITHUB_STEP_SUMMARY: summary,
+        },
+      });
+      assert.equal(run.status, 0, run.stderr);
+      assert.deepEqual(readFileSync(output, "utf8").trim().split("\n"), scenario.expected);
+      assert.match(
+        readFileSync(summary, "utf8"),
+        new RegExp(`categories: ${scenario.category}\\.`),
       );
     }
   } finally {

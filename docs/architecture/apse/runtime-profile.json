@@ -1,0 +1,219 @@
+{
+  "runtime": "v24.21.0",
+  "sourceProfile": "apse-runtime-after.cpuprofile",
+  "compressedProfile": "runtime-profile.cpuprofile.gz",
+  "compressedProfileSha256": "5294971bff1d674b08f2c79511becc255144fdfa109a59bb6cd0d9a5c2538650",
+  "profileSha256": "7592aa80181d396b61d5bb8291252fdec7f307808896d5f170964e7156386084",
+  "coreBuildSha256": "23009e47b64aea70d83b24f8d9eea8c5895289278a60b7b495d05a4851a8e335",
+  "samples": 2210,
+  "durationUs": 3552731,
+  "methodology": "Actual V8 CPU sampling across integrated Memory benchmark modes. Inclusive phases overlap; sampling durations estimate time associated with sampled stacks and are not independent encode/decode CPU timers. Setup/loading is included in the original profile. Hot functions are Core self samples only.",
+  "phases": {
+    "binaryRecordEncode": {
+      "inclusiveSamples": 57,
+      "inclusiveSampledUsEstimate": 86952
+    },
+    "binaryRecordDecode": {
+      "inclusiveSamples": 134,
+      "inclusiveSampledUsEstimate": 211330
+    },
+    "binaryValueEncode": {
+      "inclusiveSamples": 49,
+      "inclusiveSampledUsEstimate": 62650
+    },
+    "binaryValueDecode": {
+      "inclusiveSamples": 124,
+      "inclusiveSampledUsEstimate": 200761
+    },
+    "projectionMetadata": {
+      "inclusiveSamples": 15,
+      "inclusiveSampledUsEstimate": 16552
+    },
+    "projectionField": {
+      "inclusiveSamples": 19,
+      "inclusiveSampledUsEstimate": 30940
+    }
+  },
+  "hotCoreFunctions": [
+    {
+      "function": "estimateBytes",
+      "line": 215,
+      "selfSamples": 92,
+      "selfSampledUsEstimate": 153067
+    },
+    {
+      "function": "read",
+      "line": 2300,
+      "selfSamples": 79,
+      "selfSampledUsEstimate": 126619
+    },
+    {
+      "function": "inspectJsonValue",
+      "line": 700,
+      "selfSamples": 64,
+      "selfSampledUsEstimate": 104479
+    },
+    {
+      "function": "rememberGenerationRule",
+      "line": 535,
+      "selfSamples": 53,
+      "selfSampledUsEstimate": 86851
+    },
+    {
+      "function": "decodeIndexValue",
+      "line": 1321,
+      "selfSamples": 50,
+      "selfSampledUsEstimate": 83821
+    },
+    {
+      "function": "normalizeCollection",
+      "line": 950,
+      "selfSamples": 36,
+      "selfSampledUsEstimate": 55809
+    },
+    {
+      "function": "isShallowJson",
+      "line": 1194,
+      "selfSamples": 35,
+      "selfSampledUsEstimate": 54942
+    },
+    {
+      "function": "inspect$1",
+      "line": 2253,
+      "selfSamples": 32,
+      "selfSampledUsEstimate": 44494
+    },
+    {
+      "function": "validateCollection",
+      "line": 1014,
+      "selfSamples": 30,
+      "selfSampledUsEstimate": 46673
+    },
+    {
+      "function": "canonicalRule",
+      "line": 942,
+      "selfSamples": 27,
+      "selfSampledUsEstimate": 41946
+    },
+    {
+      "function": "change",
+      "line": 150,
+      "selfSamples": 21,
+      "selfSampledUsEstimate": 32574
+    },
+    {
+      "function": "validateGenerationRule",
+      "line": 584,
+      "selfSamples": 18,
+      "selfSampledUsEstimate": 26251
+    },
+    {
+      "function": "decodeBinaryRecord",
+      "line": 3598,
+      "selfSamples": 17,
+      "selfSampledUsEstimate": 23278
+    },
+    {
+      "function": "decodeDataManifest",
+      "line": 1553,
+      "selfSamples": 15,
+      "selfSampledUsEstimate": 24836
+    },
+    {
+      "function": "",
+      "line": 3317,
+      "selfSamples": 13,
+      "selfSampledUsEstimate": 21222
+    },
+    {
+      "function": "serializeDocumentJson",
+      "line": 1184,
+      "selfSamples": 12,
+      "selfSampledUsEstimate": 19242
+    },
+    {
+      "function": "serializeJson",
+      "line": 32,
+      "selfSamples": 12,
+      "selfSampledUsEstimate": 20388
+    },
+    {
+      "function": "release",
+      "line": 182,
+      "selfSamples": 12,
+      "selfSampledUsEstimate": 17603
+    },
+    {
+      "function": "decodeIndexKey",
+      "line": 1313,
+      "selfSamples": 12,
+      "selfSampledUsEstimate": 19902
+    },
+    {
+      "function": "resize",
+      "line": 168,
+      "selfSamples": 12,
+      "selfSampledUsEstimate": 19672
+    },
+    {
+      "function": "BinaryReader",
+      "line": 2119,
+      "selfSamples": 12,
+      "selfSampledUsEstimate": 18388
+    },
+    {
+      "function": "uuidBytes",
+      "line": 2660,
+      "selfSamples": 11,
+      "selfSampledUsEstimate": 16455
+    },
+    {
+      "function": "directory",
+      "line": 3528,
+      "selfSamples": 11,
+      "selfSampledUsEstimate": 11748
+    },
+    {
+      "function": "validateNode",
+      "line": 1350,
+      "selfSamples": 10,
+      "selfSampledUsEstimate": 14587
+    },
+    {
+      "function": "read",
+      "line": 5201,
+      "selfSamples": 9,
+      "selfSampledUsEstimate": 16349
+    },
+    {
+      "function": "executeTransaction",
+      "line": 14336,
+      "selfSamples": 9,
+      "selfSampledUsEstimate": 15943
+    },
+    {
+      "function": "primaryColumn",
+      "line": 870,
+      "selfSamples": 9,
+      "selfSampledUsEstimate": 12019
+    },
+    {
+      "function": "get",
+      "line": 11325,
+      "selfSamples": 9,
+      "selfSampledUsEstimate": 14427
+    },
+    {
+      "function": "token",
+      "line": 2674,
+      "selfSamples": 9,
+      "selfSampledUsEstimate": 14521
+    },
+    {
+      "function": "",
+      "line": 953,
+      "selfSamples": 8,
+      "selfSampledUsEstimate": 9819
+    }
+  ]
+}

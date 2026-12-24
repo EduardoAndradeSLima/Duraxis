@@ -1,5 +1,5 @@
 import type { PrimaryKeyValue } from "../generation/primary-key.js";
-import type { DocumentRecord } from "../catalog/collection-schema.js";
+import type { DocumentRecord } from "../catalog/collection-schema-model.js";
 import type { QueryPredicate } from "../query/model/query.js";
 import type { LockOptions } from "../concurrency/record-lock-manager.js";
 export type BatchInput<T> = Iterable<T> | AsyncIterable<T>;

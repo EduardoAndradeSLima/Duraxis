@@ -34,6 +34,7 @@ import {
   type WriteOptions,
   type WriteResult,
 } from "@duraxis/storage";
+import { registerBuiltInStorageDriver } from "@duraxis/storage/internal/driver-provenance";
 
 import {
   replayJournal,
@@ -308,6 +309,7 @@ export class AsyncDiskStorageDriver implements StorageDriver {
 
     try {
       await driver.initialize();
+      registerBuiltInStorageDriver(driver, "disk");
       return driver;
     } catch (cause) {
       try {

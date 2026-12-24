@@ -2,16 +2,12 @@
   <img src="../../assets/logo.svg" alt="Duraxis" width="320">
 </p>
 
-<p align="center"><strong>Your application. Your storage. Your database.</strong></p>
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
 
 # Duraxis: Embedded Database Framework
 
-Duraxis V1 is stable and generally available; the [stability contract](../reference/stability.md) defines supported public scope. S3 defaults to shared ownership, allowing ordinary hot reload and reopening after abrupt runtime termination without global ownership recovery. Concurrent shared writers remain experimental and use the same stable V1 storage representation. Configure `ownership: "exclusive"` explicitly for one owning runtime per encoded namespace, with concurrent requests and transactions. Destructive S3 GC is unavailable regardless of configuration. In exclusive mode, a crash or ambiguous mutation retains ownership; use [offline recovery](../operations/s3-offline-recovery.md), never lease expiry or deletion of the runtime claim, to restore service. Distributed coordination details below do not grant stable multi-instance support.
+Duraxis runs its database engine inside a TypeScript/Node.js application. The process that uses the database also owns its runtime lifecycle: it opens a connection, performs database work, and closes resources according to the selected driver's contract. Duraxis does not require a separate database server process.
 
-**Your application. Your storage. Your database.**
+Applications can use Core directly, the standalone ORM, or NestJS integration. Each path uses the same transactional document and query model. The [product explanation](why-duraxis.md) describes what this embedded model means for application design and the choices it exposes.
 
-Duraxis is the embedded database framework for TypeScript. Its transactional engine, typed ORM, native query execution, schema migrations and pluggable storage work together inside Node.js applications. Choose a persistence architecture without operating a dedicated database server for the Duraxis engine.
-
-Applications use Core directly, standalone repositories, or injected NestJS services. All three paths share the same transaction and query infrastructure. Memory supports isolated tests; Disk provides persistent local storage with exclusive database ownership; S3 supports cooperating writers through conditional publication.
-
-Start with [installation](../getting-started/installation.md), then choose [Core](../getting-started/quick-start.md), [ORM](../getting-started/standalone.md), or [NestJS](../getting-started/nestjs.md). Review [compatibility](../reference/compatibility.md) when selecting package versions and [driver selection](../storage/choosing-a-driver.md) when deploying.
+Start with the [Core, ORM or NestJS selector](../getting-started/introduction.md). Then review [driver selection](../storage/choosing-a-driver.md), [physical composition](../architecture/apse/README.md), and the [compatibility contract](../reference/compatibility.md) before choosing persistent storage. Operational details and driver-specific recovery procedures are collected in [storage](../storage/README.md) and [operations](../operations/README.md).

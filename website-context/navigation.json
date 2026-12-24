@@ -13,7 +13,7 @@
   ],
   "documentation": [
     {
-      "category": "getting-started",
+      "category": "Start",
       "documents": [
         "documentation-home",
         "getting-started-readme",
@@ -26,130 +26,90 @@
       ]
     },
     {
-      "category": "fundamentals",
-      "documents": [
-        "fundamentals-readme",
-        "fundamentals-configuration",
-        "fundamentals-connections",
-        "fundamentals-collections",
-        "fundamentals-documents",
-        "fundamentals-schemas",
-        "fundamentals-data-types",
-        "fundamentals-indexes"
-      ]
-    },
-    {
-      "category": "orm",
-      "documents": [
-        "orm-readme",
-        "orm-introduction",
-        "orm-entities",
-        "orm-columns",
-        "orm-repositories",
-        "orm-relationships",
-        "orm-generated-values",
-        "orm-validation",
-        "orm-mutations"
-      ]
-    },
-    {
-      "category": "queries",
-      "documents": [
-        "queries-readme",
-        "queries-introduction",
-        "queries-query-builder",
-        "queries-filtering",
-        "queries-sorting",
-        "queries-pagination",
-        "queries-projections",
-        "queries-joins",
-        "queries-aggregations",
-        "queries-streaming",
-        "queries-batch-operations",
-        "queries-optimization"
-      ]
-    },
-    {
-      "category": "transactions",
-      "documents": [
-        "transactions-readme",
-        "transactions-introduction",
-        "transactions-transaction-context",
-        "transactions-isolation",
-        "transactions-optimistic-concurrency",
-        "transactions-pessimistic-concurrency",
-        "transactions-distributed-concurrency",
-        "transactions-error-handling"
-      ]
-    },
-    {
-      "category": "storage",
-      "documents": [
-        "storage-readme",
-        "storage-introduction",
-        "storage-memory",
-        "storage-disk",
-        "storage-amazon-s3",
-        "storage-custom-drivers",
-        "storage-choosing-a-driver"
-      ]
-    },
-    {
-      "category": "migrations",
-      "documents": [
-        "migrations-readme",
-        "migrations-introduction",
-        "migrations-workflow",
-        "migrations-artifacts"
-      ]
-    },
-    {
-      "category": "cli",
-      "documents": [
-        "cli-readme",
-        "cli-introduction",
-        "cli-initialization",
-        "cli-administration",
-        "cli-migrations"
-      ]
-    },
-    {
-      "category": "integrations",
+      "category": "Build",
       "documents": [
         "integrations-nestjs-readme",
-        "integrations-nestjs-introduction",
-        "integrations-nestjs-connections",
-        "integrations-nestjs-transactions",
-        "integrations-nestjs-lifecycle"
-      ]
-    },
-    {
-      "category": "guides",
-      "documents": [
+        "fundamentals-readme",
+        "transactions-readme",
+        "orm-readme",
         "guides-readme",
+        "queries-readme",
+        "fundamentals-configuration",
         "guides-rest-api",
+        "integrations-nestjs-introduction",
+        "orm-introduction",
+        "queries-introduction",
+        "transactions-introduction",
+        "fundamentals-connections",
         "guides-document-platform",
+        "integrations-nestjs-connections",
+        "orm-entities",
+        "queries-query-builder",
+        "transactions-transaction-context",
+        "fundamentals-collections",
         "guides-reservations",
+        "integrations-nestjs-transactions",
+        "orm-columns",
+        "queries-filtering",
+        "transactions-isolation",
+        "fundamentals-documents",
         "guides-inventory",
+        "integrations-nestjs-lifecycle",
+        "orm-repositories",
+        "queries-sorting",
+        "transactions-optimistic-concurrency",
+        "fundamentals-schemas",
         "guides-memory-testing",
+        "orm-relationships",
+        "queries-pagination",
+        "transactions-pessimistic-concurrency",
+        "fundamentals-data-types",
         "guides-disk-applications",
+        "orm-generated-values",
+        "queries-projections",
+        "transactions-distributed-concurrency",
+        "fundamentals-indexes",
         "guides-s3-deployment",
+        "orm-validation",
+        "queries-joins",
+        "transactions-error-handling",
         "guides-concurrent-writes",
+        "orm-mutations",
+        "queries-aggregations",
         "guides-native-analytics",
+        "queries-streaming",
         "guides-schema-migrations",
+        "queries-batch-operations",
+        "queries-optimization",
         "guides-nestjs-application"
       ]
     },
     {
-      "category": "operations",
+      "category": "Deploy & Operate",
       "documents": [
+        "migrations-readme",
+        "cli-readme",
+        "storage-readme",
         "operations-readme",
+        "cli-introduction",
+        "migrations-introduction",
         "operations-deployment",
+        "storage-introduction",
+        "cli-initialization",
+        "migrations-workflow",
         "operations-lifecycle",
+        "storage-memory",
+        "cli-administration",
+        "migrations-artifacts",
         "operations-resource-budgets",
+        "storage-disk",
+        "cli-migrations",
         "operations-security-practices",
+        "storage-amazon-s3",
         "operations-authorization",
+        "storage-custom-drivers",
         "operations-integrity",
+        "storage-choosing-a-driver",
         "operations-cursor-security",
         "operations-backup-recovery",
         "operations-conflicts",
@@ -163,7 +123,50 @@
       ]
     },
     {
-      "category": "architecture",
+      "category": "Reference",
+      "documents": [
+        "product-readme",
+        "reference-readme",
+        "performance-readme",
+        "reference-stability",
+        "performance-aggregations",
+        "product-overview",
+        "reference-compatibility",
+        "performance-joins",
+        "product-why-duraxis",
+        "reference-errors",
+        "performance-reads",
+        "product-design-philosophy",
+        "performance-writes",
+        "product-features",
+        "reference-core-details",
+        "performance-indexes",
+        "product-use-cases",
+        "reference-migrations-details",
+        "performance-concurrency",
+        "product-ecosystem",
+        "reference-disk-details",
+        "performance-batch-mutations",
+        "product-frequently-asked-questions",
+        "reference-s3-details",
+        "performance-memory",
+        "performance-storage-efficiency",
+        "performance-methodology",
+        "reference-core-api",
+        "reference-orm-api",
+        "reference-nestjs-api",
+        "reference-migrations-api",
+        "reference-cli-api",
+        "reference-storage-api",
+        "reference-storage-memory-api",
+        "reference-storage-disk-api",
+        "reference-storage-s3-api"
+      ]
+    }
+  ],
+  "secondary": [
+    {
+      "category": "Architecture",
       "documents": [
         "architecture-readme",
         "architecture-overview",
@@ -194,59 +197,7 @@
       ]
     },
     {
-      "category": "reference",
-      "documents": [
-        "reference-readme",
-        "reference-stability",
-        "reference-compatibility",
-        "reference-errors",
-        "reference-metadata",
-        "reference-core-details",
-        "reference-migrations-details",
-        "reference-disk-details",
-        "reference-s3-details",
-        "reference-core-api",
-        "reference-orm-api",
-        "reference-nestjs-api",
-        "reference-migrations-api",
-        "reference-cli-api",
-        "reference-storage-api",
-        "reference-storage-memory-api",
-        "reference-storage-disk-api",
-        "reference-storage-s3-api"
-      ]
-    },
-    {
-      "category": "product",
-      "documents": [
-        "product-readme",
-        "product-overview",
-        "product-why-duraxis",
-        "product-design-philosophy",
-        "product-features",
-        "product-use-cases",
-        "product-ecosystem",
-        "product-frequently-asked-questions"
-      ]
-    },
-    {
-      "category": "performance",
-      "documents": [
-        "performance-readme",
-        "performance-aggregations",
-        "performance-joins",
-        "performance-reads",
-        "performance-writes",
-        "performance-indexes",
-        "performance-concurrency",
-        "performance-batch-mutations",
-        "performance-memory",
-        "performance-storage-efficiency",
-        "performance-methodology"
-      ]
-    },
-    {
-      "category": "contributing",
+      "category": "Contributing",
       "documents": ["contributing-release-policy"]
     }
   ]

@@ -23,6 +23,11 @@ export class UsersService {
   async create(value: unknown) {
     return this.users.insert(input(value));
   }
+  @Transactional()
+  async createThenFail(value: unknown) {
+    await this.users.insert(input(value));
+    throw new Error("intentional rollback check");
+  }
   async get(id: string) {
     const user = await this.users.findById(id);
     if (!user) throw new NotFoundException("User not found");

@@ -1,6 +1,30 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Joaopdiasventura/Duraxis/main/assets/logo.svg" alt="Duraxis" width="320">
+</p>
+
+<p align="center"><strong>Your application. Your choice. Your database.</strong></p>
+
 # @duraxis/core changelog
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
+
+## 1.3.0
+
+### Minor Changes
+
+- 23063a7: Add the explicit experimental APSE physical storage runtime, transactional binary
+  layouts, root-bound page policies, bounded physical optimization and authorized
+  reorganization/migration APIs. CPSE remains the default with its existing persisted
+  formats and public contracts. Add CLI physical migration and index reorganization
+  commands. Migration requires isolated namespaces and verified exclusive ownership;
+  real S3 and production qualification remain pending.
+  Expose built-in and custom physical codec selection through `DuraxisDatabaseOptions` and the shared `@duraxis/core/codecs` contracts. CPSE and APSE retain their existing defaults, while persisted codec identities reject incompatible compositions.
+
+## 1.2.0
+
+### Minor Changes
+
+- c61f99e: Add experimental randomized field encryption metadata for schema validation and export. Runtime activation is blocked until encrypted persistence is available.
 
 ## 1.1.3
 
