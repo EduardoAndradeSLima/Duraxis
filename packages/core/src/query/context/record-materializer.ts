@@ -87,8 +87,10 @@ export class RecordMaterializer {
       if (fallback) context.metrics.materializationFallbacks++;
       let bytes: Uint8Array | undefined;
       try {
+        bytes = await full();
+        context.assertActive();
         const document = physicalKeys.physical.records.decode(
-          (bytes = await full()),
+          bytes,
           context.limits.maxDocumentBytes,
           plan.decoding,
           context.resources,
@@ -111,6 +113,7 @@ export class RecordMaterializer {
       let bytes: Uint8Array | undefined;
       try {
         bytes = await full();
+        context.assertActive();
         reservation = context.resources.reserve({ workingBytes: bounds.decodingWorkingBytes });
         // A verification or authentication error escapes and is never retried through another
         // materialization path.
@@ -142,6 +145,7 @@ export class RecordMaterializer {
         context.limits.maxDocumentBytes,
         context.limits.maxStorageReadBytes,
       ));
+    context.assertActive();
     const reference: RecordProjectionRead | undefined = plan.projection;
 
     const codecCapabilities =
@@ -426,6 +430,7 @@ export class RecordMaterializer {
             },
           );
 
+          context.assertActive();
           const verified = reference.validateFieldResponse(read, range, version);
 
           context.metrics.rangeRequests++;

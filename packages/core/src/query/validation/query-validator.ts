@@ -174,6 +174,26 @@ export function validateQuery(
 
   if (!catalog.has(query.collection)) throw new Error(`Unknown collection: ${query.collection}`);
 
+  if (query.decrypt !== undefined) {
+    if (query.relational || query.joins?.length || query.resultMode === "root-ids")
+      throw new Error("Decryption requires a single-collection document query");
+    if (query.decrypt !== true) {
+      if (!Array.isArray(query.decrypt)) throw new TypeError("Invalid decrypt option");
+      const schema = catalog.get(query.collection)!;
+      const seen = new Set<string>();
+      for (const name of query.decrypt) {
+        if (
+          typeof name !== "string" ||
+          !isValidSchemaName(name) ||
+          !schema.fields?.[name]?.encrypted
+        )
+          throw new Error("Only encrypted fields can be requested for decryption");
+        if (seen.has(name)) throw new Error(`Duplicate decrypt field: ${name}`);
+        seen.add(name);
+      }
+    }
+  }
+
   if (query.resultMode !== undefined && !["rows", "roots", "root-ids"].includes(query.resultMode))
     throw new Error("Invalid join result mode");
 

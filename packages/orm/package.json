@@ -1,6 +1,6 @@
 {
   "name": "@duraxis/orm",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Decorator-based entity mapping and repositories for the Duraxis database.",
   "license": "ISC",
   "author": "João Paulo Dias <joaopdias.dev@gmail.com>",

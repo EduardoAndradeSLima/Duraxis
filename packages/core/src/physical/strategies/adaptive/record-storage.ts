@@ -1,3 +1,4 @@
+import { storedSchema } from "../../../security/encrypted-document.js";
 import type {
   RecordStorageStrategy,
   RecordReadContext,
@@ -389,7 +390,13 @@ export function createAdaptivePlainRecords(
           maximum,
           resources,
         );
-      if (codec.records.logicalSize(document, context?.schema, layout) > maximum)
+      if (
+        codec.records.logicalSize(
+          document,
+          context?.schema && storedSchema(context.schema),
+          layout,
+        ) > maximum
+      )
         throw new ResourceExhaustedError("documentBytes", maxBytes);
       return document;
     },

@@ -55,6 +55,8 @@ export interface LogicalQuery {
   readonly where?: QueryPredicate;
   readonly orderBy?: readonly QueryOrder[];
   readonly projection?: readonly string[];
+  /** @experimental Decrypt selected encrypted fields in the result. */
+  readonly decrypt?: true | readonly string[];
   readonly limit?: number;
   readonly cursor?: string;
 }

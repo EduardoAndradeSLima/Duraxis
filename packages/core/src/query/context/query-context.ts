@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { StorageKeyManager } from "../../security/storage-key-manager.js";
 import {
   normalizePhysicalStorage,
@@ -10,6 +11,13 @@ import type { RecordMaterializer } from "./record-materializer.js";
 import type { CollectionStatistics } from "../statistics/statistics.types.js";
 import type { QueryPredicate } from "../model/query.js";
 import { collectionSchemaSignature } from "../../catalog/collection-schema-model.js";
+import {
+  decryptField,
+  encryptedFields,
+  type FieldMemory,
+  visibleDocument,
+} from "../../security/encrypted-document.js";
+import { FieldEncryption } from "../../security/field-encryption.js";
 import { IndexRequiredError, hasLogicalRange } from "../planner/access-policy.js";
 import type { AccessPolicy, LogicalIndexRange } from "../model/query.js";
 import {
@@ -125,6 +133,65 @@ function cloneWrites(
       write.type == "delete" ? { type: "delete" } : { type: "put", data: copy(write.data) },
     );
   return result;
+}
+
+// Retain ciphertext only while advancing this operator, never in the caller's async scope.
+const retained = new AsyncLocalStorage<{
+  context: QueryContext;
+  collection: string;
+  fields: ReadonlySet<string>;
+}>();
+
+export function queryDecryption(context: QueryContext, query: LogicalQuery) {
+  const { collection, decrypt, projection } = query;
+  if (decrypt === undefined) return;
+  const schema = context.catalog.get(collection);
+  if (!schema) throw new Error(`Unknown collection: ${collection}`);
+  const fields = new Set(
+    decrypt === true ? encryptedFields(schema).map(([name]) => name) : decrypt,
+  );
+  if (projection) {
+    const selected = new Set(projection);
+    for (const field of fields) if (!selected.has(field)) fields.delete(field);
+  }
+  if (!fields.size) return;
+  const encryption = FieldEncryption.forOperation(context);
+  if (!encryption) throw new Error("Missing field encryption keys");
+  const scope = { context, collection, fields };
+  return {
+    async *rows(source: AsyncIterable<QueryRow>): AsyncIterable<QueryRow> {
+      const iterator = source[Symbol.asyncIterator]();
+      let done = false;
+      try {
+        while (true) {
+          const next = await retained.run(scope, () => iterator.next());
+          if (next.done) {
+            done = true;
+            return;
+          }
+          yield next.value;
+        }
+      } finally {
+        if (!done) await iterator.return?.();
+      }
+    },
+    apply: (row: QueryRow, memory: FieldMemory): QueryRow => {
+      const document = { ...row.document };
+      const key = recordKey(collection, row.id);
+      for (const field of fields)
+        if (Object.hasOwn(document, field))
+          document[field] = decryptField(
+            encryption,
+            memory,
+            encryption.namespace,
+            collection,
+            key,
+            field,
+            document[field],
+          );
+      return { ...row, document };
+    },
+  };
 }
 
 export class QueryContext {
@@ -791,12 +858,35 @@ export class QueryContext {
     }
   }
 
+  private queryDocument(schema: CollectionDefinition, document: DocumentRecord): DocumentRecord {
+    const scope = retained.getStore();
+    return visibleDocument(
+      schema,
+      document,
+      scope?.context === this && scope.collection === schema.name ? scope.fields : undefined,
+    );
+  }
+
+  private decodeVisible(collection: string, bytes: Uint8Array): DocumentRecord {
+    return this.queryDocument(
+      this.schema(collection),
+      this.keys.physical.records.decode(
+        bytes,
+        this.limits.maxDocumentBytes,
+        this.recordDecodingContext(collection),
+        this.resources,
+      ),
+    );
+  }
+
   private async readRecord(
     collection: string,
     ref: string,
     available?: DocumentRecord,
     alias?: string,
   ): Promise<DocumentRecord> {
+    this.assertActive();
+    const schema = this.schema(collection);
     const startBytes = this.metrics.physicalBytesRead,
       startRequests = this.metrics.physicalStorageRequests,
       startHits = this.metrics.directoryCacheHits;
@@ -813,7 +903,7 @@ export class QueryContext {
         cacheHits: this.metrics.directoryCacheHits - startHits,
       });
 
-      return document;
+      return this.queryDocument(schema, document);
     };
 
     const readPlan = await this.keys.physical.records.planRead(
@@ -825,7 +915,7 @@ export class QueryContext {
         resources: this.resources,
         signal: this.signal,
         entity: collection,
-        schema: this.schema(collection),
+        schema,
         limits: {
           logicalDocumentBytes: this.limits.maxDocumentBytes,
           persistedBytes: this.limits.maxStorageReadBytes,
@@ -835,6 +925,7 @@ export class QueryContext {
       },
     );
 
+    this.assertActive();
     const reference = readPlan.projection;
 
     const full = () =>
@@ -843,7 +934,7 @@ export class QueryContext {
         entity: collection,
         maxBytes: readPlan.maxBytes,
         maxDocumentBytes: this.limits.maxDocumentBytes,
-        schema: this.schema(collection),
+        schema,
         decoding: readPlan.decoding,
         resources: this.resources,
       });
@@ -881,6 +972,7 @@ export class QueryContext {
         this.collectionStatistics?.get(collection),
         readPlan,
       );
+      this.assertActive();
 
       if (usable && Object.keys(usable).length && this.metrics.projectedDocumentReads > before)
         this.metrics.combinedMaterializations++;
@@ -890,17 +982,23 @@ export class QueryContext {
 
     this.metrics.fullDocumentReads++;
 
-    const result = this.keys.physical.records.decode(
-      await full(),
-      this.limits.maxDocumentBytes,
-      readPlan.decoding,
-      this.resources,
-    );
+    const bytes = await full();
+    try {
+      this.assertActive();
+      const result = this.keys.physical.records.decode(
+        bytes,
+        this.limits.maxDocumentBytes,
+        readPlan.decoding,
+        this.resources,
+      );
 
-    this.metrics.fieldsDecoded += Object.keys(result).length;
-    this.metrics.lastMaterializationReason = "complete read selected by execution plan";
+      this.metrics.fieldsDecoded += Object.keys(result).length;
+      this.metrics.lastMaterializationReason = "complete read selected by execution plan";
 
-    return finish(result);
+      return finish(result);
+    } finally {
+      this.keys.physical.records.releaseValidation?.(bytes);
+    }
   }
 
   public async getDocument(
@@ -916,23 +1014,7 @@ export class QueryContext {
     const pending = this.writes.get(key);
 
     if (pending)
-      return pending.type == "delete"
-        ? null
-        : this.keys.physical.records.decode(
-            pending.data,
-            this.limits.maxDocumentBytes,
-            {
-              schema: this.schema(collection),
-              limits: {
-                logicalDocumentBytes: this.limits.maxDocumentBytes,
-                persistedBytes: this.limits.maxStorageReadBytes,
-                structuralBytes:
-                  this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
-                structuralDepth: this.limits.maxDocumentDepth,
-              },
-            },
-            this.resources,
-          );
+      return pending.type == "delete" ? null : this.decodeVisible(collection, pending.data);
 
     this.metrics.primaryLookups++;
     this.metrics.documentsRetrieved++;
@@ -969,14 +1051,7 @@ export class QueryContext {
         else if (pending.type === "put")
           yield {
             id: parseRecordKey(key)!.id,
-            document: keysOnly
-              ? {}
-              : this.keys.physical.records.decode(
-                  pending.data,
-                  this.limits.maxDocumentBytes,
-                  this.recordDecodingContext(collection),
-                  this.resources,
-                ),
+            document: keysOnly ? {} : this.decodeVisible(collection, pending.data),
           };
       }
 
@@ -1218,12 +1293,7 @@ export class QueryContext {
 
         if (write.type !== "put") continue;
 
-        const document = this.keys.physical.records.decode(
-          write.data,
-          this.limits.maxDocumentBytes,
-          this.recordDecodingContext(collection),
-          this.resources,
-        );
+        const document = this.decodeVisible(collection, write.data);
 
         const values = fields
           .slice(0, prefixes[0]!.length)
@@ -1409,12 +1479,7 @@ export class QueryContext {
           key: new TextEncoder().encode(recordKey(collection, id)),
           document: keysOnly
             ? {}
-            : this.keys.physical.records.decode(
-                (write as { data: Uint8Array }).data,
-                this.limits.maxDocumentBytes,
-                this.recordDecodingContext(collection),
-                this.resources,
-              ),
+            : this.decodeVisible(collection, (write as { data: Uint8Array }).data),
         }))
         .sort((a, b) => compareBytes(a.key, b.key) * (direction == "ASC" ? 1 : -1));
 
@@ -1529,12 +1594,7 @@ export class QueryContext {
 
       this.metrics.recordsExamined++;
 
-      const document = this.keys.physical.records.decode(
-        write.data,
-        this.limits.maxDocumentBytes,
-        this.recordDecodingContext(collection),
-        this.resources,
-      );
+      const document = this.decodeVisible(collection, write.data);
       const values: IndexScalar[] = [];
 
       let missing = false;

@@ -1,3 +1,4 @@
+import { storedSchema } from "../../../security/encrypted-document.js";
 import type {
   CollectionDefinition,
   DocumentRecord,
@@ -106,7 +107,7 @@ export class RecordLifecycle {
     try {
       const descriptor = this.#codec.records.encodeDetailed(
         document,
-        schema,
+        storedSchema(schema),
         layout,
         limits,
         encoding,
@@ -277,6 +278,7 @@ export class RecordLifecycle {
   }
 
   validate(bytes: Uint8Array, context: RecordDecodingContext, resources?: ResourceScope): void {
+    context = recordContext(context);
     const logicalBytes =
         context.limits?.logicalDocumentBytes ??
         this.#bindings.get(bytes)?.descriptor?.logicalSize ??
@@ -326,6 +328,7 @@ export class RecordLifecycle {
     maximum: number,
     resources?: ResourceScope,
   ): DocumentRecord {
+    context = recordContext(context);
     const validated = this.takeValidatedDocument(bytes, context);
     if (validated) return validated;
     const logicalBound = context.limits?.logicalDocumentBytes ?? maximum,
@@ -516,4 +519,10 @@ export class RecordLifecycle {
       })
     );
   }
+}
+
+function recordContext(context: RecordDecodingContext): RecordDecodingContext {
+  if (!context.schema) return context;
+  const schema = storedSchema(context.schema);
+  return schema === context.schema ? context : { ...context, schema };
 }

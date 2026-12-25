@@ -161,17 +161,19 @@ for (const [i, name] of names.entries()) {
           printer.printNode(ts.EmitHint.Unspecified, declaration, declaration.getSourceFile()),
         );
     }
+    const publicSignatures = signatures.map((signature) =>
+      signature
+        .replaceAll(process.cwd().replaceAll("\\", "/") + "/", "")
+        .replaceAll("packages/core/dist/index", "@duraxis/core"),
+    );
     catalog.push({
       package: `@duraxis/${name}`,
       name: symbol.name,
       role,
       sources: paths,
-      signatures,
+      signatures: publicSignatures,
     });
-    body += `## ${symbol.name}\n\n${role}. [Declaration](../../${paths[0]}).\n\n\`\`\`ts\n${signatures
-      .join("\n")
-      .replaceAll(process.cwd() + "/", "")
-      .replaceAll("packages/core/dist/index", "@duraxis/core")}\n\`\`\`\n\n`;
+    body += `## ${symbol.name}\n\n${role}. [Declaration](../../${paths[0]}).\n\n\`\`\`ts\n${publicSignatures.join("\n")}\n\`\`\`\n\n`;
   }
   const path = `docs/reference/${name}-api.md`;
   if (!documents().some((record) => record.path === path))

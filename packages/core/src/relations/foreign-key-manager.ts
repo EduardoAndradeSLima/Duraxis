@@ -1,3 +1,4 @@
+import { storedSchema } from "../security/encrypted-document.js";
 import type { StorageKeyManager } from "../security/storage-key-manager.js";
 import {
   normalizePhysicalStorage,
@@ -182,11 +183,10 @@ export class ForeignKeyManager {
               });
 
               try {
+                const stored = storedSchema(relation.schema);
                 const next = await generateDocumentValues(
                   Object.fromEntries(
-                    Object.entries(relation.schema.fields ?? {}).filter(
-                      ([, rule]) => !rule.primary,
-                    ),
+                    Object.entries(stored.fields ?? {}).filter(([, rule]) => !rule.primary),
                   ),
                   { [relation.foreignKey.field]: null },
                   {
@@ -203,7 +203,7 @@ export class ForeignKeyManager {
                 writes.set(childKey, {
                   type: "put",
                   data: await this.#records.prepareDocument(
-                    validateDocument(relation.schema, next, options.limits),
+                    validateDocument(stored, next, options.limits),
                     relation.schema,
                     snapshot.manifest.physicalLayouts?.get(relation.schema.name),
                     options.limits ?? resourceLimits(),

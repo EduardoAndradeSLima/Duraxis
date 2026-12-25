@@ -1,3 +1,4 @@
+import { storedSchema } from "../../../security/encrypted-document.js";
 import type { StorageDriver } from "@duraxis/storage";
 import type { CollectionDefinition } from "../../../catalog/collection-schema-model.js";
 import { normalizeCollection } from "../../../catalog/collection-schema-model.js";
@@ -136,7 +137,7 @@ export class PhysicalLayoutStore {
   ): Promise<{ reference: string; layout: unknown }> {
     this.active(signal);
 
-    const normalized = normalizeCollection(schema),
+    const normalized = storedSchema(normalizeCollection(schema)),
       previous = previousReference
         ? await this.load(previousReference, signal, this.storage, resources)
         : undefined;

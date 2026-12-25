@@ -1,3 +1,4 @@
+import { storedSchema } from "../../../../security/encrypted-document.js";
 import type { RecordStorageStrategy } from "../../../contracts/record-storage-strategy.js";
 import type { classicReferences } from "../references/reference-storage.js";
 import { ResourceExhaustedError } from "../../../../resources/resource-manager.js";
@@ -122,7 +123,13 @@ export function createClassicRecords(
           maximum,
           resources,
         );
-      if (codec.records.logicalSize(document, context?.schema, layout) > maximum)
+      if (
+        codec.records.logicalSize(
+          document,
+          context?.schema && storedSchema(context.schema),
+          layout,
+        ) > maximum
+      )
         throw new ResourceExhaustedError("documentBytes", maxBytes);
       return document;
     },

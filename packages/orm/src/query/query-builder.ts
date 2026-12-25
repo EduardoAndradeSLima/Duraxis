@@ -22,7 +22,7 @@ import type {
 import type { EntityProperty } from "../metadata/entity-metadata.js";
 import type { FindPage, SortDirection } from "./find-options.js";
 import type { MutationExplainResult } from "@duraxis/core";
-import { QueryMapper } from "./query-mapper.js";
+import { mapDecryption, QueryMapper } from "./query-mapper.js";
 import type {
   QueryComparisonOperator,
   QueryComparisonValue,
@@ -138,6 +138,7 @@ interface BuilderState {
   readonly where?: QueryPredicate;
   readonly orderBy: readonly { readonly field: string; readonly direction: SortDirection }[];
   readonly projection?: readonly string[];
+  readonly decrypt?: LogicalQuery["decrypt"];
   readonly limit?: number;
   readonly cursor?: string;
   readonly signal?: AbortSignal;
@@ -325,12 +326,13 @@ export class QueryBuilder<
       this.state.relational ||
       this.state.orderBy.length ||
       this.state.projection ||
+      this.state.decrypt !== undefined ||
       this.state.limit !== undefined ||
       this.state.cursor !== undefined ||
       this.graph?.joins.length
     )
       throw new Error(
-        "Mutation builder does not support joins, projection, ordering, pagination or limits",
+        "Mutation builder does not support joins, projection, ordering, pagination, limits or decryption",
       );
 
     const execute = this.executor.mutate,
@@ -417,6 +419,13 @@ export class QueryBuilder<
         { field, direction },
       ],
     });
+  }
+
+  /** @experimental Decrypt only the requested properties included in the entity projection. */
+  public decrypt(
+    properties: true | readonly Property<TEntity, TAlias>[],
+  ): QueryBuilder<TEntity, TAlias, TResult> {
+    return this.with({ decrypt: mapDecryption(properties, this.graph ?? this.mapper) });
   }
 
   public select<const S extends Record<string, ScalarPath<TEntity, TAlias>>>(
@@ -740,6 +749,7 @@ export class QueryBuilder<
         cursor: undefined,
         orderBy: undefined,
         projection: undefined,
+        decrypt: undefined,
         relational: undefined,
         ...(query.lock ? { lock: query.lock } : {}),
         ...(query.where ? { where: query.where } : {}),
@@ -778,6 +788,7 @@ export class QueryBuilder<
       ...(this.state.where ? { where: this.state.where } : {}),
       ...(this.state.orderBy.length ? { orderBy: this.state.orderBy } : {}),
       ...(this.state.projection ? { projection: this.state.projection } : {}),
+      ...(this.state.decrypt !== undefined ? { decrypt: this.state.decrypt } : {}),
       ...(this.state.limit == null ? {} : { limit: this.state.limit }),
       ...(this.state.cursor == null ? {} : { cursor: this.state.cursor }),
     };

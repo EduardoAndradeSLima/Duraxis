@@ -67,6 +67,16 @@ import type { StorageDriver } from "@duraxis/storage";
 import type { Snapshot } from "../commit/metadata-models.js";
 import { ManifestSnapshotReader, ImmutableSnapshotCache } from "../snapshots/snapshot-reader.js";
 import type { PhysicalStorageContext } from "../physical/contracts/physical-storage-context.js";
+import { FieldEncryption } from "../security/field-encryption.js";
+import {
+  encryptedFields,
+  encryptDocument,
+  FieldMemory,
+  previousValues,
+  requireFieldKeys,
+  storedSchema,
+  visibleDocument,
+} from "../security/encrypted-document.js";
 import { TransactionStateError } from "../errors/transaction-state.error.js";
 
 import {
@@ -74,7 +84,6 @@ import {
   collectionDefaultWorkingBytes,
   collectionSchemaSignature,
   validateCollectionList,
-  assertRuntimeSchemaSupported,
   normalizeOwnedDocument,
   measureDocumentEncoding,
   normalizeCollection,
@@ -103,6 +112,8 @@ import { PlanCompiler } from "../query/planner/plan-compiler.js";
 
 export const SCHEMA_TRANSFORMATION = Symbol("Duraxis administrative schema transformation");
 export const TRANSACTION_COMMIT_STORAGE = Symbol("Duraxis internal commit storage");
+/** @internal */
+export const PHYSICAL_REWRITE = Symbol("Duraxis physical record rewrite");
 /** @internal */
 export const PHYSICAL_IMPORT = Symbol("Duraxis physical migration import");
 /** @internal */
@@ -591,7 +602,7 @@ export class Transaction {
       const names = new Set<string>();
 
       for (const definition of definitions) {
-        assertRuntimeSchemaSupported(definition);
+        requireFieldKeys(definition, FieldEncryption.forOperation(this));
         if (
           names.has(definition.name) ||
           this.schemas.has(definition.name) ||
@@ -631,6 +642,13 @@ export class Transaction {
 
     if (name != definition.name)
       throw new Error("Collection replacement cannot rename a collection");
+
+    for (const [field, rule] of encryptedFields(previous))
+      if (!jsonValuesEqual(rule, definition.fields?.[field]))
+        throw new Error(`Changing encrypted field ${field} requires a migration`);
+    for (const [field] of encryptedFields(definition))
+      if (previous.fields?.[field] && !previous.fields[field].encrypted)
+        throw new Error(`Enabling encryption on ${field} requires a migration`);
 
     this.stageSchema(name, definition);
 
@@ -733,21 +751,7 @@ export class Transaction {
 
     return value == null
       ? null
-      : this.keys.physical.records.decode(
-          value,
-          this.limits.maxDocumentBytes,
-          {
-            schema,
-            limits: {
-              logicalDocumentBytes: this.limits.maxDocumentBytes,
-              persistedBytes: this.limits.maxStorageReadBytes,
-              structuralBytes:
-                this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
-              structuralDepth: this.limits.maxDocumentDepth,
-            },
-          },
-          this.resources,
-        );
+      : visibleDocument(schema, this.decodePhysicalDocument(value, schema));
   }
 
   public static async selectProtected(
@@ -793,6 +797,7 @@ export class Transaction {
     const discovery: LogicalQuery = {
       ...query,
       projection: undefined,
+      decrypt: undefined,
       limit: undefined,
       lock: undefined,
     };
@@ -1080,6 +1085,7 @@ export class Transaction {
       },
     });
 
+    FieldEncryption.forOperation(this)?.bind(context);
     this.queryContexts.add(context);
 
     return context;
@@ -1471,6 +1477,12 @@ export class Transaction {
             lockRecords: (ids, options) => this.lockRecords(collection, ids, options),
             remove: (id) => this.stageDelete(recordKey(collection, id)),
             prepareRelations: (options) => this.prepareMutationRelations(options),
+            read: async (id) => {
+              const bytes = await this.get(recordKey(collection, id));
+              return bytes === null
+                ? null
+                : this.decodePhysicalDocument(bytes, this.requireCollection(collection));
+            },
             write: (id: PrimaryKeyValue, changes: DocumentRecord, previous: DocumentRecord) =>
               this.writeDocument(collection, changes, "update", id, previous),
           },
@@ -1721,10 +1733,28 @@ export class Transaction {
     this.stagePut("__duraxis/metadata/sequences", data);
   }
 
+  /** @internal Re-encode a stored record without applying a logical schema transformation. */
+  public async [PHYSICAL_REWRITE](
+    collection: string,
+    id: PrimaryKeyValue,
+    document: DocumentRecord,
+  ): Promise<void> {
+    return this.transformDocument(collection, id, document, true);
+  }
+
   public async [SCHEMA_TRANSFORMATION](
     collection: string,
     id: PrimaryKeyValue,
     document: DocumentRecord,
+  ): Promise<void> {
+    return this.transformDocument(collection, id, document, false);
+  }
+
+  private async transformDocument(
+    collection: string,
+    id: PrimaryKeyValue,
+    document: DocumentRecord,
+    physical: boolean,
   ): Promise<void> {
     this.assertActive();
 
@@ -1753,7 +1783,14 @@ export class Transaction {
       });
 
       try {
-        const normalized = normalizeOwnedDocument(schema, document, this.limits, true);
+        if (!physical && encryptedFields(schema).length)
+          throw new Error("Transforming encrypted documents requires a migration");
+        const normalized = normalizeOwnedDocument(
+          physical ? storedSchema(schema) : schema,
+          document,
+          this.limits,
+          true,
+        );
 
         this.stageDocumentBatch(
           new Map([
@@ -1794,6 +1831,7 @@ export class Transaction {
     // captureDocument already accounts for the captured input snapshot. This lease
     // covers the generated/normalized write representation and is resized for prior data.
     const budget = this.resources.reserve({ workingBytes: inputBytes });
+    let fieldMemory: FieldMemory | undefined;
 
     try {
       for (const [name, value] of Object.entries(input))
@@ -1810,21 +1848,7 @@ export class Transaction {
             workingBytes: inputBytes + raw.byteLength * 16 + this.limits.maxDocumentDepth * 128,
           });
 
-          previous = this.keys.physical.records.decode(
-            raw,
-            this.limits.maxDocumentBytes,
-            {
-              schema,
-              limits: {
-                logicalDocumentBytes: this.limits.maxDocumentBytes,
-                persistedBytes: this.limits.maxStorageReadBytes,
-                structuralBytes:
-                  this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
-                structuralDepth: this.limits.maxDocumentDepth,
-              },
-            },
-            this.resources,
-          );
+          previous = this.decodePhysicalDocument(raw, schema);
         }
       }
 
@@ -1873,7 +1897,23 @@ export class Transaction {
 
       budget.resize({ workingBytes: generationBytes });
 
-      const rules = { ...schema.fields, [primary]: primaryRule };
+      const encrypted = encryptedFields(schema).length > 0;
+      const encryption = encrypted ? FieldEncryption.forOperation(this) : undefined;
+      if (encrypted && !encryption) throw new Error("Missing field encryption keys");
+      if (encryption) fieldMemory = new FieldMemory(this.resources, this.limits.maxDocumentDepth);
+      const stored = previous;
+      const logical = encrypted && previous ? storedSchema(schema, input) : schema;
+      if (encryption && previous)
+        previous = previousValues(
+          encryption,
+          fieldMemory!,
+          this.keys.namespace,
+          schema,
+          recordKey(collection, suppliedId!),
+          previous,
+          input,
+        );
+      const rules = { ...logical.fields, [primary]: primaryRule };
 
       const previousWithId = previous
         ? {
@@ -1905,12 +1945,30 @@ export class Transaction {
 
       delete document[primary];
 
-      const normalized = normalizeOwnedDocument(schema, document, this.limits, true);
-      const encoding = measureDocumentEncoding(normalized, this.limits);
+      const normalized = normalizeOwnedDocument(logical, document, this.limits, true);
+      const key = recordKey(collection, id);
+      const persisted = encryption
+        ? encryptDocument(
+            encryption,
+            fieldMemory!,
+            this.keys.namespace,
+            schema,
+            key,
+            normalized,
+            this.limits.maxDocumentBytes,
+            previous,
+            stored,
+          )
+        : normalized;
+      const encoding = measureDocumentEncoding(persisted, this.limits);
 
       budget.resize({ workingBytes: Math.max(generationBytes, encoding.bytes) });
 
-      if (previous && jsonValuesEqual(normalized, previous)) return { id, document: normalized };
+      const result = {
+        id,
+        document: protectedPrevious ? persisted : visibleDocument(schema, persisted),
+      };
+      if (stored && jsonValuesEqual(persisted, stored)) return result;
 
       for (const index of schema.indexes)
         for (const part of index.fields ??
@@ -1919,10 +1977,10 @@ export class Transaction {
 
       const pending = new Map<string, PendingWrite>([
         [
-          recordKey(collection, id),
+          key,
           {
             type: "put",
-            data: await this.encodePhysicalDocument(normalized, schema, encoding, true),
+            data: await this.encodePhysicalDocument(persisted, schema, encoding, true),
           },
         ],
       ]);
@@ -1940,8 +1998,9 @@ export class Transaction {
           if (rules[column]!.generated === "increment")
             this.initializedSequences.add(`${collection}/${column}`);
 
-      return { id, document: normalized };
+      return result;
     } finally {
+      fieldMemory?.release();
       budget.release();
     }
   }
@@ -2431,6 +2490,23 @@ export class Transaction {
     return materialize<T>(this.resources, this.limits);
   }
 
+  private decodePhysicalDocument(bytes: Uint8Array, schema: CollectionDefinition): DocumentRecord {
+    return this.keys.physical.records.decode(
+      bytes,
+      this.limits.maxDocumentBytes,
+      {
+        schema,
+        limits: {
+          logicalDocumentBytes: this.limits.maxDocumentBytes,
+          persistedBytes: this.limits.maxStorageReadBytes,
+          structuralBytes: this.limits.maxDocumentBytes * 16 + this.limits.maxDocumentDepth * 128,
+          structuralDepth: this.limits.maxDocumentDepth,
+        },
+      },
+      this.resources,
+    );
+  }
+
   private async encodePhysicalDocument(
     document: DocumentRecord,
     schema: CollectionDefinition,
@@ -2487,7 +2563,7 @@ export class Transaction {
 
     try {
       const schema = normalizeCollection(definition, this.limits);
-      assertRuntimeSchemaSupported(schema);
+      requireFieldKeys(schema, FieldEncryption.forOperation(this));
       return schema;
     } finally {
       memory.release();

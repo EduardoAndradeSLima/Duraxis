@@ -782,6 +782,7 @@ Application API. [Declaration](../../packages/core/src/database/duraxis-database
 
 ```ts
 class DuraxisDatabase {
+  #fieldEncryption: FieldEncryption;
   resourceLimits: Readonly<ResourceLimits>;
   resources: ResourceScope;
   constructor(options: DuraxisDatabaseOptions);
@@ -1002,6 +1003,10 @@ Engine/extension or supporting type. [Declaration](../../packages/core/src/datab
 
 ```ts
 export interface DuraxisDatabaseOptions {
+  /** @experimental Named 32-byte keys for randomized field encryption. */
+  readonly encryption?: {
+    readonly keys: Readonly<Record<string, Uint8Array>>;
+  };
   readonly physicalStorage?: import("../physical/physical-storage-options.js").PhysicalStorageOptions;
   readonly physicalCodec?: import("../physical/composition/physical-codec-selection.js").PhysicalCodecSelection;
   /** Explicitly admits segmented records; existing JSON records remain readable. */
@@ -1385,7 +1390,7 @@ export interface FieldDefinition extends GenerationRule {
 Engine/extension or supporting type. [Declaration](../../packages/core/src/catalog/collection-schema-model.ts).
 
 ```ts
-/** @experimental Schema metadata only. Runtime encryption is not available yet. */
+/** @experimental Randomized field encryption policy. */
 export interface FieldEncryptionOptions {
   readonly mode: "randomized";
   readonly keyId?: string;
@@ -1863,6 +1868,8 @@ export interface LogicalQuery {
   readonly where?: QueryPredicate;
   readonly orderBy?: readonly QueryOrder[];
   readonly projection?: readonly string[];
+  /** @experimental Decrypt selected encrypted fields in the result. */
+  readonly decrypt?: true | readonly string[];
   readonly limit?: number;
   readonly cursor?: string;
 }

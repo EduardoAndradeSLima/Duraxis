@@ -358,6 +358,8 @@ export interface FindOptions<TEntity extends object> {
   readonly where?: Where<TEntity>;
   readonly orderBy?: Partial<Record<ScalarProperty<TEntity>, SortDirection>>;
   readonly projection?: readonly EntityProperty<TEntity>[];
+  /** @experimental Decrypt selected encrypted properties of the root entity. */
+  readonly decrypt?: true | readonly EntityProperty<TEntity>[];
   readonly limit?: number;
   readonly cursor?: string;
   readonly signal?: AbortSignal;
@@ -881,6 +883,9 @@ class QueryBuilder<
     property: K,
     direction: SortDirection,
   ): QueryBuilder<TEntity, TAlias, TResult>;
+  decrypt(
+    properties: true | readonly Property<TEntity, TAlias>[],
+  ): QueryBuilder<TEntity, TAlias, TResult>;
   select<const S extends Record<string, ScalarPath<TEntity, TAlias>>>(
     properties: S,
   ): QueryBuilder<TEntity, TAlias, Selected<TEntity, TAlias, S>>;
@@ -1144,7 +1149,7 @@ class Repository<TEntity extends object> {
   ): Promise<RepositoryMutationResult<TEntity>>;
   findById(
     id: PrimaryKeyValue,
-    options?: Pick<FindOptions<TEntity>, "relations" | "signal" | "lock">,
+    options?: Pick<FindOptions<TEntity>, "relations" | "signal" | "lock" | "decrypt">,
   ): Promise<TEntity | null>;
   findOne(options?: FindOptions<TEntity>): Promise<TEntity | null>;
   find(options?: FindOptions<TEntity>): Promise<readonly TEntity[]>;

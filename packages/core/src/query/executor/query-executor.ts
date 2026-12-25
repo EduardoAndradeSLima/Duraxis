@@ -15,10 +15,11 @@ import type { AggregateQuery, RelationalRow } from "../model/relational.js";
 import type { PrimaryKeyValue } from "../../generation/primary-key.js";
 import { materialize } from "../../resources/resource-manager.js";
 import type { AccessPath, LogicalQuery, QueryOrder } from "../model/query.js";
+import { FieldMemory } from "../../security/encrypted-document.js";
 import { decodeQueryCursor, encodeQueryCursor, type CursorKeyring } from "../model/cursor.js";
 import { validateQuery } from "../validation/query-validator.js";
 
-import type { QueryContext, QueryMetrics } from "../context/query-context.js";
+import { queryDecryption, type QueryContext, type QueryMetrics } from "../context/query-context.js";
 import { compareIndexScalars } from "../../indexes/index-key.js";
 import { fieldDefinition, type IndexScalar } from "../../catalog/collection-schema-model.js";
 import type { QueryRow } from "./predicate.js";
@@ -245,10 +246,19 @@ export class QueryExecutor {
 
     if (query.projection) operator = new Projection(operator, query.projection);
 
+    const decryption = queryDecryption(context, query);
     return (async function* () {
-      for await (const row of operator.execute(context)) {
-        context.metrics.outputRows++;
-        yield row;
+      const source = operator.execute(context);
+      for await (const row of decryption ? decryption.rows(source) : source) {
+        const memory =
+          decryption && new FieldMemory(context.resources, context.limits.maxDocumentDepth);
+        try {
+          const result = decryption ? decryption.apply(row, memory!) : row;
+          context.metrics.outputRows++;
+          yield result;
+        } finally {
+          memory?.release();
+        }
       }
     })();
   }
@@ -340,10 +350,12 @@ export class QueryExecutor {
     const rows: QueryRow[] = [];
     let boundary: QueryRow | undefined;
     let nextCursor: string | null = null;
+    const decryption = queryDecryption(context, query);
     const results = materialize<QueryRow>(context.resources, context.limits);
 
     try {
-      for await (const row of operator.execute(context)) {
+      const input = operator.execute(context);
+      for await (const row of decryption ? decryption.rows(input) : input) {
         if (boundary) {
           nextCursor = encodeQueryCursor(
             context.generation,
@@ -355,9 +367,16 @@ export class QueryExecutor {
           );
           break;
         }
-        const result = query.projection ? projectRow(row, query.projection) : row;
-        results.add(result);
-        rows.push(result);
+        const projected = query.projection ? projectRow(row, query.projection) : row;
+        const memory =
+          decryption && new FieldMemory(context.resources, context.limits.maxDocumentDepth);
+        try {
+          const result = decryption ? decryption.apply(projected, memory!) : projected;
+          results.add(result);
+          rows.push(result);
+        } finally {
+          memory?.release();
+        }
         // The cursor needs the original sort keys, even when the projection omits them.
         if (rows.length === query.limit) boundary = row;
       }

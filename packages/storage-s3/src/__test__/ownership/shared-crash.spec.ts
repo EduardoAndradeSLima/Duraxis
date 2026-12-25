@@ -6,9 +6,22 @@ import { expect, it } from "vitest";
 import { S3StorageDriver } from "../../index.js";
 import { ownershipHttpServer } from "./ownership-http-server.js";
 
-it.each(["initialization", "preparation", "immutable", "head-before", "head-after", "shutdown"])(
+it.each([
+  "initialization",
+  "preparation",
+  "immutable",
+  "head-before",
+  "head-after",
+  "shutdown",
+  "encrypted-head-before",
+  "encrypted-head-after",
+])(
   "reopens after forced shared-runtime termination during %s without exposing partial transactions",
-  async (stage) => {
+  async (scenario) => {
+    const encrypted = scenario.startsWith("encrypted-");
+    const stage = scenario.replace(/^encrypted-/, "");
+    const encryption = encrypted ? { keys: { personal: Buffer.alloc(32, 1) } } : undefined;
+    const pending = encrypted ? { id: 2, value: 9, notes: "reserved copy" } : { id: 2, value: 9 };
     const server = await ownershipHttpServer();
     const options = {
       bucket: "shared-crash",
@@ -29,7 +42,7 @@ it.each(["initialization", "preparation", "immutable", "head-before", "head-afte
     const reached = new Promise<void>((resolve) => {
       ready = resolve;
     });
-    const baseline = new DuraxisDatabase({ storage: new S3StorageDriver(options) });
+    const baseline = new DuraxisDatabase({ storage: new S3StorageDriver(options), encryption });
     let baselineId = "";
     try {
       if (stage !== "initialization") {
@@ -38,6 +51,9 @@ it.each(["initialization", "preparation", "immutable", "head-before", "head-afte
           fields: {
             id: { type: "number", primary: true },
             value: { type: "number" },
+            ...(encrypted
+              ? { notes: { type: "string" as const, encrypted: { mode: "randomized" as const } } }
+              : {}),
           },
           indexes: [{ name: "by_value", field: "value", unique: false }],
         });
@@ -66,7 +82,8 @@ it.each(["initialization", "preparation", "immutable", "head-before", "head-afte
       const script = `
         import {DuraxisDatabase} from ${JSON.stringify(new URL("../../../../core/dist/index.js", import.meta.url).href)};
         import {S3StorageDriver} from ${JSON.stringify(new URL("../../../dist/index.js", import.meta.url).href)};
-        const db=new DuraxisDatabase({storage:new S3StorageDriver(${JSON.stringify(options)})});
+        const db=new DuraxisDatabase({storage:new S3StorageDriver(${JSON.stringify(options)}),
+          encryption:${encrypted ? "{keys:{personal:Buffer.alloc(32,1)}}" : "undefined"}});
         setInterval(()=>{},1000);
         process.on('message',message=>{if(message==='close'){process.send({closing:true});void db.close({closeStorage:true}).catch(()=>{});}});
         ${
@@ -74,7 +91,7 @@ it.each(["initialization", "preparation", "immutable", "head-before", "head-afte
             ? "await db.transaction(tx=>tx.put('initialized',new Uint8Array([1])));"
             : `
           await db.transaction(async tx=>{
-            await tx.insertDocument('rows',{id:2,value:9});
+            await tx.insertDocument('rows',${JSON.stringify(pending)});
             process.send({prepared:true,id:tx.id});
             ${stage === "preparation" ? "await new Promise(()=>{});" : ""}
           }).catch(()=>{});`
@@ -123,7 +140,7 @@ it.each(["initialization", "preparation", "immutable", "head-before", "head-afte
       release();
       server.service.before = undefined;
       server.service.after = undefined;
-      const reopened = new DuraxisDatabase({ storage: new S3StorageDriver(options) });
+      const reopened = new DuraxisDatabase({ storage: new S3StorageDriver(options), encryption });
       try {
         if (stage !== "initialization") {
           expect((await reopened.getDocument("rows", 1))?.value).toBe(7);
@@ -131,6 +148,17 @@ it.each(["initialization", "preparation", "immutable", "head-before", "head-afte
           expect((await reopened.getDocument("rows", 2))?.value).toBe(
             stage === "head-after" ? 9 : undefined,
           );
+          if (encrypted) {
+            expect(await reopened.getDocument("rows", 2)).toEqual(
+              stage === "head-after" ? { value: 9 } : null,
+            );
+            const rows = await reopened.queryAll({ collection: "rows", decrypt: ["notes"] });
+            expect(rows.map((row) => row.document)).toEqual(
+              stage === "head-after"
+                ? [{ value: 7 }, { value: 9, notes: "reserved copy" }]
+                : [{ value: 7 }],
+            );
+          }
           if (stage === "head-after")
             expect(await reopened.resolveCommitOutcome(transactionId)).toBe("COMMITTED");
           await reopened.transaction((tx) => tx.insertDocument("rows", { id: 3, value: 11 }));

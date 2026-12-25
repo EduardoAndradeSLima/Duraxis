@@ -18,6 +18,18 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   );
 }
 
+export function mapDecryption(
+  properties: true | readonly string[],
+  mapper: { field(property: string): string },
+): true | readonly string[] {
+  if (properties === true) return true;
+  if (!Array.isArray(properties)) throw new InvalidQueryError("Invalid decrypt option");
+  return properties.map((property) => {
+    if (typeof property !== "string") throw new InvalidQueryError("Invalid decrypt property");
+    return mapper.field(property);
+  });
+}
+
 export class QueryMapper<TEntity extends object> {
   public constructor(public readonly metadata: EntityMetadata<TEntity>) {}
 
@@ -58,6 +70,7 @@ export class QueryMapper<TEntity extends object> {
       ...(where == null ? {} : { where }),
       ...(orderBy.length == 0 ? {} : { orderBy }),
       ...(projection == null ? {} : { projection }),
+      ...(options.decrypt === undefined ? {} : { decrypt: mapDecryption(options.decrypt, this) }),
       ...(options.limit == null ? {} : { limit: options.limit }),
       ...(options.cursor == null ? {} : { cursor: options.cursor }),
     };
