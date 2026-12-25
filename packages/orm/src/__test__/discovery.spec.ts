@@ -107,7 +107,15 @@ describe("bounded entity discovery", () => {
     await expect(
       discoverEntities({ ...config, autoLoadEntities: { directories: ["../"] } }, importer),
     ).rejects.toThrow("boundary");
-    await symlink(join(root, "beta"), join(root, "linked"));
+    const target = join(root, "beta");
+    const linked = join(root, "linked");
+    try {
+      await symlink(target, linked, "dir");
+    } catch (error) {
+      if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM")
+        throw error;
+      await symlink(target, linked, "junction");
+    }
     await expect(
       discoverEntities({ ...config, autoLoadEntities: { directories: ["linked"] } }, importer),
     ).rejects.toThrow("symlinks");

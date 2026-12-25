@@ -45,16 +45,26 @@ it.each(["truncate", "oversize", "length", "payload"])(
   },
 );
 
-it.each(["hardlink", "symlink", "directory"])("rejects physical %s aliases", async (mode) => {
-  const { driver, directory, path } = await fixture();
-  const outside = join(directory, "outside");
-  await writeFile(outside, await readFile(path));
-  await rm(path);
-  if (mode == "hardlink") await link(outside, path);
-  else if (mode == "symlink") await symlink(outside, path);
-  else await mkdir(path);
-  await expect(driver.get("key")).rejects.toMatchObject({ code: "CORRUPTION" });
-});
+it.for(["hardlink", "symlink", "directory"])(
+  "rejects physical %s aliases",
+  async (mode, { skip }) => {
+    const { driver, directory, path } = await fixture();
+    const outside = join(directory, "outside");
+    await writeFile(outside, await readFile(path));
+    await rm(path);
+    if (mode == "hardlink") await link(outside, path);
+    else if (mode == "symlink") {
+      try {
+        await symlink(outside, path, "file");
+      } catch (error) {
+        if (process.platform === "win32" && (error as NodeJS.ErrnoException).code === "EPERM")
+          skip("Windows denied permission to create a file symlink");
+        throw error;
+      }
+    } else await mkdir(path);
+    await expect(driver.get("key")).rejects.toMatchObject({ code: "CORRUPTION" });
+  },
+);
 
 it("does not repeat shard entry synchronization for a durable directory", async () => {
   const directory = await mkdtemp(join(tmpdir(), "duraxis-directory-"));
