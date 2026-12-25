@@ -1,10 +1,6 @@
 import type { Manifest } from "./metadata-models.js";
 import type { PhysicalReferenceStrategy } from "../physical/contracts/physical-reference-strategy.js";
-import {
-  validateCollection,
-  assertRuntimeSchemaSupported,
-  indexId,
-} from "../catalog/collection-schema-model.js";
+import { validateCollection, indexId } from "../catalog/collection-schema-model.js";
 
 export const TRANSACTION_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -29,7 +25,6 @@ export function validateManifest(manifest: Manifest, keys: PhysicalReferenceStra
 
   for (const [name, schema] of manifest.catalog) {
     validateCollection(schema);
-    assertRuntimeSchemaSupported(schema);
 
     if (name != schema.name) throw new Error("Collection catalog name mismatch");
     for (const index of schema.indexes) expected.add(indexId(name, index.name));

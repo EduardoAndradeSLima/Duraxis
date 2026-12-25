@@ -58,7 +58,7 @@ import {
   Transaction,
   TransactionState,
   TRANSACTION_COMMIT_STORAGE,
-  SCHEMA_TRANSFORMATION,
+  PHYSICAL_REWRITE,
   PHYSICAL_IMPORT,
   PHYSICAL_IMPORT_SEQUENCES,
   PHYSICAL_REORGANIZATION,
@@ -101,6 +101,8 @@ import type { QueryRow } from "../query/executor/predicate.js";
 import { RuleBasedPlanner } from "../query/planner/rule-based-planner.js";
 import { QueryPlanningService } from "../query/planner/query-planning-service.js";
 import type { OptimizerOptions } from "../query/planner/optimizer-options.js";
+import { FieldEncryption } from "../security/field-encryption.js";
+import { requireFieldKeys, encryptedFields } from "../security/encrypted-document.js";
 import { collectStatistics } from "../query/statistics/statistics-collector.js";
 import type { AnalyzeOptions, CollectionStatistics } from "../query/statistics/statistics.types.js";
 import { PlanCompiler } from "../query/planner/plan-compiler.js";
@@ -124,6 +126,8 @@ import {
 import { MutationOptions } from "../mutations/mutation.types.js";
 
 export interface DuraxisDatabaseOptions {
+  /** @experimental Named 32-byte keys for randomized field encryption. */
+  readonly encryption?: { readonly keys: Readonly<Record<string, Uint8Array>> };
   readonly physicalStorage?: import("../physical/physical-storage-options.js").PhysicalStorageOptions;
   readonly physicalCodec?: import("../physical/composition/physical-codec-selection.js").PhysicalCodecSelection;
   /** Explicitly admits segmented records; existing JSON records remain readable. */
@@ -272,6 +276,8 @@ function immutableCollection(definition: CollectionDefinition): CollectionDefini
 }
 
 export class DuraxisDatabase {
+  readonly #fieldEncryption?: FieldEncryption;
+  private readonly options: Omit<DuraxisDatabaseOptions, "encryption">;
   private statisticsLoaded = false;
   private statisticsLoading?: Promise<void>;
   private readonly analysisTasks = new Map<string, Promise<CollectionStatistics>>();
@@ -347,7 +353,7 @@ export class DuraxisDatabase {
   private pendingSnapshotAcquisitions = 0;
   private closed = false;
 
-  public constructor(private readonly options: DuraxisDatabaseOptions) {
+  public constructor(options: DuraxisDatabaseOptions) {
     if (options.recordFormat !== undefined && !["json", "segmented"].includes(options.recordFormat))
       throw new TypeError("Invalid record format");
     if ("cursorSigningKey" in options)
@@ -358,8 +364,9 @@ export class DuraxisDatabase {
         "Core requires a storage driver with verified bounded-read support; update the driver contract",
       );
 
+    const { encryption, ...databaseOptions } = options;
     this.options = Object.freeze({
-      ...options,
+      ...databaseOptions,
       ...(options.transactions ? { transactions: Object.freeze({ ...options.transactions }) } : {}),
     });
 
@@ -399,12 +406,16 @@ export class DuraxisDatabase {
     );
 
     this.storage = options.storage;
-    this.keys = createPhysicalStorage(options, this.resources);
+    this.keys = createPhysicalStorage(databaseOptions, this.resources);
+    if (encryption !== undefined)
+      this.#fieldEncryption = new FieldEncryption(encryption?.keys, this.keys.namespace);
 
     if (this.storage.capabilities?.singleRuntime) {
       const coordination = storageCoordination(this.storage);
-      if (coordination.runtimeOwned)
+      if (coordination.runtimeOwned) {
+        this.#fieldEncryption?.close();
         throw new Error("Storage already has an active database runtime");
+      }
       coordination.runtimeOwned = true;
     }
   }
@@ -630,6 +641,7 @@ export class DuraxisDatabase {
       throw error;
     }
 
+    this.#fieldEncryption?.bind(tx);
     const abort = () => tx.close();
     owner.signal.addEventListener("abort", abort, { once: true });
 
@@ -1621,6 +1633,7 @@ export class DuraxisDatabase {
       throw error;
     }
 
+    this.#fieldEncryption?.bind(tx);
     const abort = () => tx.close();
 
     owner.signal.addEventListener("abort", abort, { once: true });
@@ -1964,7 +1977,9 @@ export class DuraxisDatabase {
         bounded = false;
 
       try {
-        for await (const row of tx.query(
+        const schema = tx.getCollectionDefinitions().find((entry) => entry.name === collection);
+        const encrypted = schema && encryptedFields(schema).length > 0;
+        for await (let row of tx.query(
           {
             collection,
             where:
@@ -1975,6 +1990,19 @@ export class DuraxisDatabase {
           },
           { signal: options.signal },
         )) {
+          if (encrypted) {
+            const bytes = await tx.get(recordKey(collection, row.id));
+            if (!bytes) throw new Error("Missing record during physical conversion");
+            row = {
+              ...row,
+              document: this.keys.physical.records.decode(
+                bytes,
+                this.resourceLimits.maxDocumentBytes,
+                { schema },
+                tx.resources,
+              ),
+            };
+          }
           const size = Buffer.byteLength(JSON.stringify(row.document));
 
           if (rows.length >= maxRecords || bytes + size > maxBytes) {
@@ -1991,7 +2019,7 @@ export class DuraxisDatabase {
 
         for (const row of rows) {
           options.signal?.throwIfAborted();
-          await tx[SCHEMA_TRANSFORMATION](collection, row.id, row.document);
+          await tx[PHYSICAL_REWRITE](collection, row.id, row.document);
         }
 
         return { converted: rows.length, bytes, continuation: bounded ? rows.at(-1)!.id : null };
@@ -2057,6 +2085,9 @@ export class DuraxisDatabase {
       const sourceContext = this.queryContext(sourceSnapshot);
       try {
         const definitions = [...sourceSnapshot.manifest.catalog.values()];
+        // Envelopes authenticate the source namespace. Copying them would make them unreadable.
+        if (definitions.some((schema) => encryptedFields(schema).length))
+          throw new Error("Physical migration of encrypted fields requires a key-aware migration");
         // Foreign-key parents must be available before bounded child imports.
         const ordered: CollectionDefinition[] = [],
           visiting = new Set<string>(),
@@ -2538,7 +2569,8 @@ export class DuraxisDatabase {
                 optimizer.storageProfile.monetaryUnitUsd! /
                 options.expectedReads
               : 0;
-          for await (const row of tx.query(
+          const encrypted = encryptedFields(schema).length > 0;
+          for await (let row of tx.query(
             {
               collection,
               where:
@@ -2563,6 +2595,16 @@ export class DuraxisDatabase {
               bounded = true;
               break;
             }
+            if (encrypted)
+              row = {
+                ...row,
+                document: records.decode(
+                  original,
+                  this.resourceLimits.maxDocumentBytes,
+                  { schema },
+                  tx.resources,
+                ),
+              };
             budget.add(row);
             rows.push(row);
             bytes += original.length;
@@ -2656,7 +2698,7 @@ export class DuraxisDatabase {
           tx[PHYSICAL_RECORD_POLICY](collection, selected.policy);
           for (const row of rows) {
             options.signal?.throwIfAborted();
-            await tx[SCHEMA_TRANSFORMATION](collection, row.id, row.document);
+            await tx[PHYSICAL_REWRITE](collection, row.id, row.document);
           }
           return {
             converted: rows.length,
@@ -3902,6 +3944,7 @@ export class DuraxisDatabase {
           owner.finish();
         },
       });
+      this.#fieldEncryption?.bind(context);
     } catch (error) {
       owner.finish();
       throw error;
@@ -4045,6 +4088,8 @@ export class DuraxisDatabase {
           ),
       });
 
+      for (const schema of snapshot.manifest.catalog.values())
+        requireFieldKeys(schema, this.#fieldEncryption);
       this.active.add(snapshot);
       shared.snapshots.add(snapshot);
       this.owners.set(snapshot, owner);
@@ -4130,6 +4175,7 @@ export class DuraxisDatabase {
       await Promise.allSettled([...this.analysisTasks.values()]);
 
       this.queryPlanning.close();
+      this.#fieldEncryption?.close();
       this.keys.physical.close?.();
       this.maintenanceReservation.release();
 

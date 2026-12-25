@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DuraxisDatabase } from "@duraxis/core";
+import { decodeDocument, DuraxisDatabase, recordKey, TransactionConcurrency } from "@duraxis/core";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import {
   Column,
@@ -24,6 +24,147 @@ class Reader {
   cpf!: string | null;
   @Column({ type: "string", encrypted: { mode: "randomized" } }) notes!: string;
 }
+
+async function fixture(storage = new MemoryStorageDriver(), personalKey = Buffer.alloc(32, 2)) {
+  const database = new DuraxisDatabase({
+    storage,
+    encryption: { keys: { default: Buffer.alloc(32, 1), "personal-data": personalKey } },
+  });
+  const orm = new DuraxisORM({ database, entities: [Reader], schema: { mode: "create" } });
+  await orm.initialize();
+  return { database, orm, readers: orm.getRepository(Reader) };
+}
+
+const reader = { id: "r1", name: "Ada", cpf: "test-id", notes: "private" };
+
+describe("explicit field decryption", () => {
+  it("maps entity properties to storage fields and respects projections", async ({
+    onTestFinished,
+  }) => {
+    const { readers, orm } = await fixture();
+    onTestFinished(() => orm.close());
+    await readers.save(reader);
+    expect(await readers.findById(reader.id)).toEqual({ id: "r1", name: "Ada" });
+    expect(await readers.findById(reader.id, { decrypt: ["cpf"] })).toEqual({
+      id: "r1",
+      name: "Ada",
+      cpf: reader.cpf,
+    });
+    expect(await readers.findById("missing", { decrypt: true })).toBeNull();
+    expect(await readers.find({ projection: ["name", "cpf"], decrypt: true })).toEqual([
+      { id: "r1", name: "Ada", cpf: reader.cpf },
+    ]);
+    expect(await readers.findOne({ projection: ["name"], decrypt: ["cpf"] })).toEqual({
+      id: "r1",
+      name: "Ada",
+    });
+    expect(await readers.findOne({ decrypt: true })).toEqual(reader);
+    await expect(readers.find({ decrypt: ["name"] })).rejects.toThrow(/encrypted/i);
+    await expect(readers.find({ decrypt: ["cpf", "cpf"] })).rejects.toThrow(/duplicate/i);
+  });
+
+  it("maps qualified properties without enabling decryption on the original builder", async ({
+    onTestFinished,
+  }) => {
+    const { readers, orm } = await fixture();
+    onTestFinished(() => orm.close());
+    await readers.save(reader);
+    const base = readers.createQueryBuilder("r").select(["r.cpf", "name"]);
+    const selected = base.decrypt(["r.cpf"]);
+    expect(selected.toLogicalQuery().decrypt).toEqual(["personal_document"]);
+    expect(await selected.getOne()).toEqual({ id: "r1", name: "Ada", cpf: reader.cpf });
+    expect(await base.getOne()).toEqual({ id: "r1", name: "Ada" });
+    expect(await readers.createQueryBuilder().decrypt(true).select(["notes"]).getMany()).toEqual([
+      { id: "r1", notes: reader.notes },
+    ]);
+    expect(() => base.decrypt(true).delete()).toThrow(/mutation builder/i);
+    await expect(
+      readers.createQueryBuilder().select({ label: "name" }).decrypt(true).getRawMany(),
+    ).rejects.toThrow(/decryption/i);
+  });
+
+  it("skips decryption for count and existence checks", async ({ onTestFinished }) => {
+    const storage = new MemoryStorageDriver();
+    const writer = await fixture(storage);
+    try {
+      await writer.readers.save(reader);
+    } finally {
+      await writer.orm.close();
+    }
+    const { orm, readers } = await fixture(storage, Buffer.alloc(32, 3));
+    onTestFinished(() => orm.close());
+    const query = readers.createQueryBuilder().decrypt(["cpf"]);
+    await expect(query.getOne()).rejects.toThrow(/authenticate/i);
+    expect(await query.getCount()).toBe(1);
+    expect(await readers.exists({ decrypt: true })).toBe(true);
+  });
+
+  it("decrypts a locked entity by identity within a pessimistic transaction", async ({
+    onTestFinished,
+  }) => {
+    const { readers, orm } = await fixture();
+    onTestFinished(() => orm.close());
+    await readers.save(reader);
+    await orm.transaction(
+      async (manager) => {
+        const locked = await manager
+          .getRepository(Reader)
+          .findById(reader.id, { lock: { mode: "pessimistic_write" }, decrypt: ["cpf"] });
+        expect(locked).toEqual({ id: reader.id, name: reader.name, cpf: reader.cpf });
+      },
+      { concurrency: TransactionConcurrency.PESSIMISTIC_WRITE },
+    );
+  });
+
+  it("preserves the encrypted bytes when saving a partial entity", async ({ onTestFinished }) => {
+    const { readers, database, orm } = await fixture();
+    onTestFinished(() => orm.close());
+    await readers.save(reader);
+    const stored = async () =>
+      decodeDocument(
+        (await database.snapshot((snapshot) => snapshot.get(recordKey("readers", reader.id))))!,
+      );
+    const before = await stored();
+    expect(before.personal_document).toMatchObject({ keyId: "personal-data" });
+    expect(before.notes).toMatchObject({ keyId: "default" });
+    const partial = await readers.createQueryBuilder().select(["name"]).getOne();
+    expect(Object.keys(partial!).sort()).toEqual(["id", "name"]);
+    partial!.name = "Grace";
+    await readers.save(partial!);
+    expect(await stored()).toStrictEqual({ ...before, name: "Grace" });
+    expect(await readers.findById(reader.id, { decrypt: true })).toEqual({
+      ...reader,
+      name: "Grace",
+    });
+  });
+
+  it("reads pending writes and paginates with the same decryption options", async ({
+    onTestFinished,
+  }) => {
+    const { readers, orm } = await fixture();
+    onTestFinished(() => orm.close());
+    await orm.transaction(async (tx) => {
+      const scoped = tx.getRepository(Reader);
+      await scoped.save(reader);
+      expect(await scoped.findById(reader.id, { decrypt: true })).toEqual(reader);
+      await scoped.save({ ...reader, id: "r2", cpf: null });
+      expect(
+        (await scoped.createQueryBuilder().where("id", "eq", "r2").decrypt(["cpf"]).getOne())!.cpf,
+      ).toBeNull();
+    });
+    const page = await readers.findPage({ limit: 1, decrypt: ["cpf"] });
+    expect(page.items[0]!.cpf).toBe(reader.cpf);
+    expect(page.nextCursor).toBeTruthy();
+    const next = await readers
+      .createQueryBuilder()
+      .limit(1)
+      .cursor(page.nextCursor!)
+      .decrypt(["cpf"])
+      .getPage();
+    expect(next.items[0]!.cpf).toBeNull();
+    expect(next.items[0]).not.toHaveProperty("notes");
+  });
+});
 
 describe("experimental field encryption metadata", () => {
   it("exports the policy under the persisted field name and preserves omitted key IDs", () => {

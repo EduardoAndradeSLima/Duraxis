@@ -18,10 +18,69 @@ The following methods use the repository's entity mapping. Obtain a repository f
 | `save`, `upsert`       | A write input with an identity updates or inserts; `save` delegates to `upsert`. Generated identities may be omitted when creating. | The persisted entity.                                                         |
 | `update`, `updateById` | Primary identity and changes, plus optional mutation options.                                                                       | Mutation counts, including missing count; an absent identity is not inserted. |
 | `delete`               | Primary identity and optional mutation options.                                                                                     | Mutation counts; a missing identity is reported through the result.           |
-| `findById`             | Primary identity; optional relation, signal and lock settings.                                                                      | One hydrated entity or `null`.                                                |
+| `findById`             | Primary identity with optional relations, signal, lock and decryption settings.                                                     | One hydrated entity or `null`.                                                |
 | `findOne`              | Find options including where, relations and ordering.                                                                               | The first matching entity or `null`.                                          |
 | `find`                 | Find options including where, relations and pagination controls.                                                                    | A readonly array of hydrated entities, empty when none match.                 |
 | `count`                | Find options.                                                                                                                       | A number of matching roots.                                                   |
+
+### Experimental field decryption
+
+Use entity property names in `decrypt`. In this example `cpf` maps to the stored field `personal_document`. Both queries return `id`, `name` and `cpf`. Authorize the caller before requesting plaintext.
+
+```ts
+import { randomBytes } from "node:crypto";
+import { DuraxisDatabase } from "@duraxis/core";
+import { Column, DuraxisORM, Entity, PrimaryColumn } from "@duraxis/orm";
+import { MemoryStorageDriver } from "@duraxis/storage-memory";
+
+@Entity("readers")
+class Reader {
+  @PrimaryColumn({ type: "string" }) id!: string;
+  @Column({ type: "string" }) name!: string;
+  @Column({
+    type: "string",
+    name: "personal_document",
+    encrypted: { mode: "randomized", keyId: "personal-data" },
+  })
+  cpf!: string;
+}
+
+const database = new DuraxisDatabase({
+  storage: new MemoryStorageDriver(),
+  encryption: { keys: { "personal-data": randomBytes(32) } },
+});
+const orm = new DuraxisORM({ database, entities: [Reader], schema: { mode: "create" } });
+try {
+  await orm.initialize();
+  const readers = orm.getRepository(Reader);
+  await readers.save({ id: "r1", name: "Ada", cpf: "test-id" });
+
+  const summary = await readers.findById("r1");
+  // Only id and name are loaded. Saving the name preserves the stored cpf.
+  if (summary) {
+    summary.name = "Grace";
+    await readers.save(summary);
+  }
+
+  const byRepository = await readers.find({
+    projection: ["name", "cpf"],
+    decrypt: ["cpf"],
+  });
+  const byBuilder = await readers
+    .createQueryBuilder("r")
+    .select(["r.name", "r.cpf"])
+    .decrypt(["r.cpf"])
+    .getMany();
+} finally {
+  await orm.close();
+}
+```
+
+`find`, `findOne`, `findById` and `findPage` accept `decrypt`. Pass `true` to decrypt all selected encrypted properties. Keep the same decryption request across cursor pages. Counts and existence checks skip decryption. The ORM omits absent and `undefined` properties from partial updates. Explicit `null` updates a nullable field.
+
+This in-memory example uses a disposable key. For persistent databases, retain the keys used by existing records. Explicit decryption currently requires a single-collection entity query without joins. See [field encryption](./document-validation-specification.md#experimental-field-encryption) for key configuration, recovery and schema restrictions.
+
+### Repository operations
 
 This fragment uses the `User` class and initialized `orm` in [Duraxis Workspace](../examples/workspace.ts):
 

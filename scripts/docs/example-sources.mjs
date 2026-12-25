@@ -26,7 +26,10 @@ const auxiliaryCatalog = [
   { id: "cli-init", source: "packages/cli/src/registry/command-registry.ts", kind: "cli-smoke" },
 ];
 function markdownPaths(root, directory) {
-  return readdirSync(join(root, directory), { withFileTypes: true }).flatMap((entry) => {
+  const entries = readdirSync(join(root, directory), { withFileTypes: true });
+  // Keep the example manifest independent of filesystem enumeration order.
+  entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return entries.flatMap((entry) => {
     const path = `${directory}/${entry.name}`;
     return entry.isDirectory()
       ? markdownPaths(root, path)

@@ -1,3 +1,4 @@
+import { storedSchema } from "../../../security/encrypted-document.js";
 import { PhysicalWorkloads } from "./workload.js";
 import { RecordWorkloads } from "./record-workload.js";
 import { sha256 } from "../../../integrity/integrity.js";
@@ -132,7 +133,7 @@ export function createAdaptiveEngine(
       );
       if (
         layoutCodec?.describe(layout).entity !== name ||
-        !layoutCodec?.isCompatible(layout, schema)
+        !layoutCodec?.isCompatible(layout, storedSchema(schema))
       )
         throw new Error("Physical layout contradicts transactional schema");
     }

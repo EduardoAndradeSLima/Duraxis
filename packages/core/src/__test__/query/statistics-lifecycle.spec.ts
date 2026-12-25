@@ -2,6 +2,10 @@ import { expect, it } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { DuraxisDatabase, type LogicalQuery } from "../../index.js";
 import { StorageKeyManager } from "../../security/storage-key-manager.js";
+import {
+  decodeStatistics,
+  encodeStatistics,
+} from "../../physical/codecs/json/metadata/statistics-format.js";
 
 const schema = {
   name: "items",
@@ -39,6 +43,74 @@ async function seed(db: DuraxisDatabase, count = 80) {
       });
   });
 }
+
+it("omits encrypted fields from analysis and ignores their old statistics on reload", async () => {
+  const storage = new MemoryStorageDriver();
+  const open = () =>
+    new DuraxisDatabase({
+      storage,
+      encryption: { keys: { personal: Buffer.alloc(32, 1) } },
+      optimizer: { strategy: "cost-based", statistics: { autoAnalyze: false, persist: true } },
+    });
+  let db = open();
+  try {
+    await db.defineCollection({
+      ...schema,
+      fields: {
+        ...schema.fields,
+        notes: { type: "string", encrypted: { mode: "randomized" } },
+      },
+    });
+    const catalog = await db.transaction(async (tx) => {
+      await tx.insertDocument("items", {
+        id: 1,
+        category: "common",
+        active: true,
+        text: "public",
+        notes: "private",
+      });
+      return new Map(tx.getCollectionDefinitions().map((entry) => [entry.name, entry]));
+    });
+    const stats = await db.analyze("items");
+    const names = Object.keys(schema.fields).sort();
+    expect(stats.fields.map((field) => field.field).sort()).toEqual(names);
+    expect(stats.fields.find((field) => field.field === "category")?.distinctValues).toBe(1);
+    const stored = await storage.get(new StorageKeyManager().statisticsKey);
+    const [entry] = decodeStatistics(stored!.data, catalog);
+    expect(Buffer.from(stored!.data).toString()).not.toContain('"notes"');
+    expect(entry!.fields.map((field) => field.field).sort()).toEqual(names);
+    const legacy = encodeStatistics([
+      {
+        ...entry!,
+        fields: [
+          ...entry!.fields,
+          {
+            field: "notes",
+            averageBytes: 0,
+            nullFraction: 0,
+            missingFraction: 1,
+            distinctValues: 0,
+            distinctValuesExact: true,
+            valueCounts: [],
+          },
+        ],
+      },
+    ]);
+    expect(
+      decodeStatistics(legacy, catalog)[0]!
+        .fields.map((field) => field.field)
+        .sort(),
+    ).toEqual(names);
+    await db.close();
+    db = open();
+    expect((await db.explain(query)).optimizer?.statistics).toBe("available");
+    expect(
+      (await db.queryAll({ collection: "items", decrypt: ["notes"] }))[0]!.document.notes,
+    ).toBe("private");
+  } finally {
+    await db.close();
+  }
+});
 
 it("retains collection statistics across unrelated commits and decays confidence only for relevant changes", async () => {
   const storage = new MemoryStorageDriver();

@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { sha256, assertDigest } from "../../../../integrity/integrity.js";
 import {
   validateCollection,
-  assertRuntimeSchemaSupported,
   serializeDocumentJson,
   normalizeCollection,
   type CollectionDefinition,
@@ -33,7 +32,6 @@ function normalizedCatalog(
 
   for (const [name, schema] of catalog) {
     validateCollection(schema);
-    assertRuntimeSchemaSupported(schema);
 
     if (schema.name != name) throw new Error("Collection catalog name mismatch");
 
@@ -144,7 +142,6 @@ function decodeDataManifest(bytes: Uint8Array): Manifest {
     const schema = value as unknown as CollectionDefinition;
 
     validateCollection(schema);
-    assertRuntimeSchemaSupported(schema);
     catalog.set(name, normalizeCollection(schema));
   }
 

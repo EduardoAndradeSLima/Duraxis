@@ -23,6 +23,7 @@ import { PreparedWrites } from "../resources/prepared-writes.js";
 import { coordinateCommit } from "../gc/storage-coordination.js";
 import { QueryContext } from "../query/context/query-context.js";
 import { recordKey, validateDocument } from "../catalog/collection-schema-model.js";
+import { encryptedFields, storedSchema } from "../security/encrypted-document.js";
 
 import type { StorageDriver } from "@duraxis/storage";
 
@@ -225,7 +226,14 @@ export class CommitCoordinator {
 
         const scanCatalog = new Map(catalog);
 
-        if (schema == null) scanCatalog.set(name, prepared.snapshot.manifest.catalog.get(name)!);
+        const definition = schema ?? previous;
+        if (!definition) throw new Error(`Unknown collection: ${name}`);
+        const stored = storedSchema(definition);
+        const introduced =
+          previous && schema
+            ? encryptedFields(schema).filter(([field]) => !previous.fields?.[field]?.encrypted)
+            : [];
+        scanCatalog.set(name, stored);
 
         const context = new QueryContext(this.storage, prepared.snapshot, this.keys, {
           writes: staged,
@@ -238,6 +246,12 @@ export class CommitCoordinator {
           for await (const row of context.scanCollection(name)) {
             if (schema == null) staged.set(recordKey(name, row.id), { type: "delete" });
             else {
+              for (const [field] of introduced)
+                if (Object.hasOwn(row.document, field))
+                  throw new Error(
+                    `Cannot enable encryption on populated field ${name}.${field}. ` +
+                      "Existing plaintext requires a migration. For a new field, commit the schema change before writing values in a separate transaction.",
+                  );
               if (
                 previous &&
                 (primaryType(previous) !== primaryType(schema) ||
@@ -256,7 +270,7 @@ export class CommitCoordinator {
 
               try {
                 normalizeColumnValue(primaryColumn(schema)[1], row.id, transaction.limits);
-                validateDocument(schema, row.document, transaction.limits);
+                validateDocument(stored, row.document, transaction.limits);
               } finally {
                 validation.release();
               }

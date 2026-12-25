@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
+import { RecordLifecycle } from "../../physical/shared/records/record-lifecycle.js";
 import {
   DuraxisDatabase,
   ReferenceQueryExecutor,
@@ -94,16 +95,33 @@ describe("native batched index join", () => {
     };
     try {
       const controller = new AbortController();
+      const reason = new Error("cancel join");
+      const usage = () => {
+        const { pendingOperations = 0, workingBytes = 0 } = db.getMetrics().resources.current;
+        return { pendingOperations, workingBytes };
+      };
+      const baseline = usage();
       const reading = db.queryAll(query, { signal: controller.signal });
-      const rejected = expect(reading).rejects.toThrow("cancel join");
+      const rejected = expect(reading).rejects.toBe(reason);
       await ready;
-      controller.abort(new Error("cancel join"));
-      expect(db.getMetrics().resources.current.pendingOperations).toBeGreaterThan(0);
-      release();
-      await rejected;
+      const decode = vi.spyOn(RecordLifecycle.prototype, "decode");
+      const cleanup = vi.spyOn(RecordLifecycle.prototype, "releaseValidation");
+      try {
+        controller.abort(reason);
+        const pending = usage();
+        expect(pending.pendingOperations).toBeGreaterThan(baseline.pendingOperations);
+        expect(pending.workingBytes).toBeGreaterThan(baseline.workingBytes);
+        release();
+        await rejected;
+        await expect.poll(usage).toEqual(baseline);
+        expect(decode).not.toHaveBeenCalled();
+        expect(cleanup).toHaveBeenCalled();
+      } finally {
+        decode.mockRestore();
+        cleanup.mockRestore();
+      }
       await db.close();
-      expect(db.getMetrics().resources.current.pendingOperations ?? 0).toBe(0);
-      expect(db.getMetrics().resources.current.workingBytes ?? 0).toBe(0);
+      expect(usage()).toEqual({ pendingOperations: 0, workingBytes: 0 });
     } finally {
       release?.();
       await db.close();
