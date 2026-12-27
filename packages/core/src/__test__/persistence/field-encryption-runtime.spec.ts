@@ -275,6 +275,19 @@ describe("field keys in database transactions", () => {
     }
   });
 
+  it.each(["missing", "", "   ", " first ", "toString", null, 0, false])(
+    "rejects activeKeyId %j before claiming storage",
+    async (activeKeyId) => {
+      const storage = new MemoryStorageDriver();
+      const encryption = { keys: { first, second }, activeKeyId: activeKeyId as string };
+      expect(() => new DuraxisDatabase({ storage, encryption })).toThrow(
+        /Invalid active field encryption key/,
+      );
+      const db = new DuraxisDatabase({ storage, encryption: { keys: { first, second } } });
+      await db.close();
+    },
+  );
+
   it("rejects invalid keys before claiming storage", async () => {
     const storage = new MemoryStorageDriver();
     expect(

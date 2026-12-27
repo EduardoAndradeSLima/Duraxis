@@ -1006,6 +1006,8 @@ export interface DuraxisDatabaseOptions {
   /** @experimental Named 32-byte keys for randomized field encryption. */
   readonly encryption?: {
     readonly keys: Readonly<Record<string, Uint8Array>>;
+    /** Default key for new or changed values without a field keyId. Defaults to the first key. */
+    readonly activeKeyId?: string;
   };
   readonly physicalStorage?: import("../physical/physical-storage-options.js").PhysicalStorageOptions;
   readonly physicalCodec?: import("../physical/composition/physical-codec-selection.js").PhysicalCodecSelection;

@@ -25,17 +25,31 @@ class Reader {
   @Column({ type: "string", encrypted: { mode: "randomized" } }) notes!: string;
 }
 
+function readerOrm(database: DuraxisDatabase) {
+  return new DuraxisORM({
+    database,
+    entities: [Reader],
+    schema: { mode: "create" },
+    closeDatabase: true,
+  });
+}
+
 async function fixture(storage = new MemoryStorageDriver(), personalKey = Buffer.alloc(32, 2)) {
   const database = new DuraxisDatabase({
     storage,
     encryption: { keys: { default: Buffer.alloc(32, 1), "personal-data": personalKey } },
   });
-  const orm = new DuraxisORM({ database, entities: [Reader], schema: { mode: "create" } });
+  const orm = readerOrm(database);
   await orm.initialize();
   return { database, orm, readers: orm.getRepository(Reader) };
 }
 
 const reader = { id: "r1", name: "Ada", cpf: "test-id", notes: "private" };
+
+async function storedReader(database: DuraxisDatabase) {
+  const raw = await database.snapshot((snapshot) => snapshot.get(recordKey("readers", reader.id)));
+  return decodeDocument(raw!);
+}
 
 describe("explicit field decryption", () => {
   it("maps entity properties to storage fields and respects projections", async ({
@@ -120,22 +134,75 @@ describe("explicit field decryption", () => {
     const { readers, database, orm } = await fixture();
     onTestFinished(() => orm.close());
     await readers.save(reader);
-    const stored = async () =>
-      decodeDocument(
-        (await database.snapshot((snapshot) => snapshot.get(recordKey("readers", reader.id))))!,
-      );
-    const before = await stored();
+    const before = await storedReader(database);
     expect(before.personal_document).toMatchObject({ keyId: "personal-data" });
     expect(before.notes).toMatchObject({ keyId: "default" });
     const partial = await readers.createQueryBuilder().select(["name"]).getOne();
     expect(Object.keys(partial!).sort()).toEqual(["id", "name"]);
     partial!.name = "Grace";
     await readers.save(partial!);
-    expect(await stored()).toStrictEqual({ ...before, name: "Grace" });
+    expect(await storedReader(database)).toStrictEqual({ ...before, name: "Grace" });
     expect(await readers.findById(reader.id, { decrypt: true })).toEqual({
       ...reader,
       name: "Grace",
     });
+  });
+
+  it("preserves partial saves and uses the new active key when notes change", async () => {
+    const storage = new MemoryStorageDriver();
+    const keys = {
+      first: Buffer.alloc(32, 1),
+      second: Buffer.alloc(32, 2),
+      "personal-data": Buffer.alloc(32, 3),
+    };
+    const open = (activeKeyId: string) => {
+      const database = new DuraxisDatabase({ storage, encryption: { keys, activeKeyId } });
+      return { database, orm: readerOrm(database) };
+    };
+    const writer = open("first");
+    let before: ReturnType<typeof decodeDocument>;
+    try {
+      await writer.orm.initialize();
+      await writer.orm.getRepository(Reader).save(reader);
+      before = await storedReader(writer.database);
+    } finally {
+      await writer.orm.close();
+    }
+    expect(before.notes).toMatchObject({ keyId: "first" });
+    expect(before.personal_document).toMatchObject({ keyId: "personal-data" });
+
+    const { orm, database } = open("second");
+    try {
+      await orm.initialize();
+      const readers = orm.getRepository(Reader);
+      const partial = await readers.createQueryBuilder().select(["name"]).getOne();
+      expect(partial).toEqual({ id: reader.id, name: reader.name });
+      expect(Object.keys(partial!).sort()).toEqual(["id", "name"]);
+      partial!.name = "Grace";
+      await readers.save(partial!);
+      expect(await storedReader(database)).toStrictEqual({ ...before, name: "Grace" });
+
+      const edited = await readers.findById(reader.id, { decrypt: true });
+      expect(edited).toEqual({ ...reader, name: "Grace" });
+      edited!.notes = "updated";
+      await readers.save(edited!);
+      const after = await storedReader(database);
+      expect(after.notes).toMatchObject({ keyId: "second" });
+      expect(after.personal_document).toStrictEqual(before.personal_document);
+      const expected = { ...reader, name: "Grace", notes: "updated" };
+      expect(await readers.findById(reader.id, { decrypt: true })).toEqual(expected);
+
+      await readers.save({ id: reader.id, cpf: "updated-id" });
+      const updated = await storedReader(database);
+      expect(updated.personal_document).toMatchObject({ keyId: "personal-data" });
+      expect(updated.notes).toStrictEqual(after.notes);
+      expect(await readers.findById(reader.id, { decrypt: true })).toEqual({
+        ...expected,
+        cpf: "updated-id",
+      });
+    } finally {
+      await orm.close();
+    }
   });
 
   it("reads pending writes and paginates with the same decryption options", async ({
@@ -196,7 +263,7 @@ describe("experimental field encryption metadata", () => {
 
   it("rejects initialization before an encrypted collection can be created", async () => {
     const database = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
-    const orm = new DuraxisORM({ database, entities: [Reader], schema: { mode: "create" } });
+    const orm = readerOrm(database);
     try {
       await expect(orm.initialize()).rejects.toThrow(/Could not create collections/);
       expect(await database.getCollectionDefinitions()).toHaveLength(0);
