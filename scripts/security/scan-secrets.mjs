@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import { copyFile, mkdir, mkdtemp, rm, lstat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { scanDestination } from "./scan-destination.mjs";
 
 const scanner = process.argv[2];
 if (!scanner) throw new Error("Usage: node scripts/security/scan-secrets.mjs /path/to/gitleaks");
@@ -23,8 +24,7 @@ try {
       throw error;
     } // A tracked deletion.
     if (!info.isFile()) throw new Error(`Secret scan requires a regular repository file: ${file}`);
-    const destination = resolve(directory, file);
-    if (!destination.startsWith(directory + "/")) throw new Error("Invalid repository path");
+    const destination = scanDestination(directory, file);
     await mkdir(dirname(destination), { recursive: true });
     await copyFile(file, destination);
   }
