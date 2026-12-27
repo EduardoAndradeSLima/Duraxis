@@ -2,12 +2,31 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, posix, resolve, win32 } from "node:path";
 import { spawnSync } from "node:child_process";
 import { changedFiles, validationPlan } from "./detect-changes.mjs";
 import { evaluate, requiredJobs } from "./gate.mjs";
 import { trustedRun, validGate, verifyRelease } from "./release-eligibility.mjs";
 import { loadPolicy, validatePolicy } from "../security/check-release-security.mjs";
+import { scanDestination } from "../security/scan-destination.mjs";
+
+for (const [platform, paths, directory] of [
+  ["Windows", win32, "C:\\Temp\\scan"],
+  ["POSIX", posix, "/tmp/scan"],
+]) {
+  test(`secret scan confines repository files to the staging directory on ${platform}`, () => {
+    for (const file of ["README.md", "docs/guia de contribuição.md"])
+      assert.equal(scanDestination(directory, file, paths), paths.join(directory, file));
+
+    for (const file of [".", "../outside", "../scan-copy/file"])
+      assert.throws(() => scanDestination(directory, file, paths), /Invalid repository path/);
+  });
+}
+
+test("secret scan uses native paths by default", () => {
+  const directory = resolve(tmpdir(), "scan");
+  assert.equal(scanDestination(directory, "docs/guide.md"), join(directory, "docs/guide.md"));
+});
 
 const repository = "Joaopdiasventura/Duraxis";
 const sha = "a".repeat(40);
