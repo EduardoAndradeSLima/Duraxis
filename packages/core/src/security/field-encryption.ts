@@ -62,6 +62,7 @@ export class FieldEncryption {
   public constructor(
     keys: Readonly<Record<string, Uint8Array>>,
     public readonly namespace: string,
+    activeKeyId?: string,
   ) {
     if (!keys || typeof keys !== "object" || Array.isArray(keys))
       throw new TypeError("Invalid field encryption keys");
@@ -71,7 +72,9 @@ export class FieldEncryption {
       if (!id.trim() || !(key instanceof Uint8Array) || key.byteLength !== 32)
         throw new TypeError("Invalid field encryption key");
     }
-    this.#defaultKeyId = entries[0]![0];
+    if (activeKeyId !== undefined && !entries.some(([id]) => id === activeKeyId))
+      throw new TypeError("Invalid active field encryption key");
+    this.#defaultKeyId = activeKeyId ?? entries[0]![0];
     for (const [id, key] of entries) this.#keys.set(id, Buffer.from(key));
   }
 

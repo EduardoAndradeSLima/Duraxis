@@ -127,7 +127,11 @@ import { MutationOptions } from "../mutations/mutation.types.js";
 
 export interface DuraxisDatabaseOptions {
   /** @experimental Named 32-byte keys for randomized field encryption. */
-  readonly encryption?: { readonly keys: Readonly<Record<string, Uint8Array>> };
+  readonly encryption?: {
+    readonly keys: Readonly<Record<string, Uint8Array>>;
+    /** Default key for new or changed values without a field keyId. Defaults to the first key. */
+    readonly activeKeyId?: string;
+  };
   readonly physicalStorage?: import("../physical/physical-storage-options.js").PhysicalStorageOptions;
   readonly physicalCodec?: import("../physical/composition/physical-codec-selection.js").PhysicalCodecSelection;
   /** Explicitly admits segmented records; existing JSON records remain readable. */
@@ -408,7 +412,11 @@ export class DuraxisDatabase {
     this.storage = options.storage;
     this.keys = createPhysicalStorage(databaseOptions, this.resources);
     if (encryption !== undefined)
-      this.#fieldEncryption = new FieldEncryption(encryption?.keys, this.keys.namespace);
+      this.#fieldEncryption = new FieldEncryption(
+        encryption?.keys,
+        this.keys.namespace,
+        encryption?.activeKeyId,
+      );
 
     if (this.storage.capabilities?.singleRuntime) {
       const coordination = storageCoordination(this.storage);

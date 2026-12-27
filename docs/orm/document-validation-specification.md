@@ -42,7 +42,7 @@ Core encrypts individual fields before staging writes from Core or ORM. Memory, 
 
 ### Configure keys and read a field
 
-This example generates a disposable key for an in-memory database. For persistent storage, load the same 32-byte keys from your application's secret store on every startup. Keep key material outside the schema.
+This example generates disposable keys for an in-memory database. For persistent storage, load the same 32-byte keys from your application's secret store on every startup. Keep key material outside the schema.
 
 ```ts
 import { randomBytes } from "node:crypto";
@@ -51,7 +51,10 @@ import { MemoryStorageDriver } from "@duraxis/storage-memory";
 
 const db = new DuraxisDatabase({
   storage: new MemoryStorageDriver(),
-  encryption: { keys: { "personal-data": randomBytes(32) } },
+  encryption: {
+    keys: { "notes-v1": randomBytes(32), "notes-v2": randomBytes(32) },
+    activeKeyId: "notes-v2",
+  },
 });
 
 try {
@@ -60,7 +63,7 @@ try {
     fields: {
       id: { type: "string", primary: true },
       name: { type: "string" },
-      notes: { type: "string", encrypted: { mode: "randomized", keyId: "personal-data" } },
+      notes: { type: "string", encrypted: { mode: "randomized" } },
     },
     indexes: [],
   });
@@ -88,11 +91,19 @@ Authorize the caller in the application before requesting plaintext. Document re
 
 Unknown, repeated or unencrypted names in `decrypt` are rejected. Keep the same decryption option across cursor pages. Core decrypts after projection and skips the extra row used to detect the next page. Joins, root ID selections and relational queries reject explicit decryption, even when the join keys are public.
 
+### Change the active field encryption key
+
+An explicit field `keyId` takes precedence over `encryption.activeKeyId`. If both are omitted, Core uses the first key in JavaScript object enumeration order. Setting `activeKeyId` to an identifier absent from `encryption.keys` fails at database construction.
+
+To switch from `notes-v1` to `notes-v2`, keep both keys configured and reopen the database with `activeKeyId: "notes-v2"` as shown above. New or changed `notes` values use `notes-v2`. Updating only `name` or saving the same `notes` value preserves the original ciphertext and key identifier.
+
+When multiple instances share storage, load the new key on every reader and writer before any writer starts using it. Each database instance keeps the default selected at construction. Reopen each writer with the new `activeKeyId` to switch its default.
+
+Reads use the identifier stored with each value. Changing the active key does not re-encrypt existing data. Keep historical keys available for every record and backup that references them.
+
 ### Persistence and recovery
 
 Core validates supplied values and encrypts them with AES-256-GCM using a fresh nonce. The authenticated context binds each value to its namespace, collection, record key, field, format version and resolved key identifier. The value format version is independent of the schema version.
-
-When `keyId` is omitted, new writes use the first configured key in JavaScript object enumeration order. Reads use the identifier stored with each value. Changing the default leaves existing ciphertext unchanged. Keep historical keys available for every record and backup that references them. Automatic key rotation and re-encryption are outside the experimental scope.
 
 Missing configured schema keys prevent access to the encrypted catalog. If a historical default key is absent, public reads and unrelated partial updates can still succeed. Reading or replacing a value that needs that key fails explicitly. Incorrect key material fails authentication. Core never falls back to writing plaintext.
 

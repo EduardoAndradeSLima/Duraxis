@@ -26,7 +26,7 @@
     "packages/core/src/query/planner/cost-based-planner.ts": "41914760949437cf47ae7f0b0c2f970cb2ee63c7a3051080f9043a7bea66ade6",
     "packages/core/src/generation/generated-value.ts": "b782758826e37549bf6ee649773d201e47403271c1b2712169e7aebbb216d020",
     "packages/core/src/catalog/collection-schema-model.ts": "e20b3e1d605d8040916c246c6b2f9556a2b6ab2fac2df923e4197c54b5c449ac",
-    "packages/core/src/database/duraxis-database.ts": "b8faa401c204db3ade926806959e353ccfbfd65a59662135e54327796346a464",
+    "packages/core/src/database/duraxis-database.ts": "8ff6d3fc668fdc8fa7c6da35cb7b75bee7d1cac960a5bdc2ee7d230ae4dcc8f4",
     "packages/core/src/query/executor/operators/operators.ts": "ab59d7dbfda3e3ed3a86d57877eb35606b392ea706cd3679cfd2c31db224ba18",
     "packages/core/src/errors/commit-outcome-unknown.error.ts": "197338055b4362bc758ccac9b18c92944c17dbbfec0354fd0a012d1e65504d85",
     "packages/core/src/recovery/recovery-manager.ts": "bca4efe0ff7ca9b323347f1d7819c7d90694175284daf563b7b7a1a9f8adf8cb",
@@ -630,7 +630,7 @@
       "role": "Engine/extension or supporting type",
       "sources": ["packages/core/src/database/duraxis-database.ts"],
       "signatures": [
-        "export interface DuraxisDatabaseOptions {\n    /** @experimental Named 32-byte keys for randomized field encryption. */\n    readonly encryption?: {\n        readonly keys: Readonly<Record<string, Uint8Array>>;\n    };\n    readonly physicalStorage?: import(\"../physical/physical-storage-options.js\").PhysicalStorageOptions;\n    readonly physicalCodec?: import(\"../physical/composition/physical-codec-selection.js\").PhysicalCodecSelection;\n    /** Explicitly admits segmented records; existing JSON records remain readable. */\n    readonly recordFormat?: \"json\" | \"segmented\";\n    readonly optimizer?: OptimizerOptions;\n    readonly transactions?: LockOptions & {\n        concurrency?: TransactionConcurrency;\n    };\n    readonly storage: StorageDriver;\n    readonly clock?: () => Date;\n    readonly namespace?: string;\n    readonly resources?: Partial<ResourceLimits>;\n    readonly cursorEncryption?: CursorKeyring;\n    readonly accessScope?: {\n        readonly tenant: string;\n        readonly currentTenant: () => string | undefined;\n    };\n}"
+        "export interface DuraxisDatabaseOptions {\n    /** @experimental Named 32-byte keys for randomized field encryption. */\n    readonly encryption?: {\n        readonly keys: Readonly<Record<string, Uint8Array>>;\n        /** Default key for new or changed values without a field keyId. Defaults to the first key. */\n        readonly activeKeyId?: string;\n    };\n    readonly physicalStorage?: import(\"../physical/physical-storage-options.js\").PhysicalStorageOptions;\n    readonly physicalCodec?: import(\"../physical/composition/physical-codec-selection.js\").PhysicalCodecSelection;\n    /** Explicitly admits segmented records; existing JSON records remain readable. */\n    readonly recordFormat?: \"json\" | \"segmented\";\n    readonly optimizer?: OptimizerOptions;\n    readonly transactions?: LockOptions & {\n        concurrency?: TransactionConcurrency;\n    };\n    readonly storage: StorageDriver;\n    readonly clock?: () => Date;\n    readonly namespace?: string;\n    readonly resources?: Partial<ResourceLimits>;\n    readonly cursorEncryption?: CursorKeyring;\n    readonly accessScope?: {\n        readonly tenant: string;\n        readonly currentTenant: () => string | undefined;\n    };\n}"
       ]
     },
     {

@@ -58,6 +58,19 @@ describe("shared configuration lifecycle", () => {
       if (!factory) await storage.close();
     }
   });
+  it.each([true, false])(
+    "respects driver ownership when the active field key is invalid (factory: %s)",
+    async (factory) => {
+      const storage = Object.assign(new MemoryStorageDriver(), { close: vi.fn(async () => {}) });
+      const config = defineDuraxisConfig({
+        driver: factory ? () => storage : storage,
+        database: { encryption: { keys: { first: Buffer.alloc(32, 1) }, activeKeyId: "missing" } },
+      });
+      await expect(createDatabase(config)).rejects.toThrow("Invalid active field encryption key");
+      expect(storage.close).toHaveBeenCalledTimes(factory ? 1 : 0);
+    },
+  );
+
   it("cleans up when database validation fails and preserves both failures", async () => {
     const storage = Object.assign(new MemoryStorageDriver(), { close: vi.fn(async () => {}) });
     const close = vi.spyOn(storage, "close");
