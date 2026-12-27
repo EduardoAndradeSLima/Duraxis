@@ -8,6 +8,14 @@
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
 
+## 1.5.0
+
+### Minor Changes
+
+- 6d76457: Set `encryption.activeKeyId` on `DuraxisDatabase` to select the default key for new or changed encrypted values. An explicit field `keyId` takes precedence. Omitting `activeKeyId` preserves the existing first-key default.
+
+  Changing the active key leaves existing ciphertext unchanged. Retain historical keys for records and backups that reference them. No migration or storage format change is required.
+
 ## 1.4.0
 
 ### Minor Changes
