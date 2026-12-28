@@ -3,6 +3,7 @@ import type { StorageDriver } from "@duraxis/storage";
 import type { CollectionDefinition } from "../../../catalog/collection-schema-model.js";
 import { normalizeCollection } from "../../../catalog/collection-schema-model.js";
 import { estimateBytes, type ResourceScope } from "../../../resources/resource-manager.js";
+import { tracksPendingRead } from "../../../resources/traversal-budget.js";
 import type { LayoutCodec } from "../../contracts/physical-codec.js";
 import { sha256 } from "../../../integrity/integrity.js";
 
@@ -97,8 +98,10 @@ export class PhysicalLayoutStore {
 
     this.misses = Math.min(Number.MAX_SAFE_INTEGER, this.misses + 1);
 
+    // The traversal holds its read reservation until the driver settles, even after cancellation.
+    const pending = tracksPendingRead(source, resources) ? {} : { pendingOperations: 1 };
     const lease = resources.reserve({
-      pendingOperations: 1,
+      ...pending,
       workingBytes: this.maximumLayoutBytes * 2,
     });
 
@@ -112,7 +115,7 @@ export class PhysicalLayoutStore {
 
       if (!stored) throw new Error("Missing physical entity layout");
 
-      lease.resize({ pendingOperations: 1, workingBytes: stored.data.length * 8 });
+      lease.resize({ ...pending, workingBytes: stored.data.length * 8 });
 
       if (sha256(stored.data) !== identity)
         throw new Error("Physical layout integrity check failed");

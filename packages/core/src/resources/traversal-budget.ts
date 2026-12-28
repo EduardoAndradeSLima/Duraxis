@@ -5,6 +5,13 @@ import {
   OperationCancelledError,
 } from "./resource-manager.js";
 
+// Only the traversal's own storage wrapper tracks reads against this exact scope.
+const pendingReadScopes = new WeakMap<StorageDriver, ResourceScope>();
+
+export function tracksPendingRead(storage: StorageDriver, resources: ResourceScope): boolean {
+  return pendingReadScopes.get(storage) === resources;
+}
+
 export interface TraversalOptions {
   readonly maxReferences?: number;
   readonly maxReads?: number;
@@ -120,6 +127,7 @@ export class TraversalBudget {
         throw new Error("Verification requires incremental traversal");
       },
     };
+    pendingReadScopes.set(this.storage, this.scope);
   }
 
   public consumeBytes(bytes: number): void {
@@ -214,6 +222,7 @@ export class TraversalBudget {
   }
 
   public close(): void {
+    pendingReadScopes.delete(this.storage);
     clearTimeout(this.timer);
     this.closing = true;
     if (!this.pending) this.scope.close();

@@ -846,6 +846,45 @@ it("advances through skipped entries and rejects invalid batch sizes", async () 
   }
 });
 
+it("inspects classic binary records immediately after reopening with a cold layout cache", async () => {
+  const options = {
+    storage: new MemoryStorageDriver(),
+    physicalCodec: "binary",
+    physicalStorage: { strategy: "classic" },
+    encryption: { keys: { old: Buffer.alloc(32, 1) } },
+  } as const;
+  let db = new DuraxisDatabase(options);
+  try {
+    await db.defineCollection({
+      name: "readers",
+      fields: { id: { type: "string", primary: true }, notes: schema.fields.notes },
+      indexes: [],
+    });
+    await db.transaction((tx) => tx.insertDocument("readers", { id: "a", notes: "one" }));
+    const before = await db.inspectEncryptionKeyReferences("old");
+    expect(before).toMatchObject({ complete: true, defaultFields: 1 });
+    await db.close();
+
+    // Inspect before any other operation can populate the new instance's layout cache.
+    db = new DuraxisDatabase({ ...options, resources: { maxPendingOperations: 2 } });
+    await expect(db.inspectEncryptionKeyReferences("old")).resolves.toEqual(before);
+    await db.close();
+
+    // Keep storage reads small enough to isolate the layout's own working memory.
+    db = new DuraxisDatabase(options);
+    const limits = { maxObjectBytes: 64 * 1024, maxWorkingBytes: 1024 * 1024 };
+    await expect(db.inspectEncryptionKeyReferences("old", limits)).rejects.toMatchObject({
+      name: "ResourceExhaustedError",
+      resource: "workingBytes",
+      limit: limits.maxWorkingBytes,
+    });
+    expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+    await expect(db.inspectEncryptionKeyReferences("old")).resolves.toEqual(before);
+  } finally {
+    await db.close();
+  }
+});
+
 for (const physicalCodec of ["json", "binary", "segmented"] as const)
   for (const strategy of ["classic", "adaptive"] as const)
     it(`inspects current field references with ${strategy} + ${physicalCodec}`, async () => {
