@@ -19,6 +19,13 @@ larger inputs before parsing. Encryption authenticates the representation. There
 plaintext or signing-only cursor mode. Query binding is HMAC-SHA-256 over the canonical query
 shape using the selected key. Ordinary checksums used elsewhere in storage are unrelated.
 
+[Field key inspections](../orm/document-validation-specification.md#inspecting-field-key-references)
+use a separate cursor identity (`duraxis.field-key-inspection`) with the same cursor keyring
+and expiration policy. The continuation records the last primary entry and cumulative value
+counts. It is bound to the namespace, snapshot transaction and primary root, inspected key ID,
+default field key and configured field key IDs and material. A query cursor cannot resume an
+inspection. A continuation does not keep a snapshot open between calls.
+
 Use `cursorEncryption: { activeKeyId, keys, ttlMs }`. Keys contain exactly 32 random bytes;
 there may be at most 16 key IDs, each containing 1–32 ASCII letters, digits, underscores or
 hyphens. TTL defaults to 15 minutes. Beta raw-key aliases and beta cursor representations are

@@ -134,8 +134,8 @@ import {
 } from "../catalog/collection-schema-model.js";
 import { MutationOptions } from "../mutations/mutation.types.js";
 
-/** Current snapshot and local configuration only. Does not cover backups or other instances. */
-interface EncryptionKeyReferenceCounts {
+/** @experimental Cumulative counts for the current snapshot. Excludes backups and other instances. */
+export type EncryptionKeyReferenceReport = {
   /** Stored values using the inspected key on fields without an explicit keyId. */
   readonly defaultFields: number;
   /** Stored values using the inspected key on fields with an explicit keyId. */
@@ -144,15 +144,16 @@ interface EncryptionKeyReferenceCounts {
   readonly schemaReferences: number;
   /** Whether this instance uses the inspected key by default for new writes. */
   readonly isActiveKey: boolean;
-}
+} & (
+  | { readonly complete: true; readonly continuation: null }
+  | { readonly complete: false; readonly continuation: string }
+);
 
-type EncryptionKeyReferenceReport = EncryptionKeyReferenceCounts &
-  (
-    | { readonly complete: true; readonly continuation: null }
-    | { readonly complete: false; readonly continuation: string }
-  );
-
-interface EncryptionKeyInspectionOptions extends TraversalOptions {
+/** @experimental Resume with the continuation from the last successful batch. */
+export interface EncryptionKeyInspectionOptions extends Omit<
+  TraversalOptions,
+  "maxErrors" | "maxDepth"
+> {
   /** Maximum primary entries consumed, including skipped entries. Omit for a full scan. */
   readonly maxRecords?: number;
   readonly continuation?: string;
@@ -3801,7 +3802,7 @@ export class DuraxisDatabase {
     }
   }
 
-  /** @internal Inspects field encryption dependencies in one snapshot. */
+  /** @experimental Inspects field encryption dependencies in the current snapshot. */
   public async inspectEncryptionKeyReferences(
     keyId: string,
     options: EncryptionKeyInspectionOptions = {},
