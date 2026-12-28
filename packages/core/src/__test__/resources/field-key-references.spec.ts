@@ -1,6 +1,7 @@
-import { expect, it, vi } from "vitest";
+import { assert, expect, it, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { DuraxisDatabase, recordKey } from "../../index.js";
+import { decodeInspectionCursor, encodeInspectionCursor } from "../../query/model/cursor.js";
 import { ResourceExhaustedError, ResourceScope } from "../../resources/resource-manager.js";
 import { countFieldKeyReferences, FieldMemory } from "../../security/encrypted-document.js";
 import { FieldEncryption } from "../../security/field-encryption.js";
@@ -95,7 +96,72 @@ it("rejects a missing historical key even when inspecting a different key", asyn
       schemaReferences: 0,
       isActiveKey: false,
       complete: true,
+      continuation: null,
     });
+  } finally {
+    await db.close();
+  }
+});
+
+it("rejects resumption after removing a historical key used only by an earlier batch", async () => {
+  const options = {
+    storage: new MemoryStorageDriver(),
+    cursorEncryption: { activeKeyId: "scan", keys: { scan: Buffer.alloc(32, 3) } },
+  };
+  const old = Buffer.alloc(32, 1);
+  const current = Buffer.alloc(32, 2);
+  const open = (keys: Record<string, Buffer>, activeKeyId = "current") =>
+    new DuraxisDatabase({ ...options, encryption: { keys, activeKeyId } });
+
+  let db = open({ old }, "old");
+  try {
+    await db.defineCollection({
+      name: "readers",
+      fields: { id: { type: "number", primary: true }, notes: schema.fields.notes },
+      indexes: [],
+    });
+    await db.transaction((tx) => tx.insertDocument("readers", { id: 1, notes: "before" }));
+    await db.close();
+
+    db = open({ old, current });
+    await db.transaction((tx) => tx.insertDocument("readers", { id: 2, notes: "after" }));
+    const full = await db.inspectEncryptionKeyReferences("current");
+    const first = await db.inspectEncryptionKeyReferences("current", { maxRecords: 1 });
+    assert(!first.complete);
+    expect(first.defaultFields).toBe(0);
+    const resume = { continuation: first.continuation };
+    await db.close();
+
+    db = open({ current });
+    await expect(db.inspectEncryptionKeyReferences("current")).rejects.toThrow(
+      "Missing field encryption key",
+    );
+    await expect(db.inspectEncryptionKeyReferences("current", resume)).rejects.toThrow(
+      "does not match",
+    );
+    expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+    await db.close();
+
+    db = open({ current, old: Buffer.alloc(32, 4) });
+    await expect(db.inspectEncryptionKeyReferences("current", resume)).rejects.toThrow(
+      "does not match",
+    );
+    await db.close();
+
+    db = open({ current, old }, "old");
+    await expect(db.inspectEncryptionKeyReferences("current", resume)).rejects.toThrow(
+      "does not match",
+    );
+    await db.close();
+
+    db = open({ current, old, extra: Buffer.alloc(32, 5) });
+    await expect(db.inspectEncryptionKeyReferences("current", resume)).rejects.toThrow(
+      "does not match",
+    );
+    await db.close();
+
+    db = open({ current, old });
+    await expect(db.inspectEncryptionKeyReferences("current", resume)).resolves.toEqual(full);
   } finally {
     await db.close();
   }
@@ -119,6 +185,7 @@ it("requires an explicit schema key even when the collection has no stored value
       schemaReferences: 1,
       isActiveKey: false,
       complete: true,
+      continuation: null,
     });
     await db.close();
 
@@ -141,6 +208,7 @@ it("reports no active key on an unencrypted database", async () => {
       schemaReferences: 0,
       isActiveKey: false,
       complete: true,
+      continuation: null,
     });
   } finally {
     await db.close();
@@ -166,6 +234,7 @@ it("counts each explicit declaration once across empty and populated collections
       schemaReferences: 3,
       isActiveKey: false,
       complete: true,
+      continuation: null,
     };
     await expect(db.inspectEncryptionKeyReferences("old")).resolves.toEqual(empty);
     await expect(db.inspectEncryptionKeyReferences("current")).resolves.toEqual({
@@ -262,6 +331,7 @@ it("rejects an incomplete inspection and can inspect a later snapshot", async ()
       schemaReferences: 0,
       isActiveKey: true,
       complete: true,
+      continuation: null,
     });
     await db.defineCollection({
       ...schema,
@@ -288,6 +358,7 @@ it("rejects an incomplete inspection and can inspect a later snapshot", async ()
       schemaReferences: 1,
       isActiveKey: true,
       complete: true,
+      continuation: null,
     });
   } finally {
     await db.close();
@@ -379,6 +450,7 @@ it("keeps the original snapshot while a writer commits and a second inspection r
       schemaReferences: 1,
       isActiveKey: true,
       complete: true,
+      continuation: null,
     });
     expect(usage(db).snapshots).toBe(1);
     storage.resume.release();
@@ -388,6 +460,7 @@ it("keeps the original snapshot while a writer commits and a second inspection r
       schemaReferences: 1,
       isActiveKey: true,
       complete: true,
+      continuation: null,
     });
   });
 });
@@ -417,6 +490,358 @@ it("does not acquire a snapshot for an already aborted inspection", async () => 
     expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
   } finally {
     get.mockRestore();
+    await db.close();
+  }
+});
+
+it("matches a full inspection after resuming across a batch with no matching values", async () => {
+  const storage = new MemoryStorageDriver();
+  const db = new DuraxisDatabase({
+    storage,
+    encryption: {
+      keys: { old: Buffer.alloc(32, 1), current: Buffer.alloc(32, 2) },
+      activeKeyId: "old",
+    },
+  });
+  try {
+    await db.defineCollection({
+      ...schema,
+      fields: {
+        id: { type: "number", primary: true },
+        ...schema.fields,
+        other: { type: "string", encrypted: { mode: "randomized", keyId: "current" } },
+      },
+    });
+    await db.transaction(async (tx) => {
+      await tx.insertDocument("readers", { id: 1, notes: "a", code: "one" });
+      await tx.insertDocument("readers", { id: 2, notes: "b" });
+      await tx.insertDocument("readers", { id: 3, other: "c" });
+      await tx.insertDocument("readers", { id: 4, other: "d" });
+      await tx.insertDocument("readers", { id: 5, code: "five" });
+    });
+
+    const full = await db.inspectEncryptionKeyReferences("old");
+    expect(full).toMatchObject({
+      defaultFields: 2,
+      explicitFields: 2,
+      schemaReferences: 1,
+      isActiveKey: true,
+      complete: true,
+      continuation: null,
+    });
+
+    const reads = vi.spyOn(storage, "get");
+    const objects = () =>
+      reads.mock.calls.filter(([key]) => key.includes("/objects/")).map(([key]) => key);
+    const first = await db.inspectEncryptionKeyReferences("old", { maxRecords: 2 });
+    expect(objects()).toHaveLength(2);
+    const partial = {
+      ...full,
+      explicitFields: 1,
+      complete: false,
+      continuation: expect.stringMatching(/.+/),
+    };
+    expect(first).toEqual(partial);
+    assert(!first.complete);
+
+    const second = await db.inspectEncryptionKeyReferences("old", {
+      maxRecords: 2,
+      continuation: first.continuation,
+    });
+    expect(second).toEqual(partial);
+    assert(!second.complete);
+    expect(objects()).toHaveLength(4);
+
+    const last = await db.inspectEncryptionKeyReferences("old", {
+      maxRecords: 2,
+      continuation: second.continuation,
+    });
+    expect(last).toEqual(full);
+    expect(last.continuation).toBeNull();
+    expect(objects()).toHaveLength(5);
+    expect(new Set(objects()).size).toBe(5);
+    reads.mockRestore();
+  } finally {
+    await db.close();
+  }
+});
+
+it("charges long historical key IDs when preparing the first inspection continuation", async () => {
+  const storage = new MemoryStorageDriver();
+  const open = (historicalId: string) =>
+    new DuraxisDatabase({
+      storage,
+      cursorEncryption: { activeKeyId: "scan", keys: { scan: Buffer.alloc(32, 3) } },
+      encryption: {
+        activeKeyId: "current",
+        keys: { current: Buffer.alloc(32, 1), [historicalId]: Buffer.alloc(32, 2) },
+      },
+    });
+  const limits = { maxObjectBytes: 4096, maxWorkingBytes: 128 * 1024 };
+  const batch = { ...limits, maxRecords: 1 };
+  let db = open("old");
+  try {
+    // Plain records isolate key configuration costs from field authentication.
+    await db.defineCollection({
+      name: "books",
+      fields: { id: { type: "string", primary: true } },
+      indexes: [],
+    });
+    await db.transaction(async (tx) => {
+      await tx.insertDocument("books", { id: "a" });
+      await tx.insertDocument("books", { id: "b" });
+    });
+    const full = await db.inspectEncryptionKeyReferences("current", limits);
+    expect(full.complete).toBe(true);
+    expect((await db.inspectEncryptionKeyReferences("current", batch)).complete).toBe(false);
+    await db.close();
+
+    // Reopen with a cold identity cache. Only the historical key ID changes.
+    const longId = "x".repeat(160_000);
+    db = open(longId);
+    await expect(db.inspectEncryptionKeyReferences("current", limits)).resolves.toEqual(full);
+    const exhausted = {
+      name: "ResourceExhaustedError",
+      resource: "workingBytes",
+      limit: limits.maxWorkingBytes,
+    };
+    await expect(db.inspectEncryptionKeyReferences("current", batch)).rejects.toMatchObject(
+      exhausted,
+    );
+    expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+
+    // A failed reservation must not populate the cache.
+    await expect(db.inspectEncryptionKeyReferences("current", batch)).rejects.toMatchObject(
+      exhausted,
+    );
+    const maxWorkingBytes = 4 * 1024 * 1024;
+    const first = await db.inspectEncryptionKeyReferences("current", { ...batch, maxWorkingBytes });
+    assert(!first.complete);
+    expect((await db.inspectEncryptionKeyReferences("current", batch)).complete).toBe(false);
+    const resume = { ...limits, continuation: first.continuation };
+    await expect(db.inspectEncryptionKeyReferences("current", resume)).resolves.toEqual(full);
+    await db.close();
+
+    db = open(longId);
+    await expect(db.inspectEncryptionKeyReferences("current", resume)).rejects.toMatchObject(
+      exhausted,
+    );
+    expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+    await expect(
+      db.inspectEncryptionKeyReferences("current", { ...resume, maxWorkingBytes }),
+    ).resolves.toEqual(full);
+  } finally {
+    await db.close();
+  }
+});
+
+it("applies the traversal budget to continuation encoding independently of record reads", async () => {
+  const db = new DuraxisDatabase({
+    storage: new MemoryStorageDriver(),
+    encryption: { keys: { old: Buffer.alloc(32, 1) } },
+  });
+  try {
+    await db.defineCollection({
+      name: "books",
+      fields: { id: { type: "string", primary: true } },
+      indexes: [],
+    });
+    await db.transaction(async (tx) => {
+      await tx.insertDocument("books", { id: "a".repeat(256) });
+      await tx.insertDocument("books", { id: "b" });
+    });
+    // Index reads fit in 16 KiB. Encoding the long scan boundary needs more.
+    const limits = { maxObjectBytes: 4096, maxWorkingBytes: 16 * 1024 };
+    const full = await db.inspectEncryptionKeyReferences("old", limits);
+    expect(full.complete).toBe(true);
+    const batch = { ...limits, maxRecords: 1 };
+    const expectExhaustion = async () => {
+      await expect(db.inspectEncryptionKeyReferences("old", batch)).rejects.toMatchObject({
+        name: "ResourceExhaustedError",
+        resource: "workingBytes",
+        limit: limits.maxWorkingBytes,
+      });
+      expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+    };
+    await expectExhaustion();
+    const larger = { ...batch, maxWorkingBytes: 128 * 1024 };
+    const first = await db.inspectEncryptionKeyReferences("old", larger);
+    assert(!first.complete);
+    // Repeat with a cached keyring identity to isolate the cursor cost.
+    await expectExhaustion();
+    await expect(
+      db.inspectEncryptionKeyReferences("old", { ...larger, continuation: first.continuation }),
+    ).resolves.toEqual(full);
+
+    await db.transaction(async (tx) => {
+      await tx.insertDocument("books", { id: "0" });
+    });
+    expect((await db.inspectEncryptionKeyReferences("old", batch)).complete).toBe(false);
+  } finally {
+    await db.close();
+  }
+});
+
+it("charges temporary memory when encoding an inspection continuation", () => {
+  const keys = { activeKeyId: "scan", keys: { scan: Buffer.alloc(32, 3) } };
+  const encode = (after: string, limit: number) => {
+    const scope = new ResourceScope({ workingBytes: limit });
+    try {
+      const position = { after, defaultFields: 1, explicitFields: 0 };
+      const cursor = encodeInspectionCursor(position, () => "snapshot", keys, "books", scope);
+      expect(cursor.length).toBeGreaterThan(0);
+      return scope.metrics().highWater.workingBytes ?? 0;
+    } finally {
+      expect(scope.metrics().current.workingBytes ?? 0).toBe(0);
+      scope.close();
+    }
+  };
+  const after = "a".repeat(512);
+  const peak = encode(after, 1024 * 1024);
+  expect(() => encode(after, 1)).toThrow(ResourceExhaustedError);
+  expect(peak).toBeGreaterThan(encode("a", 1024 * 1024));
+  expect(encode(after, peak)).toBe(peak);
+  expect(() => encode(after, peak - 1)).toThrow(ResourceExhaustedError);
+  // Escaping expands the payload enough to exceed the cursor size limit after reservation.
+  expect(() => encode("\u0000".repeat(2048), 1024 * 1024)).toThrow("cursor exceeds maximum size");
+});
+
+it("charges temporary cursor memory by size and releases it on success and failure", () => {
+  const keys = { activeKeyId: "scan", keys: { scan: Buffer.alloc(32, 3) } };
+  const decode = (after: string, limit: number, binding = "snapshot") => {
+    const position = { after, defaultFields: 1, explicitFields: 0 };
+    const setup = new ResourceScope({ workingBytes: 1024 * 1024 });
+    const cursor = encodeInspectionCursor(position, () => "snapshot", keys, "books", setup);
+    setup.close();
+    const scope = new ResourceScope({ workingBytes: limit });
+    try {
+      expect(decodeInspectionCursor(cursor, () => binding, keys, "books", scope)).toEqual(position);
+      return scope.metrics().highWater.workingBytes ?? 0;
+    } finally {
+      expect(scope.metrics().current.workingBytes ?? 0).toBe(0);
+      scope.close();
+    }
+  };
+  const after = "a".repeat(512);
+  const peak = decode(after, 1024 * 1024);
+  expect(peak).toBeGreaterThan(decode("a", 1024 * 1024));
+  expect(decode(after, peak)).toBe(peak);
+  expect(() => decode(after, peak - 1)).toThrow(ResourceExhaustedError);
+  expect(() => decode(after, peak, "other")).toThrow("does not match");
+});
+
+it("charges inspection continuation decoding before comparing the requested key", async () => {
+  const db = new DuraxisDatabase({
+    storage: new MemoryStorageDriver(),
+    encryption: { keys: { old: Buffer.alloc(32, 1), current: Buffer.alloc(32, 2) } },
+  });
+  try {
+    await db.defineCollection({
+      ...schema,
+      fields: { id: { type: "string", primary: true }, ...schema.fields },
+    });
+    await db.transaction(async (tx) => {
+      await tx.insertDocument("readers", { id: "a", notes: "one" });
+      await tx.insertDocument("readers", { id: "b", notes: "two" });
+    });
+    const first = await db.inspectEncryptionKeyReferences("old", { maxRecords: 1 });
+    assert(!first.complete);
+    const { continuation } = first;
+
+    // A different key stops the inspection before an index read can exhaust the budget.
+    await expect(db.inspectEncryptionKeyReferences("current", { continuation })).rejects.toThrow(
+      "does not match",
+    );
+    await expect(
+      db.inspectEncryptionKeyReferences("current", { continuation, maxWorkingBytes: 1 }),
+    ).rejects.toMatchObject({ name: "ResourceExhaustedError", resource: "workingBytes", limit: 1 });
+    expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+    await expect(db.inspectEncryptionKeyReferences("old", { continuation })).resolves.toEqual(
+      await db.inspectEncryptionKeyReferences("old"),
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+it("resumes with stable cursor keys after reopening and rejects stale or unrelated progress", async () => {
+  const options = {
+    storage: new MemoryStorageDriver(),
+    cursorEncryption: { activeKeyId: "scan", keys: { scan: Buffer.alloc(32, 3) } },
+    encryption: { keys: { old: Buffer.alloc(32, 1), current: Buffer.alloc(32, 2) } },
+  };
+  let db = new DuraxisDatabase(options);
+  try {
+    await db.defineCollection({
+      ...schema,
+      fields: { id: { type: "string", primary: true }, ...schema.fields },
+    });
+    await db.transaction(async (tx) => {
+      await tx.insertDocument("readers", { id: "a", notes: "one" });
+      await tx.insertDocument("readers", { id: "b", code: "two" });
+      await tx.insertDocument("readers", { id: "c", notes: "three" });
+    });
+    const full = await db.inspectEncryptionKeyReferences("old");
+    const first = await db.inspectEncryptionKeyReferences("old", { maxRecords: 1 });
+    assert(!first.complete);
+    const resume = { continuation: first.continuation, maxRecords: 2 };
+    const query = {
+      collection: "readers",
+      limit: 1,
+      orderBy: [{ field: "$id", direction: "ASC" }],
+    } as const;
+    const page = await db.queryPage(query);
+    assert(page.nextCursor);
+    await expect(
+      db.inspectEncryptionKeyReferences("old", { continuation: page.nextCursor }),
+    ).rejects.toThrow("Unsupported cursor format");
+    await expect(db.queryPage({ ...query, cursor: first.continuation })).rejects.toThrow(
+      "Unsupported cursor format",
+    );
+    await db.close();
+    db = new DuraxisDatabase(options);
+    await expect(db.inspectEncryptionKeyReferences("old", resume)).resolves.toEqual(full);
+    await expect(db.inspectEncryptionKeyReferences("old", resume)).resolves.toEqual(full);
+    await expect(db.inspectEncryptionKeyReferences("current", resume)).rejects.toThrow(
+      "does not match",
+    );
+    await expect(
+      db.inspectEncryptionKeyReferences("old", { continuation: "invalid" }),
+    ).rejects.toThrow();
+    await db.transaction((tx) => tx.updateDocument("readers", "a", { notes: "changed" }));
+    await expect(db.inspectEncryptionKeyReferences("old", resume)).rejects.toThrow(
+      "does not match",
+    );
+    expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+  } finally {
+    await db.close();
+  }
+});
+
+it("advances through skipped entries and rejects invalid batch sizes", async () => {
+  const db = new DuraxisDatabase({
+    storage: new MemoryStorageDriver(),
+    encryption: { keys: { old: Buffer.alloc(32, 1) } },
+  });
+  try {
+    for (const maxRecords of [0, -1, 1.5, 10001, NaN, Infinity])
+      await expect(db.inspectEncryptionKeyReferences("old", { maxRecords })).rejects.toThrow(
+        RangeError,
+      );
+    const id = { type: "string", primary: true } as const;
+    await db.defineCollection({ name: "books", fields: { id }, indexes: [] });
+    await db.defineCollection({ ...schema, fields: { id, ...schema.fields } });
+    await db.transaction(async (tx) => {
+      await tx.insertDocument("books", { id: "a" });
+      await tx.insertDocument("readers", { id: "a", notes: "kept" });
+    });
+    const first = await db.inspectEncryptionKeyReferences("old", { maxRecords: 1 });
+    assert(!first.complete);
+    expect(first.defaultFields).toBe(0);
+    await expect(
+      db.inspectEncryptionKeyReferences("old", { continuation: first.continuation }),
+    ).resolves.toEqual(await db.inspectEncryptionKeyReferences("old"));
+  } finally {
     await db.close();
   }
 });
@@ -453,6 +878,7 @@ for (const physicalCodec of ["json", "binary", "segmented"] as const)
           schemaReferences: 1,
           isActiveKey: false,
           complete: true,
+          continuation: null,
         });
         await expect(db.inspectEncryptionKeyReferences("current")).resolves.toEqual({
           defaultFields: 1,
@@ -460,6 +886,7 @@ for (const physicalCodec of ["json", "binary", "segmented"] as const)
           schemaReferences: 0,
           isActiveKey: true,
           complete: true,
+          continuation: null,
         });
       } finally {
         await db.close();
