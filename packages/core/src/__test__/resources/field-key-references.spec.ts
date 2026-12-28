@@ -1,6 +1,7 @@
 import { assert, expect, it, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { DuraxisDatabase, recordKey } from "../../index.js";
+import { createPhysicalStorage } from "../../physical/composition/physical-storage-factory.js";
 import { decodeInspectionCursor, encodeInspectionCursor } from "../../query/model/cursor.js";
 import { ResourceExhaustedError, ResourceScope } from "../../resources/resource-manager.js";
 import { countFieldKeyReferences, FieldMemory } from "../../security/encrypted-document.js";
@@ -373,6 +374,112 @@ function usage(db: DuraxisDatabase) {
   } = db.getMetrics().resources.current;
   return { workingBytes, pendingOperations, snapshots };
 }
+
+for (const mode of ["full", "resumed", "resumed with a match", "resumed after progress"] as const)
+  for (const failure of ["authentication", "read", "missing object"] as const)
+    it(`rejects inspection on ${failure} failure (${mode})`, async () => {
+      const afterProgress = mode === "resumed after progress";
+      const keyId = mode === "resumed with a match" || afterProgress ? "current" : "old";
+      const storage = new MemoryStorageDriver();
+      const options = { storage, physicalStorage: { strategy: "classic" } } as const;
+      const { objectPrefix } = createPhysicalStorage(options);
+      const old = Buffer.alloc(32, 1);
+      const open = (key: Buffer) =>
+        new DuraxisDatabase({
+          ...options,
+          cursorEncryption: { activeKeyId: "scan", keys: { scan: Buffer.alloc(32, 3) } },
+          encryption: { activeKeyId: "current", keys: { current: Buffer.alloc(32, 2), old: key } },
+        });
+      let db = open(old);
+      const get = storage.get.bind(storage);
+      const reads = vi.spyOn(storage, "get");
+      try {
+        await db.defineCollection({
+          ...schema,
+          fields: { id: { type: "string", primary: true }, ...schema.fields },
+        });
+        const targetId = afterProgress ? "c" : "b";
+        await db.transaction(async (tx) => {
+          await tx.insertDocument("readers", { id: "a", notes: "first" });
+          if (afterProgress) await tx.insertDocument("readers", { id: "b", notes: "second" });
+          await tx.insertDocument("readers", { id: targetId, notes: "last", code: "historical" });
+        });
+        const recordReads = () =>
+          reads.mock.calls.filter(([key]) => key.startsWith(objectPrefix)).map(([key]) => key);
+        const objectFor = async (id: string) => {
+          reads.mockClear();
+          await db.getDocument("readers", id);
+          const keys = recordReads();
+          expect(keys).toHaveLength(1);
+          return keys[0]!;
+        };
+        const firstObject = await objectFor("a");
+        const remaining = afterProgress ? [await objectFor("b")] : [];
+        const target = await objectFor(targetId);
+        remaining.push(target);
+        const objects = [firstObject, ...remaining];
+        expect(new Set(objects).size).toBe(objects.length);
+        reads.mockClear();
+        const full = await db.inspectEncryptionKeyReferences(keyId);
+        expect(full).toMatchObject({
+          complete: true,
+          defaultFields: keyId === "current" ? objects.length : 0,
+          explicitFields: keyId === "old" ? 1 : 0,
+        });
+        expect(recordReads()).toEqual(objects);
+        if (failure === "authentication") {
+          // Issue the cursor under the same configuration that will read the last record.
+          await db.close();
+          db = open(Buffer.alloc(32, 4));
+        }
+        let continuation: string | undefined;
+        if (mode !== "full") {
+          reads.mockClear();
+          const first = await db.inspectEncryptionKeyReferences(keyId, { maxRecords: 1 });
+          assert(!first.complete);
+          expect(recordReads()).toEqual([firstObject]);
+          expect(first.defaultFields).toBe(keyId === "current" ? 1 : 0);
+          expect(first.explicitFields).toBe(0);
+          continuation = first.continuation;
+        }
+        const inspect = () =>
+          db.inspectEncryptionKeyReferences(keyId, continuation ? { continuation } : {});
+        reads.mockClear();
+        if (failure !== "authentication") {
+          const error = new Error("Record read failed");
+          reads.mockImplementation(async (...args) => {
+            if (args[0] !== target) return get(...args);
+            if (failure === "missing object") return null;
+            throw error;
+          });
+          if (failure === "missing object")
+            await expect(inspect()).rejects.toThrow(`Missing committed object: ${target}`);
+          else await expect(inspect()).rejects.toBe(error);
+          reads.mockImplementation(get);
+        } else {
+          await expect(inspect()).rejects.toThrow("Could not authenticate encrypted field: code");
+        }
+        const expectedReads = mode === "full" ? objects : remaining;
+        expect(recordReads()).toEqual(expectedReads);
+        expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+        if (failure !== "authentication") {
+          reads.mockClear();
+          await expect(inspect()).resolves.toEqual(full);
+          expect(recordReads()).toEqual(expectedReads);
+        } else {
+          await db.close();
+          db = open(old);
+          if (continuation) await expect(inspect()).rejects.toThrow("does not match");
+          reads.mockClear();
+          await expect(db.inspectEncryptionKeyReferences(keyId)).resolves.toEqual(full);
+          expect(recordReads()).toEqual(objects);
+        }
+        expect(usage(db)).toEqual({ snapshots: 0, pendingOperations: 0, workingBytes: 0 });
+      } finally {
+        reads.mockRestore();
+        await db.close();
+      }
+    });
 
 function latch() {
   let release!: () => void;
