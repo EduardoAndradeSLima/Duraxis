@@ -74,7 +74,7 @@ import {
   type EffectivePhysicalConfiguration,
 } from "../physical/configuration-model.js";
 import { RecoveryManager } from "../recovery/recovery-manager.js";
-import type { SnapshotReader } from "../snapshots/snapshot-reader.js";
+import { snapshotRecordOptions, type SnapshotReader } from "../snapshots/snapshot-reader.js";
 
 import {
   GarbageCollector,
@@ -102,7 +102,12 @@ import { RuleBasedPlanner } from "../query/planner/rule-based-planner.js";
 import { QueryPlanningService } from "../query/planner/query-planning-service.js";
 import type { OptimizerOptions } from "../query/planner/optimizer-options.js";
 import { FieldEncryption } from "../security/field-encryption.js";
-import { requireFieldKeys, encryptedFields } from "../security/encrypted-document.js";
+import {
+  requireFieldKeys,
+  encryptedFields,
+  countFieldKeyReferences,
+  FieldMemory,
+} from "../security/encrypted-document.js";
 import { collectStatistics } from "../query/statistics/statistics-collector.js";
 import type { AnalyzeOptions, CollectionStatistics } from "../query/statistics/statistics.types.js";
 import { PlanCompiler } from "../query/planner/plan-compiler.js";
@@ -124,6 +129,20 @@ import {
   type IndexScalar,
 } from "../catalog/collection-schema-model.js";
 import { MutationOptions } from "../mutations/mutation.types.js";
+
+/** Current snapshot and local configuration only. Does not cover backups or other instances. */
+interface EncryptionKeyReferenceReport {
+  /** Stored values using the inspected key on fields without an explicit keyId. */
+  readonly defaultFields: number;
+  /** Stored values using the inspected key on fields with an explicit keyId. */
+  readonly explicitFields: number;
+  /** Field declarations that specify this keyId, including those in empty collections. */
+  readonly schemaReferences: number;
+  /** Whether this instance uses the inspected key by default for new writes. */
+  readonly isActiveKey: boolean;
+  /** Returned only after the entire primary index has been scanned. */
+  readonly complete: true;
+}
 
 export interface DuraxisDatabaseOptions {
   /** @experimental Named 32-byte keys for randomized field encryption. */
@@ -3765,6 +3784,87 @@ export class DuraxisDatabase {
       locks.dispose();
       this.maintenance = false;
       shared.maintenance = false;
+    }
+  }
+
+  /** @internal Inspects field encryption dependencies in one snapshot. */
+  public async inspectEncryptionKeyReferences(
+    keyId: string,
+    options: TraversalOptions = {},
+  ): Promise<EncryptionKeyReferenceReport> {
+    if (typeof keyId !== "string" || !keyId.trim())
+      throw new TypeError("Invalid encryption key ID");
+    options = { ...options };
+    options.signal?.throwIfAborted();
+    const snapshot = await this.acquireSnapshot("snapshot");
+    const owner = this.owners.get(snapshot)!;
+    let budget: TraversalBudget | undefined;
+    try {
+      const signal = options.signal
+        ? AbortSignal.any([owner.signal, options.signal])
+        : owner.signal;
+      budget = new TraversalBudget(owner.storage, { ...options, signal }, owner.scope);
+      budget.check();
+      const primary = new PrimaryIndex(budget.storage, this.keys);
+      const { primaryRoot, catalog } = snapshot.manifest;
+      let schemaReferences = 0;
+      for (const schema of catalog.values()) {
+        budget.check();
+        for (const [, field] of encryptedFields(schema))
+          if (field.encrypted!.keyId === keyId) schemaReferences++;
+      }
+      const totals = { defaultFields: 0, explicitFields: 0 };
+      for await (const { key, ref } of primary.scanReferences(primaryRoot, {
+        signal: budget.signal,
+      })) {
+        budget.reference(ref, 0, false);
+        const parsed = parseRecordKey(key);
+        if (!parsed) continue;
+        const schema = catalog.get(parsed.collection);
+        if (!schema) throw new Error(`Snapshot is missing collection schema: ${parsed.collection}`);
+        if (!encryptedFields(schema).length) continue;
+        if (!this.#fieldEncryption) throw new Error("Missing field encryption key");
+        const read = snapshotRecordOptions(schema, this.resourceLimits);
+        const resources = budget.resources;
+        const bytes = await primary.readObject(ref, { ...read, resources });
+        budget.check();
+        const retained = resources.reserve({ workingBytes: bytes.byteLength });
+        try {
+          const document = this.keys.physical.records.decode(
+            bytes,
+            read.maxDocumentBytes,
+            read.decoding,
+            resources,
+          );
+          const memory = new FieldMemory(resources, this.resourceLimits.maxDocumentDepth);
+          try {
+            const count = countFieldKeyReferences(
+              this.#fieldEncryption,
+              memory,
+              schema,
+              key,
+              document,
+              keyId,
+            );
+            totals.defaultFields += count.defaultFields;
+            totals.explicitFields += count.explicitFields;
+          } finally {
+            memory.release();
+          }
+        } finally {
+          retained.release();
+        }
+      }
+      budget.check();
+      return {
+        ...totals,
+        schemaReferences,
+        isActiveKey: this.#fieldEncryption?.isActiveKey(keyId) ?? false,
+        complete: true,
+      };
+    } finally {
+      budget?.close();
+      this.finishSnapshot(snapshot);
     }
   }
 

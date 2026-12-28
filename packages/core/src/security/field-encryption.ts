@@ -78,6 +78,10 @@ export class FieldEncryption {
     for (const [id, key] of entries) this.#keys.set(id, Buffer.from(key));
   }
 
+  public isActiveKey(id: string): boolean {
+    return id === this.#defaultKeyId;
+  }
+
   public hasKey(id = this.#defaultKeyId): boolean {
     return this.#keys.has(id);
   }
