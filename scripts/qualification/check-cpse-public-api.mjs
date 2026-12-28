@@ -124,6 +124,28 @@ const after = exportsOf(join(output, "current/index.d.ts"));
 // descriptions. They are intentionally additive and type-only; all pre-existing
 // exports remain subject to the exact compatibility check below.
 const additiveSchemaMetadata = new Set(["EncryptedValueMetadata", "FieldEncryptionOptions"]);
+const inspectionTypes = new Set(["EncryptionKeyInspectionOptions", "EncryptionKeyReferenceReport"]);
+for (const name of inspectionTypes) {
+  assert(
+    !before.some((item) => item.name === name),
+    `${name} unexpectedly exists in the CPSE baseline`,
+  );
+  const symbol = after.find((item) => item.name === name);
+  assert(symbol, `Missing field key inspection type: ${name}`);
+  const declaration =
+    symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  assert(declaration.flags & ts.SymbolFlags.Type, `${name} must remain type-only`);
+  assert(!(declaration.flags & ts.SymbolFlags.Value), `${name} must not add a runtime export`);
+  assert(
+    declaration.declarations?.some((item) =>
+      item
+        .getSourceFile()
+        .fileName.replaceAll("\\", "/")
+        .endsWith("/database/duraxis-database.d.ts"),
+    ),
+    `${name} must come from the database declaration`,
+  );
+}
 for (const name of additiveSchemaMetadata)
   assert(
     !before.some((item) => item.name === name),
@@ -228,6 +250,7 @@ assert.deepEqual(
     .filter(
       (name) =>
         !additiveSchemaMetadata.has(name) &&
+        !inspectionTypes.has(name) &&
         !additiveOptimizerDeclarations.has(name) &&
         !additiveCompositionDeclarations.has(name),
     )
@@ -302,11 +325,12 @@ function inspectSurface(symbols, label) {
   return signatures;
 }
 const baselineSignatures = inspectSurface(before, "baseline");
-// Deliberate additive APSE administration APIs. Existing overloads and the internal
+// Deliberate additive administration APIs. Existing overloads and the internal
 // contract traversal above retain the same compatibility checks.
 const additiveAdministration = new Set(
   [
     "migratePhysicalStorage",
+    "inspectEncryptionKeyReferences",
     "reorganizePhysicalIndex",
     "reorganizePhysicalRecords",
     "explainConfiguration",
@@ -318,7 +342,9 @@ const additiveAdministration = new Set(
   ].map((name) => `DuraxisDatabase().${name}:0`),
 );
 const additiveCompositionFunctions = new Set(["physicalCompositionMaturity:0"]);
-for (const [path, count] of inspectSurface(after, "current"))
+const currentSignatures = inspectSurface(after, "current");
+assert(currentSignatures.has("DuraxisDatabase().inspectEncryptionKeyReferences:0"));
+for (const [path, count] of currentSignatures)
   if (
     additiveAdministration.has(path) ||
     additiveCompositionFunctions.has(path) ||
