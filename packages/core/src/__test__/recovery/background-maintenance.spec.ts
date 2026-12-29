@@ -1,6 +1,7 @@
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
+import type { Snapshot } from "../../commit/metadata-models.js";
 import { DuraxisDatabase } from "../../index.js";
 import { StorageKeyManager } from "../../security/storage-key-manager.js";
 
@@ -15,6 +16,14 @@ function barrier() {
 function scheduler(db: DuraxisDatabase) {
   return db as unknown as {
     physicalMaintenanceQueue: Set<string>;
+    maintenanceTask?: Promise<void>;
+    active: ReadonlySet<Snapshot>;
+    operations: ReadonlySet<unknown>;
+    acquireSnapshot(
+      kind: "snapshot",
+      initial: undefined,
+      administrative: boolean,
+    ): Promise<Snapshot>;
     pumpStatistics(): void;
     yieldMaintenanceTurn(): Promise<void>;
     persistStatistics(): Promise<void>;
@@ -113,7 +122,7 @@ async function pendingStatistics(independent = false) {
   return { db, attempts, statisticsWrites, stored: () => target.get(key), run, close };
 }
 
-it("defers index discovery selected before a history checkpoint and resumes it afterwards", async () => {
+async function pendingIndexDiscovery() {
   const { db, target } = await fixture("physical");
   const work = scheduler(db),
     turn = barrier();
@@ -122,6 +131,11 @@ it("defers index discovery selected before a history checkpoint and resumes it a
   work.physicalMaintenanceQueue.add("indexes");
   work.pumpStatistics();
   expect(db.getPhysicalMaintenanceStatus().activeTask).toBe("indexes");
+  return { db, target, turn, reorganize };
+}
+
+it("defers index discovery selected before a history checkpoint and resumes it afterwards", async () => {
+  const { db, target, turn, reorganize } = await pendingIndexDiscovery();
   await duringCheckpoint(db, target, async () => {
     const reads = vi.mocked(target.get);
     turn.release();
@@ -135,6 +149,146 @@ it("defers index discovery selected before a history checkpoint and resumes it a
   });
   expect(db.getPhysicalMaintenanceStatus().lastFailure).toBeNull();
 });
+
+it("discards paused index discovery cancelled during a history checkpoint", async () => {
+  const { db, target, turn, reorganize } = await pendingIndexDiscovery();
+  await duringCheckpoint(db, target, async () => {
+    db.pausePhysicalMaintenance();
+    db.cancelPhysicalMaintenance();
+    turn.release();
+    await nextTurn();
+    expect(db.getPhysicalMaintenanceStatus().activeTask).toBeNull();
+    expect.soft(db.getPhysicalMaintenanceStatus().queuedTasks).toBe(0);
+  });
+
+  db.resumePhysicalMaintenance();
+  await vi.waitFor(() => {
+    expect(db.getPhysicalMaintenanceStatus()).toMatchObject({ activeTask: null, queuedTasks: 0 });
+  });
+  expect(reorganize).not.toHaveBeenCalled();
+});
+
+it("retains index discovery resumed before the paused task yields back during a checkpoint", async () => {
+  const { db, target, turn, reorganize } = await pendingIndexDiscovery();
+  await duringCheckpoint(db, target, async () => {
+    db.pausePhysicalMaintenance();
+    db.resumePhysicalMaintenance();
+    turn.release();
+    await nextTurn();
+    expect(db.getPhysicalMaintenanceStatus().activeTask).toBeNull();
+    expect.soft(db.getPhysicalMaintenanceStatus().queuedTasks).toBe(1);
+    expect(reorganize).not.toHaveBeenCalled();
+  });
+
+  await vi.waitFor(() => {
+    expect(reorganize).toHaveBeenCalledTimes(1);
+    expect(db.getPhysicalMaintenanceStatus()).toMatchObject({
+      activeTask: null,
+      queuedTasks: 0,
+      lastFailure: null,
+    });
+  });
+});
+
+async function runPhysicalTask(db: DuraxisDatabase, task: string) {
+  const work = scheduler(db);
+  work.physicalMaintenanceQueue.add(task);
+  work.pumpStatistics();
+  await work.maintenanceTask;
+  await vi.waitFor(() => {
+    expect(work.maintenanceTask).toBeUndefined();
+    expect(db.getPhysicalMaintenanceStatus().queuedTasks).toBe(0);
+  });
+  expect(work.active.size).toBe(0);
+  expect(work.operations.size).toBe(0);
+}
+
+it.each([false, true])(
+  "schedules the primary index after discovery unless cancelled (cancel=%s)",
+  async (cancel) => {
+    const { db } = await fixture("physical");
+    const work = scheduler(db);
+    const acquire = work.acquireSnapshot.bind(work);
+    const reorganize = vi.spyOn(db, "reorganizePhysicalIndex");
+    let foundPrimary = false;
+    vi.spyOn(work, "acquireSnapshot").mockImplementationOnce(async (...args) => {
+      const snapshot = await acquire(...args);
+      foundPrimary = Boolean(snapshot.manifest.primaryRoot);
+      if (cancel) db.cancelPhysicalMaintenance();
+      return snapshot;
+    });
+
+    await runPhysicalTask(db, "indexes");
+    expect(foundPrimary).toBe(true);
+    await db.verifyIntegrity();
+    expect(reorganize).toHaveBeenCalledTimes(cancel ? 0 : 1);
+    if (!cancel)
+      expect(reorganize).toHaveBeenCalledWith(expect.objectContaining({ index: "primary" }));
+  },
+);
+
+it.each([false, true])(
+  "schedules the next record batch unless cancelled after commit (cancel=%s)",
+  async (cancel) => {
+    const db = new DuraxisDatabase({
+      storage: new MemoryStorageDriver(),
+      optimizer: { strategy: "cost-based", statistics: { autoAnalyze: false } },
+      physicalStorage: {
+        strategy: "adaptive",
+        maintenance: {
+          mode: "automatic",
+          minimumSamples: 128,
+          minIntervalMs: 1,
+          maxBatchRecords: 2,
+          expectedRecordReadsPerRecord: 1000,
+        },
+      },
+    });
+    onTestFinished(() => db.close());
+    db.pausePhysicalMaintenance();
+    await db.defineCollection({
+      name: "wide",
+      allowAdditionalFields: false,
+      fields: {
+        id: { type: "number", primary: true },
+        small: { type: "number" },
+        large: { type: "string" },
+      },
+      indexes: [],
+    });
+    const large = "x".repeat(32768);
+    await db.transaction(async (tx) => {
+      for (let id = 0; id < 3; id++) await tx.insertDocument("wide", { id, small: id, large });
+    });
+    // Collect evidence for selective reads without starting maintenance during setup.
+    for (let i = 0; i < 130; i++)
+      await db.queryAll({
+        collection: "wide",
+        where: { type: "comparison", field: "$id", operator: "eq", value: 0 },
+        projection: ["small"],
+      });
+    db.resumePhysicalMaintenance();
+
+    const convert = db.reorganizePhysicalRecords.bind(db);
+    const batches = vi
+      .spyOn(db, "reorganizePhysicalRecords")
+      .mockImplementationOnce(async (...args) => {
+        const result = await convert(...args);
+        if (cancel) db.cancelPhysicalMaintenance();
+        return result;
+      });
+    await runPhysicalTask(db, "record:wide");
+    await expect(batches.mock.results[0]!.value).resolves.toMatchObject({
+      converted: 2,
+      continuation: 1,
+    });
+    db.pausePhysicalMaintenance();
+    await db.verifyIntegrity();
+    for (let id = 0; id < 3; id++)
+      expect(await db.getDocument("wide", id)).toEqual({ small: id, large });
+    expect(batches).toHaveBeenCalledTimes(cancel ? 1 : 2);
+  },
+);
 
 it("does not retry statistics persistence while another instance holds maintenance", async () => {
   const { db, attempts, run } = await pendingStatistics();
