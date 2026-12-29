@@ -9,7 +9,7 @@ import {
   isTraversalInterruption,
   type TraversalOptions,
 } from "../resources/traversal-budget.js";
-import { storageCoordination } from "./storage-coordination.js";
+import { releaseMaintenance, storageCoordination } from "./storage-coordination.js";
 import { ResourceScope, ResourceExhaustedError } from "../resources/resource-manager.js";
 import type { StorageDriver } from "@duraxis/storage";
 
@@ -313,7 +313,7 @@ export class GarbageCollector {
       };
     } finally {
       budget.close();
-      coordination.maintenance = false;
+      releaseMaintenance(coordination);
     }
   }
 }

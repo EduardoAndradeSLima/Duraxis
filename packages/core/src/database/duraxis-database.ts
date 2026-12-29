@@ -30,7 +30,7 @@ import {
   type PrimaryKeyValue,
 } from "../generation/primary-key.js";
 import type { CursorKeyring } from "../query/model/cursor.js";
-import { storageCoordination } from "../gc/storage-coordination.js";
+import { releaseMaintenance, storageCoordination } from "../gc/storage-coordination.js";
 import { OperationOwner } from "../resources/operation-owner.js";
 import { OperationCancelledError, ResourceExhaustedError } from "../resources/resource-manager.js";
 import {
@@ -2407,7 +2407,8 @@ export class DuraxisDatabase {
       }
     } finally {
       if (sourceSnapshot) this.finishSnapshot(sourceSnapshot);
-      sourceCoordination.maintenance = targetCoordination.maintenance = false;
+      releaseMaintenance(sourceCoordination);
+      releaseMaintenance(targetCoordination);
     }
   }
 
@@ -3189,6 +3190,8 @@ export class DuraxisDatabase {
     this.pumpStatistics();
   }
 
+  private readonly resumeMaintenance = (): void => this.pumpStatistics();
+
   private pumpStatistics(): void {
     const physicalTask =
       this.automaticPhysicalMaintenance && !this.physicalMaintenancePaused
@@ -3204,6 +3207,13 @@ export class DuraxisDatabase {
       (physicalTask === undefined && collection === undefined && !this.pendingStatisticsPersistence)
     )
       return;
+
+    const shared = storageCoordination(this.storage);
+    if (shared.maintenance) {
+      shared.maintenanceWaiters.add(this.resumeMaintenance);
+      return;
+    }
+    if (this.maintenance) return;
 
     if (physicalTask !== undefined) {
       const config = this.automaticPhysicalMaintenance!;
@@ -3238,8 +3248,18 @@ export class DuraxisDatabase {
 
         if (this.closed) return;
 
-        if (this.active.size || this.operations.size || this.pendingSnapshotAcquisitions) {
-          if (physicalTask !== undefined) this.physicalMaintenanceQueue.add(physicalTask);
+        if (
+          this.maintenance ||
+          storageCoordination(this.storage).maintenance ||
+          this.active.size ||
+          this.operations.size ||
+          this.pendingSnapshotAcquisitions
+        ) {
+          if (
+            physicalTask !== undefined &&
+            (!physicalController?.signal.aborted || this.physicalMaintenancePaused)
+          )
+            this.physicalMaintenanceQueue.add(physicalTask);
           if (collection !== undefined) this.statisticsQueue.add(collection);
           return;
         }
@@ -3764,7 +3784,7 @@ export class DuraxisDatabase {
     } finally {
       locks.dispose();
       this.maintenance = false;
-      shared.maintenance = false;
+      releaseMaintenance(shared);
     }
   }
 
@@ -3918,6 +3938,7 @@ export class DuraxisDatabase {
     } finally {
       this.metrics.garbageCollectionDurationMs += performance.now() - started;
       this.maintenance = false;
+      this.pumpStatistics();
     }
   }
 
@@ -4132,6 +4153,7 @@ export class DuraxisDatabase {
     if (this.closePromise) return this.closePromise;
 
     this.closed = true;
+    storageCoordination(this.storage).maintenanceWaiters.delete(this.resumeMaintenance);
     if (this.physicalMaintenanceTimer) clearTimeout(this.physicalMaintenanceTimer);
     this.physicalMaintenanceTimer = undefined;
     this.physicalMaintenanceQueue.clear();

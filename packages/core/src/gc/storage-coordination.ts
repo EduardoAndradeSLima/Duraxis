@@ -6,6 +6,7 @@ interface Coordination {
   active: number;
   runtimeOwned?: boolean;
   maintenance: boolean;
+  maintenanceWaiters: Set<() => void>;
   snapshots: Set<Snapshot>;
 }
 
@@ -14,10 +15,16 @@ const states = new WeakMap<StorageDriver, Coordination>();
 export function storageCoordination(storage: StorageDriver): Coordination {
   let state = states.get(storage);
   if (!state) {
-    state = { active: 0, maintenance: false, snapshots: new Set() };
+    state = { active: 0, maintenance: false, maintenanceWaiters: new Set(), snapshots: new Set() };
     states.set(storage, state);
   }
   return state;
+}
+
+export function releaseMaintenance(state: Coordination): void {
+  state.maintenance = false;
+  for (const resume of state.maintenanceWaiters) resume();
+  state.maintenanceWaiters.clear();
 }
 
 const commits = new WeakMap<StorageDriver, { tail: Promise<void>; queued: number }>();
