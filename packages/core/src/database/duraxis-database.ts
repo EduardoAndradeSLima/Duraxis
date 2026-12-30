@@ -1,7 +1,11 @@
 import { createPhysicalStorage } from "../physical/composition/physical-storage-factory.js";
 import { materializationCost } from "../query/planner/materialization-cost.js";
 import type { AggregateQuery, RelationalRow } from "../query/model/relational.js";
-import { captureCursorKeyring } from "../query/model/cursor.js";
+import {
+  captureCursorKeyring,
+  decodeInspectionCursor,
+  encodeInspectionCursor,
+} from "../query/model/cursor.js";
 import type { HistoryPageOptions, HistoryPage } from "../recovery/recovery-manager.js";
 import { publishControlHead } from "../commit/publish-control-head.js";
 import { TraversalBudget, type TraversalOptions } from "../resources/traversal-budget.js";
@@ -74,7 +78,7 @@ import {
   type EffectivePhysicalConfiguration,
 } from "../physical/configuration-model.js";
 import { RecoveryManager } from "../recovery/recovery-manager.js";
-import type { SnapshotReader } from "../snapshots/snapshot-reader.js";
+import { snapshotRecordOptions, type SnapshotReader } from "../snapshots/snapshot-reader.js";
 
 import {
   GarbageCollector,
@@ -102,7 +106,12 @@ import { RuleBasedPlanner } from "../query/planner/rule-based-planner.js";
 import { QueryPlanningService } from "../query/planner/query-planning-service.js";
 import type { OptimizerOptions } from "../query/planner/optimizer-options.js";
 import { FieldEncryption } from "../security/field-encryption.js";
-import { requireFieldKeys, encryptedFields } from "../security/encrypted-document.js";
+import {
+  requireFieldKeys,
+  encryptedFields,
+  countFieldKeyReferences,
+  FieldMemory,
+} from "../security/encrypted-document.js";
 import { collectStatistics } from "../query/statistics/statistics-collector.js";
 import type { AnalyzeOptions, CollectionStatistics } from "../query/statistics/statistics.types.js";
 import { PlanCompiler } from "../query/planner/plan-compiler.js";
@@ -124,6 +133,31 @@ import {
   type IndexScalar,
 } from "../catalog/collection-schema-model.js";
 import { MutationOptions } from "../mutations/mutation.types.js";
+
+/** @experimental Cumulative counts for the current snapshot. Excludes backups and other instances. */
+export type EncryptionKeyReferenceReport = {
+  /** Stored values using the inspected key on fields without an explicit keyId. */
+  readonly defaultFields: number;
+  /** Stored values using the inspected key on fields with an explicit keyId. */
+  readonly explicitFields: number;
+  /** Field declarations that specify this keyId, including those in empty collections. */
+  readonly schemaReferences: number;
+  /** Whether this instance uses the inspected key by default for new writes. */
+  readonly isActiveKey: boolean;
+} & (
+  | { readonly complete: true; readonly continuation: null }
+  | { readonly complete: false; readonly continuation: string }
+);
+
+/** @experimental Resume with the continuation from the last successful batch. */
+export interface EncryptionKeyInspectionOptions extends Omit<
+  TraversalOptions,
+  "maxErrors" | "maxDepth"
+> {
+  /** Maximum primary entries consumed, including skipped entries. Omit for a full scan. */
+  readonly maxRecords?: number;
+  readonly continuation?: string;
+}
 
 export interface DuraxisDatabaseOptions {
   /** @experimental Named 32-byte keys for randomized field encryption. */
@@ -3765,6 +3799,148 @@ export class DuraxisDatabase {
       locks.dispose();
       this.maintenance = false;
       shared.maintenance = false;
+    }
+  }
+
+  /** @experimental Inspects field encryption dependencies in the current snapshot. */
+  public async inspectEncryptionKeyReferences(
+    keyId: string,
+    options: EncryptionKeyInspectionOptions = {},
+  ): Promise<EncryptionKeyReferenceReport> {
+    if (typeof keyId !== "string" || !keyId.trim())
+      throw new TypeError("Invalid encryption key ID");
+    options = { ...options };
+    const { maxRecords, continuation } = options;
+    if (
+      maxRecords !== undefined &&
+      (!Number.isSafeInteger(maxRecords) || maxRecords < 1 || maxRecords > 10000)
+    )
+      throw new RangeError("Invalid inspection record limit");
+    options.signal?.throwIfAborted();
+    const snapshot = await this.acquireSnapshot("snapshot");
+    const owner = this.owners.get(snapshot)!;
+    let budget: TraversalBudget | undefined;
+    try {
+      const signal = options.signal
+        ? AbortSignal.any([owner.signal, options.signal])
+        : owner.signal;
+      budget = new TraversalBudget(owner.storage, { ...options, signal }, owner.scope);
+      budget.check();
+      const primary = new PrimaryIndex(budget.storage, this.keys);
+      const { primaryRoot, catalog, transactionId } = snapshot.manifest;
+      const isActiveKey = this.#fieldEncryption?.isActiveKey(keyId) ?? false;
+      const resources = budget.resources;
+      const binding = () => {
+        // Escaped snapshot JSON, its UTF-8 encoding and the UTF-16 lookup ID.
+        const reservation = resources.reserve({
+          workingBytes:
+            (6 * (transactionId.length + (primaryRoot?.length ?? 0)) + 9) * 3 + 2 * keyId.length,
+        });
+        try {
+          const snapshotBinding = createHash("sha256")
+            .update(JSON.stringify([transactionId, primaryRoot]))
+            .update(keyId, "utf16le")
+            .digest("hex");
+          return (
+            this.#fieldEncryption?.inspectionBinding(snapshotBinding, resources) ?? snapshotBinding
+          );
+        } finally {
+          reservation.release();
+        }
+      };
+      const position =
+        continuation === undefined
+          ? undefined
+          : decodeInspectionCursor(
+              continuation,
+              binding,
+              this.cursorEncryption,
+              this.keys.namespace,
+              resources,
+            );
+      if (position) {
+        // Keep the decoded key and its UTF-8 scan boundary charged for the traversal.
+        budget.retain(position.after.length * 2 + Buffer.byteLength(position.after) + 64);
+        this.keys.validateIndexEntryKey(position.after);
+      }
+      let schemaReferences = 0;
+      for (const schema of catalog.values()) {
+        budget.check();
+        for (const [, field] of encryptedFields(schema))
+          if (field.encrypted!.keyId === keyId) schemaReferences++;
+      }
+      const totals = {
+        defaultFields: position?.defaultFields ?? 0,
+        explicitFields: position?.explicitFields ?? 0,
+      };
+      let processed = 0;
+      let after: string | undefined;
+      for await (const { key, ref } of primary.scanReferences(primaryRoot, {
+        ...(position && { gt: new TextEncoder().encode(position.after) }),
+        signal: budget.signal,
+      })) {
+        budget.reference(ref, 0, false);
+        // Look ahead in the index without reading or consuming the next document.
+        if (processed === maxRecords && after !== undefined) {
+          const next = encodeInspectionCursor(
+            { ...totals, after },
+            binding,
+            this.cursorEncryption,
+            this.keys.namespace,
+            resources,
+          );
+          budget.check();
+          return { ...totals, schemaReferences, isActiveKey, complete: false, continuation: next };
+        }
+        processed++;
+        after = key;
+        const parsed = parseRecordKey(key);
+        if (!parsed) continue;
+        const schema = catalog.get(parsed.collection);
+        if (!schema) throw new Error(`Snapshot is missing collection schema: ${parsed.collection}`);
+        if (!encryptedFields(schema).length) continue;
+        if (!this.#fieldEncryption) throw new Error("Missing field encryption key");
+        const read = snapshotRecordOptions(schema, this.resourceLimits);
+        const bytes = await primary.readObject(ref, { ...read, resources });
+        budget.check();
+        const retained = resources.reserve({ workingBytes: bytes.byteLength });
+        try {
+          const document = this.keys.physical.records.decode(
+            bytes,
+            read.maxDocumentBytes,
+            read.decoding,
+            resources,
+          );
+          const memory = new FieldMemory(resources, this.resourceLimits.maxDocumentDepth);
+          try {
+            const count = countFieldKeyReferences(
+              this.#fieldEncryption,
+              memory,
+              schema,
+              key,
+              document,
+              keyId,
+            );
+            totals.defaultFields += count.defaultFields;
+            totals.explicitFields += count.explicitFields;
+          } finally {
+            memory.release();
+          }
+        } finally {
+          retained.release();
+        }
+      }
+      budget.check();
+      return {
+        ...totals,
+        schemaReferences,
+        isActiveKey,
+        complete: true,
+        continuation: null,
+      };
+    } finally {
+      budget?.close();
+      this.finishSnapshot(snapshot);
     }
   }
 

@@ -11,6 +11,7 @@ import {
   type IndexScalar,
 } from "../../catalog/collection-schema-model.js";
 import type { LogicalQuery } from "./query.js";
+import type { ResourceScope } from "../../resources/resource-manager.js";
 import type { QueryRow } from "../executor/predicate.js";
 
 interface CursorEnvelope {
@@ -179,14 +180,25 @@ export function encodeQueryCursor(
   const key = ring.keys[ring.activeKeyId]!;
 
   const envelope = cursorEnvelope(generation, schema, query, row, key);
+  return sealCursor("duraxis.stable.cursor", envelope, ring, namespace);
+}
 
+type CursorIdentity = "duraxis.stable.cursor" | "duraxis.field-key-inspection";
+
+function sealCursor(
+  identity: CursorIdentity,
+  envelope: object,
+  ring: CursorKeyring,
+  namespace: string,
+): string {
+  const key = ring.keys[ring.activeKeyId]!;
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, nonce);
 
   cipher.setAAD(
     Buffer.from(
       canonical({
-        identity: "duraxis.stable.cursor",
+        identity,
         version: 1,
         keyId: ring.activeKeyId,
         namespace,
@@ -205,7 +217,7 @@ export function encodeQueryCursor(
 
   const cursor = Buffer.from(
     JSON.stringify({
-      identity: "duraxis.stable.cursor",
+      identity,
       version: 1,
       keyId: ring.activeKeyId,
       nonce: nonce.toString("base64url"),
@@ -219,14 +231,7 @@ export function encodeQueryCursor(
   return cursor;
 }
 
-export function decodeQueryCursor(
-  cursor: string,
-  generation: string,
-  schema: CollectionDefinition,
-  query: LogicalQuery,
-  keys: CursorKeyring,
-  namespace = "",
-): { readonly values: readonly (IndexScalar | undefined)[]; readonly id: PrimaryKeyValue } {
+function validateCursor(cursor: string): void {
   if (
     typeof cursor != "string" ||
     !cursor.length ||
@@ -234,7 +239,14 @@ export function decodeQueryCursor(
     !/^[A-Za-z0-9_-]+$/.test(cursor)
   )
     throw new Error("Invalid query cursor");
+}
 
+function openValidatedCursor(
+  identity: CursorIdentity,
+  cursor: string,
+  keys: CursorKeyring,
+  namespace: string,
+) {
   const ring = cursorKeys(keys);
   let outer: Record<string, unknown>;
 
@@ -247,7 +259,7 @@ export function decodeQueryCursor(
   if (!outer || typeof outer != "object" || Array.isArray(outer))
     throw new Error("Invalid query cursor");
 
-  if (outer.identity !== "duraxis.stable.cursor" || outer.version !== 1)
+  if (outer.identity !== identity || outer.version !== 1)
     throw new Error("Unsupported cursor format; restart pagination");
 
   if (
@@ -282,9 +294,7 @@ export function decodeQueryCursor(
     const decipher = createDecipheriv("aes-256-gcm", key, nonce);
 
     decipher.setAAD(
-      Buffer.from(
-        canonical({ identity: "duraxis.stable.cursor", version: 1, keyId: outer.keyId, namespace }),
-      ),
+      Buffer.from(canonical({ identity, version: 1, keyId: outer.keyId, namespace })),
     );
 
     decipher.setAuthTag(tag);
@@ -306,6 +316,112 @@ export function decodeQueryCursor(
   )
     throw new Error("Invalid or expired query cursor");
 
+  return { payload, key };
+}
+
+interface InspectionPosition {
+  readonly after: string;
+  readonly defaultFields: number;
+  readonly explicitFields: number;
+}
+
+function base64UrlSize(bytes: number): number {
+  return 4 * Math.ceil(bytes / 3);
+}
+
+function inspectionEncodingBytes(after: string, namespace: string): number {
+  // JSON can escape one UTF-16 unit as six ASCII characters. Allow 256 bytes per
+  // layer for field names, counters, expiry and cursor metadata, plus the hex binding.
+  const payload = 256 + 64 + 6 * (after.length + namespace.length);
+  const associatedData = 128 + 6 * namespace.length;
+  const encoded = base64UrlSize(payload);
+  const envelope = 256 + encoded;
+  const cursor = base64UrlSize(envelope);
+  const strings = 2 * (associatedData + payload + encoded + envelope + cursor);
+  const buffers = associatedData + payload + envelope;
+  return strings + buffers + 2 * payload; // Cipher output and concatenated copy.
+}
+
+function inspectionDecodingBytes(cursor: string, namespace: string): number {
+  // Bound each decoded layer by the input length. Allow a byte buffer, UTF-16
+  // text and parsed strings per layer, plus fixed space for metadata.
+  const jsonLayer = cursor.length * (1 + 2 + 2);
+  const binary = 3 * cursor.length; // Ciphertext, decipher output and concatenated copy.
+  const validation = 3 * cursor.length; // Binary fields and their base64url round trip.
+  const associatedData = 6 * namespace.length * 4; // Escaped text and canonicalization scratch.
+  return 1024 + 2 * jsonLayer + binary + validation + associatedData;
+}
+
+export function encodeInspectionCursor(
+  position: InspectionPosition,
+  binding: () => string,
+  keys: CursorKeyring,
+  namespace: string,
+  resources: ResourceScope,
+): string {
+  const reservation = resources.reserve({
+    workingBytes: inspectionEncodingBytes(position.after, namespace),
+  });
+  try {
+    return sealCursor(
+      "duraxis.field-key-inspection",
+      { ...position, binding: binding() },
+      cursorKeys(keys),
+      namespace,
+    );
+  } finally {
+    reservation.release();
+  }
+}
+
+export function decodeInspectionCursor(
+  cursor: string,
+  binding: () => string,
+  keys: CursorKeyring,
+  namespace: string,
+  resources: ResourceScope,
+): InspectionPosition {
+  validateCursor(cursor);
+  const reservation = resources.reserve({
+    workingBytes: inspectionDecodingBytes(cursor, namespace),
+  });
+  try {
+    const { payload } = openValidatedCursor(
+      "duraxis.field-key-inspection",
+      cursor,
+      keys,
+      namespace,
+    );
+    if (payload.binding !== binding())
+      throw new Error("Inspection continuation does not match the snapshot or key");
+    const { after, defaultFields, explicitFields } = payload;
+    if (
+      typeof after !== "string" ||
+      !after.length ||
+      typeof defaultFields !== "number" ||
+      !Number.isSafeInteger(defaultFields) ||
+      defaultFields < 0 ||
+      typeof explicitFields !== "number" ||
+      !Number.isSafeInteger(explicitFields) ||
+      explicitFields < 0
+    )
+      throw new Error("Invalid inspection continuation");
+    return { after, defaultFields, explicitFields };
+  } finally {
+    reservation.release();
+  }
+}
+
+export function decodeQueryCursor(
+  cursor: string,
+  generation: string,
+  schema: CollectionDefinition,
+  query: LogicalQuery,
+  keys: CursorKeyring,
+  namespace = "",
+): { readonly values: readonly (IndexScalar | undefined)[]; readonly id: PrimaryKeyValue } {
+  validateCursor(cursor);
+  const { payload, key } = openValidatedCursor("duraxis.stable.cursor", cursor, keys, namespace);
   if (payload.generation != generation)
     throw new Error("Query cursor snapshot generation is unavailable");
 

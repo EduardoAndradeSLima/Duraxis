@@ -1,6 +1,11 @@
 export { DuraxisDatabase } from "./database/duraxis-database.js";
 
-export type { DuraxisDatabaseOptions, DuraxisMetrics } from "./database/duraxis-database.js";
+export type {
+  DuraxisDatabaseOptions,
+  DuraxisMetrics,
+  EncryptionKeyInspectionOptions,
+  EncryptionKeyReferenceReport,
+} from "./database/duraxis-database.js";
 
 export { Transaction } from "./transactions/transaction.js";
 

@@ -1,6 +1,7 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import type { EncryptedValueMetadata } from "../catalog/collection-schema-model.js";
 import type { QueryContext } from "../query/context/query-context.js";
+import type { ResourceScope } from "../resources/resource-manager.js";
 import type { Transaction } from "../transactions/transaction.js";
 
 type Operation = Transaction | QueryContext;
@@ -58,6 +59,9 @@ export class FieldEncryption {
 
   readonly #keys = new Map<string, Buffer>();
   readonly #defaultKeyId: string;
+  // One fixed 32-byte digest per keyring, independent of the number of inspections.
+  // The traversal pays for its construction; the digest lives with the copied keys.
+  #inspectionIdentity?: Buffer;
 
   public constructor(
     keys: Readonly<Record<string, Uint8Array>>,
@@ -76,6 +80,37 @@ export class FieldEncryption {
       throw new TypeError("Invalid active field encryption key");
     this.#defaultKeyId = activeKeyId ?? entries[0]![0];
     for (const [id, key] of entries) this.#keys.set(id, Buffer.from(key));
+  }
+
+  // A resumed scan skips previously authenticated values. Bind their key configuration
+  // to the snapshot without exposing a standalone keyring identifier in the cursor.
+  public inspectionBinding(snapshotBinding: string, resources: ResourceScope): string {
+    if (!this.#inspectionIdentity) {
+      let longest = 0;
+      for (const id of this.#keys.keys()) longest = Math.max(longest, id.length);
+      // Allow two reference arrays for sorting. Only one escaped ID and its UTF-8
+      // encoding are needed at a time, including the default ID.
+      const reservation = resources.reserve({
+        workingBytes: this.#keys.size * 2 * 8 + (longest * 6 + 2) * 3,
+      });
+      try {
+        const hash = createHash("sha256").update(JSON.stringify(this.#defaultKeyId));
+        for (const id of [...this.#keys.keys()].sort()) {
+          hash.update(JSON.stringify(id)).update(this.#keys.get(id)!);
+        }
+        this.#inspectionIdentity = hash.digest();
+      } finally {
+        reservation.release();
+      }
+    }
+    return createHash("sha256")
+      .update(snapshotBinding)
+      .update(this.#inspectionIdentity)
+      .digest("hex");
+  }
+
+  public isActiveKey(id: string): boolean {
+    return id === this.#defaultKeyId;
   }
 
   public hasKey(id = this.#defaultKeyId): boolean {
@@ -149,6 +184,8 @@ export class FieldEncryption {
   }
 
   public close(): void {
+    this.#inspectionIdentity?.fill(0);
+    this.#inspectionIdentity = undefined;
     for (const key of this.#keys.values()) key.fill(0);
     this.#keys.clear();
   }
