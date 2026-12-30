@@ -1,6 +1,7 @@
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
+import { storageCoordination } from "../../gc/storage-coordination.js";
 import type { Snapshot } from "../../commit/metadata-models.js";
 import { DuraxisDatabase } from "../../index.js";
 import { StorageKeyManager } from "../../security/storage-key-manager.js";
@@ -24,24 +25,42 @@ function scheduler(db: DuraxisDatabase) {
       initial: undefined,
       administrative: boolean,
     ): Promise<Snapshot>;
+    runPhysicalMaintenanceTask(task: string, signal: AbortSignal): Promise<void>;
     pumpStatistics(): void;
     yieldMaintenanceTurn(): Promise<void>;
     persistStatistics(): Promise<void>;
   };
 }
 
-async function fixture(mode: "physical" | "shared" | "independent") {
+async function fixture(mode: "physical" | "shared" | "independent", adaptive = false) {
   const storage = new MemoryStorageDriver();
   const target = mode === "independent" ? new MemoryStorageDriver() : storage;
+  const physicalStorage = adaptive
+    ? { strategy: "adaptive" as const, maintenance: { mode: "automatic" as const } }
+    : undefined;
   const db = new DuraxisDatabase(
     mode === "physical"
-      ? { storage, physicalStorage: { strategy: "adaptive", maintenance: { mode: "automatic" } } }
+      ? {
+          storage,
+          physicalStorage: {
+            strategy: "adaptive",
+            maintenance: {
+              mode: "automatic",
+              expectedRecordReadsPerRecord: 1000,
+              minIntervalMs: 1,
+            },
+          },
+        }
       : {
           storage: target,
-          optimizer: { strategy: "cost-based", statistics: { autoAnalyze: false, persist: true } },
+          physicalStorage,
+          optimizer: {
+            strategy: "cost-based",
+            statistics: { autoAnalyze: false, persist: true, minRefreshIntervalMs: 1000 },
+          },
         },
   );
-  const writer = mode === "physical" ? db : new DuraxisDatabase({ storage });
+  const writer = mode === "physical" ? db : new DuraxisDatabase({ storage, physicalStorage });
   let closing = false;
   const close = () => {
     closing = true;
@@ -88,9 +107,10 @@ async function duringCheckpoint(
   }
 }
 
-async function pendingStatistics(independent = false) {
+async function pendingStatistics(independent = false, adaptive = false) {
   const { storage, writer, target, db, close } = await fixture(
     independent ? "independent" : "shared",
+    adaptive,
   );
   const started = barrier(),
     finish = barrier(),
@@ -110,7 +130,7 @@ async function pendingStatistics(independent = false) {
     await transaction;
   }
   const attempts = vi.spyOn(scheduler(db), "persistStatistics");
-  const key = new StorageKeyManager().statisticsKey;
+  const key = (db as unknown as { keys: StorageKeyManager }).keys.statisticsKey;
   const writes = vi.spyOn(target, "put");
   const statisticsWrites = () => writes.mock.calls.filter(([name]) => name === key).length;
   const run = (check: () => Promise<void>) =>
@@ -123,7 +143,7 @@ async function pendingStatistics(independent = false) {
 }
 
 async function pendingIndexDiscovery() {
-  const { db, target } = await fixture("physical");
+  const { db, target, close } = await fixture("physical");
   const work = scheduler(db),
     turn = barrier();
   vi.spyOn(work, "yieldMaintenanceTurn").mockReturnValueOnce(turn.promise);
@@ -131,7 +151,7 @@ async function pendingIndexDiscovery() {
   work.physicalMaintenanceQueue.add("indexes");
   work.pumpStatistics();
   expect(db.getPhysicalMaintenanceStatus().activeTask).toBe("indexes");
-  return { db, target, turn, reorganize };
+  return { db, target, turn, reorganize, close };
 }
 
 it("defers index discovery selected before a history checkpoint and resumes it afterwards", async () => {
@@ -189,6 +209,73 @@ it("retains index discovery resumed before the paused task yields back during a 
     });
   });
 });
+
+it.each([
+  { actions: ["pause", "resume"], calls: 1 },
+  { actions: ["cancel", "pause", "resume"], calls: 0 },
+  { actions: ["pause", "cancel", "resume"], calls: 0 },
+  { actions: ["pause", "close"], calls: 0 },
+] as const)(
+  "respects $actions before index discovery starts without a checkpoint",
+  async ({ actions, calls }) => {
+    const { db, turn, reorganize, close } = await pendingIndexDiscovery();
+    let closing: Promise<void> | undefined;
+    for (const action of actions) {
+      if (action === "pause") db.pausePhysicalMaintenance();
+      else if (action === "cancel") db.cancelPhysicalMaintenance();
+      else if (action === "resume") db.resumePhysicalMaintenance();
+      else if (action === "close") closing = close();
+    }
+    turn.release();
+    await scheduler(db).maintenanceTask;
+    if (closing) await closing;
+
+    await vi.waitFor(() => {
+      expect(scheduler(db).maintenanceTask).toBeUndefined();
+      expect(db.getPhysicalMaintenanceStatus()).toMatchObject({
+        queuedTasks: 0,
+        lastFailure: null,
+      });
+      expect(reorganize).toHaveBeenCalledTimes(calls);
+    });
+  },
+);
+
+for (const task of ["index:primary", "record:items"]) {
+  it.each(["pause", "cancel", "resume"])(
+    `handles %s during the first transaction read for ${task}`,
+    async (action) => {
+      const { db, storage } = await fixture("physical");
+      const work = scheduler(db);
+      const get = storage.get.bind(storage);
+      const read = vi.spyOn(storage, "get").mockImplementationOnce(async (...args) => {
+        const data = await get(...args);
+        if (action === "cancel") db.cancelPhysicalMaintenance();
+        else {
+          db.pausePhysicalMaintenance();
+          if (action === "resume") db.resumePhysicalMaintenance();
+        }
+        return data;
+      });
+      work.physicalMaintenanceQueue.add(task);
+      work.pumpStatistics();
+      await work.maintenanceTask;
+      expect(read).toHaveBeenCalled();
+      if (action === "pause") {
+        expect(work.physicalMaintenanceQueue.has(task)).toBe(true);
+        db.resumePhysicalMaintenance();
+      }
+      await vi.waitFor(() => expect(work.maintenanceTask).toBeUndefined());
+      expect(db.getPhysicalMaintenanceStatus()).toMatchObject({
+        queuedTasks: 0,
+        completedBatches: action === "cancel" ? 0 : 1,
+        lastFailure: null,
+      });
+      expect(work.active.size).toBe(0);
+      expect(work.operations.size).toBe(0);
+    },
+  );
+}
 
 async function runPhysicalTask(db: DuraxisDatabase, task: string) {
   const work = scheduler(db);
@@ -278,6 +365,11 @@ it.each([false, true])(
         return result;
       });
     await runPhysicalTask(db, "record:wide");
+    expect(db.getPhysicalMaintenanceStatus()).toMatchObject({
+      completedBatches: cancel ? 1 : 2,
+      lastFailure: null,
+      lastDecision: { state: cancel ? "committed" : "deferred" },
+    });
     await expect(batches.mock.results[0]!.value).resolves.toMatchObject({
       converted: 2,
       continuation: 1,
@@ -290,26 +382,27 @@ it.each([false, true])(
   },
 );
 
-it("does not retry statistics persistence while another instance holds maintenance", async () => {
-  const { db, attempts, run } = await pendingStatistics();
-  await run(async () => {
-    await nextTurn();
-    expect(attempts).not.toHaveBeenCalled();
-    expect(db.getOptimizerMaintenanceStatus().persistencePending).toBe(true);
-  });
-});
-
-it("persists queued statistics once after another instance releases maintenance without new queries", async () => {
-  const { db, statisticsWrites, stored, run, close } = await pendingStatistics();
-  await run(async () => {
-    expect(statisticsWrites()).toBe(0);
-  });
-  await vi.waitFor(async () => expect(await stored()).not.toBeNull());
-  expect(db.getOptimizerMaintenanceStatus().persistencePending).toBe(false);
-  expect(db.getOptimizerMaintenanceStatus().lastFailure).toBeNull();
-  await expect(close()).resolves.toBeUndefined();
-  expect(statisticsWrites()).toBe(1);
-});
+it.each([false, true])(
+  "resumes statistics once after a shared checkpoint (physical maintenance paused: %s)",
+  async (paused) => {
+    const { db, attempts, run, statisticsWrites, stored, close } = await pendingStatistics(
+      false,
+      paused,
+    );
+    if (paused) db.pausePhysicalMaintenance();
+    await run(async () => {
+      await nextTurn();
+      expect(attempts).not.toHaveBeenCalled();
+      expect(db.getOptimizerMaintenanceStatus().persistencePending).toBe(true);
+      expect(statisticsWrites()).toBe(0);
+    });
+    await vi.waitFor(async () => expect(await stored()).not.toBeNull());
+    expect(db.getOptimizerMaintenanceStatus().persistencePending).toBe(false);
+    expect(db.getOptimizerMaintenanceStatus().lastFailure).toBeNull();
+    await expect(close()).resolves.toBeUndefined();
+    expect(statisticsWrites()).toBe(1);
+  },
+);
 
 it("does not wake a waiting instance after it closes", async () => {
   const { db, statisticsWrites, run, close } = await pendingStatistics();
@@ -330,4 +423,114 @@ it("allows statistics persistence on an independent driver during a checkpoint",
     expect(statisticsWrites()).toBe(1);
     expect(db.getOptimizerMaintenanceStatus().persistencePending).toBe(false);
   });
+});
+
+it.each(["gc", "migration"])("releases both successful and failed %s operations", async (kind) => {
+  const { db, storage } = await fixture("physical");
+  const other = new MemoryStorageDriver();
+  const target = new DuraxisDatabase({
+    storage: other,
+    namespace: "destination",
+    physicalStorage: { strategy: "adaptive", maintenance: { mode: "automatic", minIntervalMs: 1 } },
+  });
+  onTestFinished(() => target.close());
+  const sourceState = storageCoordination(storage);
+  const states = kind === "gc" ? [sourceState] : [sourceState, storageCoordination(other)];
+  const workers = (kind === "gc" ? [db] : [db, target]).map(scheduler);
+  const get = storage.get.bind(storage);
+  for (const fail of [true, false]) {
+    const error = new Error("maintenance read failed");
+    const runs = workers.map((work) => vi.spyOn(work, "runPhysicalMaintenanceTask").mockClear());
+    let registered = false;
+    const reads = vi.spyOn(storage, "get").mockImplementation(async (...args) => {
+      if (sourceState.maintenance && !registered) {
+        registered = true;
+        for (const work of workers) {
+          work.physicalMaintenanceQueue.add("indexes");
+          work.pumpStatistics();
+          expect(work.maintenanceTask).toBeUndefined();
+        }
+        if (fail) throw error;
+      }
+      return get(...args);
+    });
+    try {
+      const operation =
+        kind === "gc"
+          ? db.collectGarbage(storage, { dryRun: true })
+          : db.migratePhysicalStorage(target, { authorize: true });
+      if (fail) await expect(operation).rejects.toThrow(error.message);
+      else await operation;
+      states.forEach((state) => {
+        expect(state.maintenance).toBe(false);
+        expect(state.maintenanceWaiters.size).toBe(0);
+      });
+      await vi.waitFor(() => {
+        workers.forEach((work, i) => {
+          expect(runs[i]).toHaveBeenCalledWith("indexes", expect.any(AbortSignal));
+          expect(work.maintenanceTask).toBeUndefined();
+          expect(work.physicalMaintenanceQueue.size).toBe(0);
+        });
+      });
+    } finally {
+      reads.mockRestore();
+    }
+  }
+});
+
+it("isolates a failed wake-up from the checkpoint and other waiting instances", async () => {
+  const { db, storage } = await fixture("physical");
+  const waiters = [1, 2].map(
+    () =>
+      new DuraxisDatabase({
+        storage,
+        physicalStorage: { strategy: "adaptive", maintenance: { mode: "automatic" } },
+      }),
+  );
+  const [first, second] = waiters as [DuraxisDatabase, DuraxisDatabase];
+  const state = storageCoordination(storage);
+  onTestFinished(async () => {
+    await Promise.allSettled(waiters.map((d) => d.close()));
+  });
+  const next = vi.spyOn(second, "reorganizePhysicalIndex");
+  await duringCheckpoint(db, storage, async () => {
+    for (const instance of waiters) {
+      const work = scheduler(instance);
+      work.physicalMaintenanceQueue.add("indexes");
+      work.pumpStatistics();
+      work.pumpStatistics();
+    }
+    expect(state.maintenanceWaiters.size).toBe(2);
+    vi.spyOn(scheduler(first), "pumpStatistics").mockImplementationOnce(() => {
+      throw new Error("scheduler failed");
+    });
+  });
+  expect(state.maintenanceWaiters.size).toBe(0);
+  await vi.waitFor(() => expect(next).toHaveBeenCalledTimes(1));
+  await expect(first.close()).rejects.toThrow(AggregateError);
+  await second.close();
+});
+
+it("waits for the statistics retry deadline after a conditional write conflict", async () => {
+  const { storage, db } = await fixture("shared");
+  const work = scheduler(db);
+  const attempts = vi.spyOn(work, "persistStatistics");
+  const put = vi
+    .spyOn(storage, "put")
+    .mockResolvedValueOnce({ success: false, reason: "conflict" });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  try {
+    await db.analyze("items");
+    await work.maintenanceTask;
+    expect(db.getOptimizerMaintenanceStatus().persistencePending).toBe(true);
+    await vi.advanceTimersByTimeAsync(999);
+    await nextTurn();
+    expect(attempts).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await work.maintenanceTask;
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(db.getOptimizerMaintenanceStatus().persistencePending).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, onTestFinished } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import type { StorageDriver, WriteOptions, WriteResult } from "@duraxis/storage";
 
+import type { Snapshot } from "../../commit/metadata-models.js";
 import { DuraxisDatabase } from "../../database/duraxis-database.js";
 import { TransactionConflictError } from "../../errors/transaction-conflict.error.js";
 import { MANIFEST_KEY } from "../physical-fixtures.js";
@@ -233,3 +234,50 @@ describe("DuraxisDatabase", () => {
     expect(() => captured!.put("late", encode("value"))).toThrow("Transaction is no longer active");
   });
 });
+
+it.each(["snapshot", "statistics", "read failure"])(
+  "preserves the original transaction error during %s",
+  async (phase) => {
+    const { db, storage } = createDatabase();
+    onTestFinished(() => db.close());
+    await db.defineCollection({
+      name: "items",
+      fields: { id: { type: "string", primary: true }, name: { type: "string" } },
+      indexes: [],
+    });
+    await db.transaction((tx) => tx.insertDocument("items", { id: "a", name: "first" }));
+    const work = db as unknown as {
+      active: ReadonlySet<Snapshot>;
+      operations: ReadonlySet<unknown>;
+    };
+    const controller = new AbortController();
+    const reason = new Error("transaction cancelled");
+    const failure = new Error("storage unavailable");
+    const callback = vi.fn();
+    if (phase === "statistics") {
+      const internal = db as unknown as {
+        ensureStatisticsLoaded(snapshot: Snapshot): Promise<void>;
+      };
+      const load = internal.ensureStatisticsLoaded.bind(db);
+      vi.spyOn(internal, "ensureStatisticsLoaded").mockImplementationOnce(async (snapshot) => {
+        await load(snapshot);
+        controller.abort(reason);
+      });
+    } else {
+      const get = storage.get.bind(storage);
+      vi.spyOn(storage, "get").mockImplementationOnce(async (...args) => {
+        const data = await get(...args);
+        controller.abort(reason);
+        if (phase === "read failure") throw failure;
+        return data;
+      });
+    }
+    await expect(db.transaction(callback, { signal: controller.signal })).rejects.toBe(
+      phase === "read failure" ? failure : reason,
+    );
+    expect(callback).not.toHaveBeenCalled();
+    expect(work.active.size).toBe(0);
+    expect(work.operations.size).toBe(0);
+    expect(await db.getDocument("items", "a")).toEqual({ name: "first" });
+  },
+);
