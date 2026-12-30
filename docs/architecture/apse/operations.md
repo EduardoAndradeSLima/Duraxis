@@ -160,6 +160,15 @@ active batch and retains its pending task, `resumePhysicalMaintenance()` resumes
 queued work, and `cancelPhysicalMaintenance()` drops queued work and cancels the
 active task. Closing the database cancels all background physical work.
 
+Instances sharing the same driver defer queued background work during exclusive
+maintenance. Releasing the driver lets each waiting instance check its queue
+again without a new query. Pausing physical maintenance still allows optimizer
+statistics to be persisted. After a conditional write conflict, persistence
+waits for the configured statistics refresh interval before retrying.
+
+Cancelling an active task prevents it from scheduling further index work or
+record batches. Batches committed before cancellation remain visible.
+
 The controller only changes policies within the selected APSE engine and codec.
 It does not change CPSE/APSE selection, codec, or persisted format. Supported
 fixed/manual APSE built-in compositions are stable under the functional and
