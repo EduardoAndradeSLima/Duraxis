@@ -985,6 +985,10 @@ class DuraxisDatabase {
   verifyHistory(options?: TraversalOptions): Promise<number>;
   verifyHistoryPage(options?: HistoryPageOptions): Promise<HistoryPage>;
   checkpointHistory(): Promise<string>;
+  inspectEncryptionKeyReferences(
+    keyId: string,
+    options?: EncryptionKeyInspectionOptions,
+  ): Promise<EncryptionKeyReferenceReport>;
   verifyIntegrity(
     options?: TraversalOptions,
   ): Promise<{ objects: number; nodes: number; indexes: number; commits: number }>;
@@ -1216,6 +1220,49 @@ export interface EncryptedValueMetadata {
   /** Key used at write time, even when the field uses the default key. */
   readonly keyId: string;
 }
+```
+
+## EncryptionKeyInspectionOptions
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/database/duraxis-database.ts).
+
+```ts
+/** @experimental Resume with the continuation from the last successful batch. */
+export interface EncryptionKeyInspectionOptions extends Omit<
+  TraversalOptions,
+  "maxErrors" | "maxDepth"
+> {
+  /** Maximum primary entries consumed, including skipped entries. Omit for a full scan. */
+  readonly maxRecords?: number;
+  readonly continuation?: string;
+}
+```
+
+## EncryptionKeyReferenceReport
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/database/duraxis-database.ts).
+
+```ts
+/** @experimental Cumulative counts for the current snapshot. Excludes backups and other instances. */
+export type EncryptionKeyReferenceReport = {
+  /** Stored values using the inspected key on fields without an explicit keyId. */
+  readonly defaultFields: number;
+  /** Stored values using the inspected key on fields with an explicit keyId. */
+  readonly explicitFields: number;
+  /** Field declarations that specify this keyId, including those in empty collections. */
+  readonly schemaReferences: number;
+  /** Whether this instance uses the inspected key by default for new writes. */
+  readonly isActiveKey: boolean;
+} & (
+  | {
+      readonly complete: true;
+      readonly continuation: null;
+    }
+  | {
+      readonly complete: false;
+      readonly continuation: string;
+    }
+);
 ```
 
 ## EntityDiscoveryOptions

@@ -108,6 +108,41 @@ function parsedJsonBudget(json: string): number {
   return bytes;
 }
 
+function openField(
+  encryption: FieldEncryption,
+  memory: FieldMemory,
+  location: Parameters<FieldEncryption["decrypt"]>[0],
+  envelope: EncryptedField,
+): Buffer {
+  // Include base64 verification, decoded bytes, plaintext and UTF-16 JSON text.
+  const encoded = estimateBytes(envelope, Number.MAX_SAFE_INTEGER, 2);
+  memory.prepare(encoded * 4 + encryption.associatedDataBudget(location, envelope?.keyId));
+  return encryption.decrypt(location, envelope);
+}
+
+export function countFieldKeyReferences(
+  encryption: FieldEncryption,
+  memory: FieldMemory,
+  schema: CollectionDefinition,
+  recordKey: string,
+  document: DocumentRecord,
+  keyId: string,
+): { defaultFields: number; explicitFields: number } {
+  let defaultFields = 0;
+  let explicitFields = 0;
+  for (const [field, definition] of encryptedFields(schema)) {
+    if (!Object.hasOwn(document, field)) continue;
+    const envelope = document[field] as EncryptedField;
+    const location = { namespace: encryption.namespace, collection: schema.name, recordKey, field };
+    // Authenticate even nonmatches before trusting the stored key ID.
+    openField(encryption, memory, location, envelope).fill(0);
+    if (envelope.keyId !== keyId) continue;
+    if (definition.encrypted!.keyId === undefined) defaultFields++;
+    else explicitFields++;
+  }
+  return { defaultFields, explicitFields };
+}
+
 export function decryptField(
   encryption: FieldEncryption,
   memory: FieldMemory,
@@ -117,12 +152,8 @@ export function decryptField(
   field: string,
   value: unknown,
 ): unknown {
-  // Include base64 verification, decoded bytes, plaintext and UTF-16 JSON text.
   const location = { namespace, collection, recordKey, field };
-  const envelope = value as EncryptedField;
-  const encoded = estimateBytes(value, Number.MAX_SAFE_INTEGER, 2);
-  memory.prepare(encoded * 4 + encryption.associatedDataBudget(location, envelope?.keyId));
-  const bytes = encryption.decrypt(location, envelope);
+  const bytes = openField(encryption, memory, location, value as EncryptedField);
   let result: unknown;
   try {
     const json = bytes.toString("utf8");

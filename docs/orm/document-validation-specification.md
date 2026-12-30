@@ -101,6 +101,45 @@ When multiple instances share storage, load the new key on every reader and writ
 
 Reads use the identifier stored with each value. Changing the active key does not re-encrypt existing data. Keep historical keys available for every record and backup that references them.
 
+### Inspecting field key references
+
+Use the experimental `db.inspectEncryptionKeyReferences(keyId)` to check the current snapshot after switching the default key. The inspection authenticates stored encrypted fields, including values written with other keys. It does not return plaintext or rewrite records.
+
+| Report field       | Meaning                                                                   |
+| ------------------ | ------------------------------------------------------------------------- |
+| `defaultFields`    | Stored values using this key on fields without an explicit `keyId`.       |
+| `explicitFields`   | Stored values using this key on fields with an explicit `keyId`.          |
+| `schemaReferences` | Field declarations naming this key, including those in empty collections. |
+| `isActiveKey`      | Whether this instance uses this key by default for new writes.            |
+
+With the `readers` collection above, insert a second reader before closing the database. A limit of one entry per call lets you observe the continuation.
+
+```ts
+await db.transaction((tx) =>
+  tx.insertDocument("readers", { id: "r2", name: "Bea", notes: "Renewed loan" }),
+);
+
+let report = await db.inspectEncryptionKeyReferences("notes-v2", { maxRecords: 1 });
+// The first batch counts one stored value and returns a continuation.
+while (!report.complete) {
+  report = await db.inspectEncryptionKeyReferences("notes-v2", {
+    maxRecords: 1,
+    continuation: report.continuation,
+  });
+}
+// report.defaultFields is 2 and report.continuation is null.
+```
+
+Omit `maxRecords` for a full scan. Set it to an integer from 1 to 10,000 to limit primary index entries per call, including skipped entries. Value counts are cumulative. Use the last report without adding earlier counts. Only `complete: true` with `continuation: null` indicates a finished scan.
+
+Inspection reads records in collections with encrypted fields. Even a scan that finds no matches can incur storage requests and authentication work. The first read or authentication error stops the inspection.
+
+Each call acquires a snapshot before starting the traversal budget. Use `maxReads`, `maxReadBytes`, `maxWorkingBytes` and `maxDurationMs` to limit that traversal. Snapshot acquisition has its own lifetime limit. An already aborted signal prevents acquisition. Cancellation during acquisition is observed when acquisition finishes, so allow for this delay when setting application deadlines.
+
+Resume with the same key ID and field encryption configuration. To resume after reopening, configure stable [cursor keys](../operations/cursor-specification.md). If the snapshot changes or the continuation expires, start a new inspection. A failed read, missing object, authentication failure, cancellation or exhausted traversal budget rejects the call. After a transient read failure, retry with the last successful continuation while it remains valid.
+
+Concurrent writes can invalidate a continuation between calls. If the scan repeatedly restarts, run it during a quieter period. Even a completed scan with zero references cannot establish that a key is safe to remove. Check other writers and retain keys required by older snapshots and backups.
+
 ### Persistence and recovery
 
 Core validates supplied values and encrypts them with AES-256-GCM using a fresh nonce. The authenticated context binds each value to its namespace, collection, record key, field, format version and resolved key identifier. The value format version is independent of the schema version.
