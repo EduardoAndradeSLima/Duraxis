@@ -8,6 +8,14 @@
 
 Entries below preserve historical release notes, including initial-publication assessments. Current maturity and maintenance are governed by the [stability contract](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/reference/stability.md) and [release policy](https://github.com/Joaopdiasventura/Duraxis/blob/main/docs/contributing/release-policy.md).
 
+## 1.6.0
+
+### Minor Changes
+
+- e130101: Use the experimental `DuraxisDatabase.inspectEncryptionKeyReferences(keyId)` to count stored values and schema declarations that depend on a field encryption key. Set `maxRecords` to inspect the current snapshot in resumable batches.
+
+  The report covers the current snapshot and local default key. Retain keys required by other instances, older snapshots and backups. No migration or storage format change is required.
+
 ## 1.5.0
 
 ### Minor Changes
