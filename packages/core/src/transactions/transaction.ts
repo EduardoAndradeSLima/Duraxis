@@ -114,6 +114,7 @@ export const SCHEMA_TRANSFORMATION = Symbol("Duraxis administrative schema trans
 export const TRANSACTION_COMMIT_STORAGE = Symbol("Duraxis internal commit storage");
 /** @internal */
 export const PHYSICAL_REWRITE = Symbol("Duraxis physical record rewrite");
+export const ROTATE_FIELD_KEY = Symbol("Duraxis field key rotation");
 /** @internal */
 export const PHYSICAL_IMPORT = Symbol("Duraxis physical migration import");
 /** @internal */
@@ -1739,7 +1740,7 @@ export class Transaction {
     id: PrimaryKeyValue,
     document: DocumentRecord,
   ): Promise<void> {
-    return this.transformDocument(collection, id, document, true);
+    return this.transformDocument(collection, id, document, "physical");
   }
 
   public async [SCHEMA_TRANSFORMATION](
@@ -1747,14 +1748,25 @@ export class Transaction {
     id: PrimaryKeyValue,
     document: DocumentRecord,
   ): Promise<void> {
-    return this.transformDocument(collection, id, document, false);
+    return this.transformDocument(collection, id, document, "schema");
+  }
+
+  /** @internal The exclusive primary scan has already read this record in this transaction. */
+  public [ROTATE_FIELD_KEY](
+    collection: string,
+    id: PrimaryKeyValue,
+    document: DocumentRecord,
+  ): Promise<void> {
+    if (!this.physicalMaintenanceTask)
+      throw new Error("Field rotation requires physical maintenance");
+    return this.transformDocument(collection, id, document, "rotation");
   }
 
   private async transformDocument(
     collection: string,
     id: PrimaryKeyValue,
     document: DocumentRecord,
-    physical: boolean,
+    mode: "physical" | "schema" | "rotation",
   ): Promise<void> {
     this.assertActive();
 
@@ -1765,7 +1777,7 @@ export class Transaction {
 
       id = PrimaryKeyCodec.normalize(primaryType(schema), id);
 
-      if (!(await this.getDocument(collection, id)))
+      if (mode !== "rotation" && !(await this.getDocument(collection, id)))
         throw new Error("Schema transformation requires an existing record");
 
       const [primary] = primaryColumn(schema);
@@ -1783,10 +1795,10 @@ export class Transaction {
       });
 
       try {
-        if (!physical && encryptedFields(schema).length)
+        if (mode === "schema" && encryptedFields(schema).length)
           throw new Error("Transforming encrypted documents requires a migration");
         const normalized = normalizeOwnedDocument(
-          physical ? storedSchema(schema) : schema,
+          mode === "schema" ? schema : storedSchema(schema),
           document,
           this.limits,
           true,

@@ -183,7 +183,8 @@ export function encodeQueryCursor(
   return sealCursor("duraxis.stable.cursor", envelope, ring, namespace);
 }
 
-type CursorIdentity = "duraxis.stable.cursor" | "duraxis.field-key-inspection";
+type CursorIdentity =
+  "duraxis.stable.cursor" | "duraxis.field-key-inspection" | "duraxis.field-key-rotation";
 
 function sealCursor(
   identity: CursorIdentity,
@@ -320,6 +321,7 @@ function openValidatedCursor(
 }
 
 interface InspectionPosition {
+  readonly phase?: "rewrite" | "verify";
   readonly after: string;
   readonly defaultFields: number;
   readonly explicitFields: number;
@@ -364,7 +366,7 @@ export function encodeInspectionCursor(
   });
   try {
     return sealCursor(
-      "duraxis.field-key-inspection",
+      position.phase ? "duraxis.field-key-rotation" : "duraxis.field-key-inspection",
       { ...position, binding: binding() },
       cursorKeys(keys),
       namespace,
@@ -380,6 +382,7 @@ export function decodeInspectionCursor(
   keys: CursorKeyring,
   namespace: string,
   resources: ResourceScope,
+  rotation = false,
 ): InspectionPosition {
   validateCursor(cursor);
   const reservation = resources.reserve({
@@ -387,17 +390,21 @@ export function decodeInspectionCursor(
   });
   try {
     const { payload } = openValidatedCursor(
-      "duraxis.field-key-inspection",
+      rotation ? "duraxis.field-key-rotation" : "duraxis.field-key-inspection",
       cursor,
       keys,
       namespace,
     );
     if (payload.binding !== binding())
-      throw new Error("Inspection continuation does not match the snapshot or key");
-    const { after, defaultFields, explicitFields } = payload;
+      throw new Error(
+        rotation
+          ? "Rotation continuation does not match the generation or key"
+          : "Inspection continuation does not match the snapshot or key",
+      );
+    const { after, defaultFields, explicitFields, phase } = payload;
     if (
       typeof after !== "string" ||
-      !after.length ||
+      (!after.length && !(rotation && phase === "verify")) ||
       typeof defaultFields !== "number" ||
       !Number.isSafeInteger(defaultFields) ||
       defaultFields < 0 ||
@@ -406,7 +413,9 @@ export function decodeInspectionCursor(
       explicitFields < 0
     )
       throw new Error("Invalid inspection continuation");
-    return { after, defaultFields, explicitFields };
+    if (!rotation) return { after, defaultFields, explicitFields };
+    if (phase !== "rewrite" && phase !== "verify") throw new Error("Invalid rotation continuation");
+    return { after, defaultFields, explicitFields, phase };
   } finally {
     reservation.release();
   }

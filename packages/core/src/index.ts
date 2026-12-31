@@ -5,6 +5,7 @@ export type {
   DuraxisMetrics,
   EncryptionKeyInspectionOptions,
   EncryptionKeyReferenceReport,
+  EncryptionKeyRotationResult,
 } from "./database/duraxis-database.js";
 
 export { Transaction } from "./transactions/transaction.js";

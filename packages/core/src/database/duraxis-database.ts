@@ -63,6 +63,7 @@ import {
   TransactionState,
   TRANSACTION_COMMIT_STORAGE,
   PHYSICAL_REWRITE,
+  ROTATE_FIELD_KEY,
   PHYSICAL_IMPORT,
   PHYSICAL_IMPORT_SEQUENCES,
   PHYSICAL_REORGANIZATION,
@@ -110,6 +111,7 @@ import {
   requireFieldKeys,
   encryptedFields,
   countFieldKeyReferences,
+  rotateFieldKey,
   FieldMemory,
 } from "../security/encrypted-document.js";
 import { collectStatistics } from "../query/statistics/statistics-collector.js";
@@ -158,6 +160,16 @@ export interface EncryptionKeyInspectionOptions extends Omit<
   readonly maxRecords?: number;
   readonly continuation?: string;
 }
+
+/** @experimental Counts rewritten fields in this call. Only a completed verification reports dependencies. */
+export type EncryptionKeyRotationResult = { readonly rotatedFields: number } & (
+  | { readonly complete: false; readonly continuation: string; readonly references: null }
+  | {
+      readonly complete: true;
+      readonly continuation: null;
+      readonly references: Extract<EncryptionKeyReferenceReport, { complete: true }>;
+    }
+);
 
 export interface DuraxisDatabaseOptions {
   /** @experimental Named 32-byte keys for randomized field encryption. */
@@ -3812,43 +3824,121 @@ export class DuraxisDatabase {
     }
   }
 
+  /** @experimental Stop writers through verification. Each call scans up to 100 entries by default. */
+  public async rotateEncryptionKey(
+    keyId: string,
+    options: EncryptionKeyInspectionOptions = {},
+  ): Promise<EncryptionKeyRotationResult> {
+    this.assertAccess();
+    options = { ...options };
+    this.validateKeyScan(keyId, options);
+    if (!this.#fieldEncryption?.hasKey(keyId)) throw new Error("Missing field encryption key");
+    if (this.#fieldEncryption.isActiveKey(keyId))
+      throw new Error("Rotation requires a source key distinct from the active key");
+    if (!this.storage.verifyExclusiveOwnership)
+      throw new Error("Key rotation requires verified exclusive storage ownership");
+
+    const shared = storageCoordination(this.storage);
+    const check = () => {
+      options.signal?.throwIfAborted();
+      if (this.closed) throw new Error("Database is closed");
+      if (
+        shared.maintenance ||
+        shared.active ||
+        this.maintenance ||
+        this.pendingSnapshotAcquisitions ||
+        this.active.size
+      )
+        throw new Error("Key rotation requires exclusive database maintenance");
+    };
+    check();
+    await this.storage.verifyExclusiveOwnership();
+    check();
+    this.maintenance = shared.maintenance = true;
+    try {
+      return await this.executeTransaction<EncryptionKeyRotationResult>(
+        async (tx) => {
+          tx[PHYSICAL_MAINTENANCE]();
+          const rotation = { tx, rotatedFields: 0 };
+          const report = await this.scanFieldKeys(keyId, options, tx.snapshot, rotation);
+          await this.storage.verifyExclusiveOwnership!();
+          tx.signal.throwIfAborted();
+          if (shared.active !== 1)
+            throw new Error("Key rotation lost exclusive database maintenance");
+          const { rotatedFields } = rotation;
+          if (!report.complete)
+            return {
+              rotatedFields,
+              complete: false,
+              continuation: report.continuation,
+              references: null,
+            };
+          if (report.defaultFields)
+            throw new Error("Key rotation verification found remaining default fields");
+          return { rotatedFields, complete: true, continuation: null, references: report };
+        },
+        undefined,
+        undefined,
+        { signal: options.signal },
+        true,
+      );
+    } finally {
+      this.maintenance = shared.maintenance = false;
+    }
+  }
+
   /** @experimental Inspects field encryption dependencies in the current snapshot. */
   public async inspectEncryptionKeyReferences(
     keyId: string,
     options: EncryptionKeyInspectionOptions = {},
   ): Promise<EncryptionKeyReferenceReport> {
+    options = { ...options };
+    this.validateKeyScan(keyId, options);
+    const snapshot = await this.acquireSnapshot("snapshot");
+    try {
+      return await this.scanFieldKeys(keyId, options, snapshot);
+    } finally {
+      this.finishSnapshot(snapshot);
+    }
+  }
+
+  private validateKeyScan(keyId: string, options: EncryptionKeyInspectionOptions): void {
     if (typeof keyId !== "string" || !keyId.trim())
       throw new TypeError("Invalid encryption key ID");
-    options = { ...options };
-    const { maxRecords, continuation } = options;
+    const { maxRecords } = options;
     if (
       maxRecords !== undefined &&
       (!Number.isSafeInteger(maxRecords) || maxRecords < 1 || maxRecords > 10000)
     )
       throw new RangeError("Invalid inspection record limit");
     options.signal?.throwIfAborted();
-    const snapshot = await this.acquireSnapshot("snapshot");
+  }
+
+  private async scanFieldKeys(
+    keyId: string,
+    options: EncryptionKeyInspectionOptions,
+    snapshot: Snapshot,
+    rotation?: { readonly tx: Transaction; rotatedFields: number },
+  ): Promise<EncryptionKeyReferenceReport> {
+    const { maxRecords = rotation ? 100 : undefined, continuation } = options;
     const owner = this.owners.get(snapshot)!;
-    let budget: TraversalBudget | undefined;
+    const signal = options.signal ? AbortSignal.any([owner.signal, options.signal]) : owner.signal;
+    const budget = new TraversalBudget(owner.storage, { ...options, signal }, owner.scope);
     try {
-      const signal = options.signal
-        ? AbortSignal.any([owner.signal, options.signal])
-        : owner.signal;
-      budget = new TraversalBudget(owner.storage, { ...options, signal }, owner.scope);
       budget.check();
       const primary = new PrimaryIndex(budget.storage, this.keys);
       const { primaryRoot, catalog, transactionId } = snapshot.manifest;
       const isActiveKey = this.#fieldEncryption?.isActiveKey(keyId) ?? false;
       const resources = budget.resources;
-      const binding = () => {
+      const binding = (generation = transactionId) => {
         // Escaped snapshot JSON, its UTF-8 encoding and the UTF-16 lookup ID.
         const reservation = resources.reserve({
           workingBytes:
-            (6 * (transactionId.length + (primaryRoot?.length ?? 0)) + 9) * 3 + 2 * keyId.length,
+            (6 * (generation.length + (primaryRoot?.length ?? 0)) + 9) * 3 + 2 * keyId.length,
         });
         try {
           const snapshotBinding = createHash("sha256")
-            .update(JSON.stringify([transactionId, primaryRoot]))
+            .update(JSON.stringify([generation, rotation ? null : primaryRoot]))
             .update(keyId, "utf16le")
             .digest("hex");
           return (
@@ -3867,8 +3957,10 @@ export class DuraxisDatabase {
               this.cursorEncryption,
               this.keys.namespace,
               resources,
+              !!rotation,
             );
-      if (position) {
+      const phase = rotation ? (position?.phase ?? "rewrite") : undefined;
+      if (position?.after) {
         // Keep the decoded key and its UTF-8 scan boundary charged for the traversal.
         budget.retain(position.after.length * 2 + Buffer.byteLength(position.after) + 64);
         this.keys.validateIndexEntryKey(position.after);
@@ -3885,23 +3977,25 @@ export class DuraxisDatabase {
       };
       let processed = 0;
       let after: string | undefined;
+      // A write publishes tx.id. An empty commit retains the snapshot generation.
+      const resume = (boundary: string, nextPhase = phase): EncryptionKeyReferenceReport => {
+        const next = encodeInspectionCursor(
+          { ...totals, after: boundary, ...(nextPhase && { phase: nextPhase }) },
+          () => binding(rotation?.rotatedFields ? rotation.tx.id : transactionId),
+          this.cursorEncryption,
+          this.keys.namespace,
+          resources,
+        );
+        budget.check();
+        return { ...totals, schemaReferences, isActiveKey, complete: false, continuation: next };
+      };
       for await (const { key, ref } of primary.scanReferences(primaryRoot, {
-        ...(position && { gt: new TextEncoder().encode(position.after) }),
+        ...(position?.after && { gt: new TextEncoder().encode(position.after) }),
         signal: budget.signal,
       })) {
         budget.reference(ref, 0, false);
         // Look ahead in the index without reading or consuming the next document.
-        if (processed === maxRecords && after !== undefined) {
-          const next = encodeInspectionCursor(
-            { ...totals, after },
-            binding,
-            this.cursorEncryption,
-            this.keys.namespace,
-            resources,
-          );
-          budget.check();
-          return { ...totals, schemaReferences, isActiveKey, complete: false, continuation: next };
-        }
+        if (processed === maxRecords && after !== undefined) return resume(after);
         processed++;
         after = key;
         const parsed = parseRecordKey(key);
@@ -3923,6 +4017,23 @@ export class DuraxisDatabase {
           );
           const memory = new FieldMemory(resources, this.resourceLimits.maxDocumentDepth);
           try {
+            if (rotation && phase === "rewrite") {
+              const changed = rotateFieldKey(
+                this.#fieldEncryption,
+                memory,
+                schema,
+                key,
+                document,
+                keyId,
+              );
+              if (changed) {
+                if (recordKey(schema.name, parsed.id) !== key)
+                  throw new Error("Invalid rotation record key");
+                await rotation.tx[ROTATE_FIELD_KEY](schema.name, parsed.id, document);
+                rotation.rotatedFields += changed;
+              }
+              continue;
+            }
             const count = countFieldKeyReferences(
               this.#fieldEncryption,
               memory,
@@ -3941,6 +4052,7 @@ export class DuraxisDatabase {
         }
       }
       budget.check();
+      if (phase === "rewrite") return resume("", "verify");
       return {
         ...totals,
         schemaReferences,
@@ -3949,8 +4061,7 @@ export class DuraxisDatabase {
         continuation: null,
       };
     } finally {
-      budget?.close();
-      this.finishSnapshot(snapshot);
+      budget.close();
     }
   }
 

@@ -120,6 +120,39 @@ function openField(
   return encryption.decrypt(location, envelope);
 }
 
+// The document belongs to this batch. Rewrap the authenticated bytes without
+// materializing a plaintext JSON string or invoking application field generators.
+export function rotateFieldKey(
+  encryption: FieldEncryption,
+  memory: FieldMemory,
+  schema: CollectionDefinition,
+  recordKey: string,
+  document: DocumentRecord,
+  keyId: string,
+): number {
+  let rotated = 0;
+  for (const [field, definition] of encryptedFields(schema)) {
+    if (!Object.hasOwn(document, field)) continue;
+    const envelope = document[field] as EncryptedField;
+    const location = { namespace: encryption.namespace, collection: schema.name, recordKey, field };
+    const bytes = openField(encryption, memory, location, envelope);
+    try {
+      if (definition.encrypted!.keyId !== undefined || envelope.keyId !== keyId) continue;
+      memory.prepare(
+        bytes.length * 3 +
+          Math.ceil(bytes.length / 3) * 8 +
+          encryption.associatedDataBudget(location),
+      );
+      document[field] = encryption.encrypt(location, bytes);
+      memory.retain(document[field]);
+      rotated++;
+    } finally {
+      bytes.fill(0);
+    }
+  }
+  return rotated;
+}
+
 export function countFieldKeyReferences(
   encryption: FieldEncryption,
   memory: FieldMemory,

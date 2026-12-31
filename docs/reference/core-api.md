@@ -972,7 +972,9 @@ class DuraxisDatabase {
     limit?: number,
   ): Promise<CollectionRow[]>;
   scanCollection(collection: string, limit?: number): Promise<CollectionRow[]>;
-  cleanupOwnership(options?: Parameters<RecordLockManager["cleanup"]>[0]): Promise<{
+  cleanupOwnership(
+    options?: Parameters<RecordLockManager["cleanup"]>[0],
+  ): Promise<{
     removedLocks: number;
     removedLeases: number;
     nextLock?: string;
@@ -985,6 +987,10 @@ class DuraxisDatabase {
   verifyHistory(options?: TraversalOptions): Promise<number>;
   verifyHistoryPage(options?: HistoryPageOptions): Promise<HistoryPage>;
   checkpointHistory(): Promise<string>;
+  rotateEncryptionKey(
+    keyId: string,
+    options?: EncryptionKeyInspectionOptions,
+  ): Promise<EncryptionKeyRotationResult>;
   inspectEncryptionKeyReferences(
     keyId: string,
     options?: EncryptionKeyInspectionOptions,
@@ -1261,6 +1267,33 @@ export type EncryptionKeyReferenceReport = {
   | {
       readonly complete: false;
       readonly continuation: string;
+    }
+);
+```
+
+## EncryptionKeyRotationResult
+
+Engine/extension or supporting type. [Declaration](../../packages/core/src/database/duraxis-database.ts).
+
+```ts
+/** @experimental Counts rewritten fields in this call. Only a completed verification reports dependencies. */
+export type EncryptionKeyRotationResult = {
+  readonly rotatedFields: number;
+} & (
+  | {
+      readonly complete: false;
+      readonly continuation: string;
+      readonly references: null;
+    }
+  | {
+      readonly complete: true;
+      readonly continuation: null;
+      readonly references: Extract<
+        EncryptionKeyReferenceReport,
+        {
+          complete: true;
+        }
+      >;
     }
 );
 ```

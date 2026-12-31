@@ -4399,6 +4399,13 @@
       "validation": "pnpm validate:docs:examples"
     },
     {
+      "id": "example-excerpt-docs-orm-document-validation-specification-md-2",
+      "path": "docs/orm/document-validation-specification.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
       "id": "example-excerpt-docs-orm-entities-md-0",
       "path": "docs/orm/entities.md",
       "kind": "excerpt",
@@ -6325,6 +6332,13 @@
     },
     {
       "id": "example-excerpt-docs-reference-core-api-md-246",
+      "path": "docs/reference/core-api.md",
+      "kind": "excerpt",
+      "execution": "excerpt",
+      "validation": "pnpm validate:docs:examples"
+    },
+    {
+      "id": "example-excerpt-docs-reference-core-api-md-247",
       "path": "docs/reference/core-api.md",
       "kind": "excerpt",
       "execution": "excerpt",

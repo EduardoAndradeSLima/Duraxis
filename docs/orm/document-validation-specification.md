@@ -101,6 +101,27 @@ When multiple instances share storage, load the new key on every reader and writ
 
 Reads use the identifier stored with each value. Changing the active key does not re-encrypt existing data. Keep historical keys available for every record and backup that references them.
 
+### Rotating the default field key
+
+The experimental `rotateEncryptionKey(sourceKeyId)` rewrites values protected by the source key on fields without an explicit `keyId`. Configure both keys and select the destination with `activeKeyId` before starting. Fields pinned to a key keep their original values. Rotation does not run generators or `onUpdate` rules.
+
+Stop writers before the first call and keep them stopped across batches, restarts and final verification. Core checks inactivity and exclusive ownership on each call. The maintenance gate covers one driver instance for one call. Memory and Disk support this check. S3 does not, including in exclusive mode.
+
+```ts
+let batch = await db.rotateEncryptionKey("notes-v1", { maxRecords: 100 });
+while (!batch.complete) {
+  batch = await db.rotateEncryptionKey("notes-v1", {
+    maxRecords: 100,
+    continuation: batch.continuation,
+  });
+}
+console.log(batch.references);
+```
+
+Each call scans up to 100 primary entries by default (1–10,000), including skipped entries. The inspection traversal limits below also apply. `rotatedFields` counts fields rewritten by this call. Each write batch commits atomically. Keep following the continuation even when the count is zero. The final pass authenticates the persisted values again in bounded batches. Only a completed pass returns `references`. Explicit fields and schema declarations can still require the source key.
+
+Save the last successful continuation. Use the same namespace, field keys, active key and stable cursor keys after reopening. If a continuation expires or the database changes, restart without a continuation. Already rotated fields are authenticated and skipped. For `CommitOutcomeUnknownError`, check `resolveCommitOutcome(error.transactionId)` before restarting. A cancelled or failed batch does not undo earlier commits. Retain historical keys for snapshots and backups.
+
 ### Inspecting field key references
 
 Use the experimental `db.inspectEncryptionKeyReferences(keyId)` to check the current snapshot after switching the default key. The inspection authenticates stored encrypted fields, including values written with other keys. It does not return plaintext or rewrite records.
