@@ -8,6 +8,8 @@ export class OperationOwner {
   private pending = 0;
   private ended = false;
   private disposed = false;
+  private disposal?: Promise<void>;
+  private resolveDisposal?: () => void;
   private publishing = false;
 
   private timer: ReturnType<typeof setTimeout>;
@@ -81,6 +83,13 @@ export class OperationOwner {
 
   public get isDisposed(): boolean {
     return this.disposed;
+  }
+
+  public whenDisposed(): Promise<void> {
+    if (this.disposed) return Promise.resolve();
+    return (this.disposal ??= new Promise<void>((resolve) => {
+      this.resolveDisposal = resolve;
+    }));
   }
 
   public get pendingOperations(): number {
@@ -158,7 +167,13 @@ export class OperationOwner {
     if (!this.ended || this.pending || this.disposed) return;
     this.disposed = true;
     this.scope.close();
-    this.onDispose();
+    try {
+      this.onDispose();
+    } finally {
+      this.resolveDisposal?.();
+      this.resolveDisposal = undefined;
+      this.disposal = undefined;
+    }
   }
 
   public holdCleanup(promise: Promise<unknown>): void {
