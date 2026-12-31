@@ -124,14 +124,18 @@ const after = exportsOf(join(output, "current/index.d.ts"));
 // descriptions. They are intentionally additive and type-only; all pre-existing
 // exports remain subject to the exact compatibility check below.
 const additiveSchemaMetadata = new Set(["EncryptedValueMetadata", "FieldEncryptionOptions"]);
-const inspectionTypes = new Set(["EncryptionKeyInspectionOptions", "EncryptionKeyReferenceReport"]);
-for (const name of inspectionTypes) {
+const fieldKeyTypes = new Set([
+  "EncryptionKeyInspectionOptions",
+  "EncryptionKeyReferenceReport",
+  "EncryptionKeyRotationResult",
+]);
+for (const name of fieldKeyTypes) {
   assert(
     !before.some((item) => item.name === name),
     `${name} unexpectedly exists in the CPSE baseline`,
   );
   const symbol = after.find((item) => item.name === name);
-  assert(symbol, `Missing field key inspection type: ${name}`);
+  assert(symbol, `Missing field key administration type: ${name}`);
   const declaration =
     symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   assert(declaration.flags & ts.SymbolFlags.Type, `${name} must remain type-only`);
@@ -250,7 +254,7 @@ assert.deepEqual(
     .filter(
       (name) =>
         !additiveSchemaMetadata.has(name) &&
-        !inspectionTypes.has(name) &&
+        !fieldKeyTypes.has(name) &&
         !additiveOptimizerDeclarations.has(name) &&
         !additiveCompositionDeclarations.has(name),
     )
@@ -331,6 +335,7 @@ const additiveAdministration = new Set(
   [
     "migratePhysicalStorage",
     "inspectEncryptionKeyReferences",
+    "rotateEncryptionKey",
     "reorganizePhysicalIndex",
     "reorganizePhysicalRecords",
     "explainConfiguration",
@@ -344,6 +349,7 @@ const additiveAdministration = new Set(
 const additiveCompositionFunctions = new Set(["physicalCompositionMaturity:0"]);
 const currentSignatures = inspectSurface(after, "current");
 assert(currentSignatures.has("DuraxisDatabase().inspectEncryptionKeyReferences:0"));
+assert(currentSignatures.has("DuraxisDatabase().rotateEncryptionKey:0"));
 for (const [path, count] of currentSignatures)
   if (
     additiveAdministration.has(path) ||

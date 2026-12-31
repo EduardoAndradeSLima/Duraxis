@@ -224,6 +224,25 @@ it("fails explicitly on a verification read error and resumes the same verificat
   });
 });
 
+it("rejects verification if a persisted default field still uses the source key", async () => {
+  const { db } = await fixture();
+  // Simulate a writer that reported success but persisted one value under the old key.
+  const encrypt = FieldEncryption.prototype.encrypt;
+  vi.spyOn(FieldEncryption.prototype, "encrypt").mockImplementationOnce(function (
+    this: FieldEncryption,
+    location,
+    plaintext,
+  ) {
+    return encrypt.call(this, location, plaintext, "old");
+  });
+  const batch = await db.rotateEncryptionKey("old");
+  expect((await db.inspectEncryptionKeyReferences("old")).defaultFields).toBe(1);
+  await expect(
+    db.rotateEncryptionKey("old", { continuation: batch.continuation! }),
+  ).rejects.toThrow(/remaining default fields/);
+  expect((await db.rotateEncryptionKey("old")).rotatedFields).toBe(1);
+});
+
 it("authenticates already rotated fields before skipping them on restart", async () => {
   const { db, open } = await fixture();
   await db.rotateEncryptionKey("old", { maxRecords: 1 });

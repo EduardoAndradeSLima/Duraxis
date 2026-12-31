@@ -972,9 +972,7 @@ class DuraxisDatabase {
     limit?: number,
   ): Promise<CollectionRow[]>;
   scanCollection(collection: string, limit?: number): Promise<CollectionRow[]>;
-  cleanupOwnership(
-    options?: Parameters<RecordLockManager["cleanup"]>[0],
-  ): Promise<{
+  cleanupOwnership(options?: Parameters<RecordLockManager["cleanup"]>[0]): Promise<{
     removedLocks: number;
     removedLeases: number;
     nextLock?: string;
