@@ -346,10 +346,12 @@ export class Sort implements QueryOperator {
         );
 
         if (
-          chunkBytes + size > Math.floor(context.limits.maxQueryWorkingBytes / 2) &&
-          chunk.length &&
-          spill
+          chunk.length >= maximum ||
+          (spill &&
+            chunk.length &&
+            chunkBytes + size > Math.floor(context.limits.maxQueryWorkingBytes / 2))
         ) {
+          if (!spill) throw new QueryMemoryLimitError();
           chunk.sort(compare);
           runs.push(await write(chunk));
           chunk = [];
@@ -360,15 +362,6 @@ export class Sort implements QueryOperator {
         chunkMemory.resize({ workingBytes: chunkBytes + size });
         chunkBytes += size;
         chunk.push(row);
-
-        if (chunk.length < maximum) continue;
-        if (!this.options.spill) throw new QueryMemoryLimitError();
-
-        chunk.sort(compare);
-        runs.push(await write(chunk));
-        chunk = [];
-        chunkBytes = 0;
-        chunkMemory.resize({});
       }
 
       if (runs.length == 0) {

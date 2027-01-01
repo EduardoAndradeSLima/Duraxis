@@ -2,6 +2,7 @@ import { OperationOwner } from "../../resources/operation-owner.js";
 import { describe, expect, it, vi } from "vitest";
 import { MemoryStorageDriver } from "@duraxis/storage-memory";
 import { DuraxisDatabase } from "../../database/duraxis-database.js";
+import { QueryMemoryLimitError } from "../../query/executor/operators/operators.js";
 import { ResourceScope, ResourceExhaustedError } from "../../resources/resource-manager.js";
 import { createPhysicalStorage } from "../../physical/composition/physical-storage-factory.js";
 import { JSONCodec } from "../../physical/codecs/json/json-codec.js";
@@ -519,6 +520,21 @@ describe("hierarchical resource governance", () => {
       await tx.insertDocument("items", { id: "c", value: "last" });
     });
   }
+
+  it("allows a sort at the row limit and rejects the first excess row without spill", async ({
+    onTestFinished,
+  }) => {
+    const db = new DuraxisDatabase({ storage: new MemoryStorageDriver() });
+    onTestFinished(() => db.close());
+    await seedPageItems(db);
+    const query = { collection: "items", orderBy: [{ field: "value", direction: "ASC" as const }] };
+    const rows = await db.queryAll(query, { maxSortRowsInMemory: 3 });
+    expect(rows.map((row) => row.id)).toEqual(["a", "c", "b"]);
+    await expect(db.queryAll(query, { maxSortRowsInMemory: 2 })).rejects.toBeInstanceOf(
+      QueryMemoryLimitError,
+    );
+    expect(db.getMetrics().resources.current.workingBytes).toBe(0);
+  });
 
   it("skips sorting for a zero-limit page", async ({ onTestFinished }) => {
     const db = new DuraxisDatabase({ storage: new MemoryStorageDriver() });

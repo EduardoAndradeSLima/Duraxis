@@ -350,6 +350,14 @@ describe("query infrastructure", () => {
             runs.delete(handle);
           },
         };
+        const exact = new Sort(
+          new CollectionScan("people"),
+          "people",
+          [{ field: "age", direction: "ASC" }],
+          { maxRowsInMemory: 4, spill },
+        );
+        expect(await ids(exact.execute(context))).toEqual(["a", "b", "c", "d"]);
+        expect(sequence).toBe(0);
         const spilling = new Sort(
           new CollectionScan("people"),
           "people",
@@ -357,6 +365,7 @@ describe("query infrastructure", () => {
           { maxRowsInMemory: 2, spill },
         );
         expect(await ids(spilling.execute(context))).toEqual(["a", "b", "c", "d"]);
+        expect(sequence).toBeGreaterThan(0);
         expect(runs.size).toBe(0);
         context.cancel();
         await expect(ids(context.scanCollection("people"))).rejects.toThrow("cancelled");
